@@ -22,7 +22,7 @@ const { svelte } = await import(
 const { build } = await import(pathToFileURL(resolve(client, 'node_modules/vite/dist/node/index.js')).href);
 
 /** The client's views that the mockup replaces; `real:<name>` inside them is the client's own file. */
-const SWAPPED = ['fightView', 'nameView', 'intentView', 'entityView'];
+const SWAPPED = ['fightView', 'nameView', 'intentView', 'entityView', 'shapes', 'bakedShapes', 'alertView'];
 const swap = {
   name: 'swap-views',
   enforce: 'pre',
@@ -30,9 +30,11 @@ const swap = {
     if (source.startsWith('real:')) return resolve(render, `${source.slice(5)}.ts`);
     if (source === 'pixi.js' || source === 'pixi.js/unsafe-eval')
       return this.resolve(source, resolve(render, 'boot.ts'), { skipSelf: true });
+    // From a file of the client (`./shapes.ts`) and from the mockup (`@client/render/shapes.ts`, an alias).
     const name = /^\.\/(\w+)\.ts$/.exec(source)?.[1];
-    if (name !== undefined && SWAPPED.includes(name) && importer !== undefined && dirname(importer) === render)
-      return resolve(here, 'views', `${name}.ts`);
+    const path = name === undefined ? source : importer === undefined ? '' : resolve(dirname(importer), source);
+    const swapped = SWAPPED.find((x) => path === resolve(render, `${x}.ts`));
+    if (swapped !== undefined) return resolve(here, 'views', `${swapped}.ts`);
     return null;
   },
 };
@@ -54,7 +56,7 @@ const chunks = (Array.isArray(result) ? result : [result]).flatMap((r) => r.outp
 const script = chunks.find((c) => c.type === 'chunk').code;
 
 const b64 = (path) => readFileSync(path).toString('base64');
-// `<case>.json` is the game as it is; `<case>.contact.json` and `<case>.round.json` are the two proposals.
+// `<case>.json` is the game as it is; `<case>.contact.json` takes the plains charge at contact (a proposal).
 const cases = readdirSync(rec)
   .filter((name) => name.endsWith('.json'))
   // A proposal changes nothing where no plains are fought over.
