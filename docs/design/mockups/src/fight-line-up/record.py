@@ -7,11 +7,11 @@ follows DEC-24, DEC-32, DEC-40 and DEC-45, and nothing beyond the fog of war get
 
 Run ``record.py <out dir> [mode.py]`` through ``mise exec -- uv run python``.
 
-The page also shows two proposals for the moment the plains take their charge (its switch "Plains
-take the charge"). They are changes of the rules nobody has decided, so their patch of the
+The page opens on a proposal for the moment the plains take their charge, "At contact" (its switch
+"Plains take the charge"). It is a change of the rules nobody has decided, so its patch of the
 simulation is not in the repository: ``mode.py`` is a throwaway module that patches
 ``gow_sim.systems.combat`` when it is imported and names itself in ``MODE``; the files of its run
-are called ``<case>.<MODE>.json``. What each proposal does exactly is written in #1077.
+are called ``<case>.<MODE>.json``. What the proposal does exactly is written in #1077.
 """
 
 import importlib.util
@@ -208,6 +208,20 @@ CASES = [
         barracks={7, 16, 10},
         factories={7, 16},
         ticks=190,
+        start=140,
+    ),
+    # The same attack, and the winner is sent back to Cedarwood 0.8 s after it took the city: the
+    # next event of the map comes before the end of the fight has been played.
+    Case(
+        name="onward",
+        foe_nodes=EAST | {16, 20, 21, 11, 15},
+        neutral=set(),
+        groups=[("a", ME, 10, 4, 4), ("guard", FOE, 16, 3, 2), ("farm", ME, 6, 2, 2)],
+        orders=[(-131, "a", 16, 3), (133, "a", 10, 0)],
+        stock={0: 6, 7: 3, 10: 3, 6: 2, 1: 2, 16: 2, 24: 3},
+        barracks={7, 16, 10},
+        factories={7, 16},
+        ticks=170,
         start=140,
     ),
     # Fairground: attacked from South Pass with a planned bonus; a reinforcement from Stonebrook; a

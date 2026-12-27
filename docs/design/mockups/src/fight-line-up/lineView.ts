@@ -1,20 +1,24 @@
 /**
- * Draws the line-ups: one small helmet of the client per unit, its chevrons, the shots between them.
- * Helmets, chevrons and the heads of bonus shots are the client's own baked sprites; one `Graphics`
- * carries the lines of the shots.
+ * Draws the line-ups: one small helmet of the client per unit, its chevrons, the shots between them, and
+ * the big helmets with a number the survivors gather under. Helmets, chevrons and the heads of bonus
+ * shots are the client's own baked sprites, the big helmets its `Token`; one `Graphics` carries the
+ * lines of the shots.
  */
 import { Container, Graphics } from 'pixi.js';
 import type { MapFile } from '@client/protocol.gen.ts';
 import type { BakedSprite, BakeSpec, SpriteCache } from '@client/render/bake.ts';
 import { chevronBadgeSpec, helmetChipSpec, octagramSpec, OCTA_LOOK } from '@client/render/bakedShapes.ts';
-import { ringRadius, vpBadgeAt } from '@client/render/cityLayout.ts';
+import { symbolScale } from '@client/render/camera.ts';
+import { fitReach, ringRadius, vpBadgeAt } from '@client/render/cityLayout.ts';
+import { helmetFit } from '@client/render/helmetFit.ts';
+import { EntityKit, Token } from '@client/render/shapes.ts';
 import { edgeEnds, fightPoint, roadPosition } from '@client/render/layout.ts';
 import { archPoint, easeInOut, easeOut, easeOutQuad, etchPoints, headDirection, octaAngles } from '@client/render/parryLayout.ts';
 import { CASING, DARK_PLATE, FINE_RING, INK, RIBBON_ENGRAVED, WARN } from '@client/render/style.ts';
 import { easeEngrave, easeSettle, easeTravel } from '@client/theme/tokens.ts';
 import { footprint, standAt, type Field, type Pt, type Stand } from './ground.ts';
-import { look, onNow, type Box } from './look.ts';
-import { at, BEAT, type Fx, type Side, type Spot, type Story, type Unit } from './story.ts';
+import { look, onNow, WATER, type Box } from './look.ts';
+import { at, BEAT, type Fx, type Helm, type Key, type Side, type Spot, type Story, type Unit } from './story.ts';
 
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, q: number): number => a + (b - a) * q;
@@ -33,6 +37,9 @@ export class LineView {
   private readonly helmets = new Container();
   private readonly lines = new Graphics();
   private readonly marks = new Container();
+  private readonly crowd = new Container();
+  private readonly kit: EntityKit;
+  private readonly tokens = new Map<Helm, Token>();
   private readonly pools: Record<'helmets' | 'marks', { list: BakedSprite[]; used: number }> = {
     helmets: { list: [], used: 0 },
     marks: { list: [], used: 0 },
@@ -51,12 +58,20 @@ export class LineView {
     private readonly radiusOf: (node: number) => number,
     private readonly colors: readonly [number, number],
   ) {
-    this.layer.addChild(this.under, this.helmets, this.lines, this.marks);
+    this.kit = new EntityKit(0, cache, null, colors);
+    this.layer.addChild(this.under, this.helmets, this.crowd, this.lines, this.marks);
     parent.addChild(this.layer);
   }
 
   destroy(): void {
     this.layer.destroy({ children: true });
+    this.kit.destroy();
+  }
+
+  /** Over what the client's effects draw round a city (the amber ring of a warning lay over the units). */
+  raise(): void {
+    const parent = this.layer.parent;
+    if (parent !== null && parent.children.at(-1) !== this.layer) parent.addChild(this.layer);
   }
 
   // --- Where ------------------------------------------------------------------------------------------
@@ -97,10 +112,10 @@ export class LineView {
   }
 
   /**
-   * Finds the ground of a line-up: along the road the attack came by, turned by at most 40 degrees and
-   * moved out a little (on a road: along it) where it would lie over a name, a lozenge, another city or
-   * another line-up. Found
-   * once per contact and per arrival of a group, so nothing drifts while the fight goes on.
+   * Finds the ground of a line-up: across the road the attack came by, turned, moved out or to the side
+   * a little (on a road: along it) where it would stand on water, on the land of a third city, over a
+   * name, a lozenge, another city or another line-up. Found once per contact and per arrival of a
+   * group, so nothing drifts while the fight goes on.
    */
   field(s: Story, epoch: number): Field {
     const key = `${s.key}:${String(epoch)}`;
@@ -110,21 +125,23 @@ export class LineView {
     const outer = this.outer(s);
     const inner = (1 - outer) as Side;
     const heading = this.heading(s);
+    const places = [e?.places[inner] ?? [], e?.places[outer] ?? []] as const;
+    const depth = places.map((list) => Math.max(0, ...list.map((p) => p.row))) as [number, number];
     const base: Field = {
-      variant: look.variant === 'T0' ? 'A' : look.variant,
       axis: heading,
       ring: this.ringOf(s),
       k: clamp(1.08 * Math.sqrt(this.zoom), 0.95, 1.4),
       push: 0,
-      depth: [e?.rows[inner] ?? 1, e?.rows[outer] ?? 1],
-      width: [e?.width[inner] ?? 1, e?.width[outer] ?? 1],
+      slide: 0,
+      depth,
       marks: [this.marked(s, inner, e?.t ?? 0), this.marked(s, outer, e?.t ?? 0)],
     };
     const o = this.origin(s);
-    const blocks = this.blocks(s, epoch);
+    const blocks = this.blocks(s, epoch).filter((b) => b.x1 > o.x - 260 && b.x0 < o.x + 260 && b.y1 > o.y - 260 && b.y0 < o.y + 260);
+    const home = this.homes(s);
     const cost = (f: Field): number => {
       let sum = 0;
-      for (const p of footprint(f)) {
+      for (const p of footprint(f, places)) {
         const x = p.x + o.x;
         const y = p.y + o.y;
         for (const b of blocks) {
@@ -132,40 +149,53 @@ export class LineView {
           const dy = Math.min(y + p.half * 0.8, b.y1) - Math.max(y - p.half * 1.3, b.y0);
           if (dx > 0 && dy > 0) sum += dx * dy * b.w;
         }
+        // Where its feet are: water, or the land of a city that has no part in the fight.
+        for (const [dx, dy] of [[0, 6 * f.k], [-7 * f.k, 0], [7 * f.k, 0]] as const) {
+          const land = look.land((x + dx) / this.zoom, (y + dy) / this.zoom);
+          if (land === WATER) sum += 90;
+          else if (land !== null && !home.has(land)) sum += 55;
+        }
       }
       return sum;
     };
     let best = base;
     let least = cost(base);
     const before = this.fields.get(`${s.key}:${String(epoch - 1)}`);
+    const try1 = (f: Field, price: number): void => {
+      const drift = before === undefined ? 0 : (Math.abs(f.axis - before.axis) * 300 + Math.abs(f.push - before.push) * 8 + Math.abs(f.slide - before.slide) * 8);
+      if (price + drift >= least - 0.5) return;
+      const c = cost(f) + price + drift;
+      if (c < least - 0.5) {
+        least = c;
+        best = f;
+      }
+    };
+    if (before !== undefined) least += 1e6;
     if (s.node !== null) {
-      // A column stays on its road: turned away from it, it would no longer say where it came from.
-      const turn = base.variant === 'C' ? 3 : 8;
-      for (let d = -turn; d <= turn; d++) {
-        for (let out = 0; out <= 4; out++) {
-          const f = { ...base, axis: heading + (d * 5 * Math.PI) / 180, push: out * 7 * base.k };
-          const c = cost(f) + d * d * 6 + out * 32 + (before === undefined ? 0 : Math.abs(f.axis - before.axis) * 260);
-          if (c < least - 0.5) {
-            least = c;
-            best = f;
-          }
-        }
-      }
-    }
-    if (s.node === null) {
-      // Only away from the nearer end: the other way the line-up would cross the city there.
+      for (let d = -11; d <= 11; d++)
+        for (let out = 0; out <= 4; out++)
+          for (let side = -3; side <= 3; side++)
+            try1({ ...base, axis: heading + (d * 5 * Math.PI) / 180, push: out * 7 * base.k, slide: side * 9 * base.k }, d * d * 5 + out * 30 + side * side * 12);
+    } else {
+      // Away from the nearer end first: the other way the line-up would cross the city there.
       const way = s.point !== null && s.point > 1000 ? -1 : 1;
-      for (let on = 1; on <= 10; on++) {
-        const f = { ...base, push: way * on * 7 * base.k };
-        const c = cost(f) + on * 14 + (before === undefined ? 0 : Math.abs(f.push - before.push) * 8);
-        if (c < least - 0.5) {
-          least = c;
-          best = f;
-        }
-      }
+      for (let on = -4; on <= 12; on++)
+        for (let side = -2; side <= 2; side++)
+          try1({ ...base, push: way * on * 7 * base.k, slide: side * 9 * base.k }, Math.abs(on) * (on < 0 ? 26 : 13) + side * side * 14);
     }
     this.fields.set(key, best);
     return best;
+  }
+
+  /** The cities whose land is the ground of this fight: its own, and the ends of the roads they came by. */
+  private homes(s: Story): Set<number> {
+    const out = new Set<number>();
+    if (s.node !== null) out.add(s.node);
+    for (const id of [s.edge, ...this.roads(s).keys()]) {
+      const e = id === null ? undefined : this.map.edges[id];
+      if (e !== undefined) out.add(e.a).add(e.b);
+    }
+    return out;
   }
 
   private marked(s: Story, side: Side, t: number): boolean {
@@ -188,7 +218,7 @@ export class LineView {
       const r = this.radiusOf(n.id);
       if (n.vp > 0 && n.kind !== 'province') {
         const v = vpBadgeAt(r);
-        round((n.x + v.x) * z, (n.y + v.y) * z, 8 * z, 2);
+        round((n.x + v.x) * z, (n.y + v.y) * z, 10 * z, 3);
       }
       if (n.id !== s.node) round(n.x * z, n.y * z, ringRadius(r) * z * 0.9, 2);
     }
@@ -196,10 +226,13 @@ export class LineView {
     // The line-ups that stand already.
     const t = s.epochs[epoch]?.t ?? s.start;
     for (const other of look.stories) {
-      if (other === s || other.start > t || other.over < t || (other.start === t && other.key > s.key)) continue;
+      if (other === s || other.start > t || other.calm < t || (other.start === t && other.key > s.key)) continue;
       const o = this.origin(other);
       const n = other.epochs.filter((e) => e.t <= t).length - 1;
-      for (const p of footprint(this.field(other, Math.max(0, n))))
+      const last = other.epochs[Math.max(0, n)] ?? other.epochs[0];
+      const far = this.outer(other);
+      const places = [last?.places[(1 - far) as Side] ?? [], last?.places[far] ?? []] as const;
+      for (const p of footprint(this.field(other, Math.max(0, n)), places))
         out.push({ x0: o.x + p.x - p.half, y0: o.y + p.y - p.half, x1: o.x + p.x + p.half, y1: o.y + p.y + p.half, w: 2.4 });
     }
     return out;
@@ -207,7 +240,15 @@ export class LineView {
 
   // --- Poses ------------------------------------------------------------------------------------------
 
-  private roadPoint(s: Story, edge: number, pos: number, owner: Side, out: boolean): Pt {
+  /** How far out a helmet that goes back waits for its group: where it stood in the line-up (`Story.away`). */
+  private reach(s: Story, units: readonly Unit[], t: number): number {
+    const h = units[0]?.helm;
+    if (h === null || h === undefined || s.node === null || h.keys.some((k) => k.spot.at === 'centre')) return 0;
+    const p = this.spotAt(s, h.side, h.keys[0]!.spot, t, units);
+    return Math.hypot(p.x, p.y) * (1 - 0.25 * clamp((t - h.gone + 6) / 6));
+  }
+
+  private roadPoint(s: Story, edge: number, pos: number, owner: Side, out: boolean, least = 0): Pt {
     const ends = edgeEnds(this.map, edge);
     const e = this.map.edges[edge];
     if (ends === undefined || e === undefined) return { x: 0, y: 0 };
@@ -218,10 +259,11 @@ export class LineView {
     const p = { x: w.x * this.zoom - o.x, y: w.y * this.zoom - o.y };
     const ring = this.ringOf(s);
     const d = Math.hypot(p.x, p.y);
-    if (s.node === null || d >= ring + 16) return p;
+    const from = Math.max(ring + 16, least);
+    if (s.node === null || d >= from) return p;
     const far = e.a === s.node ? ends.b : ends.a;
     const a = Math.atan2(far.y * this.zoom - o.y, far.x * this.zoom - o.x);
-    return { x: Math.cos(a) * (ring + 16), y: Math.sin(a) * (ring + 16) };
+    return { x: Math.cos(a) * from, y: Math.sin(a) * from };
   }
 
   /** Which way a side looks: at the enemy; with the enemy straight above or below, its usual way. */
@@ -231,53 +273,67 @@ export class LineView {
     return Math.sign(c);
   }
 
-  private spotAt(s: Story, u: Unit, spot: Spot, t: number): Pose {
+  private spotAt(s: Story, side: Side, spot: Spot, t: number, units: readonly Unit[] = []): Pose {
     const last = s.epochs.length - 1;
     const f = this.field(s, spot.at === 'slot' ? spot.epoch : Math.max(0, last));
-    const face = this.faceOf(s, u.side, f);
+    const face = this.faceOf(s, side, f);
     switch (spot.at) {
       case 'slot':
-        return { ...standAt(f, this.outer(s) === u.side, spot.slot), face };
-      case 'yard': {
-        const n = spot.n;
-        const r = n === 1 ? 0 : Math.min(this.ringOf(s) * 0.5, 14 * f.k);
-        const a = f.axis + Math.PI + (spot.i / n) * Math.PI * 2;
-        return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.8, s: f.k, face };
+        return { ...standAt(f, this.outer(s) === side, spot.slot), face };
+      case 'gather': {
+        // The middle of where they stand; several helmets of a side keep a helmet's room between them.
+        const at = units.map((u) => this.poseOf(s, u, u.helm?.t0 ?? t));
+        const x = at.reduce((n, p) => n + p.x, 0) / Math.max(1, at.length);
+        const y = at.reduce((n, p) => n + p.y, 0) / Math.max(1, at.length);
+        const off = (spot.i - (spot.n - 1) / 2) * 36 * f.k;
+        const m = spot.n === 1 ? 0 : (x * -Math.sin(f.axis) + y * Math.cos(f.axis) - f.slide);
+        return { x: x - Math.sin(f.axis) * (off - m), y: y + Math.cos(f.axis) * (off - m), s: f.k, face };
+      }
+      case 'helm': {
+        const h = spot.helm;
+        const o = this.origin(spot.story);
+        const p = this.track(spot.story, h.side, h.keys, spot.t, h.units);
+        const here = this.origin(s);
+        return { x: o.x + p.x - here.x, y: o.y + p.y - here.y, s: f.k * 0.9, face };
       }
       case 'centre':
-        return { x: 0, y: 0, s: f.k * 0.9, face: u.side === 0 ? 1 : -1 };
+        return { x: 0, y: 0, s: f.k * 0.9, face: side === 0 ? 1 : -1 };
       case 'road': {
         const i = Math.floor(t);
         const live = spot.track === undefined ? spot.road : (spot.track[clamp(i, 0, spot.track.length - 1)] ?? spot.road);
         const next = spot.track?.[i + 1];
         const pos = next === null || next === undefined || next.edge !== live.edge ? live.pos : mix(live.pos, next.pos, t - i);
         const leaves = spot.track !== undefined;
-        return { ...this.roadPoint(s, live.edge, pos, u.side, leaves), s: f.k * 0.9, face: leaves && s.node !== null ? -face : face };
+        const least = units.length === 0 ? 0 : this.reach(s, units, t);
+        return { ...this.roadPoint(s, live.edge, pos, side, leaves, least), s: f.k * 0.9, face: leaves && s.node !== null ? -face : face };
       }
     }
   }
 
-  poseOf(s: Story, u: Unit, t: number): Pose {
-    let prev = u.keys[0]?.spot ?? { at: 'centre' as const };
-    let pose = this.spotAt(s, u, prev, t);
-    for (const key of u.keys.slice(1)) {
+  /** Where somebody who walks `keys` is at `t`. */
+  private track(s: Story, side: Side, keys: readonly Key[], t: number, units: readonly Unit[] = []): Pose {
+    let prev = keys[0]?.spot ?? { at: 'centre' as const };
+    let pose = this.spotAt(s, side, prev, t, units);
+    for (const key of keys.slice(1)) {
       if (key.t0 > t) break;
-      const to = this.spotAt(s, u, key.spot, t);
+      const to = this.spotAt(s, side, key.spot, t, units);
       const raw = clamp((t - key.t0) / Math.max(0.01, key.t1 - key.t0));
       const q = key.spot.at === 'slot' && prev.at === 'slot' ? easeEngrave(raw) : easeTravel(raw);
-      pose = this.between(s, u, pose, to, q, prev, key.spot);
+      pose = this.between(s, side, pose, to, q, prev, key.spot);
       prev = key.spot;
     }
     return pose;
   }
 
-  /** On the way: round the ring for who came from another side of it, round the file in a column. */
-  private between(s: Story, u: Unit, a: Pose, b: Pose, q: number, from: Spot, to: Spot): Pose {
+  poseOf(s: Story, u: Unit, t: number): Pose {
+    return this.track(s, u.side, u.keys, u.helm === null ? t : Math.min(t, u.helm.t0));
+  }
+
+  /** On the way: round the ring for who comes from another side of it. */
+  private between(s: Story, side: Side, a: Pose, b: Pose, q: number, from: Spot, to: Spot): Pose {
     let x = mix(a.x, b.x, q);
     let y = mix(a.y, b.y, q);
-    const outer = this.outer(s) === u.side;
-    const f = this.field(s, Math.max(0, s.epochs.length - 1));
-    if (s.node !== null && outer && ((from.at === 'road' && to.at === 'slot') || (from.at === 'slot' && to.at === 'road'))) {
+    if (s.node !== null && ((from.at === 'road' && to.at === 'slot') || (from.at === 'gather' && to.at === 'road'))) {
       const a0 = Math.atan2(a.y, a.x);
       let a1 = Math.atan2(b.y, b.x);
       while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI;
@@ -288,18 +344,7 @@ export class LineView {
         y = Math.sin(mix(a0, a1, q)) * r;
       }
     }
-    if (f.variant === 'C' && from.at === 'slot' && to.at === 'slot' && to.slot.row > from.slot.row && from.epoch === to.epoch) {
-      const side = to.slot.x < 0 ? -1 : 1;
-      const bow = Math.sin(Math.PI * q) * 19 * f.k * side * Math.min(1, to.slot.row - from.slot.row);
-      x += -Math.sin(f.axis) * bow;
-      y += Math.cos(f.axis) * bow;
-    }
-    if ((f.variant === 'A' || f.variant === 'B') && from.at === 'slot' && to.at === 'slot' && from.epoch === to.epoch && to.slot.row !== from.slot.row) {
-      // Who steps back passes beside the one who comes forward in the same file.
-      const bow = Math.sin(Math.PI * q) * f.k * (to.slot.row > from.slot.row ? 9 : -8);
-      x += -Math.sin(f.axis) * bow;
-      y += Math.cos(f.axis) * bow;
-    }
+    void side;
     return { x, y, s: mix(a.s, b.s, q), face: mix(a.face, b.face, clamp(q * 2.5)) };
   }
 
@@ -323,7 +368,7 @@ export class LineView {
   update(zoom: number, resolution: number, reduced: boolean): void {
     this.zoom = zoom;
     this.resolution = resolution;
-    const key = `${look.variant}:${String(zoom)}:${look.stories.map((s) => s.key).join()}`;
+    const key = `${look.variant}:${look.piece}:${String(zoom)}:${look.stories.map((s) => s.key).join()}`;
     if (key !== this.key) {
       this.fields.clear();
       this.key = key;
@@ -335,17 +380,27 @@ export class LineView {
     this.pools.marks.used = 0;
     const t = look.tick;
     const now = onNow();
+    this.raise();
+    look.axes.clear();
+    for (const s of now) if (s.node !== null && t < s.calm) look.axes.set(s.node, this.field(s, s.epochs.length - 1).axis);
+    for (const token of this.tokens.values()) token.view.visible = false;
     for (const s of now) this.story(s, reduced ? still(s, t) : t, reduced);
+    const live = new Set(now.flatMap((s) => s.helms));
+    for (const [helm, token] of this.tokens) {
+      if (live.has(helm)) continue;
+      token.view.destroy({ children: true });
+      this.tokens.delete(helm);
+    }
+    this.kit.advance(look.ms);
     for (const p of Object.values(this.pools)) p.list.forEach((sprite, i) => { if (i >= p.used) sprite.visible = false; });
-    this.sprites = this.pools.helmets.used + this.pools.marks.used;
+    this.sprites = this.pools.helmets.used + this.pools.marks.used + 3 * [...this.tokens.values()].filter((x) => x.view.visible).length;
     // Who stands lower on the screen stands in front.
     this.helmets.children.sort((a, b) => a.y - b.y);
   }
 
   private helmet(side: Side, on: number, pose: Pose, o: Pt, alpha = 1, dy = 0): void {
     const enemy = side === 1;
-    // The client's chip of the opponent is baked looking right as its own one: it is mirrored there.
-    const face = pose.face * (enemy ? 1 : 1);
+    const { face } = pose;
     const put = (state: 'charged' | 'empty', a: number): void => {
       const sprite = this.sprite('helmets', helmetChipSpec(state, enemy, this.colors[side]));
       sprite.position.set(o.x + pose.x, o.y + pose.y + dy);
@@ -372,8 +427,13 @@ export class LineView {
     const ring = this.ringOf(s);
     let q = 0;
     for (const u of s.units) {
-      if (t < u.born || (u.fell !== null && t > u.fell) || (u.gone !== null && t >= u.gone && s.ending === 'unpaid')) continue;
+      if (t < u.born || (u.fell !== null && t > u.fell) || (u.helm !== null && t > u.helm.t0)) continue;
       const p = this.poseOf(s, u, t);
+      q = Math.max(q, clamp((ring - Math.hypot(p.x, p.y)) / (ring * 0.35)));
+    }
+    for (const h of s.helms) {
+      if (t < h.t0 || t >= h.gone) continue;
+      const p = this.track(s, h.side, h.keys, t, h.units);
       q = Math.max(q, clamp((ring - Math.hypot(p.x, p.y)) / (ring * 0.35)));
     }
     if (q <= 0) return;
@@ -457,39 +517,42 @@ export class LineView {
   }
 
   /** Where every unit stands at the render tick, css px of the map (the checks of the page's scripts). */
-  poses(): { story: string; side: Side; x: number; y: number; s: number; up: number }[] {
+  poses(): { story: string; side: Side; x: number; y: number; s: number; up: number; on: boolean; home: number[] }[] {
     const t = look.tick;
     return onNow().flatMap((s) => {
       const o = this.origin(s);
+      const home = [...this.homes(s)];
       return s.units
-        .filter((u) => t >= u.born && (u.gone === null || t < u.gone) && (u.fell === null || t < u.fell))
+        .filter((u) => t >= u.born && (u.helm === null || t < u.helm.t0) && (u.fell === null || t < u.fell))
         .map((u) => {
           const p = this.poseOf(s, u, t);
-          return { story: s.key, side: u.side, x: o.x + p.x, y: o.y + p.y, s: p.s, up: at(u.up, t)?.n ?? 0 };
+          return { story: s.key, side: u.side, x: o.x + p.x, y: o.y + p.y, s: p.s, up: at(u.up, t)?.n ?? 0, on: at(u.charge, t)?.on === true, home };
         });
     });
   }
 
   private story(s: Story, t: number, reduced: boolean): void {
     const o = this.origin(s);
-    this.siege(s, t, o);
-    this.floor(s, t, o);
+    if (t < s.calm) {
+      this.siege(s, t, o);
+      this.floor(s, t, o);
+    }
     for (const u of s.units) {
       if (t < u.born) continue;
-      if (u.gone !== null && t >= u.gone) continue;
-      const at0 = this.poseOf(s, u, t);
-      // Closed up, the helmet grows to the size of the client's piece that takes its place.
-      const grown = u.gone === null ? 0 : easeSettle((t - (u.gone - 3)) / 3);
-      // An empty one lies on top: the piece shows the charges of all.
-      const pose = { ...at0, y: at0.y + (grown > 0 && at(u.charge, t)?.on === false ? 0.2 : 0), s: at0.s * (1 + 0.75 * grown) };
+      const pose = this.poseOf(s, u, t);
       const falls = u.fell === null ? -1 : (t - u.fell) / BEAT.fall;
       if (falls >= 1) continue;
       const change = at(u.charge, t);
-      const on = change === undefined ? 1 : change.by === 'start' ? Number(change.on) : change.on ? 1 : 1 - clamp((t - change.t) / 1.6);
+      // The charge is gone in a tenth of a second: the helmet goes out while the shot is still at it.
+      const on = change === undefined ? 1 : change.by === 'start' ? Number(change.on) : change.on ? 1 : 1 - clamp((t - change.t) / 1);
       if (falls >= 0) {
-        // Hit: it sinks and fades.
+        // Hit: it breaks up and is gone, nothing of it stays that could be taken for a spent one.
         const q = easeOutQuad(falls);
-        this.helmet(u.side, 0, { ...pose, s: pose.s * (1 - 0.12 * q) }, o, 1 - q, 13 * q);
+        this.helmet(u.side, on, { ...pose, s: pose.s * (1 - 0.35 * q) }, o, (1 - q) ** 1.5, 3 * q);
+        continue;
+      }
+      if (u.helm !== null && t >= u.helm.t0) {
+        this.closing(s, u, u.helm, on, pose, t, o);
         continue;
       }
       this.helmet(u.side, on, pose, o);
@@ -498,8 +561,47 @@ export class LineView {
       if (up > 0) this.chevron('up', up, pose, o, clamp((t - u.born - 3) / 3));
       if (down > 0) this.chevron('down', down, pose, o, clamp((t - u.born - 3) / 3));
     }
+    for (const h of s.helms) this.big(s, h, t, o);
     if (!reduced) for (const fx of s.fx) this.effect(s, fx, t, o);
     else for (const fx of s.fx) if (fx.kind === 'verdict' || fx.kind === 'owe') this.effect(s, fx, t, o);
+  }
+
+  /** The fight is decided: the unit runs under the helmet of its group and is one with it. */
+  private closing(s: Story, u: Unit, h: Helm, on: number, from: Pose, t: number, o: Pt): void {
+    const q = clamp((t - h.t0) / (h.t1 - h.t0));
+    if (q >= 1) return;
+    const to = this.track(s, h.side, h.keys.slice(0, 1), t, h.units);
+    const e = easeTravel(q);
+    this.helmet(u.side, on, { x: mix(from.x, to.x, e), y: mix(from.y, to.y, e), s: from.s, face: from.face }, o, 1 - clamp((q - 0.72) / 0.28));
+  }
+
+  /** The survivors under one helmet with its number: the client's own piece, at the size it has there. */
+  private big(s: Story, h: Helm, t: number, o: Pt): void {
+    if (t < h.t0 || t >= h.gone) return;
+    const rise = clamp((t - (h.t1 - 2.4)) / 2.4);
+    if (rise <= 0) return;
+    let token = this.tokens.get(h);
+    if (token === undefined) {
+      token = new Token(this.kit, 2 * this.resolution);
+      token.setLabel(true);
+      this.tokens.set(h, token);
+      this.crowd.addChild(token.view);
+    }
+    const n = at(h.counts, t) ?? h.counts[0];
+    token.set({ owner: h.side, counts: { units: n?.units ?? 0, charged: n?.charged ?? 0 } });
+    const p = this.track(s, h.side, h.keys, t, h.units);
+    // In a city the client's helmet is a little smaller: it has to stay inside the capacity ring.
+    let fit = 1;
+    if (s.node !== null) {
+      const width = token.width;
+      const small = helmetFit(h.side === 0 ? 'own' : 'enemy', width * 0.92, fitReach(this.radiusOf(s.node))) / width;
+      fit = mix(small, 1, clamp(Math.hypot(p.x, p.y) / Math.max(1, this.ringOf(s))));
+    }
+    const leaves = h.lost ? 1 - clamp((t - (h.gone - 3)) / 3) : 1;
+    token.view.visible = true;
+    token.view.position.set(o.x + p.x, o.y + p.y);
+    token.view.alpha = Math.min(1, rise * 1.6) * leaves;
+    token.view.scale.set(symbolScale(token.side, this.zoom) * this.zoom * fit * (0.6 + 0.4 * easeSettle(rise)));
   }
 
   private hair(w: number): number {
@@ -548,13 +650,12 @@ export class LineView {
       }
       case 'pay': {
         if (age > BEAT.pay + 4) return;
-        const p = this.poseOf(s, fx.unit, fx.t0);
-        this.pay(o.x + p.x, o.y + p.y, o, age / BEAT.pay, fx.unit.side, k, this.ringOf(s));
+        this.pay(o, age / BEAT.pay, fx.helm.side, k, this.ringOf(s));
         return;
       }
       case 'owe': {
-        if (age > 13) return;
-        this.owe(o, age / 13, k);
+        if (age > 9) return;
+        this.owe(o, age / 9, k);
         return;
       }
       case 'verdict':
@@ -652,32 +753,34 @@ export class LineView {
     this.chevron('down', 1, { ...pose, s: pose.s * (1 + 0.25 * Math.sin(Math.PI * clamp(q / 0.7))) }, { x: o.x, y: y - pose.y + (12.5 + drop) * k }, alpha);
   }
 
-  /** The charge of a capture: it leaves the helmet and sets into the middle of the city. */
-  private pay(x: number, y: number, o: Pt, q: number, side: Side, k: number, ring: number): void {
+  /** The charge of a capture: it rises out of the helmet in the city, breaks, and its edge runs to the ring. */
+  private pay(o: Pt, q: number, side: Side, k: number, ring: number): void {
     const g = this.lines;
-    if (q < 0.55) {
-      const e = easeTravel(q / 0.55);
-      const cx = mix(x, o.x, e);
-      const cy = mix(y - 2 * k, o.y, e) - Math.sin(e * Math.PI) * 13 * k;
-      const h = 6.6 * k;
-      this.lozenge(g, cx, cy, h + 2 * k).fill(CASING);
-      this.lozenge(g, cx, cy, h).fill(this.colors[side]).stroke({ width: this.hair(1), color: INK });
+    const top = o.y - 25 * k;
+    if (q < 0.5) {
+      const e = easeOut(q / 0.5);
+      const y = mix(o.y - 4 * k, top, e);
+      const h = 7 * k;
+      this.lozenge(g, o.x, y, h + 2.2 * k).fill(CASING);
+      this.lozenge(g, o.x, y, h).fill(this.colors[side]).stroke({ width: this.hair(1.1), color: INK });
       return;
     }
-    const e = clamp((q - 0.55) / 0.9);
-    for (const [color, w] of [[CASING, 4], [INK, 1.5]] as const) {
-      this.lozenge(g, o.x, o.y, (8 + (ring * 0.95 - 8) * easeSettle(e)) * 1).stroke({ width: this.hair(w), color, alpha: 1 - e, join: 'miter' });
+    const e = clamp((q - 0.5) / 0.9);
+    const y = mix(top, o.y, clamp(e * 2.4));
+    for (const [color, w] of [[CASING, 4], [INK, 1.6]] as const) {
+      this.lozenge(g, o.x, y, 8 * k + (ring * 1.05 - 8 * k) * easeSettle(e)).stroke({ width: this.hair(w), color, alpha: 1 - e, join: 'miter' });
     }
   }
 
-  /** No charge to pay with: the place of the charge stays empty, and is asked for twice. */
+  /** No charge to pay with: over the helmet the place of the charge stays empty, and is asked for twice. */
   private owe(o: Pt, q: number, k: number): void {
-    const g = this.marks.parent === null ? this.lines : this.lines;
+    const g = this.lines;
+    const y = o.y - 25 * k;
     const alpha = Math.min(1, q * 8, (1 - q) * 5);
     const h = 8 * k * (1 + 0.16 * Math.max(0, Math.sin(q * Math.PI * 4)));
-    this.lozenge(g, o.x, o.y, h + 3 * k).fill({ color: CASING, alpha });
-    this.lozenge(g, o.x, o.y, h).fill({ color: DARK_PLATE, alpha }).stroke({ width: this.hair(1.6), color: WARN, alpha });
-    g.moveTo(o.x - h * 0.42, o.y + h * 0.42).lineTo(o.x + h * 0.42, o.y - h * 0.42).stroke({ width: this.hair(1.8), color: WARN, alpha, cap: 'round' });
+    this.lozenge(g, o.x, y, h + 3 * k).fill({ color: CASING, alpha });
+    this.lozenge(g, o.x, y, h).fill({ color: DARK_PLATE, alpha }).stroke({ width: this.hair(1.6), color: WARN, alpha });
+    g.moveTo(o.x - h * 0.42, y + h * 0.42).lineTo(o.x + h * 0.42, y - h * 0.42).stroke({ width: this.hair(1.8), color: WARN, alpha, cap: 'round' });
   }
 
   private verdict(o: Pt, result: string, age: number, k: number, ring: number): void {
@@ -694,8 +797,11 @@ export class LineView {
 
 /** Without motion the picture holds the state a round has left, and changes once a round. */
 function still(s: Story, t: number): number {
-  const from = [s.start + BEAT.open, ...s.rounds.map((r) => r + 14)].filter((x) => x <= t);
+  const from = [s.start + BEAT.open, ...s.rounds.map((r) => r + 10)].filter((x) => x <= t);
   const last = from[from.length - 1];
   if (last === undefined) return t;
-  return s.endTick !== null && t > s.endTick + 10 ? t : last + 0.5;
+  // The end: under one helmet, in the city or on the way back, without the ways between.
+  const h = s.helms[0];
+  if (h === undefined || t < h.t1) return last + 0.5;
+  return [h.t1, ...h.keys.slice(1).map((k) => k.t1), s.flip ?? h.t1].filter((x) => x <= t).at(-1) ?? h.t1;
 }

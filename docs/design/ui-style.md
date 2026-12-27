@@ -3014,7 +3014,9 @@ These replace looks accepted earlier: the arena plate (#327), the "Kill feed" (#
 
 The style-fit list, the blind checks, the table of variants and the recommendation (**A Battle ring**, fallback **C Under the name**) are in #1077. Every variant is client only; no DEC, protocol or simulation change. The mockup redraws its signs every frame; the client must bake them (one texture per look, a bounded key).
 
-## 84. A fight as a line-up, round 2 (#1077) **[awaiting the owner's decision]**
+## 84. A fight as a line-up, round 2 (#1077) **[answered by the owner, 2026-12-27; goes on in section 85]**
+
+**The owner's answer.** The chevrons are good and stay as they are. In no look can spent units be told from charged ones: the main thing to solve. After a shot the units go too far away. Once a fight is decided, the survivors gather under one helmet at once, not only in the city. No arrangement was named; round 3 goes on with B Field, the recommendation of round 2. The page of the mockup now shows round 3; the looks A, C and D are in the git history (commit `c73f8db`), their frames below stay.
 
 The goal the owner set: the player understands what every single unit does, and the scene is not overloaded. No plate and no gauge: at contact the helmet with its number opens into one small helmet per unit, the two sides face each other on the map, and the fight is what the units do.
 
@@ -3050,3 +3052,50 @@ A reinforcement comes up its road and takes its place, charged to the front, emp
 **When the plains take the charge** is a second switch of the page: at contact, in its own round, today (in the tick of the first shots). The first two change the rules (DEC-45) and are not decided; their recordings come from a throwaway patch that is not in the repository.
 
 The blind readings, the critique, the table and the recommendation (**B Field**, fallback **A Wall**; the charge taken **at contact**) are in #1077. The look needs no DEC, protocol or simulation change. It replaces the arena plate (#327) and the "Kill feed" (#812, section 48).
+
+## 85. A fight as a line-up, round 3 (#1077) **[awaiting the owner's decision]**
+
+The same page: [`mockups/fight-line-up.html`](mockups/fight-line-up.html) (frames: [`mockups/img/fight-line-up-3/`](mockups/img/fight-line-up-3/), sources: [`mockups/src/fight-line-up/`](mockups/src/fight-line-up/)). It keeps section 84 except for what is written here.
+
+**Spent and charged.** Charged is the helmet filled with the player's colour, as today. A shot takes the charge and in the same moment its helmet goes out. A dead unit breaks up and is gone within 0.4 s. Three looks of "spent" on one switch:
+
+- **1 Dark**: dark inside (`DARK_PLATE`), the player's colour only in the outline and the gear, heavier than the ivory edge of a charged one. No ivory on it.
+- **2 Dark and charge**: the same, and a charged helmet carries the charge of the store (the lozenge) in its dome.
+- **3 Hatched**: the client as it is.
+
+The big helmet with a number follows the look: its level is solid behind an ivory edge, the part above it is dark in a coloured outline.
+
+**Contrast**, luminance of the inside of a charged helmet against a spent one, normal zoom (WCAG asks 3:1 for a graphic):
+
+| Colour | 1 Dark | 2 Dark and charge | 3 Hatched, ordinary screen | 3 Hatched, high density screen |
+|---|---|---|---|---|
+| Lapis | 7.6 | 4.9 | 1.2 | 1.8 |
+| Minium | 6.4 | 4.2 | 1.2 | 1.8 |
+| Glacier | 12.1 | 7.4 | 1.2 | 1.9 |
+| Shell | 10.2 | 6.3 | 1.2 | 1.9 |
+| Violet | 5.0 | 3.4 | 1.2 | 1.7 |
+| Madder | 4.7 | 3.2 | 1.2 | 1.6 |
+
+Looks 1 and 2 are measured on an ordinary screen (1 pixel per css pixel); on a high density one they differ by at most 0.5. The hatch needs the density: its lines never get thinner than a pixel, so at 1x they close up and the helmet reads as solid.
+
+**The fall-back.** A unit steps back 10 px, about half a helmet, in its own place, after its shot and when the plains take its charge. Who shoots takes a step of 4 px forward. Nobody changes places.
+
+**More than one rank.** A rank holds five. The further ranks stand half a place aside, so a unit of the second rank shoots through the gap from where it stands. Who joins takes free places at the ends of the ranks; nobody who is there moves away for them.
+
+**The ending.** The last shot lands, the loser disappears. 0.5 s after it the survivors run together where they stand (0.5 s) into one helmet with its number.
+
+- Taken: the helmet walks in (0.7 s), the capture charge rises out of it and runs into the ring, then the city changes its colour (2.2 s after the tick of the simulation, all over at 2.6 s).
+- Held: the helmet of the defenders walks back in.
+- Bounced: one helmet per road goes back.
+- Not paid: the helmet walks in, the amber sign of the missing charge stands over it, it goes back.
+- On a road: the helmet of the winner stays on the road.
+
+**When the next event comes first.** The simulation ends a fight in one tick, the ending is only played. In the four recorded bot matches of `apps/bots/tests/bench_pool` (30 fights, 30 minutes) no new fight began in the same place within 22 s; in 3 of the 30 the winner left within 0.4 s. A new order or a departure cuts the ending: the city changes its colour at once and the helmet goes to where its group is (0.4 s). A new fight in the place takes it over, its units step out of the helmet where it is. Case "New order at once" under "More".
+
+**The ground.** Water and the land of a city that has no part in the fight now count when a line-up looks for its place, and it may turn by 55 degrees and move aside. In nine recorded matches at the normal zoom no unit stands on water (round 2: 35 % of the unit frames at Fairground, 41 % with two roads). In "Two roads", eight against eight beside a lake, 18 % stand on the land of a third city: there is no other dry ground. The line-up is drawn over the rings and signs of its city, so the countdown ring lies under the fighters; the seconds of a crowded city move to the side away from the fight.
+
+**The plains charge**: the page opens on "At contact", the switch to today's rule stays, "Its own round" is gone. No rule is changed.
+
+**Known weak points.** What takes the charge on the plains is not said: every reader saw which unit lost it, none could name the cause (the red chevron has to be known). In two ranks at 1x a count can be one off. A dark helmet is the more striking of the two and may look selected to somebody new.
+
+The readings, the places of the client the change of the big helmet touches, the table and the recommendation (**1 Dark**) are in #1077. No DEC, protocol or simulation change.

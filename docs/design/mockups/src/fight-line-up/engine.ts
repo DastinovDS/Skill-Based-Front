@@ -13,8 +13,8 @@ import { createSceneSprites, MapScene, type SceneSprites } from '@client/render/
 import { renderRules, type RenderRules } from '@client/render/renderRules.ts';
 import type { RenderSource } from '@client/render/source.ts';
 import { CANVAS_BACKGROUND } from '@client/render/style.ts';
-import { LINE_ZOOM, look, type NodeNow, type VariantId } from './look.ts';
-import { ColumnDrill, DuelDrill, RankDrill } from './drills.ts';
+import { territoryOf } from '@client/render/territory.ts';
+import { LINE_ZOOM, look, WATER, type NodeNow, type PieceLook, type VariantId } from './look.ts';
 import { StoryTeller, type Story } from './story.ts';
 
 export interface PageData {
@@ -41,11 +41,11 @@ export interface Film {
   readonly events: readonly EventMsg[];
   readonly rules: RenderRules;
   readonly start: number;
-  /** Per drill: the stories of its fights and what the client's views are given beside them. */
-  readonly staged: Map<string, Staged>;
+  /** The stories of its fights and what the client's views are given beside them. */
+  staged: Staged | null;
 }
 
-/** What the scene draws in a variant: the film without what the line-ups show themselves. */
+/** What the scene draws under the line-ups: the film without what the line-ups show themselves. */
 export interface Staged {
   readonly stories: readonly Story[];
   readonly snaps: readonly SnapshotMsg[];
@@ -65,7 +65,6 @@ function apply(old: unknown, d: Diff): unknown {
   return list;
 }
 
-const DRILLS = { A: RankDrill, B: RankDrill, C: ColumnDrill, D: DuelDrill } as const;
 const FIGHT_EVENTS = new Set(['fight_started', 'fight_round', 'fight_ended', 'fight_group']);
 
 /**
@@ -74,28 +73,28 @@ const FIGHT_EVENTS = new Set(['fight_started', 'fight_round', 'fight_ended', 'fi
  * (the line-up stands for them); the store of a place with a fight; and a captured city changes hands
  * when its charge is paid on the picture, a second or two after the tick of the capture.
  */
-export function stage(film: Film, map: MapFile, variant: Exclude<VariantId, 'T0'>): Staged {
-  const key = variant === 'A' ? 'B' : variant;
-  const made = film.staged.get(key);
-  if (made !== undefined) return made;
-  const stories = new StoryTeller(map, film.snaps, film.events, DRILLS[variant]).tell();
+export function stage(film: Film, map: MapFile): Staged {
+  if (film.staged !== null) return film.staged;
+  const stories = new StoryTeller(map, film.snaps, film.events).tell();
   const nodes: (readonly NodeNow[])[] = [];
   const snaps = film.drawn.map((s, i) => {
     const on = stories.filter((x) => x.node !== null || x.edge !== null).filter((x) => i >= x.start && i < x.over);
     nodes.push((film.snaps[i] as SnapshotMsg).view.nodes as NodeNow[]);
     if (on.length === 0) return s;
-    const groups = new Set(on.flatMap((x) => x.hideGroups));
-    const figures = new Set(on.flatMap((x) => x.hideFigures));
+    const held = on.flatMap((x) => x.hides.filter((h) => i < h.helm.gone && i >= (x.endTick ?? h.helm.t0)));
+    const groups = new Set(held.filter((h) => h.own).map((h) => h.id));
+    const figures = new Set(held.filter((h) => !h.own).map((h) => h.id));
     for (const f of s.view.fights) if (on.some((x) => x.key === f.id)) for (const id of f.groups) groups.add(id);
-    const places = new Map(on.flatMap((x) => (x.node === null ? [] : [[x.node, x] as const])));
+    const busy = on.filter((x) => i < x.calm);
+    const places = new Map(busy.flatMap((x) => (x.node === null ? [] : [[x.node, x] as const])));
     // The garrison that has just taken the city stands in the line-up until it has closed up.
-    for (const x of on)
+    for (const x of busy)
       if (x.node !== null && x.endTick !== null && i >= x.endTick)
         for (const g of s.view.groups) if (g.location.kind === 'node' && g.location.node === x.node) groups.add(g.id);
     const before = (x: Story): SnapshotMsg | undefined =>
       x.flip !== null && x.endTick !== null && i >= x.endTick && i < x.flip ? film.drawn[x.endTick - 1] : undefined;
-    const held = nodes[i] as readonly NodeNow[];
-    nodes[i] = held.map((n, id) => {
+    const now = nodes[i] as readonly NodeNow[];
+    nodes[i] = now.map((n, id) => {
       const x = places.get(id);
       const old = x === undefined ? undefined : before(x);
       return old === undefined ? n : ((film.snaps[(x?.endTick ?? 1) - 1] as SnapshotMsg).view.nodes[id] as NodeNow);
@@ -132,8 +131,40 @@ export function stage(film: Film, map: MapFile, variant: Exclude<VariantId, 'T0'
     })
     .sort((a, b) => a.tick - b.tick);
   const staged = { stories, snaps, events, nodes };
-  film.staged.set(key, staged);
+  film.staged = staged;
   return staged;
+}
+
+/** Whose land a point is, from a picture of the areas: a lookup, since the placement asks thousands of times. */
+function landOf(data: PageData): (x: number, y: number) => number | null {
+  const { cells } = territoryOf(data.map, data.geo);
+  const { width, height } = data.map.meta;
+  const half = 0.5;
+  const w = Math.ceil(width * half);
+  const h = Math.ceil(height * half);
+  const ids = new Int16Array(w * h).fill(WATER);
+  const g = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
+  if (g === null) return () => null;
+  cells.forEach((cell, id) => {
+    g.clearRect(0, 0, w, h);
+    g.beginPath();
+    cell.forEach((p, i) => (i === 0 ? g.moveTo(p.x * half, p.y * half) : g.lineTo(p.x * half, p.y * half)));
+    g.fill();
+    const xs = cell.map((p) => p.x * half);
+    const ys = cell.map((p) => p.y * half);
+    const x0 = Math.max(0, Math.floor(Math.min(...xs)));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys)));
+    const wide = Math.min(w, Math.ceil(Math.max(...xs))) - x0;
+    const high = Math.min(h, Math.ceil(Math.max(...ys))) - y0;
+    if (wide <= 0 || high <= 0) return;
+    const { data: px } = g.getImageData(x0, y0, wide, high);
+    for (let i = 0; i < wide * high; i++) if ((px[i * 4 + 3] ?? 0) > 127) ids[(y0 + Math.floor(i / wide)) * w + x0 + (i % wide)] = id;
+  });
+  return (x, y) => {
+    const i = Math.floor(x * half);
+    const j = Math.floor(y * half);
+    return i < 0 || j < 0 || i >= w || j >= h ? null : (ids[j * w + i] ?? null);
+  };
 }
 
 export async function loadFilm(packed: string): Promise<Film> {
@@ -160,7 +191,7 @@ export async function loadFilm(packed: string): Promise<Film> {
       })),
     },
   }));
-  return { snaps, drawn, events: rec.events, rules: renderRules(rec.rules), start: rec.first.tick, staged: new Map() };
+  return { snaps, drawn, events: rec.events, rules: renderRules(rec.rules), start: rec.first.tick, staged: null };
 }
 
 const QUIET: OverlayState = {
@@ -186,7 +217,9 @@ export class Stage {
   /** The last `jump` built the scene again. */
   rebuilt = false;
 
-  constructor(private readonly data: PageData) {}
+  constructor(private readonly data: PageData) {
+    look.land = landOf(data);
+  }
 
   async init(canvas: HTMLCanvasElement, host: HTMLElement): Promise<void> {
     await this.app.init({
@@ -202,9 +235,11 @@ export class Stage {
     this.sprites = createSceneSprites(this.app.renderer);
   }
 
-  /** Shows `film` in the look `variant`; the promise resolves once the background is in. */
-  show(film: Film, variant: VariantId): Promise<void> {
+  /** Shows `film` as `variant`, the helmets as `piece`; the promise resolves once the background is in. */
+  show(film: Film, variant: VariantId, piece: PieceLook = look.piece): Promise<void> {
     look.variant = variant;
+    // Today's client is shown as it is.
+    look.piece = variant === 'T0' ? 'hatch' : piece;
     this.film = film;
     this.shown = { count: -1, list: [] };
     this.scene?.destroy();
@@ -257,7 +292,7 @@ export class Stage {
   /** What the line-ups are drawn from; `null` where the client draws the fight itself (T0, far out). */
   private staged(film: Film): Staged | null {
     if (look.variant === 'T0' || this.view.scale < LINE_ZOOM) return null;
-    return stage(film, this.data.map, look.variant);
+    return stage(film, this.data.map);
   }
 
   /**
@@ -271,7 +306,7 @@ export class Stage {
     if (this.rebuilt) {
       t = 0;
       this.tick = 0;
-      await this.show(this.film, look.variant);
+      await this.show(this.film, look.variant, look.piece);
     }
     const scene = this.scene as unknown as { onFrame(ticker: { deltaMS: number }): void } | null;
     for (; t < tick; t += 2) {
@@ -287,6 +322,7 @@ export class Stage {
 
   /** One frame now: `ms` of real time since the last (what eases by the clock). */
   draw(ms: number): void {
+    look.ms = ms;
     const ticker = this.app.ticker;
     // The ticker is stopped: its listeners (the scene, the renderer) run once, by hand.
     ticker.update(ticker.lastTime + ms);

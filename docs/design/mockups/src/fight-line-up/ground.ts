@@ -1,9 +1,9 @@
 /**
- * Where a line-up stands: the four arrangements of the round, in css px round the city (or the meeting
- * point of a road). Everything is measured along the axis, the line from the place to the enemy.
+ * Where a line-up stands, css px round the city (or the meeting point of a road): two ranks face each
+ * other in front of the city. Everything is measured along the axis, the line from the place to the
+ * enemy.
  */
 import type { Slot } from './drills.ts';
-import type { VariantId } from './look.ts';
 
 export interface Pt {
   readonly x: number;
@@ -14,8 +14,9 @@ export interface Stand extends Pt {
   readonly s: number;
 }
 
+type Pair<T> = readonly [T, T];
+
 export interface Field {
-  readonly variant: Exclude<VariantId, 'T0'>;
   /** The angle from the place towards the side that stands outside. */
   readonly axis: number;
   /** The radius of the capacity ring, css px; 0 on a road. */
@@ -24,15 +25,25 @@ export interface Field {
   readonly k: number;
   /** How much farther out than usual the whole line-up stands; on a road, how far along it. */
   readonly push: number;
-  /** The rows behind the front of the inner and the outer side. */
-  readonly depth: readonly [number, number];
-  readonly width: readonly [number, number];
+  /** How far the line-up has moved sideways, off its axis. */
+  readonly slide: number;
+  /** The ranks behind the first of the inner and the outer side. */
+  readonly depth: Pair<number>;
   /** Somebody of the inner, the outer side carries a chevron: its helmets get the room for one. */
-  readonly marks: readonly [boolean, boolean];
+  readonly marks: Pair<boolean>;
 }
 
 /** The room of one helmet, css px at scale 1: its width, its height without and with a chevron over it. */
-const ROOM = { w: 21.5, h: 19, marked: 27 } as const;
+const ROOM = { w: 22, h: 19.5, marked: 27 } as const;
+/** From front to front, from rank to rank. */
+const GAP = 42;
+const RANKS = 27;
+/** Half a helmet: how far a unit without its charge stands behind its place. */
+export const FALL = 10;
+/** The step of the next to shoot. */
+const STEP = 4;
+/** From the capacity ring to the rearmost helmet. */
+const AIR = 13;
 
 /**
  * From helmet to helmet in the direction `a`. A chevron stands over its helmet, so a line that runs up
@@ -42,92 +53,32 @@ function pitch(f: Field, outer: boolean, a: number): number {
   const h = f.marks[outer ? 1 : 0] ? ROOM.marked : ROOM.h;
   return f.k / Math.hypot(Math.cos(a) / ROOM.w, Math.sin(a) / h);
 }
-/** From front to front. */
-const GAP = { A: 40, B: 42, C: 42, D: 42 } as const;
 
-const polar = (a: number, r: number): Pt => ({ x: r * Math.cos(a), y: r * Math.sin(a) });
-
-/** The angle of the place `x` on an arc of radius `r`: the helmets keep the room their direction needs. */
-function arcAngle(f: Field, outer: boolean, x: number, r: number): number {
-  let a = f.axis;
-  const n = Math.ceil(Math.abs(x) * 6);
-  for (let i = 0; i < n; i++) a += ((x / n) * pitch(f, outer, a + Math.PI / 2)) / r;
-  return a;
-}
-
-/** The place of `slot`; `outer`: the side that came by the road (an attacker), else the one in the city. */
+/** The place of `slot`; `outer`: the side that came by the road (an attacker), else the one at the city. */
 export function standAt(f: Field, outer: boolean, slot: Slot): Stand {
   const { k, ring, axis, push } = f;
-  const ux = Math.cos(axis);
-  const uy = Math.sin(axis);
-  const put = (along: number, across: number, s = 1): Stand => ({
-    x: ux * along - uy * across,
-    y: uy * along + ux * across,
-    s: s * k,
-  });
-  const step = slot.up ? 5 * k : 0;
-  const across = pitch(f, outer, axis + Math.PI / 2);
-  const along = Math.max(pitch(f, outer, axis), 20 * k);
-  const close = 0.84;
-  const half = (GAP[f.variant] / 2) * k;
-  if (ring === 0) {
-    // A road: both sides stand off the meeting point, their fronts towards it. `push` moves both along the road,
-    // off a city that stands close.
-    const sign = outer ? 1 : -1;
-    if (f.variant === 'D') {
-      if (slot.duel) return put(push + sign * half, 0, 1.15);
-      return put(push + sign * (half + 23 * k + slot.row * along * close), slot.x * across * close, 0.85);
-    }
-    return put(push + sign * (half + slot.row * along - step), slot.x * across);
-  }
-  switch (f.variant) {
-    case 'A': {
-      // Arcs round one middle. With many ranks it lies behind the city, so the rearmost still have room.
-      const front = ring + 5 * k + push;
-      const back = Math.max(0, 25 * k - (front - Math.max(1, f.depth[0]) * Math.max(pitch(f, false, axis), 20 * k)));
-      const r = front + back + (outer ? GAP.A * k + slot.row * along - step : step - slot.row * along);
-      const p = polar(arcAngle(f, outer, slot.x, r), r);
-      return { x: p.x - ux * back, y: p.y - uy * back, s: k };
-    }
-    case 'B': {
-      const front = ring + 13 * k + push + Math.max(1, f.depth[0]) * Math.max(pitch(f, false, axis), 20 * k);
-      if (outer) return put(front + GAP.B * k + slot.row * along - step, slot.x * across);
-      return put(front - slot.row * along + step, slot.x * across);
-    }
-    case 'C': {
-      const front = ring + 9 * k + push;
-      if (outer) return put(front + GAP.C * k + slot.row * along - step, slot.x * across);
-      return put(front - slot.row * along + step, slot.x * across);
-    }
-    case 'D': {
-      const front = ring + 6 * k + push;
-      if (outer) {
-        if (slot.duel) return put(front + GAP.D * k, 0, 1.15);
-        return put(front + (GAP.D + 23) * k + slot.row * along * close, slot.x * across * close, 0.85);
-      }
-      if (slot.duel) return put(front, 0, 1.15);
-      const rows = f.depth[0];
-      return put((rows / 2 - slot.row) * along * close - k, slot.x * across * close, 0.85);
-    }
-  }
+  const back = (slot.row * RANKS + (slot.back ? FALL : 0) - (slot.up ? STEP : 0)) * k;
+  const half = (GAP / 2) * k;
+  // On a road both sides stand off the meeting point; at a city the inner side has the room for all its
+  // ranks and for the fall-back between its front and the ring.
+  const middle = ring === 0 ? push : ring + push + (AIR + FALL + f.depth[0] * RANKS) * k + half;
+  const along = middle + (outer ? 1 : -1) * (half + back);
+  const across = slot.x * pitch(f, outer, axis + Math.PI / 2) + f.slide;
+  return {
+    x: Math.cos(axis) * along - Math.sin(axis) * across,
+    y: Math.sin(axis) * along + Math.cos(axis) * across,
+    s: k,
+  };
 }
 
-/** The boxes a line-up may fill, css px round the place: every slot of its ranks, the step back too. */
-export function footprint(f: Field): { x: number; y: number; half: number }[] {
-  const out: { x: number; y: number; half: number }[] = [];
-  for (const outer of [false, true]) {
-    const i = outer ? 1 : 0;
-    const w = f.width[i];
-    for (let row = 0; row <= Math.max(f.variant === 'A' || f.variant === 'B' ? 1 : 0, f.depth[i]); row++) {
-      for (let c = 0; c < w; c++) {
-        const p = standAt(f, outer, { x: c - (w - 1) / 2, row, up: false, duel: false });
-        out.push({ x: p.x, y: p.y, half: 10 * p.s });
-      }
-    }
-    if (f.variant === 'D') {
-      const p = standAt(f, outer, { x: 0, row: 0, up: true, duel: true });
-      out.push({ x: p.x, y: p.y, half: 10 * p.s });
-    }
-  }
-  return out;
+/** The boxes a line-up may fill, css px round the place: every place of its ranks, fallen back too. */
+export function footprint(f: Field, places: Pair<readonly { x: number; row: number }[]>): (Pt & { half: number; outer: boolean })[] {
+  return places.flatMap((list, i) =>
+    list.flatMap((p) =>
+      [false, true].map((back) => {
+        const at = standAt(f, i === 1, { ...p, up: false, back });
+        return { x: at.x, y: at.y, half: 10 * at.s, outer: i === 1 };
+      }),
+    ),
+  );
 }

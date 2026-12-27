@@ -1,21 +1,20 @@
-/** The page of the mockup: one large view of the client's renderer, the variants as buttons. */
+/** The page of the mockup: one large view of the client's renderer, the three looks as buttons. */
+import { chevronBadgeSpec, helmetChipSpec } from '@client/render/bakedShapes.ts';
+import { EntityKit, Token } from '@client/render/shapes.ts';
 import { setReducedMotion } from '@client/render/motion.ts';
 import { loadFilm, Stage, stage as staged, type Film, type PageData } from './engine.ts';
-import { LINE_ZOOM, look, type VariantId } from './look.ts';
+import { LINE_ZOOM, look, type PieceLook } from './look.ts';
 import { check } from './story.ts';
 import { lineViews } from './views/fightView.ts';
 
-const VARIANTS: readonly { id: VariantId; name: string; line: string }[] = [
-  { id: 'T0', name: 'Today', line: 'The fight is on a plate beside the map.' },
-  { id: 'A', name: 'Wall', line: 'The defenders stand on the city’s ring, the attackers in an arc outside it.' },
-  { id: 'B', name: 'Field', line: 'Two ranks face each other in front of the city. A unit that has shot goes to the rear rank.' },
-  { id: 'C', name: 'Column', line: 'Each side stands one behind the other on the road. The first shoots and goes to the end.' },
-  { id: 'D', name: 'Duel', line: 'Each side keeps close together. The two who shoot step out between them.' },
+const LOOKS: readonly { id: PieceLook; key: string; name: string; line: string }[] = [
+  { id: 'dark', key: '1', name: 'Dark', line: 'Solid: can shoot. Dark: its charge is spent.' },
+  { id: 'gem', key: '2', name: 'Dark and charge', line: 'Solid with a charge: can shoot. Dark: its charge is spent.' },
+  { id: 'hatch', key: '3', name: 'Hatched', line: 'Round 2. Solid: can shoot. Hatched: its charge is spent.' },
 ];
 const BURNS = [
-  { id: 'contact', name: 'At contact', line: 'The plains take the charge on contact, 2 s before the first shots.' },
-  { id: 'round', name: 'Its own round', line: 'The plains take the charge in the first round, the shots start 2 s later.' },
-  { id: 'today', name: 'Today', line: 'The plains take the charge in the moment of the first shots.' },
+  { id: 'contact', name: 'At contact', line: 'The plains take a charge on contact, 2 s before the first shots.' },
+  { id: 'today', name: 'Today', line: 'The plains take a charge in the moment of the first shots.' },
 ] as const;
 type Burn = (typeof BURNS)[number]['id'];
 
@@ -40,17 +39,19 @@ const CASES: Readonly<Record<string, Case>> = {
   road: { name: 'On the road', film: 'road', x: 540, y: 640, from: 0 },
   held: { name: 'The city holds', film: 'held', x: 510, y: 870, from: 4 },
   unpaid: { name: 'No charge to capture', film: 'unpaid', x: 580, y: 250, from: 4 },
+  onward: { name: 'New order at once', film: 'onward', x: 720, y: 330, from: 30 },
 };
 const ZOOMS: Readonly<Record<string, number>> = { near: 1.7, normal: 1, far: 0.6 };
 /** A round is over on the picture this long after its tick. */
-const DONE = 15;
+const DONE = 14;
 
-const state = { v: 'B' as VariantId, burn: 'contact' as Burn, c: 'plains', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
-type Flag = 'slow' | 'grey' | 'still';
+const state = { v: 'dark' as PieceLook, today: false, burn: 'contact' as Burn, c: 'plains', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
+type Flag = 'slow' | 'grey' | 'still' | 'today';
 const FLAGS: readonly [Flag, string][] = [
   ['slow', 'Half speed'],
   ['grey', 'Grey'],
   ['still', 'Reduced motion'],
+  ['today', 'T0 Today’s arena'],
 ];
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -73,8 +74,9 @@ const filmNow = (): Film => films[filmName(state.burn)] as Film;
 
 /** The ticks at which a step ends: every line-up has opened, every round and every end is through. */
 function steps(): number[] {
-  const stories = staged(filmNow(), data.map, 'B').stories;
-  const all = stories.flatMap((s) => [s.start + 9, ...s.rounds.map((r) => r + DONE), s.over + 2]);
+  const stories = staged(filmNow(), data.map).stories;
+  // The last round ends with the survivors under one helmet, then comes the end of the fight.
+  const all = stories.flatMap((s) => [s.start + 9, ...s.rounds.map((r) => (r === s.endTick ? (s.helms[0]?.t1 ?? r + DONE) + 1 : r + DONE)), s.over + 2]);
   return [...new Set(all.filter((t) => t > 0 && t < stage.length))].sort((a, b) => a - b);
 }
 
@@ -82,7 +84,7 @@ function steps(): number[] {
 
 function read(): void {
   const q = new URLSearchParams(location.hash.slice(1));
-  const v = VARIANTS.find((x) => x.id === q.get('v'));
+  const v = LOOKS.find((x) => x.key === q.get('look'));
   const burn = BURNS.find((x) => x.id === q.get('burn'));
   const c = q.get('case');
   const z = q.get('zoom');
@@ -93,11 +95,11 @@ function read(): void {
   if (z !== null && z in ZOOMS) state.z = z;
   state.t = t !== null && Number.isFinite(Number(t)) ? Number(t) : caseNow().from;
   for (const [flag] of FLAGS) state[flag] = q.has(flag);
-  state.more = q.has('more') || state.grey || state.still || state.slow || caseNow().main !== true;
+  state.more = q.has('more') || state.today || state.grey || state.still || state.slow || caseNow().main !== true;
 }
 
 function write(): void {
-  const q = [`v=${state.v}`, `burn=${state.burn}`, `case=${state.c}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
+  const q = [`look=${LOOKS.find((x) => x.id === state.v)?.key ?? '1'}`, `burn=${state.burn}`, `case=${state.c}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
   for (const [flag] of FLAGS) if (state[flag]) q.push(flag);
   if (state.more) q.push('more');
   history.replaceState(null, '', `#${q.join('&')}`);
@@ -119,9 +121,9 @@ function aim(): void {
   stage.look(c.x, c.y, ZOOMS[state.z] as number);
 }
 
-async function load(v: VariantId, film: Film, t: number): Promise<void> {
+async function load(film: Film, t: number): Promise<void> {
   stage.tick = 0;
-  await stage.show(film, v);
+  await stage.show(film, state.today ? 'T0' : 'line', state.v);
   aim();
   await stage.jump(Math.min(t, film.snaps.length - 1));
 }
@@ -132,7 +134,7 @@ function mark(): void {
     for (const b of document.querySelectorAll(`[data-${attr}]`))
       b.setAttribute('aria-pressed', String(b.getAttribute(`data-${attr}`) === value));
   };
-  press('v', state.v);
+  press('v', state.today ? '' : state.v);
   press('burn', state.burn);
   press('case', state.c);
   press('zoom', state.z);
@@ -142,17 +144,18 @@ function mark(): void {
   $('more').setAttribute('aria-expanded', String(state.more));
   $('extra').hidden = !state.more;
   $('play').textContent = playing ? 'Pause' : 'Play';
-  const v = VARIANTS.find((x) => x.id === state.v);
+  const v = LOOKS.find((x) => x.id === state.v);
+  const line = state.today ? 'Today’s arena beside the city.' : v?.line;
   const plains = `${caseNow().film}.contact` in films ? BURNS.find((x) => x.id === state.burn)?.line : undefined;
-  $('cap').textContent = [v?.line, plains].filter((x) => x !== undefined).join(' ');
+  $('cap').textContent = [line, plains].filter((x) => x !== undefined).join(' ');
   document.documentElement.classList.toggle('grey', state.grey);
-  $('view').setAttribute('aria-label', `${caseNow().name}, ${v?.name ?? ''}`);
+  $('view').setAttribute('aria-label', `${caseNow().name}, ${state.today ? 'today' : (v?.name ?? '')}`);
 }
 
 async function refresh(): Promise<void> {
   mark();
   setReducedMotion(state.still ? true : null);
-  await load(state.v, filmNow(), state.t);
+  await load(filmNow(), state.t);
   stage.settle();
   $<HTMLInputElement>('scrub').max = String(stage.length);
   write();
@@ -178,14 +181,13 @@ const keep = (): void => {
   state.t = stage.tick;
 };
 
-for (const v of VARIANTS) {
-  const b = button(v.id === 'T0' ? v.name : `${v.id} ${v.name}`, 'v', v.id, 'vars', () => {
+for (const v of LOOKS)
+  button(`${v.key} ${v.name}`, 'v', v.id, 'vars', () => {
     keep();
     state.v = v.id;
+    state.today = false;
     update();
   });
-  if (v.id === 'T0') b.className = 'ref';
-}
 for (const x of BURNS) {
   const b = button(x.name, 'burn', x.id, 'burns', () => {
     state.burn = x.id;
@@ -220,6 +222,11 @@ for (const [id, c] of Object.entries(CASES))
 for (const [flag, label] of FLAGS)
   button(label, 'flag', flag, 'flags', () => {
     state[flag] = !state[flag];
+    if (flag === 'today') {
+      keep();
+      update();
+      return;
+    }
     setReducedMotion(state.still ? true : null);
     mark();
     write();
@@ -334,5 +341,9 @@ Object.assign(globalThis, {
     look,
     lineViews,
     setReducedMotion,
+    helmetChipSpec,
+    chevronBadgeSpec,
+    Token,
+    EntityKit,
   },
 });
