@@ -21,9 +21,7 @@ h1{font:600 20px/1 'EB Garamond',Georgia,serif;letter-spacing:.04em;margin:0 8px
 button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);padding:6px 10px;font:500 13px/1 system-ui,sans-serif;cursor:pointer;border-radius:0;min-height:30px}
 button:hover{border-color:var(--rule);color:var(--ink)}
 button[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
-button:disabled{opacity:.45;cursor:default}
 #vars button{padding:7px 12px;font-size:14px}
-button.ref{border-style:dashed}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 main{padding:0 16px 14px;flex:1;display:flex;flex-direction:column}
 #cap{margin:0 0 8px;font:500 17px/1.35 'EB Garamond',Georgia,serif;color:var(--ink-soft)}
@@ -39,9 +37,8 @@ canvas{display:block}
 </head>
 <body>
 <header>
-  <div class="bar"><h1>Fight line-up</h1><div class="group" id="vars" role="group" aria-label="Spent and charged units"><span aria-hidden="true">Spent units</span></div></div>
+  <div class="bar"><h1>Fight line-up</h1><div class="group" id="vars" role="group" aria-label="Spent units"><span aria-hidden="true">Spent units</span></div></div>
   <div class="bar">
-    <div class="group" id="burns" role="group" aria-label="Plains take the charge"><span aria-hidden="true">Plains take the charge</span></div>
     <div class="group" id="zooms" role="group" aria-label="Zoom"><span aria-hidden="true">Zoom</span></div>
   </div>
   <div class="bar">

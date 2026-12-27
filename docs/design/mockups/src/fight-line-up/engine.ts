@@ -239,7 +239,7 @@ export class Stage {
   show(film: Film, variant: VariantId, piece: PieceLook = look.piece): Promise<void> {
     look.variant = variant;
     // Today's client is shown as it is.
-    look.piece = variant === 'T0' ? 'hatch' : piece;
+    look.piece = variant === 'T0' ? 'client' : piece;
     this.film = film;
     this.shown = { count: -1, list: [] };
     this.scene?.destroy();

@@ -7,8 +7,27 @@ export type VariantId = 'T0' | 'line';
 /** The ground that belongs to no city: a lake or a river (`look.land`). */
 export const WATER = -1;
 
-/** How a helmet shows that its charge is gone (`views/bakedShapes.ts`). */
-export type PieceLook = 'dark' | 'gem' | 'hatch';
+/**
+ * The inside of a helmet without a charge: rules of the player's colour on a dark ground. `ground` and
+ * `rule` are shares of the player's colour in the dark plate (0 the plate, 1 the full colour).
+ */
+export interface Hatch {
+  readonly ground: number;
+  readonly rule: number;
+  /** Units of the drawing (a small helmet is 19 wide, 1.08 css px a unit at the normal zoom). */
+  readonly width: number;
+  readonly pitch: number;
+}
+
+/** How a helmet shows that its charge is gone (`views/bakedShapes.ts`); `client`: the client as it is. */
+export type PieceLook = 'thin' | 'soft' | 'broad' | 'light' | 'dark' | 'client';
+
+export const HATCHES: Partial<Record<PieceLook, Hatch>> = {
+  thin: { ground: 0, rule: 0.6, width: 1, pitch: 4 },
+  soft: { ground: 0.2, rule: 0.45, width: 1.4, pitch: 4 },
+  broad: { ground: 0.08, rule: 0.6, width: 2, pitch: 5 },
+  light: { ground: 0.4, rule: 0.7, width: 1.5, pitch: 4 },
+};
 
 /** A box on the screen, css px of the map (world units times the zoom). */
 export interface Box {

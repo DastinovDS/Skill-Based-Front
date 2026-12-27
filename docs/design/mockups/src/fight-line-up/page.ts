@@ -1,22 +1,19 @@
-/** The page of the mockup: one large view of the client's renderer, the three looks as buttons. */
+/** The page of the mockup: one large view of the client's renderer, the looks of a spent helmet as buttons. */
 import { chevronBadgeSpec, helmetChipSpec } from '@client/render/bakedShapes.ts';
 import { EntityKit, Token } from '@client/render/shapes.ts';
 import { setReducedMotion } from '@client/render/motion.ts';
 import { loadFilm, Stage, stage as staged, type Film, type PageData } from './engine.ts';
-import { LINE_ZOOM, look, type PieceLook } from './look.ts';
+import { HATCHES, LINE_ZOOM, look, type PieceLook } from './look.ts';
 import { check } from './story.ts';
 import { lineViews } from './views/fightView.ts';
 
-const LOOKS: readonly { id: PieceLook; key: string; name: string; line: string }[] = [
-  { id: 'dark', key: '1', name: 'Dark', line: 'Solid: can shoot. Dark: its charge is spent.' },
-  { id: 'gem', key: '2', name: 'Dark and charge', line: 'Solid with a charge: can shoot. Dark: its charge is spent.' },
-  { id: 'hatch', key: '3', name: 'Hatched', line: 'Round 2. Solid: can shoot. Hatched: its charge is spent.' },
+const LOOKS: readonly { id: PieceLook; key: string; name: string }[] = [
+  { id: 'thin', key: '1', name: 'Thin' },
+  { id: 'soft', key: '2', name: 'Soft' },
+  { id: 'broad', key: '3', name: 'Broad' },
+  { id: 'light', key: '4', name: 'Light' },
+  { id: 'dark', key: '5', name: 'Dark' },
 ];
-const BURNS = [
-  { id: 'contact', name: 'At contact', line: 'The plains take a charge on contact, 2 s before the first shots.' },
-  { id: 'today', name: 'Today', line: 'The plains take a charge in the moment of the first shots.' },
-] as const;
-type Burn = (typeof BURNS)[number]['id'];
 
 interface Case {
   readonly name: string;
@@ -45,7 +42,7 @@ const ZOOMS: Readonly<Record<string, number>> = { near: 1.7, normal: 1, far: 0.6
 /** A round is over on the picture this long after its tick. */
 const DONE = 14;
 
-const state = { v: 'dark' as PieceLook, today: false, burn: 'contact' as Burn, c: 'plains', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
+const state = { v: 'soft' as PieceLook, today: false, c: 'plains', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
 type Flag = 'slow' | 'grey' | 'still' | 'today';
 const FLAGS: readonly [Flag, string][] = [
   ['slow', 'Half speed'],
@@ -66,11 +63,7 @@ let stop: number | null = null;
 let busy: Promise<void> = Promise.resolve();
 
 const caseNow = (): Case => CASES[state.c] as Case;
-const filmName = (burn: Burn): string => {
-  const name = `${caseNow().film}.${burn}`;
-  return name in films ? name : caseNow().film;
-};
-const filmNow = (): Film => films[filmName(state.burn)] as Film;
+const filmNow = (): Film => films[caseNow().film] as Film;
 
 /** The ticks at which a step ends: every line-up has opened, every round and every end is through. */
 function steps(): number[] {
@@ -85,12 +78,10 @@ function steps(): number[] {
 function read(): void {
   const q = new URLSearchParams(location.hash.slice(1));
   const v = LOOKS.find((x) => x.key === q.get('look'));
-  const burn = BURNS.find((x) => x.id === q.get('burn'));
   const c = q.get('case');
   const z = q.get('zoom');
   const t = q.get('t');
   if (v !== undefined) state.v = v.id;
-  if (burn !== undefined) state.burn = burn.id;
   if (c !== null && c in CASES) state.c = c;
   if (z !== null && z in ZOOMS) state.z = z;
   state.t = t !== null && Number.isFinite(Number(t)) ? Number(t) : caseNow().from;
@@ -99,7 +90,7 @@ function read(): void {
 }
 
 function write(): void {
-  const q = [`look=${LOOKS.find((x) => x.id === state.v)?.key ?? '1'}`, `burn=${state.burn}`, `case=${state.c}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
+  const q = [`look=${LOOKS.find((x) => x.id === state.v)?.key ?? '1'}`, `case=${state.c}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
   for (const [flag] of FLAGS) if (state[flag]) q.push(flag);
   if (state.more) q.push('more');
   history.replaceState(null, '', `#${q.join('&')}`);
@@ -135,19 +126,14 @@ function mark(): void {
       b.setAttribute('aria-pressed', String(b.getAttribute(`data-${attr}`) === value));
   };
   press('v', state.today ? '' : state.v);
-  press('burn', state.burn);
   press('case', state.c);
   press('zoom', state.z);
   for (const [flag] of FLAGS) document.querySelector(`[data-flag="${flag}"]`)?.setAttribute('aria-pressed', String(state[flag]));
-  // The switch has nothing to say where no plains are fought over.
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-burn]')) b.disabled = !(`${caseNow().film}.contact` in films);
   $('more').setAttribute('aria-expanded', String(state.more));
   $('extra').hidden = !state.more;
   $('play').textContent = playing ? 'Pause' : 'Play';
   const v = LOOKS.find((x) => x.id === state.v);
-  const line = state.today ? 'Today’s arena beside the city.' : v?.line;
-  const plains = `${caseNow().film}.contact` in films ? BURNS.find((x) => x.id === state.burn)?.line : undefined;
-  $('cap').textContent = [line, plains].filter((x) => x !== undefined).join(' ');
+  $('cap').textContent = state.today ? 'Today’s arena beside the city.' : v?.id === 'dark' ? 'Solid: can shoot. Dark: its charge is spent.' : 'Solid: can shoot. Dark hatch: its charge is spent.';
   document.documentElement.classList.toggle('grey', state.grey);
   $('view').setAttribute('aria-label', `${caseNow().name}, ${state.today ? 'today' : (v?.name ?? '')}`);
 }
@@ -188,16 +174,6 @@ for (const v of LOOKS)
     state.today = false;
     update();
   });
-for (const x of BURNS) {
-  const b = button(x.name, 'burn', x.id, 'burns', () => {
-    state.burn = x.id;
-    state.t = caseNow().from;
-    playing = true;
-    stop = null;
-    update();
-  });
-  if (x.id === 'today') b.className = 'ref';
-}
 for (const z of Object.keys(ZOOMS))
   button(z.charAt(0).toUpperCase() + z.slice(1), 'zoom', z, 'zooms', () => {
     keep();
@@ -339,6 +315,7 @@ Object.assign(globalThis, {
     check,
     data,
     look,
+    HATCHES,
     lineViews,
     setReducedMotion,
     helmetChipSpec,

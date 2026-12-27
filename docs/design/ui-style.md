@@ -3053,7 +3053,9 @@ A reinforcement comes up its road and takes its place, charged to the front, emp
 
 The blind readings, the critique, the table and the recommendation (**B Field**, fallback **A Wall**; the charge taken **at contact**) are in #1077. The look needs no DEC, protocol or simulation change. It replaces the arena plate (#327) and the "Kill feed" (#812, section 48).
 
-## 85. A fight as a line-up, round 3 (#1077) **[awaiting the owner's decision]**
+## 85. A fight as a line-up, round 3 (#1077) **[the flow accepted by the owner, 2026-12-27; the look of a spent unit open, section 86]**
+
+**The owner's answer.** Accepted: the flow of the fight (the line-up in the open in front of the city, the short fall-back, one helmet once the fight is decided), with the plains taking the charge **at contact**, which is also his decision on the rule (DEC-45 in `mechanics.md`, not implemented yet: #1083). Not accepted: the look of a spent unit. In Dark the complete lack of a fill strikes the eye too much; the hatch should stay, but darker. The arena plate (#327) and the "Kill feed" (#812, section 48) are replaced when the client code of the line-up comes. The looks "Dark and charge" and "Hatched" and the switch of the plains charge left the page (git history: commit `76a0a4b`).
 
 The same page: [`mockups/fight-line-up.html`](mockups/fight-line-up.html) (frames: [`mockups/img/fight-line-up-3/`](mockups/img/fight-line-up-3/), sources: [`mockups/src/fight-line-up/`](mockups/src/fight-line-up/)). It keeps section 84 except for what is written here.
 
@@ -3099,3 +3101,38 @@ Looks 1 and 2 are measured on an ordinary screen (1 pixel per css pixel); on a h
 **Known weak points.** What takes the charge on the plains is not said: every reader saw which unit lost it, none could name the cause (the red chevron has to be known). In two ranks at 1x a count can be one off. A dark helmet is the more striking of the two and may look selected to somebody new.
 
 The readings, the places of the client the change of the big helmet touches, the table and the recommendation (**1 Dark**) are in #1077. No DEC, protocol or simulation change.
+
+## 86. A fight as a line-up, round 4: a dark hatch for spent units (#1077) **[awaiting the owner's decision]**
+
+The same page: [`mockups/fight-line-up.html`](mockups/fight-line-up.html) (frames: [`mockups/img/fight-line-up-4/`](mockups/img/fight-line-up-4/), sources: [`mockups/src/fight-line-up/`](mockups/src/fight-line-up/)). Only the inside of a helmet without a charge changes. The rest is section 85, with the plains charge always at contact.
+
+**The rule of all steps.** Outline, shape and size are those of Dark: the player's colour in a heavier outline, no ivory. Inside, rules of the player's colour on a dark ground. The own rules are level, the opponent's lean by 45 degrees, as their land and buildings do, so the sides differ once more than today. The big helmet with a number follows, its spent part too; its rules are wider and further apart, not more of them.
+
+`Ground` and `rule` are shares of the player's colour in `DARK_PLATE`; width and pitch are units of the drawing (1.08 px at the normal zoom).
+
+| Step | Ground | Rule | Width / pitch | In words |
+|---|---|---|---|---|
+| 1 Thin | 0 | 60 % | 1 / 4 | thin rules on the black of Dark |
+| 2 Soft | 20 % | 45 % | 1.4 / 4 | a deep tone of the colour, a quiet hatch in it |
+| 3 Broad | 8 % | 60 % | 2 / 5 | few broad bars |
+| 4 Light | 40 % | 70 % | 1.5 / 4 | the nearest to round 2 |
+| 5 Dark | 0 | none | | round 3, for comparison |
+
+**Contrast** of the mean tone of the inside, charged to spent, rendered pixels, the lower of own and enemy; the aim is 3:1:
+
+| Colour | 1 Thin | 2 Soft | 3 Broad | 4 Light | 5 Dark |
+|---|---|---|---|---|---|
+| Lapis | 4.1 / 4.7 | 4.2 / 4.1 | 3.9 / 3.9 | 2.5 | 7.4 |
+| Minium | 3.7 / 4.2 | 3.8 / 3.7 | 3.6 / 3.5 | 2.4 | 6.3 |
+| Glacier | 5.0 / 6.1 | 5.3 / 5.2 | 4.9 / 4.7 | 2.8 | 11.6 |
+| Shell | 4.7 / 5.5 | 4.8 / 4.7 | 4.5 / 4.4 | 2.7 | 9.8 |
+| Violet | 3.2 / 3.6 | 3.3 / 3.2 | 3.1 / 3.1 | 2.2 | 5.0 |
+| Madder | 3.1 / 3.4 | 3.2 / 3.1 | 3.0 / 3.0 | 2.2 | 4.6 |
+
+First an ordinary screen (1 pixel per css pixel), then a high density one (2); one number: the ordinary screen. Light misses the aim (2.1 to 3.0 on the dense screen). The hatch stays a hatch on an ordinary screen in all four steps: a rule is 1.4 to 4.6 times as bright as the gap beside it, in Soft 1.4 to 2.1. The hatch of the client melts there (1.1 to 1.2 charged to spent) because its rules never get thinner than a pixel and its pitch is too small; from a pitch of 4 on it does not. While a helmet moves by parts of a pixel or the map zooms, the mean tone changes by at most a quarter and no moving pattern appears.
+
+**How loud.** Two measures. The step between the outline and the inside of a spent helmet (OKLab lightness): Dark 49, Thin 35, Soft and Broad 31, Light 19. The step between its inside and the ground it stands on: Dark 21, Light 12, Thin 10, Soft and Broad 8; a charged helmet has 35. So a spent helmet of Soft or Broad stands out from the ground least.
+
+The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC, protocol or simulation change. In the client it is the inside of a dome in `bakedShapes.ts` and new visual references.
+
+**Also changed:** the charge the plains take leaves to where nothing stands: down from its unit, turned away from names, buildings under way, cities and other units.

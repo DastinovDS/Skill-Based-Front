@@ -45,6 +45,8 @@ export class LineView {
     marks: { list: [], used: 0 },
   };
   private readonly fields = new Map<string, Field>();
+  /** The way out of the charges the plains take (`wayOut`). */
+  private readonly outs = new Map<string, number>();
   private key = '';
   private zoom = 1;
   private resolution = 1;
@@ -371,6 +373,7 @@ export class LineView {
     const key = `${look.variant}:${look.piece}:${String(zoom)}:${look.stories.map((s) => s.key).join()}`;
     if (key !== this.key) {
       this.fields.clear();
+      this.outs.clear();
       this.key = key;
     }
     this.layer.scale.set(1 / zoom);
@@ -645,7 +648,7 @@ export class LineView {
       case 'burn': {
         if (age > BEAT.burn + 1) return;
         const p = this.poseOf(s, fx.unit, Math.min(t, fx.t0 + BEAT.burn - 0.01));
-        this.burn(p, o, age / (BEAT.burn + 1), fx.unit.side, k);
+        this.burn(p, o, age / (BEAT.burn + 1), fx.unit.side, k, this.wayOut(s, fx.unit, p, fx.t0, k));
         return;
       }
       case 'pay': {
@@ -736,21 +739,54 @@ export class LineView {
     }
   }
 
-  /** The plains take a charge: the red chevron goes down through its helmet and drives the charge out below. */
-  private burn(pose: Pose, o: Pt, q: number, side: Side, k: number): void {
+  /**
+   * The way the charge taken by the plains leaves its helmet, radians from straight down: the smallest turn
+   * that keeps it off names, buildings under way (the hammer stands over its name), cities and other units.
+   */
+  private wayOut(s: Story, unit: Unit, from: Pose, t: number, k: number): number {
+    const key = `${s.key}:${String(unit.id)}`;
+    const known = this.outs.get(key);
+    if (known !== undefined) return known;
+    const o = this.origin(s);
+    const z = this.zoom;
+    const units = s.units.filter((u) => u !== unit && t >= u.born && (u.fell === null || t < u.fell)).map((u) => this.poseOf(s, u, t));
+    const cost = (turn: number): number => {
+      let sum = Math.abs(turn);
+      for (const d of [16, 22, 29]) {
+        const x = from.x - Math.sin(turn) * d * k;
+        const y = from.y + Math.cos(turn) * d * k;
+        for (const u of units) if (Math.hypot(u.x - x, u.y - y) < 17 * k) sum += 4;
+        for (const b of look.names.values()) if (o.x + x > b.x0 - 8 && o.x + x < b.x1 + 8 && o.y + y > b.y0 - 46 * Math.max(0.8, z) && o.y + y < b.y1 + 8) sum += 6;
+        for (const n of this.map.nodes) if (Math.hypot(n.x * z - o.x - x, n.y * z - o.y - y) < ringRadius(this.radiusOf(n.id)) * z + 9 * k) sum += 4;
+      }
+      return sum;
+    };
+    const best = Array.from({ length: 13 }, (_, i) => ((i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 9).reduce((a, b) => (cost(b) < cost(a) - 1e-6 ? b : a));
+    this.outs.set(key, best);
+    return best;
+  }
+
+  /** The plains take a charge: the red chevron goes down through its helmet and drives the charge out. */
+  private burn(pose: Pose, o: Pt, q: number, side: Side, k: number, way: number): void {
     const g = this.lines;
     const e = easeInOut(clamp(q / 0.7));
     const x = o.x + pose.x;
     const y = o.y + pose.y;
     const alpha = 1 - clamp((q - 0.74) / 0.26);
+    // The chevron comes from its place over the helmet to the middle of it, then follows the charge.
     const drop = -12.5 + 34 * e;
+    const out = Math.max(0, drop);
+    const cx = x - Math.sin(way) * out * k;
     if (q > 0.24) {
-      const cy = y + Math.max(2, drop + 1) * k + 7 * k;
+      const d = (Math.max(2, drop + 1) + 7) * k;
+      const gx = x - Math.sin(way) * d;
+      const gy = y + Math.cos(way) * d;
       const h = 5.6 * k;
-      this.lozenge(g, x, cy, h + 2 * k).fill({ color: CASING, alpha });
-      this.lozenge(g, x, cy, h).fill({ color: this.colors[side], alpha }).stroke({ width: this.hair(1), color: INK, alpha });
+      this.lozenge(g, gx, gy, h + 2 * k).fill({ color: CASING, alpha });
+      this.lozenge(g, gx, gy, h).fill({ color: this.colors[side], alpha }).stroke({ width: this.hair(1), color: INK, alpha });
     }
-    this.chevron('down', 1, { ...pose, s: pose.s * (1 + 0.25 * Math.sin(Math.PI * clamp(q / 0.7))) }, { x: o.x, y: y - pose.y + (12.5 + drop) * k }, alpha);
+    const cy = drop < 0 ? drop * k : Math.cos(way) * out * k;
+    this.chevron('down', 1, { ...pose, s: pose.s * (1 + 0.25 * Math.sin(Math.PI * clamp(q / 0.7))) }, { x: cx - pose.x, y: y - pose.y + 12.5 * k + cy }, alpha);
   }
 
   /** The charge of a capture: it rises out of the helmet in the city, breaks, and its edge runs to the ring. */
