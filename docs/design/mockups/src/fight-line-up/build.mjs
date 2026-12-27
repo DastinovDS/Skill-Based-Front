@@ -56,18 +56,14 @@ const chunks = (Array.isArray(result) ? result : [result]).flatMap((r) => r.outp
 const script = chunks.find((c) => c.type === 'chunk').code;
 
 const b64 = (path) => readFileSync(path).toString('base64');
-// `<case>.json` is the game as it is; `<case>.contact.json` takes the plains charge at contact (a proposal).
-const cases = readdirSync(rec)
-  .filter((name) => name.endsWith('.json'))
-  // A proposal changes nothing where no plains are fought over.
-  .filter((name) => {
-    const [base, mode] = name.split('.');
-    return mode === 'json' || !readFileSync(resolve(rec, name)).equals(readFileSync(resolve(rec, `${base}.json`)));
-  })
-  .map((name) => [
-    name.slice(0, -5),
-    gzipSync(readFileSync(resolve(rec, name)), { level: 9 }).toString('base64'),
-  ]);
+// `<case>.json` is the game as it is; `<case>.contact.json` takes the plains charge at contact (accepted by
+// the owner on 2026-12-27, not in the simulation yet): the page plays that one where there is one.
+const names = readdirSync(rec).filter((name) => name.endsWith('.json'));
+const cases = names
+  .filter((name) => name.split('.').length === 2)
+  .map((name) => name.slice(0, -5))
+  .map((name) => [name, names.includes(`${name}.contact.json`) ? `${name}.contact.json` : `${name}.json`])
+  .map(([name, file]) => [name, gzipSync(readFileSync(resolve(rec, file)), { level: 9 }).toString('base64')]);
 const map = JSON.parse(readFileSync(resolve(root, 'maps/ridge.json'), 'utf8'));
 const geo = JSON.parse(readFileSync(resolve(root, 'maps/geo/ridge.json'), 'utf8'));
 const data = {

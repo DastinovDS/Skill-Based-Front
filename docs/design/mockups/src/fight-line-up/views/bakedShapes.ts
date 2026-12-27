@@ -1,28 +1,24 @@
 /**
- * The client's baked shapes with the three looks of a helmet's charge (round 3). One rule for the small
+ * The client's baked shapes with the looks of a helmet without a charge (round 4). One rule for the small
  * helmet of a line-up and for the big one with its number, so a charge looks the same in a fight and
- * outside it:
- *
- * - `dark`: what has a charge is solid in the player's colour behind an ivory edge, as today; what has
- *   none is dark inside, and the colour stays in the outline only. No ivory there: the helmet is out.
- * - `gem`: the same, and a charged helmet of a line-up carries the charge of the store in its dome.
- * - `hatch`: the client as it is.
+ * outside it. What has a charge is solid in the player's colour behind an ivory edge, as today. What has
+ * none is dark, with the player's colour in its outline; inside, a hatch of the same colour (`HATCHES`) or
+ * nothing (`dark`). The own hatch is level, the opponent's leans, as their land and buildings do.
  */
 import type { Container } from 'pixi.js';
 import { Graphics } from 'pixi.js';
 import type { BakeSpec, BakeTools } from '@client/render/bake.ts';
 import type { ChipState } from '@client/render/fightFx.ts';
-import { CASING, DARK_PLATE, HELMET_ENGRAVED, INK, LOZENGE } from '@client/render/style.ts';
+import { hatchAcross } from '@client/render/pieceShapes.ts';
+import { CASING, DARK_PLATE, HELMET_ENGRAVED, INK } from '@client/render/style.ts';
 import { helmet, helmetLines, type Helmet, type HelmetKind, type Point } from '@client/units/helmet.ts';
 import * as real from 'real:bakedShapes';
-import { look } from '../look.ts';
+import { HATCHES, look } from '../look.ts';
 
 export * from 'real:bakedShapes';
 
 /** The outline of a spent helmet, units: heavier than the ivory edge, since it is all that is left of the colour. */
 const OUT = { edge: 1.7, gear: 1.15 } as const;
-/** The charge in the dome: the lozenge of the store, against the size it has there. */
-const GEM = 0.92;
 
 const E = HELMET_ENGRAVED;
 const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
@@ -42,33 +38,39 @@ function under(g: Graphics, h: Helmet, color: number, grow: number, tools: BakeT
   }
 }
 
+/** `share` of `color` in the dark plate. */
+function shade(color: number, share: number): number {
+  const part = (shift: number): number => {
+    const [a, b] = [(DARK_PLATE >> shift) & 255, (color >> shift) & 255];
+    return Math.round(a + (b - a) * share) << shift;
+  };
+  return part(16) | part(8) | part(0);
+}
+
+/** The inside of a dome without a charge. */
+function dome(g: Graphics, h: Helmet, kind: HelmetKind, color: number, tools: BakeTools): void {
+  const hatch = HATCHES[look.piece];
+  g.poly(flat(h.dome)).fill(hatch === undefined ? DARK_PLATE : shade(color, hatch.ground));
+  if (hatch === undefined) return;
+  // A big helmet has the same rules a little further apart, not more of them.
+  const k = Math.max(1, h.width / real.CHIP_HELMET_WIDTH) ** 0.5;
+  for (const [a, b] of hatchAcross(h.dome, kind === 'own' ? 0 : -Math.PI / 4, hatch.pitch * k)) g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+  g.stroke({ width: tools.hair(hatch.width * k), color: shade(color, hatch.rule) });
+}
+
 export function helmetChipSpec(state: ChipState, enemy: boolean, color: number): BakeSpec {
   const base = real.helmetChipSpec(state, enemy, color);
-  if (look.piece === 'hatch' || state === 'killed') return base;
-  const h = helmet(enemy ? 'enemy' : 'own', real.CHIP_HELMET_WIDTH);
-  if (state === 'charged') {
-    if (look.piece !== 'gem') return base;
-    return {
-      ...base,
-      key: `${base.key}:gem`,
-      draw(into, tools) {
-        base.draw(into, tools);
-        const g = into.addChild(new Graphics());
-        const { x, y } = h.middle;
-        const gem = (r: number): Graphics => g.poly([x, y - r, x + r, y, x, y + r, x - r, y]);
-        gem((LOZENGE.casing / Math.SQRT2) * GEM).fill(CASING);
-        gem((LOZENGE.fill / Math.SQRT2) * GEM).fill(color);
-      },
-    };
-  }
+  if (look.piece === 'client' || state !== 'empty') return base;
+  const kind = enemy ? 'enemy' : 'own';
+  const h = helmet(kind, real.CHIP_HELMET_WIDTH);
   return {
     ...base,
-    key: `${base.key}:out`,
+    key: `${base.key}:${look.piece}`,
     draw(into, tools) {
       const g = into.addChild(new Graphics());
       under(g, h, CASING, E.casing, tools);
       g.poly(flat(h.dome)).stroke({ width: E.casing * 0.9, color: CASING, join: 'round' });
-      g.poly(flat(h.dome)).fill(DARK_PLATE);
+      dome(g, h, kind, color, tools);
       under(g, h, color, 0, tools, OUT.gear);
       g.poly(flat(h.dome)).stroke({ width: tools.hair(OUT.edge), color, join: 'round' });
     },
@@ -78,18 +80,18 @@ export function helmetChipSpec(state: ChipState, enemy: boolean, color: number):
 /** The back of the big helmet: without a charge it is the same dark dome in the same outline. */
 export function helmetBackSpec(kind: HelmetKind, width: number, color: number, style: 'solid' | 'dashed', inside: boolean): BakeSpec {
   const base = real.helmetBackSpec(kind, width, color, style, inside);
-  if (look.piece === 'hatch' || style === 'dashed') return base;
+  if (look.piece === 'client' || style === 'dashed') return base;
   const h = helmet(kind, width);
   const spent = look.spent;
   return {
-    key: `${base.key}:out${spent ? ':all' : ''}`,
+    key: `${base.key}:${look.piece}${spent ? ':all' : ''}`,
     box: base.box,
     draw(into: Container, tools: BakeTools) {
       const g = into.addChild(new Graphics());
       const casing = E.casing + (inside ? E.inside : 0);
       under(g, h, CASING, casing, tools);
       g.poly(flat(h.dome)).stroke({ width: casing * 0.9, color: CASING, join: 'round' });
-      g.poly(flat(h.dome)).fill(DARK_PLATE);
+      dome(g, h, kind, color, tools);
       under(g, h, spent ? color : INK, 0, tools, spent ? OUT.gear : 1);
       g.poly(flat(h.dome)).stroke({ width: tools.hair(OUT.edge * 1.15), color, join: 'round' });
     },
@@ -99,7 +101,7 @@ export function helmetBackSpec(kind: HelmetKind, width: number, color: number, s
 /** The charge of the big helmet: the solid part brings its ivory edge with it (it is cut at the level). */
 export function helmetLevelSpec(kind: HelmetKind, width: number, color: number): BakeSpec {
   const base = real.helmetLevelSpec(kind, width, color);
-  if (look.piece === 'hatch') return base;
+  if (look.piece === 'client') return base;
   const h = helmet(kind, width);
   const grow = 1.2;
   return {
@@ -115,5 +117,5 @@ export function helmetLevelSpec(kind: HelmetKind, width: number, color: number):
 export function helmetFrontSpec(kind: HelmetKind, width: number, color: number, style: 'solid' | 'dashed'): BakeSpec {
   const base = real.helmetFrontSpec(kind, width, color, style);
   // The edge is part of the dark dome and of the solid charge: nothing is left for a layer of its own.
-  return look.piece === 'hatch' || style === 'dashed' ? base : { key: `${base.key}:none`, box: base.box, draw: () => undefined };
+  return look.piece === 'client' || style === 'dashed' ? base : { key: `${base.key}:none`, box: base.box, draw: () => undefined };
 }
