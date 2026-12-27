@@ -50,7 +50,7 @@ tools/maps/          gow_maps      validator, mirroring script, generator, previ
 maps/                              map pool of the server (JSON, previews, backgrounds); `maps/fixtures/`: MVP maps, test fixtures outside the pool; `maps/menu/`: the maps behind the screens before a match (`marches`, the entry `valley`), outside the pool; `maps/gen/`: generated maps, outside the pool, played only by an explicit choice (section 5.4); `maps/tutorial/`: the maps of the tutorial chapters, outside the pool, played only by their chapter
 tutorial/chapters/                 the tutorial chapter files (`gow_protocol.tutorial`, `docs/design/tutorial.md`, #806): the server plays them, the client bundles them
 rulesets/                          rulesets: mvp-7 (main), mvp-5, mvp-6, test-short (E2E); archive/: every played one by hash
-docs/design/                       mechanics.md, map format, archive
+docs/design/                       mechanics.md, map format, ui-style.md, motion.md (motion rules), archive
 docs/adr/  docs/balance/  docs/qa/ decisions, balance reports, checklists
 deploy/                            Dockerfiles, Caddyfile, deployment scripts (compose.yaml is in the root)
 scripts/                           helpers of the mise tasks and CI (shards, golden freeze, schema and API export, shots, tournaments)
@@ -413,11 +413,11 @@ async def run(self) -> None:
 
 ### 7.5 Visual loop and the process for visual decisions
 
-Style guide: `docs/design/ui-style.md` (section 23 "Visual decision process"). In short:
+Style guide: `docs/design/ui-style.md` (section 23 "Visual decision process"). Motion rules: `docs/design/motion.md`, read before any animation. In short:
 
-- **An agent that changes the look** (map, figures, colors, HUD) looks at the result themselves: `mise run shots before` before the edit, `mise run shots after` after it, then reads the PNGs from `.shots/before/` and `.shots/after/` (Read) and edits until it looks right. The PR description names the scenes viewed and what was seen; the before and after PNGs are attached (how: `apps/client/visual/README.md`). "The frame opens" alone does not count as a check.
+- **An agent that changes the look** (map, figures, colors, HUD) looks at the result themselves: `mise run shots before` before the edit, `mise run shots after` after it, then reads the PNGs from `.shots/before/` and `.shots/after/` (Read) and edits until it looks right. The PR description names the scenes viewed and what was seen; the before and after PNGs are attached (how: `apps/client/visual/README.md`). "The frame opens" alone does not count as a check. If the change moves, the shots are a strip (0, 10, 25, 50, 75, 100 % and at rest, at density 1 and 2, once with less motion: `motion.md`, section 7), and the PR says whether it was also seen moving.
 - **The `visual` references** (`mise run test:visual`) are updated by the author of an intended change of look per `apps/client/visual/README.md`; a snapshot that changed unintentionally is a regression.
-- **A major visual decision** (a new map or unit style, a change of icon shape, a new arena look, a rework of a screen) does not start with code: first a self-contained interactive HTML mockup with switchable variants in `docs/design/mockups/` (example: `fight-arena.html`, #327) and an issue with a table of variants (whether DEC, protocol, simulation, client are needed, an estimate) and a recommendation; the decision field is "awaiting the owner's decision"; code after the owner chooses. Small edits (color, unifying a shape, spacing) go straight into code. Details: `docs/process/orchestration.md`, section 6.
+- **A major visual decision** (a new map or unit style, a change of icon shape, a new arena look, a rework of a screen) does not start with code: first a simple schematic (section 23, step 0), then a self-contained interactive HTML mockup with switchable variants in `docs/design/mockups/` (example: `fight-arena.html`, #327) and an issue with a table of variants (whether DEC, protocol, simulation, client are needed, an estimate) and a recommendation; the decision field is "awaiting the owner's decision"; code after the owner chooses. Small edits (color, unifying a shape, spacing) go straight into code. Details: `docs/design/ui-style.md`, section 23.
 
 ---
 
