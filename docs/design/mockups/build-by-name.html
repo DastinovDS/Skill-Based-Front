@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build by the name</title>
+<!-- The build of a barracks and a factory, design stage 2 (#1078, Refs #1055), on the look the owner chose in
+     stage 1 (#1065: C Title, the barracks before the city's name, the factory after it, 20 css px like the name).
+     The ground is the real client: frames of a dev scene on the pool maps `crossroads` (near 1.9, normal 0.92 and
+     far 0.519 css px per world unit, the last one the client's own "fit map" at 1280 x 760) and `highway` (fit),
+     1280 x 760 css px at device pixel ratio 2, with the client's own buildings gated off and stores of 3 charges
+     as in mvp-7; a second set after a capture of Middle Court. Everything a build draws comes from the view:
+     building and factory_build {owed, done_tick}, the price and ticks of the rules, the build_paid events, the own
+     packets, has_barracks and factory (an opponent's city: only once built and joined to an own node, DEC-31).
+     The story runs 32 s: the payment of DEC-41 item 7 (the warehouse, then the group, then each packet as it
+     comes), the 10 s of build time, the finish, a capture that stops a build. Self-contained: EB Garamond (SIL OFL)
+     from assets/in-match-cp-vp/fonts/, the frames from assets/build-by-name/.
+     State in the address (#v=B&z=normal&t=12.5&blind=0). -->
+<style>
+@font-face{font-family:'EB Garamond';src:url(assets/in-match-cp-vp/fonts/ebgaramond.woff2) format('woff2');font-weight:400 800;font-style:normal;font-display:block}
+:root{--stone:#16130f;--panel:#1d1a15;--ink:#ece4d1;--ink-soft:#cfc4ab;--ink-dim:#ada38f;--rule:#7d7363;--line:#3d372d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--stone);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--stone);padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font:600 20px/1 'EB Garamond',Georgia,serif;letter-spacing:.04em;margin:0 8px 0 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:9px}
+.bar:first-child{margin-top:0}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.lab{font:600 12px/1 'EB Garamond',Georgia,serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin-right:3px}
+button.chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);padding:6px 10px;font:500 13px/1 system-ui,sans-serif;cursor:pointer;border-radius:0;min-height:30px}
+button.chip:hover{border-color:var(--rule);color:var(--ink)}
+button.chip[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
+button.chip .k{opacity:.7;margin-right:5px;font-weight:700}
+button.chip.var{padding:7px 11px;font-size:14px}
+button.chip.ref{border-style:dashed}
+button.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#more{margin-left:auto}
+.moreBar{display:none;padding-top:9px;margin-top:9px;border-top:1px solid var(--line)}
+.moreBar.open{display:flex}
+main{padding:10px 16px 24px}
+#cap{margin:0 0 8px;font:500 16px/1.35 'EB Garamond',Georgia,serif;color:var(--ink-soft);max-width:1180px;min-height:2.7em}
+#cap b{color:var(--ink);font-weight:650;margin-right:8px}
+#cap .st{display:block;color:var(--ink-dim);font-size:15px}
+.wrap{position:relative;background:#0b0a08;border:1px solid var(--line);overflow:hidden;max-width:1280px}
+canvas{display:block;width:100%}
+#view:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.gray .wrap,.gray #sheet{filter:grayscale(1)}
+#sheet{display:none;max-width:1280px}
+.blind #sheet{display:grid;grid-template-columns:repeat(auto-fill,242px);gap:10px}
+.blind #rWrap,.blind #time{display:none}
+.tile{position:relative;border:1px solid var(--line);background:#0b0a08}
+.tile canvas{width:240px;height:150px;display:block}
+.tile .no{position:absolute;left:6px;top:5px;font:700 15px/1 'EB Garamond',Georgia,serif;color:var(--ink);background:#0e0c09d9;padding:3px 6px;border:1px solid var(--line)}
+.tile .key{display:none;width:240px;box-sizing:border-box;min-height:40px;font:500 13px/1.2 system-ui,sans-serif;color:var(--ink);background:#0e0c09f0;padding:4px 6px;border-top:1px solid var(--line)}
+.showkey .tile .key{display:block}
+#keyBtn{display:none}
+.blind #keyBtn{display:inline-block}
+#scrub{width:min(420px,40vw);accent-color:#ece4d1;height:30px;margin:0 6px}
+#scrub:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#clock{font:500 13px/1 ui-monospace,Menlo,monospace;color:var(--ink-dim);min-width:3.6em}
+#play{min-width:64px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>Build by the name</h1><div class="group" id="vars" role="group" aria-label="Variant"></div></div>
+  <div class="bar">
+    <div class="group" role="group" aria-label="Zoom"><span class="lab">Zoom</span><button class="chip" data-z="near">Near</button><button class="chip" data-z="normal">Normal</button><button class="chip" data-z="far">Far</button></div>
+    <div class="group"><button class="chip" id="blind" aria-pressed="false">Blind check</button><button class="chip" id="keyBtn" aria-pressed="false">Show answers</button></div>
+    <button class="chip" id="more" aria-expanded="false" aria-controls="moreBar">More</button>
+  </div>
+  <div class="bar" id="time">
+    <div class="group" role="group" aria-label="Time"><button class="chip" id="play">Pause</button><input type="range" id="scrub" min="0" max="32" step="0.05" value="0" aria-label="Time of the story"><span id="clock"></span></div>
+    <div class="group" role="group" aria-label="Jump to a state"><span class="lab">State</span><span id="jumps" class="group"></span></div>
+  </div>
+  <div class="bar moreBar" id="moreBar">
+    <div class="group"><button class="chip" id="hw" aria-pressed="false">Close cities (highway)</button><button class="chip" id="labels" aria-pressed="false">Labels</button><button class="chip" id="gray" aria-pressed="false">Grey</button><button class="chip" id="still" aria-pressed="false">Reduced motion</button></div>
+  </div>
+</header>
+<main>
+  <p id="cap" aria-live="polite"></p>
+  <div class="wrap" id="rWrap"><canvas id="view" role="img" tabindex="0" aria-keyshortcuts="Enter Escape Space"></canvas></div>
+  <div id="sheet" role="list" aria-label="Blind check: one city per tile at the normal zoom, unlabelled"></div>
+</main>
+<script>
+'use strict';
+// The two maps: nodes [id, name, kind, x, y, vp].
+const MAPS = {"crossroads":{"nodes":[[0,"Nexus","capital",122,576,1],[1,"Lindenwood","city_medium",253,204,1],[2,"Flank","province",252,424,0],[3,"Strip","province",279,744,0],[4,"Broomfield","city_medium",308,964,1],[5,"Field","province",411,86,0],[6,"Freehold","city_small",400,326,1],[7,"Middle Court","city_large",412,596,1],[8,"Lodge","city_small",443,866,1],[9,"Woodcut","province",474,1106,0],[10,"White Spring","city_medium",553,229,1],[11,"Fork","province",552,469,0],[12,"Crossways","province",576,749,0],[13,"Flint","city_medium",608,989,1],[14,"Watchtower","city_small",711,113,1],[15,"Woodlane","province",700,353,0],[16,"Fairgate","city_large",712,623,2],[17,"Glade","province",743,893,0],[18,"Millstead","city_small",774,1133,1],[19,"Old Road","province",842,252,0],[20,"Sentinel","city_medium",842,492,2],[21,"Wallside","province",861,772,0],[22,"Bend","province",886,1012,0],[23,"North Outpost","city_small",1000,100,2],[24,"Crossroads","city_large",1000,620,3],[25,"South Outpost","city_small",1000,1140,2],[26,"Loop","province",1101,231,0],[27,"Overhill","province",1134,469,0],[28,"Lookout","city_medium",1165,744,2],[29,"Post Road","province",1177,985,0],[30,"Millpond","city_small",1207,93,1],[31,"Treeline","province",1242,331,0],[32,"Tradegate","city_large",1289,598,2],[33,"Footpath","province",1326,871,0],[34,"Beacon","city_small",1308,1103,1],[35,"Shale","city_medium",1370,228,1],[36,"Crosspoint","province",1410,459,0],[37,"Parting","province",1483,748,0],[38,"Black Spring","city_medium",1507,980,1],[39,"Clearing","province",1461,78,0],[40,"Newstead","city_small",1520,326,1],[41,"Bazaar","city_large",1606,586,1],[42,"Burgh","city_small",1669,867,1],[43,"Meadow","province",1646,1107,0],[44,"Willowbed","city_medium",1638,211,1],[45,"Fringe","province",1722,430,0],[46,"Edge","province",1805,746,0],[47,"Elmwood","city_medium",1825,961,1],[48,"Core","capital",1921,569,1]]},"highway":{"nodes":[[0,"Milepost","capital",146,572,1],[1,"Homestead","city_small",251,398,1],[2,"Coach Stop","city_small",305,758,1],[3,"Checkpoint","city_large",326,582,1],[4,"Roadside","province",506,600,0],[5,"Post House","city_medium",676,620,2],[6,"Bridge","province",836,640,0],[7,"Pinewood","city_medium",170,214,1],[8,"Thickets","province",350,157,0],[9,"Stone Crown","province",476,60,0],[10,"Ore Mine","city_small",530,257,1],[11,"Palisade","province",701,178,0],[12,"Keep","city_medium",868,317,2],[13,"North Portage","province",1000,130,0],[14,"Newfield","city_medium",259,934,1],[15,"Haymeadow","province",445,1017,0],[16,"Quiet Corner","province",570,1140,0],[17,"Tarworks","city_small",618,957,1],[18,"Crest","province",796,1078,0],[19,"Oakwood","city_medium",923,957,2],[20,"Copse","province",399,391,0],[21,"Rise","province",751,453,0],[22,"Common","province",458,791,0],[23,"Little Grove","province",805,813,0],[24,"Market","city_large",1000,620,3],[25,"Birch Copse","province",1209,441,0],[26,"Pasture","province",1588,423,0],[27,"Knoll","province",1247,791,0],[28,"Underwood","province",1581,820,0],[29,"Elmwood","city_medium",1083,291,2],[30,"Ledge","province",1233,170,0],[31,"Pitchworks","city_small",1433,279,1],[32,"Bear Corner","province",1470,91,0],[33,"Hayfield","province",1627,198,0],[34,"Meadowland","city_medium",1831,260,1],[35,"South Portage","province",1000,1110,0],[36,"Bastion","city_medium",1127,932,2],[37,"Barricade","province",1265,1060,0],[38,"Quarry","city_small",1434,966,1],[39,"Stone Belt","province",1463,1161,0],[40,"Windfall","province",1603,1054,0],[41,"Sprucewood","city_medium",1776,966,1],[42,"Crossing","province",1173,603,0],[43,"Coach House","city_medium",1328,636,2],[44,"Rutway","province",1521,641,0],[45,"Tollgate","city_large",1695,629,1],[46,"Relay Post","city_small",1759,434,1],[47,"Wayside Inn","city_small",1735,797,1],[48,"Waymark","capital",1869,599,1]]}};
+const CAMS = { near: [345, 497, 1.9], normal: [660, 522, 0.92], far: [1000, 569.9379, 0.5193548] };
+const FREEHOLD_CROP = { near: [1394, 15, 190], normal: [755, 353, 92], far: [614, 464, 84] };
+const W = 1280, H = 760, DPR = 2;
+// =============================================================================================
+// The client's numbers (render/style.ts, theme/tokens.ts, theme/cutIcons.ts, render/nameLayout.ts).
+// =============================================================================================
+const C = { casing: '#060504', plate: '#0e0c09', ink: '#ccc0a6', ivory: '#ece4d1', vp: '#cfab62' };
+const OWN = '#86a6ea', FOE = '#e5785e'; // Lapis and Minium, the default pair (DEC-49)
+const PRICE = { barracks: 3, factory: 4 }, BUILD_S = 10; // mvp-7: barracks_charges, factory.cost, 100 ticks each
+const PAY = { flight: 0.45, stagger: 0.15, pop: 0.22, run: 0.35, lift: 12 }; // BUILD_PAY
+const TICKS_S = 3, TICKS_FADE = 0.3, RING_S = 0.6; // V12 "Toast"
+const RING = { gap: 7, cut: 6 }, LOZ = { casing: 8.2, pitch: 8.8, groupGap: 3.5, drop: 8.5, fill: 5.8, hollow: 4.7 };
+const VPL = { side: 18.5, lift: 4.5, outer: 17.2, inner: 12.4, w: 1.1, font: 14.5 };
+const FINE = { r1: 5, r2: 8, ink: 1, band: 3.6, outer: 1.4, lozenge: 3.4, lozengeCasing: 1.1 };
+const RADIUS = { capital: 20, city_large: 20, city_medium: 17, city_small: 14, province: 13 };
+const TAU = Math.PI * 2, BOX = 26;
+const REST = 20, GAP = 4; // C Title: the icon 20 css px, 4 px from the name
+
+// ----- Drawing helpers: everything is drawn in css px; a hairline never falls under 1.3 device px (#865). -----
+let GA = 1, LS = 1;
+const hair = (w) => Math.max(w, 1.3 / (DPR * LS));
+const clamp01 = (t) => Math.max(0, Math.min(1, t));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeEngrave = (t) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(t));
+const easeSettle = (t) => 1 - Math.pow(1 - clamp01(t), 3);
+const easeTravel = (t) => { t = clamp01(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+function stroke(ctx, w, color, alpha = 1, cap = 'round', join = 'round', p) { ctx.lineWidth = w; ctx.strokeStyle = color; ctx.globalAlpha = clamp01(alpha * GA); ctx.lineCap = cap; ctx.lineJoin = join; if (p) ctx.stroke(p); else ctx.stroke(); ctx.globalAlpha = GA; }
+function fill(ctx, color, alpha = 1, p) { ctx.fillStyle = color; ctx.globalAlpha = clamp01(alpha * GA); if (p) ctx.fill(p); else ctx.fill(); ctx.globalAlpha = GA; }
+function withAlpha(ctx, a, fn) { const g = GA; GA = g * clamp01(a); ctx.globalAlpha = GA; fn(); GA = g; ctx.globalAlpha = g; }
+function at(ctx, x, y, k, fn, rot = 0) { ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.scale(k, k); const ls = LS; LS = ls * Math.abs(k); fn(); LS = ls; ctx.restore(); }
+function circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, TAU); }
+function lozPath(ctx, x, y, side) { const h = side * Math.SQRT2 / 2; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h, y); ctx.lineTo(x, y + h); ctx.lineTo(x - h, y); ctx.closePath(); }
+function poly(ctx, pts, close = true) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); if (close) ctx.closePath(); }
+/** The hatch of "still to come": the own helmet's empty dome, lines at 45 degrees. */
+function hatch(ctx, x0, y0, x1, y1, pitch, w, color, alpha) {
+  const h = y1 - y0; ctx.beginPath(); for (let d = x0 - h; d < x1 + pitch; d += pitch) { ctx.moveTo(d, y1); ctx.lineTo(d + h, y0); }
+  stroke(ctx, w, color, alpha, 'butt');
+}
+/** A soft ivory light, drawn, never a filter. */
+function glow(ctx, x, y, r, alpha) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(236,228,209,1)'); g.addColorStop(1, 'rgba(236,228,209,0)'); circle(ctx, x, y, r); fill(ctx, g, alpha); }
+
+// =============================================================================================
+// The two buildings: the city menu's icons in the material of stage 1 (#1065): the side's colour as a
+// solid body on a dark casing, a fine ink edge, the openings cut dark; the opponent's with dark rules
+// at 45 degrees and an inner contour. New here: `plan`, the same shape not built yet (a dark body, the
+// edge and the openings in ink), and `work`, the plan ruled with the hatch of "still to come" and solid
+// up to the share `p`, behind an ivory head.
+// =============================================================================================
+const SOLID_PTS = {
+  barracks: [[-9, 9], [-9, -1], [0, -8.5], [9, -1], [9, 9]],
+  factory: [[-10, 9], [-10, -1.5], [-5, -5], [-5, -1.5], [0, -5], [0, -1.5], [5, -5], [5, -10], [8.5, -10], [8.5, 9]],
+};
+const toPath = (pts, close = true) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); if (close) p.closePath(); return p; };
+const SOLID = { barracks: toPath(SOLID_PTS.barracks), factory: toPath(SOLID_PTS.factory) };
+const OPEN = { barracks: new Path2D('M-3 9 V3 H3 V9'), factory: new Path2D('M-6.5 4 H-3 M0 4 H3.5') };
+const INNER = { barracks: new Path2D('M-6.8 6.8 V-0.05 L0 -5.7 L6.8 -0.05 V6.8 Z'), factory: new Path2D('M-7.8 6.8 V-0.4 L-2.8 -3.9 V-0.4 L2.2 -3.9 V-0.4 L2.8 -0.8 L2.8 -7.8 H6.3 V6.8 Z') };
+const POLE = new Path2D('M0 -8.5 V-12.5'), PENNANT = new Path2D('M0 -12.6 L4.5 -11 L0 -9.4 Z');
+const EXT = { barracks: [-9, -8.5, 9, 9], factory: [-10, -10, 8.5, 9] }; // the solid part
+const TOP = { barracks: -12.6, factory: -10 };
+
+/** The height filled at the share p of the time, by area: the thin chimney does not take a quarter of the time,
+ *  and the last quarter still shows on the roof. */
+const LEVEL = {}; for (const kind of ['barracks', 'factory']) {
+  const pts = SOLID_PTS[kind], [, y0, , y1] = EXT[kind], rows = []; let sum = 0;
+  for (let i = 0; i < 95; i++) { const y = y1 - (i + 0.5) * (y1 - y0) / 95, xs = []; pts.forEach((a, k) => { const b = pts[(k + 1) % pts.length]; if ((a[1] > y) !== (b[1] > y)) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }); xs.sort((a, b) => a - b); for (let k = 0; k + 1 < xs.length; k += 2) sum += xs[k + 1] - xs[k]; rows.push(sum); }
+  LEVEL[kind] = (p) => { const i = p <= 0 ? 0 : p >= 1 ? 95 : rows.findIndex((v) => v >= p * sum) + 1; return y1 - i * (y1 - y0) / 95; };
+}
+/** The building at (x, y), the centre of its 26-unit box, `sz` css px. */
+function art(ctx, kind, x, y, sz, o) {
+  const [x0, y0, x1, y1] = EXT[kind], sol = SOLID[kind], side = o.side || 'own', color = o.color, mode = o.mode || 'solid', flag = kind === 'barracks' && !o.noFlag;
+  withAlpha(ctx, o.alpha === undefined ? 1 : o.alpha, () => at(ctx, x, y, sz / BOX, () => {
+    const cas = o.casing || 5;
+    stroke(ctx, cas, C.casing, 0.92, 'square', 'miter', sol);
+    if (flag) { stroke(ctx, 1.4 + cas * 0.7, C.casing, 0.92, 'square', 'miter', POLE); stroke(ctx, cas * 0.7, C.casing, 0.92, 'round', 'round', PENNANT); fill(ctx, C.casing, 0.92, PENNANT); }
+    fill(ctx, C.plate, 1, sol);
+    ctx.save(); ctx.clip(sol);
+    if (mode === 'solid') {
+      ctx.beginPath(); ctx.rect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2); fill(ctx, color);
+      if (side === 'enemy') hatch(ctx, x0, y0, x1, y1, 3.25, 0.72, C.casing, 0.5);
+      else { ctx.beginPath(); for (let yy = y1 - 1.1; yy > y0; yy -= 1.7 + (y1 - yy) * 0.09) { ctx.moveTo(x0 - 1, yy); ctx.lineTo(x1 + 1, yy); } stroke(ctx, 0.5, C.casing, 0.32, 'butt'); }
+    } else if (mode === 'work') {
+      hatch(ctx, x0, y0, x1, y1, 3.1, 1.05, color, 0.8);
+      const lv = o.linear ? lerp(y1, y0, o.p) : LEVEL[kind](o.p);
+      ctx.beginPath(); ctx.rect(x0 - 1, lv, x1 - x0 + 2, y1 - lv + 1); fill(ctx, color);
+      if (o.p > 0.005 && o.p < 1 && !o.noHead) { ctx.beginPath(); ctx.moveTo(x0 - 1, lv); ctx.lineTo(x1 + 1, lv); stroke(ctx, hair(1.7), C.ivory, 1, 'butt'); }
+    }
+    if (o.wash) { ctx.beginPath(); ctx.rect(x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2); fill(ctx, C.ivory, o.wash); }
+    ctx.restore();
+    const plan = mode !== 'solid';
+    if (!o.noOpen) stroke(ctx, plan && mode === 'plan' ? hair(1.1) : 1.9, plan && mode === 'plan' ? C.ink : C.casing, plan && mode === 'plan' ? 0.62 : 0.95, 'butt', 'miter', OPEN[kind]);
+    if (side === 'enemy' && mode === 'solid') stroke(ctx, hair(0.8), C.ink, 0.9, 'butt', 'miter', INNER[kind]);
+    if (o.dash) ctx.setLineDash(o.dash);
+    if (!o.noEdge) stroke(ctx, hair(o.ink || (plan ? 1.35 : 1.15)), C.ink, o.edge === undefined ? 1 : o.edge, o.dash ? 'butt' : 'square', 'miter', sol);
+    ctx.setLineDash([]);
+    if (flag) {
+      stroke(ctx, hair(1.4), C.ink, o.edge === undefined ? 1 : o.edge, 'butt', 'miter', POLE);
+      if (mode === 'solid') fill(ctx, color, 1, PENNANT); else fill(ctx, C.plate, 1, PENNANT);
+      stroke(ctx, hair(0.8), C.ink, o.edge === undefined ? 1 : o.edge, 'round', 'round', PENNANT);
+    }
+  }));
+}
+/** A charge lozenge, css px: `paid` solid in the colour, else hollow (owed); `breathe` 0..1 marks the next one due. */
+function charge(ctx, x, y, side, paid, color, o = {}) {
+  const sc = o.scale || 1;
+  lozPath(ctx, x, y, (side + 2.6) * sc); fill(ctx, C.casing, 0.95);
+  if (paid) { lozPath(ctx, x, y, side * sc); fill(ctx, color); if (o.rim) { lozPath(ctx, x, y, (side - 0.5) * sc); stroke(ctx, hair(0.8), C.ink, 0.95, 'butt', 'miter'); } }
+  else {
+    lozPath(ctx, x, y, side * sc); fill(ctx, C.plate); lozPath(ctx, x, y, (side - 1) * sc); stroke(ctx, hair(1.05), C.ink, 0.95, 'butt', 'miter');
+    if (o.breathe) { lozPath(ctx, x, y, side * 0.42 * sc); fill(ctx, C.ink, o.breathe); }
+  }
+}
+/** V12's four corner ticks (buildTicks.ts, the B6 ticks of #949) round a box, for 3 s after the finish. */
+function cornerTicks(ctx, b, fin, still, share = 1) {
+  if (fin < 0 || fin > TICKS_S + TICKS_FADE) return;
+  const q = still ? 1 : easeEngrave(fin / 0.18), a = clamp01((TICKS_S + TICKS_FADE - fin) / TICKS_FADE) * (still ? 1 : q) * share, g = 1.1 + (1 - q) * 3.4, arm = 5.4;
+  const x0 = b[0] - g, y0 = b[1] - g, x1 = b[2] + g, y1 = b[3] + g;
+  for (const pass of [0, 1]) for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x1, y1, -1, -1], [x0, y1, 1, -1]]) {
+    ctx.beginPath(); ctx.moveTo(cx + sx * arm, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * arm);
+    if (pass) stroke(ctx, 1.4, C.ivory, a, 'butt', 'miter'); else stroke(ctx, 3.8, C.casing, 0.95 * a, 'square', 'miter');
+  }
+}
+/** The 600 ms ring of a build just done (57k). */
+function doneRing(ctx, x, y, r, fin, still) {
+  if (still || fin < 0 || fin > RING_S) return; const q = fin / RING_S, e = easeSettle(q);
+  circle(ctx, x, y, r + 11 * e); stroke(ctx, 3.4, C.casing, 0.6 * (1 - q)); circle(ctx, x, y, r + 11 * e); stroke(ctx, 1.4, C.ivory, 1 - q);
+}
+const boxOf = (kind, x, y, sz) => { const k = sz / BOX, [x0, , x1, y1] = EXT[kind]; return [x + (x0 - 2) * k, y + (TOP[kind] - 1.5) * k, x + (x1 + 2) * k, y + (y1 + 2) * k]; };
+
+// =============================================================================================
+// Cities, names and the two ends of a name (C Title). The seats are static per map and zoom: they
+// depend on the names alone, so nothing jumps when a build starts or ends.
+// =============================================================================================
+let PLACE = 'crossroads';
+const NODES = {}; for (const [m, d] of Object.entries(MAPS)) NODES[m] = new Map(d.nodes.map(([id, name, kind, x, y, vp]) => [id, { id, name, kind, x, y, vp, r: RADIUS[kind], R: RADIUS[kind] + RING.gap }]));
+const camOf = (z) => (PLACE === 'highway' ? CAMS.far : CAMS[z]);
+const toScreen = (z, x, y) => { const [cx, cy, s] = camOf(z); return { x: (x - cx) * s + W / 2, y: (y - cy) * s + H / 2 }; };
+let MEASURE = null;
+function nameWidth(n) { MEASURE = MEASURE || document.createElement('canvas').getContext('2d'); MEASURE.font = '700 13px system-ui, sans-serif'; return n.w || (n.w = MEASURE.measureText(n.name).width); }
+/** The name of a city on screen (nameLayout.ts): 13 px bold under the store row. */
+function nameOf(n, z) { const s = camOf(z)[2], p = toScreen(z, n.x, n.y + n.R + 15), w = nameWidth(n); return { x0: p.x - w / 2, x1: p.x + w / 2, mid: p.y + 2 + 7.7, cx: p.x, s }; }
+const SEATS = new Map();
+/** Where the two buildings of every city stand: the barracks before the name, the factory after it. Between two
+ *  names on one line there may be room for one building only, or for none: then a city takes both to its free end.
+ *  The choice is made once per map and zoom from the names alone: the fewest cities moved, with room for the
+ *  building at work ('slot' px), so nothing jumps when a build starts or ends. 'room' is the width left there. */
+function seatsOf(v, z) {
+  const slot = VARIANTS[v].slot, key = `${PLACE} ${z} ${slot}`; if (SEATS.has(key)) return SEATS.get(key);
+  const list = [...NODES[PLACE].values()].filter((n) => n.kind !== 'province').map((n) => ({ n, b: nameOf(n, z), pick: 0, links: [] })), gaps = [];
+  for (const a of list) for (const c of list) {
+    const free = c.b.x0 - a.b.x1; if (a === c || c.b.cx <= a.b.cx || Math.abs(c.b.mid - a.b.mid) > 26 || free < 0 || free > 4 * (GAP + slot)) continue;
+    const g = { a, c, free }; gaps.push(g); a.links.push(g); c.links.push(g);
+  }
+  // pick: 0 one at each end, 1 both on the left, 2 both on the right
+  const nR = (x) => [1, 0, 2][x.pick], nL = (x) => [1, 2, 0][x.pick], done = new Set();
+  for (const s0 of list) {
+    if (done.has(s0) || !s0.links.length) continue;
+    const comp = [], todo = [s0]; done.add(s0); while (todo.length) { const x = todo.pop(); comp.push(x); for (const g of x.links) for (const y of [g.a, g.c]) if (!done.has(y)) { done.add(y); todo.push(y); } }
+    comp.sort((x, y) => x.b.cx - y.b.cx); const inside = gaps.filter((g) => comp.includes(g.a)); let best = Infinity, picks = null;
+    for (let code = 0; code < 3 ** comp.length; code++) { let q = code; for (const x of comp) { x.pick = q % 3; q = Math.floor(q / 3); }
+      const cost = inside.reduce((sum, g) => sum + Math.max(0, (nR(g.a) + nL(g.c)) * (GAP + slot) + (nR(g.a) + nL(g.c) ? 1 : 0) - g.free), 0) * 100 + comp.filter((x) => x.pick).length; if (cost < best) { best = cost; picks = comp.map((x) => x.pick); } }
+    comp.forEach((x, i) => { x.pick = picks[i]; });
+  }
+  const out = new Map();
+  for (const x of list) {
+    const { n, b } = x, ground = b.mid - 1.2 + 9 * REST / BOX, row = LOZ.pitch * (n.kind === 'capital' ? 3.2 : 1) * b.s + LOZ.casing * 0.71 * b.s;
+    const roomAt = (dir) => { let r = 99; for (const g of x.links) if (dir > 0 ? g.a === x : g.c === x) { const other = dir > 0 ? nL(g.c) : nR(g.a), mine = dir > 0 ? nR(x) : nL(x); if (mine) r = Math.min(r, (g.free - 3) / (mine + other) - GAP); } return r; };
+    const seat = (dir, off) => ({ dir, inner: dir < 0 ? b.x0 - GAP - off : b.x1 + GAP + off, ground, row: b.cx + dir * row, room: roomAt(dir) });
+    out.set(n.id, x.pick === 0 ? { barracks: seat(-1, 0), factory: seat(1, 0) } : x.pick === 1 ? { barracks: seat(-1, 0), factory: seat(-1, slot + 2) } : { barracks: seat(1, 0), factory: seat(1, slot + 2) });
+  }
+  SEATS.set(key, out); return out;
+}
+/** The size of a building at work, `w` px wide with its marks: smaller where the neighbour's name is near. */
+const fit = (seat, sz, w) => (seat.room >= w ? sz : Math.max(REST, sz * seat.room / w));
+/** How far a mark over the roof (`half` px to each side) moves outward to stay clear of the store row. */
+const clear = (seat, x, half) => { const over = 4 - ((x - seat.row) * seat.dir - half); return seat.dir * Math.max(0, Math.min(11, over)); };
+/** The centre of a building of `sz` px in its seat: it grows outward and up, the ground line and the inner edge stay. */
+function stand(kind, seat, sz) { const k = sz / BOX, [x0, , x1, y1] = EXT[kind]; return { x: seat.dir > 0 ? seat.inner + (1.6 - x0) * k : seat.inner - (x1 + 1.6) * k, y: seat.ground - y1 * k, k }; }
+
+// =============================================================================================
+// The story (seconds). `pays`: the build_paid events {t, w: from the warehouse, u: from the group}. A
+// build that owes takes every charge that reaches the store at once, so its store is empty meanwhile.
+// =============================================================================================
+const LOOP = 32;
+const STORY = {
+  crossroads: {
+    own: [0, 1, 4, 6, 7, 8, 10, 14, 23, 30], capture: { city: 7, at: 24 },
+    built: { 0: ['barracks', 'factory'], 1: ['factory'], 4: ['barracks'], 6: ['barracks'], 14: [], 16: ['barracks'] },
+    stock: { 0: 6, 1: 0, 4: 2, 6: 1, 7: 2, 8: 3, 10: 0, 14: 1, 23: 0, 30: 0 },
+    // The opponent's Fairgate builds its factory from 12 s on; the view says nothing until it is built (DEC-31).
+    appears: [{ city: 16, kind: 'factory', at: 22 }],
+    builds: [
+      { city: 8, kind: 'barracks', start: 1, pays: [{ t: 1, w: 3 }] },
+      { city: 6, kind: 'factory', start: 1, pays: [{ t: 1, w: 1, u: 2 }, { t: 8, w: 1, from: 2 }] },
+      { city: 7, kind: 'barracks', start: 1, pays: [{ t: 1, w: 2 }, { t: 6, w: 1, from: 0 }] },
+      { city: 7, kind: 'factory', start: 1, pays: [{ t: 9, w: 1, from: 0 }, { t: 12, w: 1, from: 0 }, { t: 15, w: 1, from: 0 }, { t: 18, w: 1, from: 0 }] },
+      { city: 10, kind: 'factory', start: 1, pays: [{ t: 4, w: 1, from: 6 }, { t: 8, w: 1, from: 6 }, { t: 12, w: 1, from: 6 }, { t: 16, w: 1, from: 6 }] },
+      { city: 1, kind: 'barracks', start: -30, pays: [{ t: -29, w: 1 }, { t: 11, w: 1, from: 2 }, { t: 20, w: 1, from: 2 }] }, // under attack: a group in a fight does not pay
+      { city: 23, kind: 'factory', start: -30, pays: [{ t: -29, w: 3 }, { t: 5, w: 1, from: 19 }] },
+      { city: 30, kind: 'barracks', start: -30, pays: [{ t: 2, w: 1, from: 26 }, { t: 13, w: 1, from: 26 }, { t: 19, w: 1, from: 26 }] },
+    ],
+  },
+  highway: {
+    own: [0, 1, 2, 3, 7, 10, 14], capture: null,
+    built: { 0: ['barracks', 'factory'], 1: ['barracks'], 3: ['factory'], 7: ['factory'] },
+    stock: { 0: 6, 1: 2, 2: 1, 3: 0, 7: 3, 10: 1, 14: 2 }, appears: [],
+    builds: [
+      { city: 3, kind: 'barracks', start: 1, pays: [{ t: 3, w: 1, from: 0 }, { t: 7, w: 1, from: 0 }, { t: 11, w: 1, from: 0 }] },
+      { city: 1, kind: 'factory', start: 1, pays: [{ t: 1, w: 2 }, { t: 6, w: 1, from: 0 }, { t: 10, w: 1, from: 0 }] },
+      { city: 2, kind: 'barracks', start: 1, pays: [{ t: 1, w: 1 }, { t: 5, w: 1, from: 0 }, { t: 17, w: 1, from: 0 }] },
+      { city: 2, kind: 'factory', start: 18, pays: [] },
+    ],
+  },
+};
+const JUMPS = [['Paying', 1.32], ['Waiting', 4.8], ['Building', 12.6], ['Finished', 18.45], ['Captured', 24.25]];
+
+/** One build at time `t`: its phase, the charges landed, the charges in the air, the share of the time done. */
+function stateOf(b, t, still) {
+  const cost = PRICE[b.kind], S = { kind: b.kind, cost, paid: 0, fly: [], pops: {}, run: 0, p: 0, fin: -1, phase: 'none', since: null };
+  if (t < b.start) return S;
+  let j = 0, total = 0, land = 0;
+  for (const pay of b.pays) {
+    const n = (pay.w || 0) + (pay.u || 0); if (pay.t > t) break;
+    for (let k = 0; k < n; k++, j++) {
+      const t0 = pay.t + k * PAY.stagger, e = t - t0; land = t0 + PAY.flight;
+      if (still || e >= PAY.flight) { S.paid = j + 1; if (!still && e < PAY.flight + PAY.pop) S.pops[j] = Math.sin((e - PAY.flight) / PAY.pop * Math.PI); }
+      else if (e >= 0) S.fly.push({ j, q: easeTravel(e / PAY.flight), from: k < (pay.w || 0) ? 'store' : 'group', slot: k < (pay.w || 0) ? (pay.w - 1 - k) : 0 });
+    }
+    total += n; if (total >= cost) S.since = pay.t;
+  }
+  if (S.since === null) { S.phase = 'paying'; S.ratio = S.paid / cost; return S; }
+  S.p = clamp01((t - S.since) / BUILD_S);
+  if (!still && t < land) { S.phase = 'paying'; return S; }
+  S.run = still ? 1 : easeEngrave((t - land) / PAY.run);
+  if (t < S.since + BUILD_S) { S.phase = 'building'; return S; }
+  S.phase = 'done'; S.fin = t - S.since - BUILD_S; return S;
+}
+/** The charges of the store row of a city at `t` (the store of a city that owes is empty). */
+function stockAt(id, t) {
+  const st = STORY[PLACE]; let n = st.stock[id] || 0;
+  for (const b of st.builds) if (b.city === id) for (const p of b.pays) if (!p.from && p.from !== 0 && p.t <= t && p.t > 0) n -= p.w || 0;
+  return Math.max(0, n);
+}
+
+// =============================================================================================
+// The variants. draw(ctx, S, seat, o): one build in the seat of its building. `cell` says where the
+// charge `j` lands. Each draws the payment, the build time and the finish; a standing building is the
+// same in all (stage 1).
+// =============================================================================================
+const breathe = (o) => (o.still ? 0.55 : 0.25 + 0.6 * (0.5 - 0.5 * Math.cos(o.t * TAU / 1.8)));
+/** A finished building: the art of stage 1, flooded with ivory for the first 0.4 s. */
+function standing(ctx, kind, seat, o, extra = {}) { const p = stand(kind, seat, extra.sz || REST); art(ctx, kind, p.x, p.y, extra.sz || REST, { mode: 'solid', color: o.color, side: o.side, wash: extra.wash }); return { ...p, box: boxOf(kind, p.x, p.y, extra.sz || REST) }; }
+const flash = (fin, still, d = 0.45) => (still || fin < 0 || fin > d ? 0 : 0.85 * (1 - fin / d));
+
+// ----- A "Stones": the building is laid in as many stones as it costs. -----
+const STONES = {
+  barracks: [
+    { pts: [[-9, 9], [-9, 0.2], [0, 0.2], [0, 9]], off: [-1.6, 1.3], at: [-5.2, 4.8] },
+    { pts: [[0, 9], [0, 0.2], [9, 0.2], [9, 9]], off: [1.6, 1.3], at: [5.2, 4.8] },
+    { pts: [[-9.2, 0.2], [-9, -1], [0, -8.5], [9, -1], [9.2, 0.2]], off: [0, -1.7], at: [0, -2.8], flag: true },
+  ],
+  factory: [
+    { pts: [[-10, 9], [-10, 1.6], [-0.75, 1.6], [-0.75, 9]], off: [-1.7, 1.4], at: [-5.4, 5.2] },
+    { pts: [[-0.75, 9], [-0.75, 1.6], [8.5, 1.6], [8.5, 9]], off: [1.3, 1.4], at: [3.9, 5.2] },
+    { pts: [[-10, 1.6], [-10, -1.5], [-5, -5], [-5, -1.5], [0, -5], [0, -1.5], [4.6, -4.7], [4.6, 1.6]], off: [-1.7, -1.5], at: [-3, -0.6] },
+    { pts: [[4.6, 1.6], [4.6, -10], [8.5, -10], [8.5, 1.6]], off: [1.3, -1.5], at: [6.6, -4] },
+  ],
+};
+for (const l of Object.values(STONES)) for (const s of l) s.path = toPath(s.pts);
+function drawStones(ctx, S, seat, o) {
+  const sz = fit(seat, 30, 34), st = STONES[S.kind]; seat = { ...seat, inner: seat.inner + (S.phase === 'done' ? 0 : seat.dir * 2) };
+  if (S.phase === 'done') {
+    const q = o.still ? 1 : easeEngrave(S.fin / 0.4), r = standing(ctx, S.kind, seat, o, { sz: lerp(sz, REST, q), wash: flash(S.fin, o.still) });
+    cornerTicks(ctx, r.box, S.fin, o.still); return;
+  }
+  const p = stand(S.kind, seat, sz), join = S.phase === 'building' ? S.run : 0;
+  if (join >= 1) {
+    art(ctx, S.kind, p.x, p.y, sz, { mode: 'work', p: S.p, color: o.color, noHead: true });
+    at(ctx, p.x, p.y, p.k, () => {
+      // The joints stay open while the mortar sets, and the mason's line stands at the height reached.
+      ctx.save(); ctx.clip(SOLID[S.kind]); for (const s of st) stroke(ctx, 1.1, C.casing, 0.85, 'butt', 'miter', s.path); ctx.restore();
+      const [x0, y0, x1, y1] = EXT[S.kind], lv = LEVEL[S.kind](S.p), a = x0 - 3.6, b = x1 + 3.6;
+      ctx.beginPath(); ctx.moveTo(a, lv); ctx.lineTo(b, lv); stroke(ctx, 3.4, C.casing, 0.9, 'butt'); ctx.beginPath(); ctx.moveTo(a, lv); ctx.lineTo(b, lv); stroke(ctx, hair(1.4), C.ivory, 1, 'butt');
+      for (const x of [a, b]) { lozPath(ctx, x, lv, 4.2); fill(ctx, C.casing); lozPath(ctx, x, lv, 2.5); fill(ctx, C.ivory); }
+    });
+    return;
+  }
+  at(ctx, p.x, p.y, p.k, () => {
+    const off = (i) => { const pop = S.pops[i] || 0, d = (1 - join) * (1 + 0.5 * pop); return [st[i].off[0] * d, st[i].off[1] * d]; };
+    st.forEach((s, i) => { const [dx, dy] = off(i); ctx.save(); ctx.translate(dx, dy); stroke(ctx, 4.4, C.casing, 0.92, 'square', 'miter', s.path); if (s.flag) { stroke(ctx, 4.6, C.casing, 0.92, 'square', 'miter', POLE); stroke(ctx, 3.4, C.casing, 0.92, 'round', 'round', PENNANT); } ctx.restore(); });
+    st.forEach((s, i) => {
+      const [dx, dy] = off(i), laid = i < S.paid || S.phase === 'building'; ctx.save(); ctx.translate(dx, dy);
+      if (laid) {
+        fill(ctx, o.color, 1, s.path);
+        ctx.save(); ctx.clip(s.path); ctx.beginPath(); for (let yy = 8; yy > -10; yy -= 2.4) { ctx.moveTo(-11, yy); ctx.lineTo(11, yy); } stroke(ctx, 0.5, C.casing, 0.32, 'butt'); ctx.restore();
+        stroke(ctx, hair(1.05), C.ink, 1, 'butt', 'miter', s.path);
+        if (s.flag) { stroke(ctx, hair(1.3), C.ink, 1, 'butt', 'miter', POLE); fill(ctx, o.color, 1, PENNANT); stroke(ctx, hair(0.8), C.ink, 1, 'round', 'round', PENNANT); }
+      } else {
+        fill(ctx, C.plate, 1, s.path); stroke(ctx, hair(0.95), C.ink, 0.85, 'butt', 'miter', s.path);
+        if (s.flag) { stroke(ctx, hair(1), C.ink, 0.6, 'butt', 'miter', POLE); }
+        if (i === S.paid + S.fly.length) { lozPath(ctx, s.at[0], s.at[1], 2.6); fill(ctx, C.ink, breathe(o)); }
+      }
+      ctx.restore();
+    });
+  });
+}
+
+// ----- B "Quartered charge": one great charge over the roof, quartered while it is paid, then filling. -----
+const QUARTERS = { barracks: [[-1, 0], [1, 0], [0, 1]], factory: [[0, -1], [-1, 0], [1, 0], [0, 1]] };
+const Q_SIDE = 7, Q_D = Q_SIDE * Math.SQRT1_2 + 0.75;
+function quarterAt(S, seat) { const p = stand(S.kind, seat, 22); const x = p.x + (S.kind === 'factory' ? -0.6 : 0); return { p, x: x + clear(seat, x, 13), y: seat.ground - 22 * 0.79 - 11.5 - (S.kind === 'barracks' ? 2 : 0) }; }
+function greatCharge(ctx, x, y, side, p, color, o) {
+  const h = side * Math.SQRT1_2;
+  lozPath(ctx, x, y, side + 3.4); fill(ctx, C.casing, 0.95); lozPath(ctx, x, y, side); fill(ctx, C.plate);
+  const lv = p < 0.5 ? h - 2 * h * Math.sqrt(p / 2) : -h + 2 * h * Math.sqrt((1 - p) / 2); // area true, from the foot
+  ctx.save(); lozPath(ctx, x, y, side); ctx.clip();
+  hatch(ctx, x - h, y - h, x + h, y + h, 3.3, 1.1, color, 0.85);
+  ctx.beginPath(); ctx.rect(x - h, y + lv, 2 * h, h - lv + 1); fill(ctx, color);
+  if (p > 0 && p < 1) { if (!o.still) glow(ctx, x, y + lv, 9, 0.25); ctx.beginPath(); ctx.moveTo(x - h, y + lv); ctx.lineTo(x + h, y + lv); stroke(ctx, 1.7, C.ivory, 1, 'butt'); }
+  ctx.restore();
+  lozPath(ctx, x, y, side - 0.6); stroke(ctx, 1.25, C.ink, 1, 'butt', 'miter');
+}
+function drawQuarters(ctx, S, seat, o) {
+  const { p, x, y } = quarterAt(S, seat), full = 2 * Q_SIDE + 1.6;
+  if (S.phase === 'done') {
+    const q = o.still ? 1 : easeTravel(S.fin / 0.3), r = standing(ctx, S.kind, seat, o, { sz: lerp(22, REST, q), wash: q >= 1 ? flash(S.fin - 0.3, o.still) : 0 });
+    if (q < 1) { art(ctx, S.kind, r.x, r.y, lerp(22, REST, q), { mode: 'plan', color: o.color }); greatCharge(ctx, lerp(x, r.x, q), lerp(y, r.y, q), full * lerp(1, 0.55, q), 1, o.color, o); }
+    else { doneRing(ctx, r.x, r.y, 10, S.fin - 0.3, o.still); cornerTicks(ctx, r.box, S.fin - 0.3, o.still); if (o.still) cornerTicks(ctx, r.box, S.fin, true, S.fin < 0.3 ? 1 : 0); }
+    return;
+  }
+  art(ctx, S.kind, p.x, p.y, 22, { mode: 'plan', color: o.color });
+  if (S.phase === 'building' && S.run >= 1) { greatCharge(ctx, x, y, full, S.p, o.color, o); return; }
+  const near = S.phase === 'building' ? 1 - S.run : 1, cells = QUARTERS[S.kind];
+  if (near < 1) withAlpha(ctx, 1 - near, () => greatCharge(ctx, x, y, full, S.p, o.color, o));
+  withAlpha(ctx, near < 1 ? near : 1, () => cells.forEach(([cx, cy], j) => charge(ctx, x + cx * Q_D * lerp(0.92, 1, near), y + cy * Q_D * lerp(0.92, 1, near), Q_SIDE, j < S.paid, o.color, { rim: true, scale: 1 + 0.3 * (S.pops[j] || 0), breathe: j === S.paid + S.fly.length ? breathe(o) : 0 })));
+}
+
+// ----- C "Hammer": the charges over the roof, then the hammer at work, a course of the wall a stroke. -----
+function crownAt(S, seat, j) { const p = stand(S.kind, seat, 25), n = S.cost, u = j - (n - 1) / 2; return { x: p.x + u * 8.9 + clear(seat, p.x, 4.45 * n + 1.5), y: seat.ground - (S.kind === 'barracks' ? 26.5 : 24.5) + Math.abs(u) * Math.abs(u) * 1.1 }; }
+function hammer(ctx, x, y, dir, ang, alpha, color) {
+  // The hand holds the end of the handle at (0, 0); the head is 14 px away. `ang` turns it down on the work.
+  withAlpha(ctx, alpha, () => { ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1); ctx.rotate(ang);
+    const handle = () => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, 0); }, head = () => { poly(ctx, [[-17, -5], [-11.4, -5], [-11.4, 4.4], [-12.6, 5.6], [-15.8, 5.6], [-17, 4.4]]); };
+    handle(); stroke(ctx, 5.4, C.casing, 0.95, 'butt'); head(); stroke(ctx, 3.8, C.casing, 0.95, 'square', 'miter');
+    handle(); stroke(ctx, 2.2, C.ink, 1, 'butt'); head(); fill(ctx, color); head(); stroke(ctx, 1.25, C.ink, 1, 'butt', 'miter');
+    ctx.restore(); });
+}
+function drawHammer(ctx, S, seat, o) {
+  const sz = 25, p = stand(S.kind, seat, sz), hit = { x: p.x + seat.dir * (S.kind === 'barracks' ? 4 : 3.5) * p.k, y: p.y + (S.kind === 'barracks' ? -5.6 : -5) * p.k };
+  if (S.kind === 'factory') { hit.x = p.x + (seat.dir > 0 ? 6.7 : -5) * p.k; hit.y = p.y + (seat.dir > 0 ? -10.4 : -5.2) * p.k; }
+  if (S.phase === 'done') {
+    const q = o.still ? 1 : easeEngrave(S.fin / 0.3), r = standing(ctx, S.kind, seat, o, { sz: lerp(sz, REST, q), wash: flash(S.fin, o.still) });
+    if (!o.still && S.fin < 0.5) { const e = easeSettle(S.fin / 0.5); for (let i = 0; i < 10; i++) { const a = -Math.PI * (0.02 + i * 0.96 / 9), r0 = 13 + 7 * e, r1 = 16 + 12 * e; ctx.beginPath(); ctx.moveTo(r.x + r0 * Math.cos(a), r.y + r0 * Math.sin(a)); ctx.lineTo(r.x + r1 * Math.cos(a), r.y + r1 * Math.sin(a)); stroke(ctx, 3.4, C.casing, 0.7 * (1 - S.fin / 0.5), 'butt'); stroke(ctx, 1.5, C.ivory, 1 - S.fin / 0.5, 'butt'); } }
+    cornerTicks(ctx, r.box, S.fin, o.still); return;
+  }
+  if (S.phase === 'building') {
+    const beat = S.p * BUILD_S, n = Math.floor(beat), f = beat - n; // one stroke a second, the wall a course higher with each
+    art(ctx, S.kind, p.x, p.y, sz, { mode: 'work', p: Math.min(1, (n + (o.still ? 0 : easeSettle(f / 0.18))) / 10), color: o.color, noHead: o.still && n === 0 });
+    // The strike lands on the beat; then the hammer is lifted slowly and falls fast.
+    const lift = o.still ? 0.85 : f < 0.1 ? 0 : f < 0.72 ? easeEngrave((f - 0.1) / 0.62) : 1 - Math.pow(clamp01((f - 0.86) / 0.14), 2.2), ang = 0.02 + 0.5 * lift;
+    const hx = hit.x + seat.dir * 13.2, hy = hit.y - 3.6;
+    if (!o.still && f < 0.22 && n > 0) { const e = f / 0.22; for (const a of [-2.75, -2.1, -1.2, -0.5]) { const r0 = 4 + 3 * e, r1 = 7.5 + 5 * e; ctx.beginPath(); ctx.moveTo(hit.x + r0 * Math.cos(a), hit.y + r0 * Math.sin(a)); ctx.lineTo(hit.x + r1 * Math.cos(a), hit.y + r1 * Math.sin(a)); stroke(ctx, 1.4, C.ivory, 1 - e, 'butt'); } }
+    hammer(ctx, hx, hy, seat.dir, ang, S.run, C.ink);
+    if (S.run < 1) for (let j = 0; j < S.cost; j++) { const c = crownAt(S, seat, j); withAlpha(ctx, 1 - S.run, () => charge(ctx, lerp(c.x, p.x, S.run), lerp(c.y, p.y, S.run), 6 * (1 - 0.4 * S.run), true, o.color)); }
+    return;
+  }
+  art(ctx, S.kind, p.x, p.y, sz, { mode: 'plan', color: o.color });
+  for (let j = 0; j < S.cost; j++) { const c = crownAt(S, seat, j); charge(ctx, c.x, c.y, 6, j < S.paid, o.color, { scale: 1 + 0.3 * (S.pops[j] || 0), breathe: j === S.paid + S.fly.length ? breathe(o) : 0 }); }
+}
+
+// ----- D "Windows": the building half again as large while it is built; its windows are the charges it costs. -----
+const WINDOWS = { barracks: [[-4.3, 4.3], [4.3, 4.3], [0, -1.6]], factory: [[-6.4, 5.1], [-2.15, 0.95], [2.1, 5.1], [5.6, 0.5]] };
+const WIN_SIDE = 5.9; const winSize = (seat) => fit(seat, 34, 31);
+function drawWindows(ctx, S, seat, o) {
+  const sz = winSize(seat), side = WIN_SIDE * sz / 34 - 0.6;
+  if (S.phase === 'done') {
+    const q = o.still ? 1 : easeEngrave((S.fin - 0.25) / 0.4), r = standing(ctx, S.kind, seat, o, { sz: lerp(sz, REST, q), wash: flash(S.fin, o.still, 0.5) });
+    cornerTicks(ctx, r.box, S.fin - (o.still ? 0 : 0.5), o.still); return;
+  }
+  const p = stand(S.kind, seat, sz), cells = WINDOWS[S.kind], b = S.phase === 'building';
+  if (b) art(ctx, S.kind, p.x, p.y, sz, { mode: 'work', p: S.p, color: o.color, noOpen: true, casing: 3.9 });
+  else art(ctx, S.kind, p.x, p.y, sz, { mode: 'plan', color: o.color, noOpen: true, casing: 3.9 });
+  if (b && S.run >= 1) { withAlpha(ctx, 1, () => at(ctx, p.x, p.y, p.k, () => stroke(ctx, 1.7, C.casing, 0.95, 'butt', 'miter', OPEN[S.kind]))); return; }
+  withAlpha(ctx, b ? 1 - S.run : 1, () => cells.forEach(([cx, cy], j) => { const x = p.x + cx * p.k, y = p.y + cy * p.k; if (j < S.paid || b) { if (!o.still) glow(ctx, x, y, 6.5, 0.16); } charge(ctx, x, y, side, j < S.paid || b, o.color, { scale: 1 + 0.25 * (S.pops[j] || 0), breathe: j === S.paid + S.fly.length ? breathe(o) : 0 }); }));
+}
+
+// ----- E "Mast": a mast beside the building carries its charges; paid, its pennant climbs to the top. -----
+const MAST = { sz: 22, pitch: 9.3, side: 6 };
+function mastAt(S, seat) { const p = stand(S.kind, seat, fit(seat, MAST.sz, 30)), x1 = p.x + seat.dir * (S.kind === 'factory' && seat.dir > 0 ? 8.5 : S.kind === 'factory' ? 10 : 9) * p.k; return { p, x: x1 + seat.dir * 7.4, foot: seat.ground + 1.5, top: seat.ground - 10 - MAST.pitch * S.cost }; }
+const mastCell = (S, seat, j) => { const m = mastAt(S, seat); return { x: m.x, y: seat.ground - 6.4 - j * MAST.pitch }; };
+function pennant(ctx, x, y, dir, color, wave, still) {
+  const w = 14.5, h = 9.4, y1 = (u) => (still ? 0 : Math.sin(u * 4.2 - wave * 7) * 1.1 * u), shape = () => { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const u = i / 8; ctx[i ? 'lineTo' : 'moveTo'](x + dir * w * u, y + y1(u)); } ctx.lineTo(x + dir * w * 0.66, y + h / 2 + y1(0.66)); for (let i = 8; i >= 0; i--) { const u = i / 8; ctx.lineTo(x + dir * w * u, y + h + y1(u)); } ctx.closePath(); };
+  shape(); stroke(ctx, 4, C.casing, 0.95, 'square', 'miter'); shape(); fill(ctx, color); shape(); stroke(ctx, 1.15, C.ink, 1, 'butt', 'miter');
+}
+function drawMast(ctx, S, seat, o) {
+  const m = mastAt(S, seat), done = S.phase === 'done', b = S.phase === 'building';
+  if (done && S.fin > TICKS_S + 0.5) { standing(ctx, S.kind, seat, o); return; }
+  const down = done && !o.still ? easeTravel((S.fin - TICKS_S) / 0.5) : 0, foot = m.foot, top = lerp(m.top, foot - 4, down), a = done && o.still ? clamp01((TICKS_S + 0.5 - S.fin) / 0.3) : 1 - clamp01((down - 0.7) / 0.3);
+  withAlpha(ctx, a, () => {
+    const pole = (y0, y1) => { ctx.beginPath(); ctx.moveTo(m.x, y0); ctx.lineTo(m.x, y1); };
+    pole(foot, top); stroke(ctx, 5, C.casing, 0.95, 'square'); pole(foot, top); stroke(ctx, 1.7, C.ink, 1, 'butt');
+    ctx.beginPath(); ctx.moveTo(m.x - 3.4, foot); ctx.lineTo(m.x + 3.4, foot); stroke(ctx, 4, C.casing, 0.9, 'square'); ctx.beginPath(); ctx.moveTo(m.x - 3.4, foot); ctx.lineTo(m.x + 3.4, foot); stroke(ctx, 1.5, C.ink, 1, 'butt');
+    lozPath(ctx, m.x, top - 1.5, 5.6); fill(ctx, C.casing); lozPath(ctx, m.x, top - 1.5, 3.4); fill(ctx, done ? C.ivory : C.ink);
+    if (b || done) {
+      const p = done ? 1 : S.p, low = foot - 11.5, hi = m.top + 3, y = done ? lerp(hi, foot - 10, down) : lerp(low, hi, p);
+      pole(foot - 1, y + 9); stroke(ctx, 3, o.color, 1, 'butt');
+      if (done && !o.still && S.fin < 0.5) glow(ctx, m.x + seat.dir * 7, y + 5, 18, 0.5 * (1 - S.fin / 0.5));
+      pennant(ctx, m.x, y, seat.dir, o.color, (done ? 2.2 : 1) * o.t, o.still);
+    }
+  });
+  if (done) { const q = o.still ? 1 : easeEngrave(S.fin / 0.3), r = standing(ctx, S.kind, seat, o, { sz: lerp(MAST.sz, REST, q), wash: flash(S.fin, o.still) }); if (o.still) return; doneRing(ctx, r.x, r.y, 10, S.fin, o.still); return; }
+  art(ctx, S.kind, m.p.x, m.p.y, m.p.k * BOX, b ? { mode: 'work', p: 0, color: o.color } : { mode: 'plan', color: o.color });
+  if (b && S.run >= 1) return;
+  for (let j = 0; j < S.cost; j++) { const c = mastCell(S, seat, j); withAlpha(ctx, b ? 1 - S.run : 1, () => charge(ctx, c.x, c.y, MAST.side, j < S.paid, o.color, { scale: 1 + 0.3 * (S.pops[j] || 0), breathe: j === S.paid + S.fly.length ? breathe(o) : 0 })); }
+}
+
+// ----- T0 "Today": V12 "Toast" (section 75) carried to the name: the plan dotted, the charges in a row, the fill. -----
+const t0Cell = (S, seat, j) => { const p = stand(S.kind, seat, 25); return { x: p.x + seat.dir * (17.5 + j * 9.4), y: p.y + 1 }; };
+function drawToday(ctx, S, seat, o) {
+  if (S.phase === 'done') { const r = standing(ctx, S.kind, seat, o); doneRing(ctx, r.x, r.y, 8, S.fin, o.still); cornerTicks(ctx, r.box, S.fin, o.still); return; }
+  const p = stand(S.kind, seat, 25);
+  if (S.phase === 'building') {
+    art(ctx, S.kind, p.x, p.y, 25, { mode: 'work', p: S.p, color: o.color, linear: true });
+    if (S.run < 1) for (let j = 0; j < S.cost; j++) { const c = t0Cell(S, seat, j); charge(ctx, lerp(c.x, p.x, S.run), lerp(c.y, p.y, S.run), 5.8 * (1 - 0.6 * S.run), true, o.color); }
+    return;
+  }
+  art(ctx, S.kind, p.x, p.y, 25, { mode: 'plan', color: o.color, dash: [2.2, 2.2], edge: 0.9 });
+  for (let j = 0; j < S.cost; j++) { const c = t0Cell(S, seat, j); charge(ctx, c.x, c.y, 5.8, j < S.paid, o.color, { scale: 1 + 0.3 * (S.pops[j] || 0) }); }
+}
+
+const VARIANTS = {
+  T0: { label: 'T0 Today', ref: true, slot: 26, draw: drawToday, cell: t0Cell, side: 5.8,
+    blurb: 'Today\u2019s build at its new place: a dotted plan with its charges in a row; once paid, the icon fills over the build time; four ticks and a toast at the end.',
+    room: 'Recruit queue today: a foundation of sockets under the barracks.' },
+  A: { label: 'A Stones', slot: 31, draw: drawStones, side: 5, cell: (S, seat, j) => { const p = stand(S.kind, seat, fit(seat, 30, 34)), s = STONES[S.kind][j]; return { x: p.x + seat.dir * 2 + (s.at[0] + s.off[0]) * p.k, y: p.y + (s.at[1] + s.off[1]) * p.k }; },
+    blurb: 'The building is cut into as many stones as it costs: each charge sets a stone, a dark stone is a charge owed. Once paid, the stones close up and the mason\u2019s line climbs the wall over the build time.',
+    room: 'Recruit queue (stage 3): the air over the barracks and its outer side stay free; the build lives inside the building.' },
+  B: { label: 'B Quartered charge', slot: 23, draw: drawQuarters, side: Q_SIDE, cell: (S, seat, j) => { const q = quarterAt(S, seat), c = QUARTERS[S.kind][j]; return { x: q.x + c[0] * Q_D, y: q.y + c[1] * Q_D }; },
+    blurb: 'A large charge stands over the roof, split into the charges the building costs. Once all are paid, it closes into one and fills over the build time; full, it drops into the building.',
+    room: 'Recruit queue (stage 3): the same place over a standing barracks, with a helmet instead of the charge; the outer side stays free for the queue.' },
+  C: { label: 'C Hammer', slot: 25, draw: drawHammer, side: 6, cell: crownAt,
+    blurb: 'The charges stand over the roof until all are paid; then a hammer strikes once a second, and the building fills by a tenth with each stroke.',
+    room: 'Recruit queue (stage 3): the outer side of a standing barracks is free; the hammer is never at a barracks that recruits.' },
+  D: { label: 'D Windows', slot: 30, draw: drawWindows, side: WIN_SIDE, cell: (S, seat, j) => { const p = stand(S.kind, seat, winSize(seat)), c = WINDOWS[S.kind][j]; return { x: p.x + c[0] * p.k, y: p.y + c[1] * p.k }; },
+    blurb: 'The building is larger while it is built, and its windows are the charges it costs: dark is owed, lit is paid. Then it fills from the ground, and shrinks to its usual size when it is done.',
+    room: 'Recruit queue (stage 3): nothing outside the building is taken; the queue has the barracks\u2019 outer side and the air over it.' },
+  E: { label: 'E Mast', slot: 30, draw: drawMast, side: MAST.side, cell: mastCell,
+    blurb: 'A mast beside the building carries its charges. Once all are paid, a pennant climbs it over the build time, flies at the top for three seconds, and the mast is taken down.',
+    room: 'Recruit queue (stage 3): a standing barracks has no mast, so its outer side is free for the queue.' },
+};
+const ORDER = ['T0', 'A', 'B', 'C', 'D', 'E'];
+
+// =============================================================================================
+// The pieces of the client redrawn over the frame where the story changes them: the store row (it empties
+// and fills), Freehold's helmet once its charges are taken (a crop of a client frame), packets.
+// =============================================================================================
+function rowXs(n) { const xs = [], gap = n > 4 ? LOZ.groupGap : 0; for (let i = 0; i < n; i++) xs.push(i * LOZ.pitch + Math.floor(i / 3) * gap); const mid = n ? (xs[0] + xs[n - 1]) / 2 : 0; return xs.map((v) => v - mid); }
+function drawStore(ctx, n, z, stock) {
+  const s = camOf(z)[2], p = toScreen(z, n.x, n.y), cap = n.kind === 'capital' ? 6 : 3;
+  at(ctx, p.x, p.y, s, () => rowXs(cap).forEach((dx, i) => { const y = n.R + LOZ.drop; lozPath(ctx, dx, y, LOZ.casing); fill(ctx, C.casing); if (i < stock) { lozPath(ctx, dx, y, LOZ.fill); fill(ctx, OWN); } else { lozPath(ctx, dx, y, LOZ.fill); fill(ctx, C.plate); lozPath(ctx, dx, y, LOZ.hollow); stroke(ctx, hair(0.9), C.ink, 0.92, 'butt', 'miter'); } }));
+}
+function drawPacket(ctx, z, a, b, q) {
+  const p = toScreen(z, lerp(a.x, b.x, q), lerp(a.y, b.y, q)), h = Math.max(6.4 * camOf(z)[2], 6) / 2;
+  ctx.beginPath(); ctx.rect(p.x - h - 1.6, p.y - h - 1.6, 2 * h + 3.2, 2 * h + 3.2); fill(ctx, C.casing, 0.95); ctx.beginPath(); ctx.rect(p.x - h, p.y - h, 2 * h, 2 * h); fill(ctx, OWN); stroke(ctx, 1, C.ink, 1, 'butt', 'miter');
+}
+function selectRings(ctx, n, z) {
+  const s = camOf(z)[2], p = toScreen(z, n.x, n.y);
+  at(ctx, p.x, p.y, s, () => {
+    const r1 = n.R + FINE.r1, r2 = n.R + FINE.r2;
+    circle(ctx, 0, 0, (r1 + r2) / 2); stroke(ctx, r2 - r1 + FINE.band, C.casing, 0.9, 'butt'); circle(ctx, 0, 0, r1); stroke(ctx, hair(FINE.ink), C.ink); circle(ctx, 0, 0, r2); stroke(ctx, hair(FINE.outer), C.ink);
+    for (let j = 0; j < 4; j++) { const a = Math.PI / 4 + j * Math.PI / 2, x = r2 * Math.cos(a), y = r2 * Math.sin(a); lozPath(ctx, x, y, FINE.lozenge + 2 * FINE.lozengeCasing); fill(ctx, C.casing); lozPath(ctx, x, y, FINE.lozenge); fill(ctx, C.ink); }
+    if (n.vp) { const d = (n.R + VPL.lift) * Math.SQRT1_2; lozPath(ctx, d, -d, VPL.side); fill(ctx, C.plate); lozPath(ctx, d, -d, VPL.outer); stroke(ctx, hair(VPL.w), C.vp, 1, 'butt', 'miter'); lozPath(ctx, d, -d, VPL.inner); stroke(ctx, hair(VPL.w), C.vp, 1, 'butt', 'miter'); ctx.font = `600 ${VPL.font}px 'EB Garamond', Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.vp; ctx.fillText(String(n.vp), d, -d + 1); }
+  });
+}
+function hoverTicks(ctx, b) { const g = 2, arm = 5; for (const pass of [0, 1]) for (const [cx, cy, sx, sy] of [[b[0] - g, b[1] - g, 1, 1], [b[2] + g, b[3] + g, -1, -1]]) { ctx.beginPath(); ctx.moveTo(cx + sx * arm, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * arm); if (pass) stroke(ctx, 1.4, C.ivory, 0.95, 'butt', 'miter'); else stroke(ctx, 4.2, C.casing, 0.95, 'square', 'miter'); } }
+/** The map tip (Leader, ui-style 63) with the name of the building, as in stage 1. */
+function leaderTip(ctx, px, py, text) {
+  ctx.font = "600 15px 'EB Garamond', Georgia, serif"; const w = Math.ceil(ctx.measureText(text).width) + 22, h = 26, x = Math.min(W - w - 6, px + 22), y = Math.max(6, py - 44);
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y + h); stroke(ctx, 3, C.casing, 0.9, 'butt'); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y + h); stroke(ctx, 1, C.ink, 1, 'butt');
+  lozPath(ctx, px, py, 6); fill(ctx, C.casing); lozPath(ctx, px, py, 3.6); fill(ctx, C.ink);
+  ctx.beginPath(); ctx.rect(x - 1.5, y - 1.5, w + 3, h + 3); fill(ctx, C.casing, 0.9); ctx.beginPath(); ctx.rect(x, y, w, h); fill(ctx, C.plate, 0.96);
+  ctx.beginPath(); ctx.rect(x + 0.5, y + 0.5, w - 1, h - 1); stroke(ctx, 1, C.ink, 0.85, 'butt', 'miter'); ctx.beginPath(); ctx.rect(x + 3.5, y + 3.5, w - 7, h - 7); stroke(ctx, 1, C.ink, 0.25, 'butt', 'miter');
+  ctx.fillStyle = C.ivory; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 11, y + h / 2 + 1);
+}
+/** The client's toast of a finished building (V12, ToastStack.svelte), the same in every variant. */
+function drawToast(ctx, i, kind, text, age, still) {
+  const w = 340, h = 36, q = still ? 1 : easeSettle(age / 0.16), x = W - 12 - w + (1 - q) * 12, y = 12 + i * (h + 6);
+  withAlpha(ctx, Math.min(q, clamp01((6 - age) / 0.2)), () => {
+    ctx.beginPath(); ctx.rect(x, y, w, h); fill(ctx, C.plate, 0.95); ctx.beginPath(); ctx.rect(x + 0.5, y + 0.5, w - 1, h - 1); stroke(ctx, 1, C.ivory, 0.55, 'butt', 'miter');
+    ctx.beginPath(); ctx.rect(x + 3.5, y + 2.5, w - 6, h - 5); stroke(ctx, 1, C.ivory, 0.18, 'butt', 'miter'); ctx.beginPath(); ctx.rect(x, y, 3, h); fill(ctx, OWN);
+    art(ctx, kind, x + 22, y + h / 2 + 1, 20, { mode: 'solid', color: OWN }); ctx.font = "500 15px 'EB Garamond', Georgia, serif"; ctx.fillStyle = C.ivory; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + 40, y + h / 2 + 1);
+  });
+}
+
+// =============================================================================================
+// One frame of the story.
+// =============================================================================================
+const P = { v: 'A', z: 'normal', t: 0, play: true, blind: false, key: false, labels: false, gray: false, still: false, sel: null, hover: null };
+const IMG = {};
+const SRC = {}; for (const z of ['near', 'normal', 'far', 'near-cap', 'normal-cap', 'far-cap', 'near-freehold', 'normal-freehold', 'far-freehold', 'highway']) SRC[z] = `assets/build-by-name/${z}.webp`;
+const view = document.getElementById('view'); view.width = W * DPR; view.height = H * DPR;
+let HITS = [];
+
+/** A build with its flights: from the store row or the helmet to its cell. */
+function drawBuild(ctx, v, S, seat, n, z, o) {
+  const V = VARIANTS[v]; V.draw(ctx, S, seat, o);
+  const s = camOf(z)[2];
+  for (const f of S.fly) {
+    const xs = rowXs(3), a = f.from === 'store' ? toScreen(z, n.x + xs[f.slot], n.y + n.R + LOZ.drop) : toScreen(z, n.x, n.y), b = V.cell(S, seat, f.j);
+    const x = lerp(a.x, b.x, f.q), y = lerp(a.y, b.y, f.q) - PAY.lift * Math.sin(f.q * Math.PI);
+    charge(ctx, x, y, lerp(Math.max(LOZ.fill * s, 5), V.side, f.q), true, o.color);
+  }
+}
+function drawCity(ctx, v, n, z, t, o) {
+  const st = STORY[PLACE], seats = seatsOf(v, z).get(n.id), builds = st.builds.filter((b) => b.city === n.id), own = st.own.includes(n.id);
+  const cap = st.capture && st.capture.city === n.id && t >= st.capture.at ? t - st.capture.at : -1, tb = cap >= 0 ? st.capture.at : t;
+  if (own && cap < 0 && !(P.sel === n.id) && stockAt(n.id, t) !== (st.stock[n.id] || 0)) drawStore(ctx, n, z, stockAt(n.id, t));
+  if (own && cap < 0 && P.sel === n.id) drawStore(ctx, n, z, stockAt(n.id, t));
+  const standingKinds = new Set(st.built[n.id] || []);
+  for (const b of builds) {
+    const S = stateOf(b, tb, o.still); if (S.phase === 'none') continue;
+    const seat = seats[b.kind];
+    if (S.phase === 'done' && S.fin > 4) { standingKinds.add(b.kind); continue; }
+    if (cap >= 0) {
+      if (S.phase === 'done') { standingKinds.add(b.kind); continue; }
+      // Stopped: nothing is returned; the unfinished building goes with the city, down and out in half a second.
+      const q = o.still ? (cap < 0.6 ? 0.4 : 1) : clamp01(cap / 0.6);
+      if (q < 1) withAlpha(ctx, 1 - q, () => { ctx.save(); ctx.translate(0, 5 * q * q); VARIANTS[v].draw(ctx, S, seat, { ...o, t: st.capture.at, color: q > 0.05 ? '#8d8676' : o.color }); ctx.restore(); });
+      continue;
+    }
+    drawBuild(ctx, v, S, seat, n, z, o);
+    HITS.push({ id: n.id, kind: b.kind, box: boxOf(b.kind, ...Object.values(stand(b.kind, seat, 24)).slice(0, 2), 24) });
+  }
+  const side = !own || cap >= 0 ? 'enemy' : 'own', color = side === 'own' ? OWN : FOE;
+  for (const kind of standingKinds) {
+    const a = cap >= 0 && !o.still ? easeEngrave(cap / 0.5) : 1, seat = seats[kind], r = stand(kind, seat, REST);
+    if (cap >= 0 && a < 1) standing(ctx, kind, seat, { color: OWN, side: 'own' });
+    withAlpha(ctx, a, () => standing(ctx, kind, seat, { color, side })); HITS.push({ id: n.id, kind, box: boxOf(kind, r.x, r.y, REST) });
+  }
+  // The opponent's view of a build: nothing, then the building inks in over 400 ms (V12).
+  for (const x of st.appears) if (x.city === n.id && t >= x.at) { withAlpha(ctx, o.still ? 1 : easeEngrave((t - x.at) / 0.4), () => standing(ctx, x.kind, seats[x.kind], { color, side })); }
+  if (P.sel === n.id && !o.tile && cap < 0) for (const kind of ['barracks', 'factory']) if (!standingKinds.has(kind) && !builds.some((b) => b.kind === kind && t >= b.start)) { const r = stand(kind, seats[kind], REST); art(ctx, kind, r.x, r.y, REST, { mode: 'plan', color, dash: [2.2, 2.2], edge: 0.8, alpha: 0.75 }); }
+}
+function draw() {
+  const ctx = view.getContext('2d'), z = P.z, t = P.t, st = STORY[PLACE], hw = PLACE === 'highway';
+  ctx.setTransform(1, 0, 0, 1, 0, 0); GA = 1; LS = 1; ctx.globalAlpha = 1; HITS = [];
+  const capT = st.capture ? t - st.capture.at : -1;
+  ctx.drawImage(IMG[hw ? 'highway' : z], 0, 0, W * DPR, H * DPR);
+  if (!hw && t >= 1.15) { const [x, y, d] = FREEHOLD_CROP[z]; ctx.save(); ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, TAU); ctx.clip(); ctx.globalAlpha = P.still ? 1 : clamp01((t - 1.15) / 0.3); ctx.drawImage(IMG[`${z}-freehold`], x, y); ctx.restore(); }
+  if (capT >= 0) { ctx.globalAlpha = P.still ? 1 : easeEngrave(capT / 0.5); ctx.drawImage(IMG[`${z}-cap`], 0, 0, W * DPR, H * DPR); ctx.globalAlpha = 1; }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const o = { t, still: P.still, color: OWN, side: 'own' }, nodes = NODES[PLACE];
+  if (P.sel !== null) selectRings(ctx, nodes.get(P.sel), z);
+  for (const b of st.builds) for (const p of b.pays) if (p.from !== undefined && t < p.t && t > p.t - 3 && !(capT >= 0 && b.city === st.capture.city)) drawPacket(ctx, z, nodes.get(p.from), nodes.get(b.city), P.still ? Math.floor((t - p.t + 3) * 2) / 6 : (t - p.t + 3) / 3);
+  // The city that changes hands loses its packets; every other city draws in id order, builds over neighbours' names never.
+  for (const id of [...new Set([...st.own, ...Object.keys(st.built).map(Number)])].sort((a, b) => a - b)) drawCity(ctx, P.v, nodes.get(id), z, t, o);
+  const toasts = []; for (const b of st.builds) { const S = stateOf(b, t, true); if (S.phase === 'done' && S.fin < 6 && !(capT >= 0 && b.city === st.capture.city && b.kind === 'factory')) toasts.push({ b, age: S.fin }); }
+  toasts.sort((a, b) => b.age - a.age).forEach(({ b, age }, i) => drawToast(ctx, i, b.kind, b.kind === 'barracks' ? `${nodes.get(b.city).name} has its barracks: it recruits now` : `${nodes.get(b.city).name} is a factory now: it makes charges`, age, P.still));
+  if (P.labels) for (const id of st.own.concat([16])) { const n = nodes.get(id); if (!n || (hw && id === 16)) continue; const text = labelOf(id, t); if (!text) continue; const p = toScreen(z, n.x, n.y - n.R - 14 / camOf(z)[2]); ctx.font = '600 12px system-ui, sans-serif'; const w = ctx.measureText(text).width + 10; ctx.beginPath(); ctx.rect(p.x - w / 2, p.y - 18, w, 16); fill(ctx, '#ece4d1', 0.92); ctx.fillStyle = '#16130f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, p.x, p.y - 10); }
+  if (P.hover) { const h = HITS.find((x) => x.id === P.hover.id && x.kind === P.hover.kind); if (h) { hoverTicks(ctx, h.box); leaderTip(ctx, (h.box[0] + h.box[2]) / 2, h.box[1] - 3, h.kind === 'barracks' ? 'Barracks' : 'Factory'); } }
+}
+function labelOf(id, t) {
+  const st = STORY[PLACE]; if (st.capture && id === st.capture.city && t >= st.capture.at) return 'captured: the build is lost';
+  if (id === 16) return 'opponent: seen only when built';
+  if (id === 0) return 'capital: never builds';
+  return st.builds.filter((b) => b.city === id).map((b) => { const S = stateOf(b, t, true); return S.phase === 'none' ? '' : S.phase === 'paying' ? `${b.kind}: ${S.cost - S.paid} of ${S.cost} owed` : S.phase === 'building' ? `${b.kind}: ${Math.round(S.p * 100)}%` : `${b.kind}: built`; }).filter(Boolean).join(', ');
+}
+
+// ----- The blind check: one city per tile at the normal zoom, true size, unlabelled, shuffled. -----
+const paid = (kind, n) => ({ kind, phase: 'paying', cost: PRICE[kind], paid: n, fly: [], pops: {}, run: 0, p: 0, fin: -1 });
+const time = (kind, p) => ({ kind, phase: 'building', cost: PRICE[kind], paid: PRICE[kind], fly: [], pops: {}, run: 1, p, fin: -1 });
+const CASES = [
+  { id: 1, built: ['factory'], builds: [paid('barracks', 1)], key: 'factory stands; barracks waits, 2 of 3 owed' },
+  { id: 8, built: [], builds: [time('barracks', 0.35)], key: 'barracks under construction, a third' },
+  { id: 6, built: ['barracks'], builds: [paid('factory', 3)], key: 'barracks stands; factory waits, 1 of 4 owed' },
+  { id: 7, built: [], builds: [time('barracks', 0.72), paid('factory', 0)], key: 'barracks under construction, 3/4; factory waits, all 4 owed' },
+  { id: 10, built: [], builds: [], key: 'nothing' },
+  { id: 6, built: [], builds: [time('factory', 0.82)], key: 'factory under construction, 4/5' },
+  { id: 1, built: ['barracks', 'factory'], builds: [], key: 'both stand, nothing is built' },
+  { id: 8, built: [], builds: [paid('barracks', 2)], key: 'barracks waits, 1 of 3 owed' },
+  { id: 7, built: ['barracks'], builds: [time('factory', 0.3)], key: 'barracks stands; factory under construction, a third' },
+  { id: 10, built: [], builds: [paid('factory', 2)], key: 'factory waits, 2 of 4 owed' },
+];
+const TW = 240, TH = 150;
+function buildSheet() {
+  const sheet = document.getElementById('sheet'), z = 'normal'; sheet.textContent = '';
+  const place = PLACE; PLACE = 'crossroads'; const list = CASES.slice(); let seed = [...(P.v + 'k')].reduce((a, c) => a * 31 + c.charCodeAt(0), 11);
+  for (let i = list.length - 1; i > 0; i--) { seed = (seed * 1103515245 + 12345) % 2147483648; const j = seed % (i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+  list.forEach((cs, i) => {
+    const el = document.createElement('div'); el.className = 'tile'; el.setAttribute('role', 'listitem');
+    const cv = document.createElement('canvas'); cv.width = TW * DPR; cv.height = TH * DPR; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Tile ${i + 1}`);
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = String(i + 1); const key = document.createElement('span'); key.className = 'key'; key.textContent = cs.key;
+    el.append(cv, no, key); sheet.append(el);
+    const n = NODES.crossroads.get(cs.id), sp = toScreen(z, n.x, n.y + 18), ox = Math.round(sp.x - TW / 2), oy = Math.min(H - TH, Math.max(0, Math.round(sp.y - TH / 2))), ctx = cv.getContext('2d'); GA = 1; LS = 1;
+    ctx.drawImage(IMG.normal, ox * DPR, oy * DPR, TW * DPR, TH * DPR, 0, 0, TW * DPR, TH * DPR); ctx.setTransform(DPR, 0, 0, DPR, -ox * DPR, -oy * DPR);
+    drawStore(ctx, n, z, cs.builds.some((b) => b.phase === 'paying') ? 0 : 2);
+    const seats = seatsOf(P.v, z).get(cs.id), o = { t: 0.9, still: P.still, color: OWN, side: 'own' };
+    for (const kind of cs.built) standing(ctx, kind, seats[kind], o); for (const S of cs.builds) VARIANTS[P.v].draw(ctx, S, seats[S.kind], o);
+  });
+  PLACE = place;
+}
+
+// ----- Controls -----
+const $ = (id) => document.getElementById(id);
+function caption() {
+  const V = VARIANTS[P.v], cap = $('cap'); cap.textContent = ''; const b = document.createElement('b'); b.textContent = V.label; cap.append(b, document.createTextNode(V.blurb));
+  const st = document.createElement('span'); st.className = 'st'; st.textContent = P.blind ? 'Blind check: what stands, what is being built, is it waiting (how many charges are owed) or under construction (how far)? Answer before Show answers.' : V.room; cap.append(st);
+  view.setAttribute('aria-label', `${V.label}, ${PLACE === 'highway' ? 'highway at the fit zoom' : `${P.z} zoom`}. ${STORY[PLACE].own.map((id) => { const l = labelOf(id, P.t); return l ? `${NODES[PLACE].get(id).name}: ${l}` : ''; }).filter(Boolean).join('. ')}.`);
+}
+function hash() { history.replaceState(null, '', `#v=${P.v}&z=${P.z}&t=${P.t.toFixed(2)}&blind=${P.blind ? 1 : 0}${P.key ? '&key=1' : ''}${P.play ? '' : '&pause=1'}${PLACE === 'highway' ? '&hw=1' : ''}${P.labels ? '&labels=1' : ''}${P.gray ? '&gray=1' : ''}${P.still ? '&still=1' : ''}${P.sel !== null ? '&sel=' + P.sel : ''}`); }
+function clock() { $('scrub').value = P.t; $('clock').textContent = `${P.t.toFixed(1)} s`; $('scrub').setAttribute('aria-valuetext', `${P.t.toFixed(1)} seconds`); }
+function sync() {
+  document.querySelectorAll('#vars button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === P.v)));
+  document.querySelectorAll('[data-z]').forEach((b) => { b.setAttribute('aria-pressed', String(PLACE !== 'highway' && b.dataset.z === P.z)); });
+  for (const [id, on] of [['blind', P.blind], ['keyBtn', P.key], ['labels', P.labels], ['gray', P.gray], ['still', P.still], ['hw', PLACE === 'highway']]) $(id).setAttribute('aria-pressed', String(on));
+  $('play').textContent = P.play ? 'Pause' : 'Play';
+  document.body.classList.toggle('blind', P.blind); document.body.classList.toggle('showkey', P.key); document.body.classList.toggle('gray', P.gray);
+  caption(); clock(); hash(); if (P.blind) buildSheet(); else draw();
+}
+for (const id of ORDER) { const b = document.createElement('button'); b.className = 'chip var' + (VARIANTS[id].ref ? ' ref' : ''); b.dataset.v = id; const k = document.createElement('span'); k.className = 'k'; k.textContent = id; b.append(k, document.createTextNode(VARIANTS[id].label.replace(/^\S+\s/, ''))); b.addEventListener('click', () => { P.v = id; P.hover = null; sync(); }); $('vars').append(b); }
+for (const [name, t] of JUMPS) { const b = document.createElement('button'); b.className = 'chip'; b.textContent = name; b.addEventListener('click', () => { if (name === 'Captured' && PLACE === 'highway') PLACE = 'crossroads'; P.t = t; P.play = false; sync(); }); $('jumps').append(b); }
+document.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => { P.z = b.dataset.z; if (PLACE === 'highway') { PLACE = 'crossroads'; P.sel = null; } P.hover = null; sync(); }));
+$('blind').addEventListener('click', () => { P.blind = !P.blind; P.key = false; sync(); }); $('keyBtn').addEventListener('click', () => { P.key = !P.key; sync(); });
+$('labels').addEventListener('click', () => { P.labels = !P.labels; sync(); }); $('gray').addEventListener('click', () => { P.gray = !P.gray; sync(); }); $('still').addEventListener('click', () => { P.still = !P.still; sync(); });
+$('hw').addEventListener('click', () => { PLACE = PLACE === 'highway' ? 'crossroads' : 'highway'; P.sel = null; P.hover = null; P.blind = false; sync(); });
+$('more').addEventListener('click', (e) => { const open = !$('moreBar').classList.contains('open'); $('moreBar').classList.toggle('open', open); e.currentTarget.setAttribute('aria-expanded', String(open)); });
+const toggle = () => { P.play = !P.play; sync(); };
+$('play').addEventListener('click', toggle); $('scrub').addEventListener('input', (e) => { P.t = Number(e.target.value); P.play = false; sync(); });
+const local = (e) => { const r = view.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+view.addEventListener('mousemove', (e) => { const p = local(e), h = HITS.find((x) => p.x >= x.box[0] && p.x <= x.box[2] && p.y >= x.box[1] && p.y <= x.box[3]) || null; const was = P.hover ? `${P.hover.id}${P.hover.kind}` : ''; P.hover = h ? { id: h.id, kind: h.kind } : null; if (was !== (h ? `${h.id}${h.kind}` : '')) draw(); });
+view.addEventListener('mouseleave', () => { P.hover = null; draw(); });
+view.addEventListener('click', (e) => { const p = local(e), s = camOf(P.z)[2]; let pick = null; for (const id of STORY[PLACE].own) { const n = NODES[PLACE].get(id), c = toScreen(P.z, n.x, n.y); if (Math.hypot(p.x - c.x, p.y - c.y) < Math.max(20, (n.R + 6) * s)) pick = id; } P.sel = pick === P.sel ? null : pick; sync(); });
+view.addEventListener('keydown', (e) => {
+  if (e.key === ' ') { e.preventDefault(); toggle(); }
+  else if (e.key === 'Enter') { const own = STORY[PLACE].own.filter((id) => { const n = NODES[PLACE].get(id), q = toScreen(P.z, n.x, n.y); return q.x > 20 && q.x < W - 20 && q.y > 10 && q.y < H - 30; }); P.sel = own[(own.indexOf(P.sel) + 1) % own.length]; sync(); }
+  else if (e.key === 'Escape' && P.sel !== null) { P.sel = null; sync(); }
+});
+let last = 0, lastText = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (P.play && !P.blind) { P.t = (P.t + dt) % LOOP; draw(); clock(); if (now - lastText > 1000) { lastText = now; hash(); } }
+  requestAnimationFrame(frame);
+}
+P.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const q = new URLSearchParams(location.hash.slice(1));
+if (VARIANTS[q.get('v')]) P.v = q.get('v'); if (CAMS[q.get('z')]) P.z = q.get('z'); if (q.get('hw') === '1') PLACE = 'highway';
+if (Number.isFinite(Number(q.get('t')))) P.t = Math.max(0, Math.min(LOOP, Number(q.get('t'))));
+P.play = q.get('pause') !== '1'; P.blind = q.get('blind') === '1'; P.key = q.get('key') === '1'; P.labels = q.get('labels') === '1'; P.gray = q.get('gray') === '1'; if (q.get('still') === '1') P.still = true;
+if (q.get('sel') !== null && STORY[PLACE].own.includes(Number(q.get('sel')))) P.sel = Number(q.get('sel'));
+Promise.all([...Object.entries(SRC).map(([k, src]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[k] = i; ok(); }; i.onerror = no; i.src = src; })), document.fonts.load("600 15px 'EB Garamond'")])
+  .then(() => { sync(); document.body.dataset.ready = '1'; last = performance.now(); requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
