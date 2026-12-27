@@ -3055,7 +3055,7 @@ A reinforcement comes up its road and takes its place, charged to the front, emp
 
 The blind readings, the critique, the table and the recommendation (**B Field**, fallback **A Wall**; the charge taken **at contact**) are in #1077. The look needs no DEC, protocol or simulation change. It replaces the arena plate (#327) and the "Kill feed" (#812, section 48).
 
-## 85. A fight as a line-up, round 3 (#1077) **[the flow accepted by the owner, 2026-12-27; the look of a spent unit open, section 86]**
+## 85. A fight as a line-up, round 3 (#1077) **[the flow accepted by the owner, 2026-12-27; the look of a spent unit: 2 Soft, section 86]**
 
 **The owner's answer.** Accepted: the flow of the fight (the line-up in the open in front of the city, the short fall-back, one helmet once the fight is decided), with the plains taking the charge **at contact**, which is also his decision on the rule (DEC-45 in `mechanics.md`, not implemented yet: #1083). Not accepted: the look of a spent unit. In Dark the complete lack of a fill strikes the eye too much; the hatch should stay, but darker. The arena plate (#327) and the "Kill feed" (#812, section 48) are replaced when the client code of the line-up comes. The looks "Dark and charge" and "Hatched" and the switch of the plains charge left the page (git history: commit `76a0a4b`).
 
@@ -3104,7 +3104,9 @@ Looks 1 and 2 are measured on an ordinary screen (1 pixel per css pixel); on a h
 
 The readings, the places of the client the change of the big helmet touches, the table and the recommendation (**1 Dark**) are in #1077. No DEC, protocol or simulation change.
 
-## 86. A fight as a line-up, round 4: a dark hatch for spent units (#1077) **[awaiting the owner's decision]**
+## 86. A fight as a line-up, round 4: a dark hatch for spent units (#1077) **[accepted: 2 Soft, the owner, 2026-12-27]**
+
+**The owner's answer.** **2 Soft**, for the small helmet and for the big one with a number, on the map and in a city. The code comes after all the mockup choices of this pass. Still open are only the edge cases of the plains charge (#1083). The mockup of recruiting (section 87) already uses Soft.
 
 The same page: [`mockups/fight-line-up.html`](mockups/fight-line-up.html) (frames: [`mockups/img/fight-line-up-4/`](mockups/img/fight-line-up-4/), sources: [`mockups/src/fight-line-up/`](mockups/src/fight-line-up/)). Only the inside of a helmet without a charge changes. The rest is section 85, with the plains charge always at contact.
 
@@ -3138,3 +3140,45 @@ First an ordinary screen (1 pixel per css pixel), then a high density one (2); o
 The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC, protocol or simulation change. In the client it is the inside of a dome in `bakedShapes.ts` and new visual references.
 
 **Also changed:** the charge the plains take leaves to where nothing stands: down from its unit, turned away from names, buildings under way, cities and other units.
+
+## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[awaiting the owner's decision]**
+
+Page: [`mockups/recruit-at-city.html`](mockups/recruit-at-city.html) (frames: [`mockups/img/recruit-at-city/`](mockups/img/recruit-at-city/), sources: [`mockups/src/recruit-at-city/`](mockups/src/recruit-at-city/)). The client's renderer over four recorded games, with C Title (79), C Hammer (82), the line-up fight (85) and spent units in Soft (86). It would replace the base with sockets under the barracks (section 76).
+
+**Decided by the owner (2026-12-27), the same in every variant.**
+
+- A stack of helmets beside the city: the unit under way in front, up to two queued ones behind it.
+- A made unit moves into the city, then the number grows and the next helmet comes forward.
+- A fight in the city: the stack shrinks to the ring and stands still. When the city holds, it comes back in the tick recruiting goes on, with the same progress. A lost city loses its queue.
+- **Progress, the owner's leaning:** the plates fan out. The helmet comes together from three plates, one a second. The outline drawn round once stays as the switch `Line`, for comparison only.
+
+**The plates.** Three cuts through a pivot under the brim give about the same area each. A plate comes out from under the one before it in 0.8 s and lies still for 0.2 s. A plate is lighter than the place that is still empty and darker than a charge; the empty helmet has a thin outline and dotted seams. The strap comes with the third plate, the seams close on the way into the city and what arrives is a plain spent unit.
+
+| | Stack | Seam | In a fight | The barracks at work |
+|---|---|---|---|---|
+| A Steps | 30 px, the queued on steps behind it | a line | a small row, two bars | the door is lit |
+| B Large | 34 px, the queued small and whole | a gap | the same sizes in a row, two bars | a pennant |
+| C Shoulders | 30 px, the queued over both shoulders | a line, the middle plate lighter | they duck behind the ring | light on the ground |
+| D File | 30 px, a file, each one smaller | a gap | the file closes up | the door blinks once a second |
+| E Edges | 28 px on the ring, the queued as edges | a line | one helmet, a dot for each queued, two bars | the pennant is hoisted |
+
+**States.** Free places of the queue: dotted helmets, only on the selected city. No room: a closed amber helmet before a small striped barrier; it nudges three times, then rests. A fight: no colour, only the plates that are in place, in A, B and E two bars. A rally point: the made helmet goes round the ring to its road; when the CP do not pay the walk, the client's mark stands at the front helmet. Nothing of the opponent's recruiting is shown.
+
+**The seat.** One per city for the whole match, close to the ring. When a road, the VP lozenge or a name is in the way, it moves along the ring to the nearest free place. A line-up keeps clear of the shrunk stack; for an attack over the stack's side the stack makes 16 px of room. Over the 94 cities of the four pool maps, a full stack at the worst of three zooms:
+
+| | A above / beside | B | C | D | E |
+|---|---|---|---|---|---|
+| Within 15 degrees of the wished place | 65 / 45 | 51 / 49 | 52 / 34 | 53 / 53 | 65 / 41 |
+| More than 45 degrees away | 17 / 33 | 20 / 29 | 17 / 47 | 22 / 24 | 17 / 34 |
+| Still touches a road | 1 / 1 | 5 / 7 | 4 / 6 | 2 / 2 | 5 / 6 |
+| Still touches a name | 1 / 1 | 4 / 3 | 2 / 2 | 3 / 3 | 2 / 3 |
+| An order arrow can cross it | 43 / 61 | 60 / 69 | 62 / 65 | 58 / 65 | 60 / 68 |
+| In a fight, over a road | 56 / 54 | 40 / 46 | 0 / 0 | 50 / 51 | 2 / 2 |
+
+Beside is often no place of its own: a road leaves to the left and the stack slides up. In 98 sampled ticks of three fights no helmet of a line-up met a stack in A, B, D and E; in C 12 did. The selection ring (its edge at the ring + 11 px) stays clear of the full stack in A, C and D, touches it in B and crosses it in E. The shrunk stack lies over it in every variant, and the overcrowding ring reaches the foot of a stack.
+
+**Contrast** on the dark ground, computed from the colours: the outline of a plate 6.0 (Madder) to 14.7 (Glacier); the inside of a plate against an empty place 1.8 to 3.5, so the outline carries the count; a charge against a plate 2.6 to 3.9. In grey every state keeps its own shape. With less motion a plate is there when its second is over, nothing slides or flies and the number changes at once.
+
+**Against [`motion.md`](motion.md):** the arriving helmet covers the city's number for about 0.2 s (section 7, item 2). It follows from the decided form and stays unless the owner says otherwise.
+
+The readings, the table, the movements and the recommendation (**A Steps, Above**) are in #1084. No DEC, protocol or simulation change.
