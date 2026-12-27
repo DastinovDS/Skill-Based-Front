@@ -2990,3 +2990,22 @@ Common to all: the V12 toast and the four ticks (E: the pennant instead of the t
 A sixth draft (the outline as the payment, a stroke a charge) was dropped: at 28 px the bold outline closed the saw roof. The blind check (10 unlabelled crops a variant) was read by the author, so it finds what cannot be read but does not prove what can. In T0 a factory at 82 % read as built. For that reason A, C and D fill by area, not by height; D at 82 % still reads as nearly done rather than unfinished. In B the building itself is dark until it is done, so the two cannot be mixed up.
 
 The style-fit list, the table of variants and the recommendation (**B Quartered charge**, fallback **D Windows**) are in #1078. Client only for every variant: `building`, `factory_build` (`owed`, `done_tick`), the `build_paid` events and the packets already in the view; no DEC, protocol or simulation change.
+
+## 83. A city under attack (#1077) **[awaiting the owner's decision]**
+
+The UI audit of 2026-11-15 (findings 1 and 6): at the city under attack charges are shown four ways (helmet, store row, hover card, arena chips) and nothing comes first; with several fights close together the arena plates cover names, roads and each other, and the enemy's planned order, the most important warning, is the darkest thing on the map. A player must see at a glance where the fight is, the units and charges of both sides, the bonuses that count and how the round goes, and still see whose city it is, its name and what happens around it.
+
+Mockup: [`mockups/node-under-attack.html`](mockups/node-under-attack.html) (frames: [`mockups/img/node-under-attack/`](mockups/img/node-under-attack/), sources: [`mockups/src/node-under-attack/`](mockups/src/node-under-attack/)). It is the real client renderer with the buildings of section 79 (C Title) drawn in, fed by recorded matches of the simulation on `ridge` under `mvp-7`: only what player 0 is sent, so the fog and the fight rules hold. Cases: one city attacked from two sides with a reinforcement, three fights on a dense front, the capital, a road fight beside a city and a province. One large view, variants, near, normal and far zoom, play and scrub; behind "More": hover, selection, grey, reduced motion, all six side by side, the blind test.
+
+- **T0 Today**: the client as it is.
+- **A Battle ring**: the units of both sides are cells of a ring round the city, own on the left, the opponent's on the right; a lozenge at each end counts the charges, chevrons beside it are the bonus shots, the outer hairline is the round. A road fight has the same ring round its two helmets.
+- **B Face to face**: the helmets grow by a sixth while they fight, each with a belt of charge lozenges.
+- **C Under the name**: today's helmet chips on a small plate under the city's title.
+- **D Tug**: the shots left as segments out from the middle, with their number at each end.
+- **E Focus**: one open plate for the hovered, selected or most valuable fight; the others fold to a seal with two numbers.
+
+Common to A to E: the store row sleeps while its place fights; the enemy's planned order is bright, with a fine hatch; pieces are drawn over the orders; a road fight shows both helmets, face to face; the attacker's helmet steps aside from the title, the VP lozenge and the point of an order by at most 40 degrees, so it still says which road it came by; charges come first in the order of units, so the solid part is one run that shortens; the verdict and the lost units stay on the same sign for 1.5 rounds instead of the kill feed; a sign keeps its place and keeps off names, helmets, order points and other signs.
+
+These replace looks accepted earlier: the arena plate (#327), the "Kill feed" (#812, section 48), the dark hatch of the opponent's planned order and the order of the layers (intents over groups).
+
+The style-fit list, the blind checks, the table of variants and the recommendation (**A Battle ring**, fallback **C Under the name**) are in #1077. Every variant is client only; no DEC, protocol or simulation change. The mockup redraws its signs every frame; the client must bake them (one texture per look, a bounded key).

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>City under attack</title>
+<!-- Built by src/node-under-attack/build.mjs (#1077): edit the sources there, not this file. -->
+<style>
+@font-face{font-family:'EB Garamond';src:url(__FONT__) format('woff2');font-weight:400 800;font-style:normal;font-display:block}
+:root{--stone:#16130f;--panel:#1d1a15;--ink:#ece4d1;--ink-soft:#cfc4ab;--ink-dim:#ada38f;--rule:#7d7363;--line:#3d372d;--casing:#060504;--font-text:'EB Garamond',Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--stone);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+header{padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font:600 20px/1 'EB Garamond',Georgia,serif;letter-spacing:.04em;margin:0 8px 0 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:9px}
+.bar:first-child{margin-top:0}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+button.chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);padding:6px 10px;font:500 13px/1 system-ui,sans-serif;cursor:pointer;border-radius:0;min-height:30px}
+button.chip:hover{border-color:var(--rule);color:var(--ink)}
+button.chip[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
+#vars button.chip{padding:7px 11px;font-size:14px}
+button.chip.ref{border-style:dashed}
+button.chip:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{padding:10px 16px 24px}
+#cap,#questions,#key{margin:0 0 8px;font:500 16px/1.35 'EB Garamond',Georgia,serif;color:var(--ink-soft);max-width:1280px}
+.wrap{position:relative;background:#0b0a08;overflow:hidden;width:min(1280px,100%);height:clamp(420px,calc(100vh - 220px),720px)}
+.wrap.away{position:absolute;left:-3000px;top:0;width:1280px;height:720px}
+canvas{display:block}
+#time{display:flex;align-items:center;gap:12px;width:min(1280px,100%);margin-top:8px}
+#play{min-width:64px}
+#scrub{flex:1;accent-color:var(--ink);height:24px;margin:0}
+#clock{min-width:52px;text-align:right;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+#tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,600px));gap:14px;max-width:1860px;margin-top:10px}
+figure{margin:0}
+figure canvas{width:100%;height:auto}
+figcaption{padding-top:5px;font:600 16px/1.2 'EB Garamond',Georgia,serif;color:var(--ink-soft)}
+.grey .wrap,.grey #tiles{filter:grayscale(1)}
+.tip{position:absolute;pointer-events:none;padding:6px 10px;border:1px solid rgb(236 228 209/60%);background:rgb(14 12 9/94%);box-shadow:inset 0 0 0 3px rgb(14 12 9/94%),inset 0 0 0 4px rgb(236 228 209/25%);width:max-content}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>City under attack</h1><div class="group" id="vars" role="group" aria-label="Variant"></div></div>
+  <div class="bar">
+    <div class="group" id="cases" role="group" aria-label="Case"></div>
+    <div class="group" id="zooms" role="group" aria-label="Zoom"></div>
+    <button class="chip" id="more" type="button" aria-expanded="false" aria-controls="extra">More</button>
+  </div>
+  <div class="bar" id="extra" hidden>
+    <div class="group" id="morecases" role="group" aria-label="More cases"></div>
+    <div class="group" id="flags" role="group" aria-label="View"></div>
+    <div class="group" id="sheets" role="group" aria-label="Side by side"></div>
+  </div>
+</header>
+<main>
+  <p id="cap" aria-live="polite"></p>
+  <div class="wrap" id="host"><canvas id="view" role="img"></canvas></div>
+  <div id="time"><button class="chip" id="play" type="button">Play</button><input id="scrub" type="range" min="0" max="100" step="1" value="0" aria-label="Time"><span id="clock"></span></div>
+  <section id="sheet" hidden>
+    <p id="questions">In each picture: who attacks? How many units and charges has each side? Who holds the city? Where will the next attack come from?</p>
+    <button class="chip" id="answers" type="button" aria-pressed="false">Show answers</button>
+    <p id="key" hidden></p>
+    <div id="tiles"></div>
+  </section>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
