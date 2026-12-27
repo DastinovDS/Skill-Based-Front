@@ -306,8 +306,9 @@ Not doing: IM17.
    Nothing important by sound only.
 8. **Every icon has a caption or a tooltip** (Against the Storm, Northgard).
 9. **Minimum screen size.** A meaningful map symbol is not smaller than 20 px on the screen.
-10. **Motion for response, not for decoration**: short (150-400 ms), switched off by the setting
-    "reduced motion" and `prefers-reduced-motion`.
+10. **Motion for response, not for decoration.** A response starts within 100 ms and lasts 160 to 320 ms; a rare event may
+    take up to 1 s; real time takes its own time. Accepted looks keep their times. "Less motion": [`motion.md`](motion.md), section 5.
+    **[accepted]** (owner, 2026-12-28)
 
 ---
 
@@ -647,7 +648,7 @@ The ribbon arrow (HOI4, Mini Motorways):
 ### 9.9 Fight, bounce, capture (IM8; a fight over time: DEC-24, #276)
 
 > **v3: the arena below (a circle of halves) is replaced per DEC-32 by the V3 view "chips"** (#330, **[accepted]** 2026-10-21): a capsule per unit
-> (charged: filled, discharged: empty with hatching, dead: dashed, one that changed in the round pulses), up to 8 chips per side, then "+N"
+> (charged: filled, discharged: empty with hatching, dead: dashed, one that changed in the round pulses once, scale 1 → 1.2 → 1 over `PULSE_SHARE` of a round, `render/fightFx.ts`), up to 8 chips per side, then "+N"
 > with the exact number, a bonus stock icon ◇ with a number at each side, the caption "bonus attack" in a round with
 > a virtual shot (the shot itself: the SH1 tracer on the map, #352), a round of 2 s. The rest of the description (the arena position, losses, result, bounce, capture) remains.
 > A sample of the look: `mockups/fight-arena.html` and the arena in `mockups/map-style.html`.
@@ -666,7 +667,7 @@ drawn **only from server data**: the view field `fights` and the events `fight_r
   so it is smooth). The arena of a fight in a city floats above the capacity ring, of a fight on an edge above the meeting point with a
   dashed callout and a cross at the point itself (`point / 2000`). Several fights on the map read each
   by its own arena, there are no windows.
-- **Shots of the last round: tracers SH1** (the owner's decision of 2026-10-21, 29.4; #352; they replaced the arc exchange arrows above the
+- **Shots of the last round: tracers SH1** (replaced by the Parry of section 61; the owner's decision of 2026-10-21, 29.4; #352; they replaced the arc exchange arrows above the
   arena and the plates with shot numbers on them: only the chips, the ◇ stock and the caption "bonus attack" remained on the arena plate).
   A shot is drawn on the **map between the groups** from the `fight_round` fields (`shots`, `virtual`, `losses`) and the same group places
   as the FX3 effects (`render/shotLayout.ts` the pure part, `render/shotView.ts` the drawing; the client does not compute the outcome).
@@ -701,8 +702,8 @@ drawn **only from server data**: the view field `fights` and the events `fight_r
 - **A bounce** of the attacker: a short arrow back along the edge in the attacker's color with dashes, 1 s.
 - **City capture** ("Fitted", the owner's choice of 2026-11-08, #819, section 49): the new owner's colour floods the area from the city in the shape of the area and
   reaches the whole border at once in 1.0 s; the border lines, the glow and the roads join as the front reaches them; one flash at the city and a ring of the owner's colour
-  (the enemy's captures: no flash, the lights at half); a flag of the new owner above the city for 1.6 s (it fades during the last 1.0 s); a toast "The enemy captured City 7" for the enemy's capture only (#765: the own capture has none).
-- **Fight effects on the map FX3 "Expressive", the strength "Stronger"** (the owner's decision of 2026-10-21, sections 27.3 and 29.4; #351):
+  (the enemy's captures: no flash, the lights at half); a flag of the new owner above the city for 1.6 s (it fades during the last 1.0 s); a toast "The enemy captured City 7" for the enemy's capture only (#765: the own capture has none). The flash is gone and the front is engraved since section 61.
+- **Fight effects on the map FX3 "Expressive", the strength "Stronger"** (the look was replaced in section 61; the owner's decision of 2026-10-21, sections 27.3 and 29.4; #351):
   on top of the arena, under the plates, in the `effects` layer, above the haze where the fight is visible. Everything is computed from the view fields and events
   (`fight_round`: shots, virtual, losses; `FightView`: charged, the ◇ stock, silent, `next_round_tick`), the client does not compute the outcome. The times are in fractions of the round `combat.round_ticks` (a round of 2 s: a wind-up of 0.35 s before the tick, a hit of 0.6 s after it, 0.3 s for oncoming
   shots, a flash, a ring, sparks and shards up to 1.0 s after the hit, "−N" 1.0 s, everything ends at 1.6 s, the wind-up of the next one from 1.65 s).
@@ -715,9 +716,10 @@ drawn **only from server data**: the view field `fights` and the events `fight_r
   The strength is one constant `FIGHT_FX_STRENGTH` (1.6): the number of sparks and shards, the size of the flash and the ring, the length of the rays; the fallback
   "medium" is 1.0. Particles only with the built-in `ParticleContainer` (two for all fights: an ordinary and an additive one, one atlas of
   baked white shapes, `particles.ts`), no filters; pools, nothing is created per frame. The shot tracers (SH1): #352 on
-  this basis. "Reduced motion" does not turn these effects off (the owner's decision of 2026-10-21).
-- **Reduced motion**: no wave and no bounce arrow; the numbers do not rise, the arena, the losses, the result and the toasts remain.
-  The tracers and the FX3 effects are not turned off by it (the owner's decision of 2026-10-21).
+  this basis.
+- **Less motion**: see [`motion.md`](motion.md), section 5; the arena, the losses, the result and the toasts remain. The decision of
+  2026-10-21 that the tracers and the FX3 effects stay on with less motion ended with those effects (replaced by section 61, #856);
+  the fight has no shots with less motion. **[accepted]** (owner, 2026-12-28)
 - Objects in pools (arenas, numbers, captions), nothing is created per frame, `destroy()` frees everything.
 
 ---
@@ -1005,8 +1007,8 @@ The same frame 13.1, the text of width 680 px, 16 px, line height 1.5; the langu
 - The contrast of text is 4.5:1, of icons and borders 3:1 (XAG 102, WCAG 1.4.11), computed against the
   lightest place of the background behind the panel (the snow on `artery`).
 - The interface scale 100/125/150% (section 7).
-- "Reduced motion": a setting plus `prefers-reduced-motion`; it turns off the pulse, flashes, waves,
-  the running dashes; the numbers and the toasts remain.
+- "Reduced motion": a setting plus `prefers-reduced-motion` (the setting wins); what it turns off and what stays:
+  [`motion.md`](motion.md), section 5.
 - **Motion transitions (#508):** everything below runs on real time (frame-rate independent) and is instant with
   "reduced motion". The first frame of a scene always shows it as it is. Positions of groups and packets stay as
   they were (snapshots 2 ticks behind, no extrapolation); what was missing is the soft edges:
@@ -1249,7 +1251,7 @@ log and the match menu from 10.1 and 10.4, and the radial menus from section 11 
 | Selection card | Removed (`SelectionPanel`, `OrdersPanel`). Round 3 (#252, #254): the hints with facts and the bottom line (`OrderHint`) are gone too, the fight estimate is removed; what is left is the group's charges on hover and the travel time plate on the road to the target node (#432) |
 | City menu | A click on your own city: a radial menu centered on the city circle (it follows the camera): "Recruit" (`R`), except for a city without a barracks (`has_barracks = false` with `city_upgrades.enabled`): there the sector is absent altogether, not grayed (#315); "Roads" is removed, roads are upgraded in the `U` mode (below); with `city_upgrades.enabled` there are also "Barracks" and "Warehouse", but a built barracks and a warehouse of the maximum level are not shown in the menu. The keys do the same without the menu. Your own barracks is visible on the map as a little-house icon to the left of the city ring; the built barracks of an enemy city adjacent to your own node, with the same little house (DEC-31, #319) |
 | Group menu | A second click on an already selected own group (the first only selects, so the ring does not get in the way of an order): a small radial menu on the group: "Split" (`S`, a count slider), "Merge" (`G`), "Cancel" (`X`), "Release" (`F`, a gathering plan; not under the group order, DEC-48, #896); "Defense" (`D`) went with economy v1 (#894) |
-| Radial menus | One component `hud/Radial.svelte` for the stance, supply, city, group and split. All of them unfold from the center in 140 ms (scale 0.4 → 1 with opacity, ease-out; no animation with `prefers-reduced-motion` and "reduced motion"); the city ring is 54 px wide. Hover highlights a sector (by angle, as in CS:GO), an unavailable sector is dim. No more than one is open: opening a second one closes the first. They close with the same key that opened them, `Esc`, a click on the same object, and the modal ones (the stance after a `Q` tap, supply, split) also with a click outside the menu. The city menu also closes after the barracks or the warehouse (the city is deselected with it, #426), but not after recruiting or cancelling a recruit (`R`, `X`, a sector): it stays open and the city selected, so several units are queued in a row (#450) |
+| Radial menus | One component `hud/Radial.svelte` for the stance, supply, city, group and split. All of them unfold from the center in 160 ms (scale 0.6 → 1 with opacity, `settle`; no animation with `prefers-reduced-motion` and "reduced motion"); the city ring is 54 px wide. Hover highlights a sector (by angle, as in CS:GO), an unavailable sector is dim. No more than one is open: opening a second one closes the first. They close with the same key that opened them, `Esc`, a click on the same object, and the modal ones (the stance after a `Q` tap, supply, split) also with a click outside the menu. The city menu also closes after the barracks or the warehouse (the city is deselected with it, #426), but not after recruiting or cancelling a recruit (`R`, `X`, a sector): it stays open and the city selected, so several units are queued in a row (#450) |
 | Stance | `Q`: the menu is static in the center of the screen, chosen with the cursor (hold and release, or tap and click) |
 | `Esc` | Drops the selection and closes the menu. A double `Esc` opens the exit dialog only when nothing is selected and no menus are open |
 | Log and match menu | Removed. The language is chosen before the game (greeting, menu, legal pages). In development mode the map and scene choice is in `DevPanel` |
@@ -1296,42 +1298,28 @@ A map mode on `Tab` or `F2`, a separate minimalist layer (`LAYER_ORDER`: `supply
 
 ## 20. Animation: summary rules
 
-The rules are scattered over sections 5, 9, 11, 12, 14 and 18. Here they are in one place; the numbers are taken from those sections (implemented),
-the new ones are marked **[proposed]**.
+The principles. The values, the classes of movement, less motion, cost and the checks are in [`motion.md`](motion.md); read it before any
+animation. **[accepted]** (owner, 2026-12-28, #1086)
 
 1. **Motion for feedback, not for decoration.** An animation shows a change of state (an order, a fight, a capture, an alert) or a countdown in progress.
    There are no pointless loops. One object has one effect at a time.
-2. **One smooth pulse instead of blinking.** Attention can be drawn only with a smooth pulse (a sine, `0.5 - 0.5·cos`): alpha or
-   scale change without jumps, without switching on and off. Blinking (a sharp toggle) is forbidden. The pulse frequency is below 3 Hz
-   (WCAG 2.3.1): ours has a period of 0.8 s (1.25 Hz).
-3. **Durations** (tick = 0.1 s, tick_hz 10):
-
-| What | Duration | Curve |
-|---|---|---|
-| Feedback to an action (an order ghost, highlight) | up to 100 ms | at once |
-| Unfolding of the radial menu | 140 ms, scale 0.4 → 1 with opacity | ease-out |
-| Shake of the ghost on a server rejection | 200 ms | as implemented |
-| Flood of a city capture (#819, section 49) | 1.0 s, the city flips in 120 ms, the flash 0.32 s | ease-out quad, the flash fades squared |
-| Toast | up to 6 s on screen, appearing and leaving **[proposed]** 200 ms (`transition` on `opacity` and `transform`) | ease-out, ease-in |
-| Pulse of pinning a scheduled order | 8 ticks (0.8 s), once | sine squared |
-| Pulse of an alert and overflow (goes on while the state exists) | period 0.8 s, alpha 0.5 ↔ 1 | sine (rule 2) |
-| Round losses "−N" | 1.0 s after the hit (0.5 of a round), rise by 12 units and fade | as implemented (#351) |
-| A tracer shot on the map (SH1, #352) | flight 0.6 s (counter shots 0.3 s), the path fades for 0.5 s after the hit: fractions of the round `round_ticks` | flight linear, fade linear by alpha |
-| The fight result on the arena | holds for 3 s, then fades | as implemented |
-| Pulse of a changed V3 chip (DEC-32) **[proposed]** | once per round, 0.8 s, scale 1 → 1.2 → 1 | sine |
-| Fading of a ghost | linear from 60 to 120 s | linear |
-
-4. **Curves.** Appearing: ease-out; pulse: sine; movement along a road and countdown arcs: linear (the position is taken from snapshots, not from
-   the client's time). There is no "bounce", overshoot or "rubber band".
+2. **A call for attention pulses 2 to 4 times and then rests on its static sign. It pulses again when the danger grows. One call moves at a
+   time. A progress sign may move while its job runs.** Exception: the alarm of the own capital keeps pulsing as long as the danger lasts
+   (owner, 2026-12-28). A pulse is smooth (a sine, `0.5 - 0.5·cos`), never a sharp toggle, below 3 Hz (WCAG 2.3.1): ours has a period of
+   0.8 s (1.25 Hz).
+3. **Durations:** see [`motion.md`](motion.md), section 2. A number is written once, in `tokens.ts` or in the constants of its effect; this
+   guide names the constant.
+4. **Curves.** Three: `settle` appears, `travel` goes from A to B, `engrave` moves HUD gauges. Linear for real time (movement along a road and
+   countdown arcs: the position is taken from snapshots, not from the client's time), a sine for a pulse. No "bounce", overshoot or "rubber
+   band"; the exceptions are a stamp (3 % under, one return, `Charter.svelte`) and the waiting sketch before a match (`DrawingGraph.svelte`).
 5. **The simulation sets the pace.** The duration of fight animations is computed from `combat.round_ticks` and `tick_hz` (DEC-32), not with hard-coded seconds:
    if the round changes, the animation follows.
-6. **"Reduced motion"** (the setting and `prefers-reduced-motion`): pulses, waves, the rise of numbers, running dashes and chevrons,
-   shake, the chip pulse, the ribbon swelling are turned off. What stays: numbers, toasts (without a transition), states (the alert ring is static, but with `!`),
-   the fight result. The meaning must not be lost without motion: every state has a static sign (section 21).
-7. **FPS price** (section 22): only the position, scale and alpha of ready objects are animated; `Graphics` is not redrawn
-   frame by frame for a static shape; effect objects live in pools; filters are not attached to animated objects.
-8. **HUD (CSS):** `transition` only on `opacity` and `transform`; the `@media (prefers-reduced-motion: reduce)` block and the class of the
-   "reduced motion" setting turn off all `animation` and `transition`.
+6. **"Less motion":** [`motion.md`](motion.md), section 5. The meaning must not be lost without motion: every state has a static sign (section 21).
+7. **FPS price** (section 22; [`motion.md`](motion.md), section 6): only the position, scale, rotation, alpha and tint of ready objects are animated; a small
+   `Graphics` may be redrawn in each frame while its effect lives, and an idle frame does not touch it; fixed looks are baked, or swap a
+   `GraphicsContext`; effect objects live in pools; filters are not attached to animated objects.
+8. **HUD (CSS):** `transform` and `opacity`; on one small element also `stroke-dashoffset`, `clip-path`, `mask-position`, colour. Less motion by
+   `:root[data-motion='reduced']` (it turns `animation` and `transition` off), never by a media query.
 
 ---
 
@@ -1389,20 +1377,30 @@ A new icon is added by an entry in this table (shape, meaning, where) and is che
 The owner's practice (**[accepted]**, 2026-10-21; samples: `mockups/fight-arena.html` and issue #327, `mockups/map-style.html` and issue #332).
 
 A **major visual decision** (a new map or unit style, a change of the icon shapes, a new arena or screen look, a rework of the HUD, anything that changes
-the look of most frames or costs more than a day) **does not start with code.** The order:
+the look of most frames or costs more than a day) **does not start with code.** A simple schematic first, then the detailed mockup
+(**[accepted]**, owner, 2026-12-28; example: recruiting at a city, #1084, two schematic rounds, then the mockup). The order:
 
-1. **A mockup.** A self-contained interactive HTML in `docs/design/mockups/` (one file, opens from a file by double click, no network, no third-party
+0. **A schematic**, for a new visual element. First agree in text on what the player must see (state, progress, cause, result, attention) and
+   what must not be there. Then draw a very simple schematic: grey shapes, one accent colour, no style. It shows only the place, the form and,
+   if something moves, the movement (a small self-contained HTML that plays it, plus a strip of stills). Several ideas side by side are fine
+   here, they are cheap; for an element that is small on the map each idea also has an inset at its real size on a real map frame, because
+   details disappear there. The owner drops and picks on the schematic; a second schematic round is cheaper than a detailed one. Only the
+   chosen form goes into the detailed mockup, with variations of that form. Schematics are working material: they are not committed and need
+   no PR; the choice is recorded in the issue.
+1. **A mockup.** After a schematic it is a round on the chosen form and does not need five different directions; the rules of a broad round
+   below apply when no form has been chosen by a schematic. A self-contained interactive HTML in `docs/design/mockups/` (one file, opens from a file by double click, no network, no third-party
    assets; drawn with code, generated images from `mockups/assets/<name>/` referenced by a relative path): switchable variants of the same scene
    plus the current look, in **two rounds** (the owner, 2026-11-07; replaces "at least 10 variants" of 2026-10-30): **round 1 is broad**, clearly
-   different directions (not tweaks of one idea), **at least 5** finished variants plus the current look (the owner, 2026-11-15; this replaces "no count is a floor" of 2026-11-07 for broad rounds: a broad round is round 1 or any round that answers the owner's rejection), no placeholders, foreign styles dropped; **round 2 is deep**,
-   a few fully polished variations of the direction the owner picked. A deep round has no floor. **Quality over count** (the owner, 2026-11-07, repeated 2026-11-11 and 2026-11-12):
+   different directions (not tweaks of one idea), **at least 5** finished variants plus the current look (the owner, 2026-11-15; this replaces "no count is a floor" of 2026-11-07 for broad rounds: a broad round is round 1 or any round that answers the owner's rejection; so that it never shows 1-2 new variants and forces another round), no placeholders, foreign styles dropped; **round 2 is deep**,
+   a few fully polished variations of the direction the owner picked (as rounds 2 and 3 of #812). A deep round has no floor. **Quality over count** (the owner, 2026-11-07, repeated 2026-11-11 and 2026-11-12):
    every variant, in both rounds and in every design implementation, is finished, production quality, at the level of the existing art; when effort
    is short, spend more time, never cut the quality. A variant that cannot be brought to that level is replaced by another direction, never shown weak.
    Every variant stays close to the game's existing setting and does not stand out of it (the owner, 2026-11-15: no plinths): variants differ in how they
    solve the problem, not by importing foreign visual ideas. **A whole-style round** (one complete UI style across many screens, as #826) is capped at **5 complete directions** per round
-   (the owner, 2026-11-08), a ceiling, not a target. Every variant is checked against a style-fit list of the existing look
-   (palette, strokes, rims, glow, easing and timings of the current effects) before it goes on the page, and is drawn with the game's own material
-   (real baked frames, gradients, rims, soft glow, eased motion): nothing flat, crude or unfinished. Weak variants are pruned with
+   (the owner, 2026-11-08), a ceiling, not a target. **A design brief states the problem, the owner's words and the constraints, never a list of example directions** (agents take such a list as
+   a menu). Before drawing, the agent writes a short style-fit list from the current client and this guide; every variant is checked against that list of the existing look
+   (palette, strokes, rims, hatches, easing and timings of the current effects) before it goes on the page, and is drawn with the game's own material
+   (real baked frames, ink lines, casings, hatches, anti-aliasing, layering like the existing art, the motion classes of [`motion.md`](motion.md); no glow): nothing flat, crude or unfinished. The agent zooms into crops of every variant next to the existing art before the PR. Weak variants are pruned with
    `design:design-critique` before the owner sees them. **As little text and as few tables as possible
    on the page** (the owner, 2026-10-30): only switches between elements and variants, variant buttons, and time
    controls (play, pause, scrub) where something moves; the explanations go into the issue. **In-match designs show only the mechanics of the played ruleset, and keep in-match text to a minimum (no legend panels)** (the owner, 2026-11-08): every element is checked against the played ruleset and the client before it is drawn, and meaning comes from shape, hatch, motion and position; text stays only where a number is the information. Switches for what affects readability
@@ -1413,7 +1411,7 @@ the look of most frames or costs more than a day) **does not start with code.** 
    (contrast on the map background, state not by colour alone, AGENTS.md 7.4), `design:ux-copy` for every string left; SpriteCook for icon and
    art candidates (section 22). A tool that is not installed is named to the owner first, before the work, not replaced silently.
 2. **An issue with a table of variants** (labels `area:design`, `type:decision`): for each variant, whether a DEC, protocol, simulation, client is needed;
-   an estimate (S, M, L and days); the FPS price; the risk. A recommendation with reasons. 2-3 PNG frames of the mockup. The field "**Owner's decision: awaiting
+   an estimate (S, M, L and days); the FPS price; the risk; and, if it moves, the motion line of [`motion.md`](motion.md), section 8. A recommendation with reasons. 2-3 PNG frames of the mockup. The field "**Owner's decision: awaiting
    the owner's decision**"; the issue is not closed until the owner has chosen.
 3. **The owner's decision** is written into the issue; a game rule is formalized as a DEC in `mechanics.md` (section 6 of `orchestration.md`), a purely visual
    decision: an entry **[accepted]** with a date in this guide.
@@ -1425,7 +1423,7 @@ the look of most frames or costs more than a day) **does not start with code.** 
 the look of most frames or has a noticeable alternative, it is a major decision.
 
 **The loop of an agent that changes the look** (commands: AGENTS.md, section 3; details: `apps/client/visual/README.md`): `mise run shots before` before the edit,
-`mise run shots after` after it, read the PNGs of both (Read), edit until it looks right; `mise run test:visual`; links to the frames
+`mise run shots after` after it, read the PNGs of both (Read), edit until it looks right. If the change moves, the shots are a strip: 0, 10, 25, 50, 75, 100 % and at rest, at density 1 and 2, once with less motion ([`motion.md`](motion.md), section 7), and the PR says whether it was also seen moving. Then `mise run test:visual`; links to the frames
 (`mise run shots:publish <number>`) and the list of scenes viewed go into the PR description. The `visual` references are updated by the author of an intended edit.
 
 ---
@@ -2285,6 +2283,8 @@ The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome
 
 ## 49. City capture: the Fitted flood (#819) **[accepted]**
 
+**The look of the front, the rim and the flash was replaced in section 61; the order and the times stand.**
+
 The owner's choice of 2026-11-08 on the mockup [`mockups/city-capture.html`](mockups/city-capture.html) (round 2, variation 2 "Fitted"; round 1 picked the Flood direction). Client only: no protocol, simulation or ruleset change. It replaces the 450 ms cross-fade, the wave over the cell and the white ring of a capture (#508); the small flag, the toast, the sound, the edge marker of a lost city and the kill feed stay as they were.
 
 - **When.** On the snapshot that already shows the new owner (`MapScene` sees the owner change, AGENTS.md 7.1, 7.3), never earlier. A picture that jumped (a replay scrubbed back or more than 2 s ahead, a reconnect) and the «Supply» mode draw the new owners at once.
@@ -2538,7 +2538,9 @@ The first implementation piece of the decided Lapis (#826, sections 51 and 56) a
 | Lapis | `--stone-bg`, `--stone-panel`, `--stone-raised`, `--stone-tex` (the stone texture of round 3, `theme/stone.webp`), `--ink`, `--ink-soft`, `--ink-dim`, `--rule`, `--rule-faint`, `--line`, `--cut`, `--lit`, `--lit-faint`, `--frame-lozenge`, `--own-lapis`, `--enemy-lapis` |
 | Engraved | `--plate`, `--casing`, `--own`, `--enemy`, `--neutral`, `--neutral-fill`, `--segment-empty`, `--vp`, `--warn`, `--badge-up`, `--badge-down`, `--hatch-own` (horizontal), `--hatch-enemy` (45 degrees) |
 | Lines, corners, type | `--line-hair`, `--line-casing`, `--frame-gap`, `--radius` (0: cut stone), `--font-display`, `--font-text` |
-| Motion | `--ease-engrave` (easeInOutSine), `--ease-settle`, `--ease-travel`; `--t-cp-spend` 700 ms, `--t-cp-sliver` 1000, `--t-cp-income` 800, `--t-cp-roll` 500, `--t-cp-frame-in` 700, `--t-cp-frame-out` 400, `--t-reveal-leader` 80, `--t-reveal-in` 550 (the Burin reveal slowed by the owner), `--t-reveal-out` 160, `--t-reveal-hover` 120, `--t-reveal-reduced` 100, `--t-capture-walk` 600, `--t-build-run` 350, `--t-build-done` 500, `--t-plan-step` 900, `--t-intro` 7000 |
+| Motion | `--ease-engrave` (easeInOutSine), `--ease-settle`, `--ease-travel`; `--t-cp-spend` 700 ms, `--t-cp-sliver` 1000, `--t-cp-income` 800, `--t-cp-roll` 500, `--t-cp-frame-in` 700, `--t-cp-frame-out` 400, `--t-reveal-leader` 80, `--t-reveal-in` 550 (the Burin reveal slowed by the owner), `--t-reveal-out` 160, `--t-reveal-hover` 120, `--t-reveal-reduced` 100, `--t-capture-walk` 600, `--t-build-run` 350 |
+
+New code imports the easing from `tokens.ts`; the duration tokens `quick`, `change` and `event` of [`motion.md`](motion.md), section 2, are added by the first client task that uses them.
 
 The older names of section 6 (`--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--text-dim`, `--paper`, `--you`, `--ok`) are aliases of the new tokens, so the screens not yet restyled take the new look.
 
@@ -2587,7 +2589,7 @@ The fight and capture topics of the Combined view of round 5 (sections 54d, 54j,
 - **Parry**: a round is laid out from `fight_round` alone (pairs `shots[p] - losses[1-p]`, hits `losses[1-p]`, bonus when `i < virtual[p]`, `burned` first). An etched shot is a casing with a hairline of the side's colour fading to its tail and a lozenge head (the engraved octagram for a bonus shot). A pair flies one arch from both ends and glances at its top (two curls back home, four ink ticks, an ink square for a bonus); a hit bursts into twelve ticks and a small hatched helmet drops away; a burned charge sinks below the token with three amber ticks. Timings as the mockup at 2 s a round (burn 0.42 s, meet 0.3 s, hit 0.5 s, fx 0.62 s, 0.14 s apart). No glow, sparks or additive particles: the wind-up glow and the contact ring of #351 are gone. Less motion: no shots (the arena and the losses tell the round).
 - **Arena**: a cartouche (double rule, notched corners, a rule between the halves), chips as the Engraved helmets (charged solid, discharged hatched, dead a stippled outline), the bar a ruled line with quarter ticks, the passed part solid ink with a burin point; an ink leader with a lozenge foot down to the ring (to the meeting point of a road fight, an amber lozenge there). The "+N" and the losses in EB Garamond.
 - **Kill feed**: the outcome of #812 kept; each row a cartouche, the winner's with the heavy double rule and the ink glyph (flag taken, shield held, arrows bounced), the other a thin faint rule; the losses in EB Garamond.
-- **Walk in**: the attacker of a node fight stands at the gate of the road it came by (the road it was last seen walking in on; after a reload the road to a neighbour of its own; else the old side slot), the defender in the middle. On `fight_ended` with `captured` the winner waits for its last shot to land, then walks into the middle in 0.6 s (`DURATION.captureWalk`, ease in-out). The flood, the city's flip and the flag wait until it crosses the ring (42 % of the walk). Less motion: it jumps in at that moment. The capital's result waits 3 s (it was 1.7).
+- **Walk in**: the attacker of a node fight stands at the gate of the road it came by (the road it was last seen walking in on; after a reload the road to a neighbour of its own; else the old side slot), the defender in the middle. On `fight_ended` with `captured` the winner waits for its last shot to land, then walks into the middle in 0.6 s (`DURATION.captureWalk`, ease in-out). The flood, the city's flip and the flag wait until it crosses the ring (42 % of the walk). Less motion: it jumps in at that moment. The capital's result opens 1.7 s after `match_end` (`CAPITAL_RESULT_DELAY_MS`, #869). **[accepted]** (owner, 2026-12-28): in the line-up fight (sections 84 to 86) the ending is shortened for a capital only, so that the city has visibly changed its colour before the result covers it; the timing is worked out when the line-up is coded (#1077).
 - **Capture**: no territory fill (the map has none since #842): the new owner's border band is revealed behind the front, which is engraved (a 1.2 px hairline of the owner's colour on a casing and a fainter ink line behind it); a ring of the owner's colour on a casing leaves the city (0.5 s); no flash. The flag: an ink pole on a casing, the pennant hatched in the owner's colour.
 - **Shots**: `parry-<tick>.png`, `parry-pair-<tick>.png`, `walk-<tick>.png` (scenes `walk_fight`, `walk_pair`, `walk_capture` at a run of `?at=` ticks), `capture-*.png`.
 
@@ -3086,7 +3088,7 @@ Looks 1 and 2 are measured on an ordinary screen (1 pixel per css pixel); on a h
 
 **The ending.** The last shot lands, the loser disappears. 0.5 s after it the survivors run together where they stand (0.5 s) into one helmet with its number.
 
-- Taken: the helmet walks in (0.7 s), the capture charge rises out of it and runs into the ring, then the city changes its colour (2.2 s after the tick of the simulation, all over at 2.6 s).
+- Taken: the helmet walks in (0.7 s), the capture charge rises out of it and runs into the ring, then the city changes its colour (2.2 s after the tick of the simulation, all over at 2.6 s). A capital: the result still opens 1.7 s after `match_end`, so this ending is shortened for a capital only and the city visibly changes its colour before the result covers it; the timing is worked out when the line-up is coded (**[accepted]**, owner, 2026-12-28; section 61).
 - Held: the helmet of the defenders walks back in.
 - Bounced: one helmet per road goes back.
 - Not paid: the helmet walks in, the amber sign of the missing charge stands over it, it goes back.
