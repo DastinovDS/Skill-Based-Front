@@ -2972,7 +2972,9 @@ Every variant keeps Rim/Cut and the facing and adds one carrier that is not the 
 
 Two first drafts were replaced after the first blind pass: a second outer rule on the opponent (it merged with the casing and the city rings at the far zoom) and a combination of that rule with C. The style-fit list, the two blind checks, the table of variants and the recommendation (**C Ruled**, fallback **E Ivory edge**) are in #1071. Every variant is client only (the baked helmet and chip specs, plus `HelmetIcon` for the HUD); no DEC, protocol or simulation change, except B, which would need a note on DEC-49 item 4 because the pieces would no longer wear the exact chosen colour.
 
-## 82. Build of the barracks and the factory by the name, stage 2 (#1078, Refs #1055) **[awaiting the owner's decision]**
+## 82. Build of the barracks and the factory by the name, stage 2 (#1078, Refs #1055) **[accepted: C Hammer, the owner, 2026-12-27]**
+
+The owner chose **C Hammer** on 2026-12-27. The code comes after all the mockup choices of the pass. The rest of this section is the record of the round.
 
 The build drawn at the accepted place of the buildings (section 79, C Title): the barracks before the city's name, the factory after it. A look at the map at the fit zoom must answer: is something being built, which building, is it waiting for charges (how many are owed) or under construction (how far); and the finish must be noticed. Mockup: [`mockups/build-by-name.html`](mockups/build-by-name.html) (frames: [`mockups/img/build-by-name/`](mockups/img/build-by-name/)), drawn over frames of the real client on `crossroads` at near (1.9), normal (0.92) and the client's own fit zoom (0.52), and on `highway` at the fit zoom, taken with the client's buildings gated off. One story of 32 s with the prices and times of `mvp-7` (barracks 3 charges, factory 4, 10 s once paid): a build paid at once, a payment that stalls, a payment partly from the group, a second building beside a standing one, both at once, a city in a fight, a capture that stops a build, the opponent's city (nothing until the building stands, DEC-31), the capital (never builds), a selected city, a hovered building. Play, pause, a scrub, a jump to each state; behind "More": the close cities, labels, grey, reduced motion.
 
@@ -2991,7 +2993,9 @@ A sixth draft (the outline as the payment, a stroke a charge) was dropped: at 28
 
 The style-fit list, the table of variants and the recommendation (**B Quartered charge**, fallback **D Windows**) are in #1078. Client only for every variant: `building`, `factory_build` (`owed`, `done_tick`), the `build_paid` events and the packets already in the view; no DEC, protocol or simulation change.
 
-## 83. A city under attack (#1077) **[awaiting the owner's decision]**
+## 83. A city under attack (#1077) **[round 1 rejected by the owner, 2026-12-27]**
+
+The owner rejected all five looks on 2026-12-27. B and D: a player cannot tell what the single units do, two charges vanish at once, and there is too little room for the chevrons. A, C and E: only today's arena slightly reworked, they hardly differ. Round 2 is section 84. The rest of this section is the record of the round.
 
 The UI audit of 2026-11-15 (findings 1 and 6): at the city under attack charges are shown four ways (helmet, store row, hover card, arena chips) and nothing comes first; with several fights close together the arena plates cover names, roads and each other, and the enemy's planned order, the most important warning, is the darkest thing on the map. A player must see at a glance where the fight is, the units and charges of both sides, the bonuses that count and how the round goes, and still see whose city it is, its name and what happens around it.
 
@@ -3009,3 +3013,40 @@ Common to A to E: the store row sleeps while its place fights; the enemy's plann
 These replace looks accepted earlier: the arena plate (#327), the "Kill feed" (#812, section 48), the dark hatch of the opponent's planned order and the order of the layers (intents over groups).
 
 The style-fit list, the blind checks, the table of variants and the recommendation (**A Battle ring**, fallback **C Under the name**) are in #1077. Every variant is client only; no DEC, protocol or simulation change. The mockup redraws its signs every frame; the client must bake them (one texture per look, a bounded key).
+
+## 84. A fight as a line-up, round 2 (#1077) **[awaiting the owner's decision]**
+
+The goal the owner set: the player understands what every single unit does, and the scene is not overloaded. No plate and no gauge: at contact the helmet with its number opens into one small helmet per unit, the two sides face each other on the map, and the fight is what the units do.
+
+Mockup: [`mockups/fight-line-up.html`](mockups/fight-line-up.html) (frames: [`mockups/img/fight-line-up/`](mockups/img/fight-line-up/), sources: [`mockups/src/fight-line-up/`](mockups/src/fight-line-up/)). It is the real client renderer over fights recorded from the simulation under `mvp-7` on `ridge`: only what player 0 is sent. One large view, the looks, when the plains take the charge, the fight, three zooms, play, a step by a round, a scrub; behind "More": five more fights, half speed, grey, reduced motion.
+
+**The order of a fight (all looks).** One thing at a time, nothing coincides:
+
+1. Contact: the helmet opens, the number goes while the units stand one by one.
+2. Plains (DEC-45): the red chevron passes down through its helmet and drives the charge out; the unit is empty and goes to the rear.
+3. A round: one unit a side steps forward and shoots, the shots cancel, both are empty and go to the rear. In front stand those who can still shoot. Charged is solid, empty is hatched.
+4. A bonus shot leaves the green chevron as a rimmed charge; the unit keeps its own charge and its place. Bonus shots come first, each its own round (DEC-32).
+5. A side without a shot loses the unit each enemy shot hits: it sinks and fades.
+6. The ending. Taken: the last shot lands, the winners walk in, the capture charge (DEC-38) sinks into the city, only then the city changes its colour and the units close into one helmet with its number. Bounced: an ink ring closes round the city, the attackers walk back. Held: the defenders walk in. Not paid: the amber sign of the missing charge in the city, then the way back.
+
+A reinforcement comes up its road and takes its place, charged to the front, empty to the rear. A fight on a road is the same, two line-ups face to face. While a place fights its store row is gone.
+
+- **T0 Today**: the arena plate.
+- **A Wall**: the defenders stand on the ring of the city, the attackers in an arc outside it.
+- **B Field**: two ranks face each other in front of the city, who has shot stands in the rear rank. The city itself stays free.
+- **C Column**: each side stands in file on its road, from six units on in two files.
+- **D Duel**: each side keeps close together, the two who shoot step out between them, larger.
+
+**Crowding.** Names, VP lozenges, other cities, orders and other line-ups are obstacles. At contact, and again when a group arrives, a line-up takes the place that covers least: turned by at most 40 degrees from its road (C 15), up to four small steps outward; on a road it slides along the road, away from the nearer city. Measured over nine recorded matches at three zooms and 1280x800: B covers a name in 1 of 1035 samples; the helmets of B never stand closer than 0.87 of a helmet.
+
+**The sign of the attack.** The arc of a planned attack (`RIBBON_ENGRAVED.attack`, section 57, amber) stays on the ring while the city fights, in the colour of the attacker, at every road an attacker came by. It was added after the first blind reading: in B nobody could say from a still who attacks and whether the fight is for the city or on the road.
+
+**Sizes.** A helmet is 21 px at the normal zoom, a chevron 10 px over it with its own room (27 px from helmet to helmet instead of 19 where the line runs up the screen). Below zoom 0.75 no line-up: one helmet with its number a side, as today, a road fight with both helmets. Two ranks hold ten units of the capital, a third opens beyond.
+
+**Kept from round 1**: the enemy's planned order is bright; pieces are drawn over the orders. **Drawn in**: C Title (section 79), C Hammer (section 82), also a build under attack.
+
+**Reduced motion**: no flights and no steps; every state still differs by shape. In grey solid and hatched, the two chevrons and the two helmets stay apart.
+
+**When the plains take the charge** is a second switch of the page: at contact, in its own round, today (in the tick of the first shots). The first two change the rules (DEC-45) and are not decided; their recordings come from a throwaway patch that is not in the repository.
+
+The blind readings, the critique, the table and the recommendation (**B Field**, fallback **A Wall**; the charge taken **at contact**) are in #1077. The look needs no DEC, protocol or simulation change. It replaces the arena plate (#327) and the "Kill feed" (#812, section 48).
