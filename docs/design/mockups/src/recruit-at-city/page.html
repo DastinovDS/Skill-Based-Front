@@ -39,8 +39,6 @@ canvas{display:block}
 <header>
   <div class="bar"><h1>Recruiting at a city</h1><div class="group" id="vars" role="group" aria-label="Variant"></div></div>
   <div class="bar">
-    <div class="group" id="places" role="group" aria-label="Place"><span aria-hidden="true">Place</span></div>
-    <div class="group" id="progress" role="group" aria-label="Progress"><span aria-hidden="true">Progress</span></div>
     <div class="group" id="zooms" role="group" aria-label="Zoom"><span aria-hidden="true">Zoom</span></div>
     <button id="more" type="button" aria-expanded="false" aria-controls="extra">More</button>
     <div class="group" id="extra" role="group" aria-label="View" hidden></div>
@@ -51,7 +49,7 @@ canvas{display:block}
   <p id="cap" aria-live="polite"></p>
   <div id="host"><canvas id="view" role="img"></canvas></div>
   <div id="time">
-    <button id="play" type="button">Play</button>
+    <button id="play" type="button">Play</button><button id="slow" type="button" aria-pressed="false">Quarter speed</button>
     <input id="scrub" type="range" min="0" max="100" step="1" value="0" aria-label="Time"><span id="clock"></span>
   </div>
 </main>

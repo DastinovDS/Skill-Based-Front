@@ -17,7 +17,7 @@ export interface Moment {
 export const MOMENTS: readonly Moment[] = [
   { id: 'one', name: 'One unit', film: 'quiet', x: 660, y: 1000, from: 4, to: 52, still: 24 },
   { id: 'three', name: 'Three queued', film: 'quiet', x: 816, y: 900, from: 4, to: 108, still: 28 },
-  { id: 'free', name: 'Selected, free places', film: 'quiet', x: 420, y: 290, from: 58, to: 92, still: 74, selected: 6 },
+  { id: 'selected', name: 'Selected city', film: 'quiet', x: 420, y: 290, from: 58, to: 92, still: 74, selected: 6 },
   { id: 'cancel', name: 'Cancel', film: 'quiet', x: 604, y: 214, from: 97, to: 142, still: 117 },
   { id: 'full', name: 'No room', film: 'quiet', x: 467, y: 880, from: 104, to: 208, still: 160 },
   { id: 'rally', name: 'Rally point', film: 'quiet', x: 500, y: 598, from: 148, to: 222, still: 184 },

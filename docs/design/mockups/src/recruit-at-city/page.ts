@@ -1,37 +1,28 @@
 /** The page of the mockup: one large view of the client's renderer, the variants as buttons. */
 import { setReducedMotion } from '@client/render/motion.ts';
 import type { MapFile } from '@client/protocol.gen.ts';
+import type { MapInteraction } from '@client/render/interaction.ts';
 import { CAPTION } from '@client/render/nameLayout.ts';
 import { loadFilm, Stage, stage as staged, type Film, type PageData } from '../fight-line-up/engine.ts';
 import { LINE_ZOOM, look } from '../fight-line-up/look.ts';
 import { StoryTeller } from '../fight-line-up/story.ts';
 import { lineViews } from '../fight-line-up/views/fightView.ts';
-import { LOOKS, lookOf } from './looks.ts';
-import { now, type PlaceId, type ProgressId, type VariantId } from './now.ts';
+import { now, type VariantId } from './now.ts';
 import { findSeats, type NameSize } from './seats.ts';
 import { footprint } from './stackView.ts';
 import { MOMENTS, type Moment } from './states.ts';
 import { gate, Timeline } from './timeline.ts';
 
 const VARIANTS: readonly { id: VariantId; name: string; text: string }[] = [
-  { id: 'T0', name: 'Today', text: 'The client as it is: the barracks on a base with a socket per unit.' },
-  ...LOOKS,
-];
-const PLACES: readonly { id: PlaceId; name: string }[] = [
-  { id: 'above', name: 'Above' },
-  { id: 'beside', name: 'Beside' },
-];
-const PROGRESS: readonly { id: ProgressId; name: string }[] = [
-  { id: 'fan', name: 'Plates' },
-  { id: 'line', name: 'Line' },
+  { id: 'T0', name: 'T0 Today', text: 'The client as it is: the barracks on a base with a socket per unit.' },
+  { id: 'A', name: 'A Steps', text: 'Three parts, one a second: the brim, the lining, the shell. The dotted helmets are the queue.' },
 ];
 /** `fit`: the whole map of the client at 1280 x 800. */
 const ZOOMS: Readonly<Record<string, number>> = { near: 1.7, normal: 1, fit: 0.6 };
 
-const state = { v: 'A' as VariantId, place: 'above' as PlaceId, p: 'fan' as ProgressId, m: 'three', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
-type Flag = 'slow' | 'grey' | 'still';
+const state = { v: 'A' as VariantId, m: 'three', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
+type Flag = 'grey' | 'still';
 const FLAGS: readonly [Flag, string][] = [
-  ['slow', 'Half speed'],
   ['grey', 'Grey'],
   ['still', 'Reduced motion'],
 ];
@@ -39,6 +30,14 @@ const FLAGS: readonly [Flag, string][] = [
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const data = JSON.parse($('data').textContent ?? '') as PageData;
 const stage = new Stage(data);
+// The client's own ring round the selected city.
+const acts = stage as unknown as { interaction(): MapInteraction };
+const quiet = acts.interaction().overlay();
+acts.interaction = () => ({
+  overlay: () => ({ ...quiet, selection: moment().selected === undefined ? null : { kind: 'node', id: moment().selected } }),
+  click: () => undefined,
+  hover: () => undefined,
+}) as unknown as MapInteraction;
 interface Reel {
   readonly raw: Film;
   /** The film with the client's own recruit marks gated off, and what the stacks are drawn from. */
@@ -63,31 +62,29 @@ const nameSize: NameSize = (text) => {
   canvas.font = `${CAPTION.city.weight} ${String(CAPTION.city.fontSize)}px system-ui, sans-serif`;
   return { width: canvas.measureText(text).width + CAPTION.strokePx, height: 18 };
 };
-const seatsOf = (map: MapFile, v: VariantId, place: PlaceId): ReturnType<typeof findSeats> => findSeats(map, place, footprint(lookOf(v)), nameSize);
+const seatsOf = (map: MapFile): ReturnType<typeof findSeats> => findSeats(map, footprint, nameSize);
 
 // --- The state in the address ------------------------------------------------------------------------
 
 function read(): void {
   const q = new URLSearchParams(location.hash.slice(1));
   const v = VARIANTS.find((x) => x.id === q.get('v'));
-  const place = PLACES.find((x) => x.id === q.get('place'));
-  const p = PROGRESS.find((x) => x.id === q.get('progress'));
   const m = MOMENTS.find((x) => x.id === q.get('at'));
   const z = q.get('zoom');
   const t = q.get('t');
   if (v !== undefined) state.v = v.id;
-  if (place !== undefined) state.place = place.id;
-  state.p = p?.id ?? 'fan';
   if (m !== undefined) state.m = m.id;
   if (z !== null && z in ZOOMS) state.z = z;
   state.t = t !== null && t !== '' && Number.isFinite(Number(t)) ? Number(t) : moment().from;
   for (const [flag] of FLAGS) state[flag] = q.has(flag);
-  state.more = q.has('more') || state.grey || state.still || state.slow;
+  state.slow = q.has('slow');
+  state.more = q.has('more') || state.grey || state.still;
 }
 
 function write(): void {
-  const q = [`v=${state.v}`, `place=${state.place}`, `progress=${state.p}`, `at=${state.m}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
+  const q = [`v=${state.v}`, `at=${state.m}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
   for (const [flag] of FLAGS) if (state[flag]) q.push(flag);
+  if (state.slow) q.push('slow');
   if (state.more) q.push('more');
   history.replaceState(null, '', `#${q.join('&')}`);
 }
@@ -111,13 +108,10 @@ function aim(): void {
 async function load(t: number): Promise<void> {
   const r = reel();
   now.v = state.v;
-  now.place = state.place;
-  now.progress = state.p;
   now.map = data.map;
   now.timeline = r.timeline;
-  now.selected = moment().selected ?? null;
   now.view = (i) => r.raw.snaps[Math.min(r.raw.snaps.length - 1, Math.max(0, i))]?.view ?? null;
-  now.seats = state.v === 'T0' ? null : seatsOf(data.map, state.v, state.place);
+  now.seats = state.v === 'T0' ? null : seatsOf(data.map);
   stage.tick = 0;
   await stage.show(filmNow(), state.v === 'T0' ? 'T0' : 'line', 'soft');
   aim();
@@ -130,15 +124,13 @@ function mark(): void {
     for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(b.getAttribute(`data-${attr}`) === value));
   };
   press('v', state.v);
-  press('place', state.v === 'T0' ? '' : state.place);
-  press('progress', state.v === 'T0' ? '' : state.p);
   press('at', state.m);
   press('zoom', moment().zoom ?? state.z);
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-place], [data-progress]')) b.disabled = state.v === 'T0';
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) b.disabled = moment().zoom !== undefined;
   for (const [flag] of FLAGS) document.querySelector(`[data-flag="${flag}"]`)?.setAttribute('aria-pressed', String(state[flag]));
   $('more').setAttribute('aria-expanded', String(state.more));
   $('extra').hidden = !state.more;
+  $('slow').setAttribute('aria-pressed', String(state.slow));
   $('play').textContent = playing ? 'Pause' : 'Play';
   const v = VARIANTS.find((x) => x.id === state.v);
   $('cap').textContent = v?.text ?? '';
@@ -177,26 +169,12 @@ const keep = (): void => {
 };
 
 for (const v of VARIANTS) {
-  const b = button(v.id === 'T0' ? 'T0 Today' : `${v.id} ${v.name}`, 'v', v.id, 'vars', () => {
+  button(v.name, 'v', v.id, 'vars', () => {
     keep();
     state.v = v.id;
     update();
   });
-  if (v.id === 'T0') b.className = 'ref';
 }
-for (const p of PLACES)
-  button(p.name, 'place', p.id, 'places', () => {
-    keep();
-    state.place = p.id;
-    update();
-  });
-for (const p of PROGRESS)
-  button(p.name, 'progress', p.id, 'progress', () => {
-    state.p = p.id;
-    now.progress = p.id;
-    mark();
-    write();
-  });
 for (const z of Object.keys(ZOOMS))
   button(z.charAt(0).toUpperCase() + z.slice(1), 'zoom', z, 'zooms', () => {
     keep();
@@ -242,6 +220,11 @@ $('play').onclick = () => {
   mark();
   write();
 };
+$('slow').onclick = () => {
+  state.slow = !state.slow;
+  mark();
+  write();
+};
 const scrub = $<HTMLInputElement>('scrub');
 let wanted: number | null = null;
 scrub.oninput = () => {
@@ -276,7 +259,7 @@ function onward(): void {
 }
 
 let last = 0;
-let quiet = false;
+let held = false;
 void run(async () => {
   await Promise.all(["700 12px 'EB Garamond'", "600 12px 'EB Garamond'"].map((f) => document.fonts.load(f)));
   await stage.init($('view') as HTMLCanvasElement, $('host'));
@@ -295,11 +278,11 @@ void busy.then(() => {
   const step = (at: number): void => {
     const ms = Math.min(100, at - last);
     last = at;
-    if (quiet) return;
+    if (held) return;
     if ((playing || awake > 0) && !turning) {
       awake -= ms;
       if (playing) {
-        stage.seek(Math.min(moment().to, stage.tick + (ms / 100) * (state.slow ? 0.5 : 1)));
+        stage.seek(Math.min(moment().to, stage.tick + (ms / 100) * (state.slow ? 0.25 : 1)));
         if (stage.tick >= moment().to) {
           turning = true;
           onward();
@@ -342,7 +325,7 @@ Object.assign(globalThis, {
     idle: () => busy,
     update,
     hold: (on: boolean) => {
-      quiet = on;
+      held = on;
       playing = false;
     },
   },

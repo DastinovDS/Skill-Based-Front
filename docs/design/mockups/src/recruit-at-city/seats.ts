@@ -1,6 +1,6 @@
 /**
  * Where the stack of a city stands: one seat per city for the whole match and for every zoom, close to
- * the capacity ring. The wished place is above the city or beside it; where a road, the VP lozenge, a name
+ * the capacity ring. The wished place is above the city; where a road, the VP lozenge, a name
  * or another city is in the way, the seat moves along the ring to the nearest free place.
  */
 import type { MapFile } from '@client/protocol.gen.ts';
@@ -8,7 +8,6 @@ import { cityRadius, ringRadius, vpBadgeAt } from '@client/render/cityLayout.ts'
 import { ribbonShape, tailStart } from '@client/render/intentLayout.ts';
 import { captionTop } from '@client/render/nameLayout.ts';
 import { FINE_RING, PROVINCE, vpLozengeScale } from '@client/render/style.ts';
-import type { PlaceId } from './now.ts';
 
 export interface Box {
   readonly x0: number;
@@ -35,7 +34,8 @@ export interface Seats {
 /** The boxes of a stack of three at a seat, css px from the middle of the city: in full, and shrunk for a fight. */
 export type Footprint = (angle: number, ring: number, zoom: number, lean: number) => { readonly full: readonly Box[]; readonly small: readonly Box[] };
 
-export const WISH: Readonly<Record<PlaceId, number>> = { above: -Math.PI / 2, beside: Math.PI };
+/** Above the city. */
+export const WISH = -Math.PI / 2;
 /** The zooms a seat has to be free at. */
 const ZOOMS = [1.7, 1, 0.6] as const;
 /** The units a place holds under `mvp-7`. */
@@ -131,13 +131,14 @@ function price({ full, small }: ReturnType<Footprint>, a: Around): number {
 function priceSmall(small: readonly Box[], a: Around): number {
   let sum = 0;
   for (const p of a.roads) for (const b of small) if (near(b, p, 1)) sum += 0.6;
-  for (const o of [...a.boxes, ...a.names]) for (const b of small) sum += over(b, o) * 0.4;
+  for (const o of a.boxes) for (const b of small) sum += over(b, o) * 0.4;
+  for (const o of a.names) for (const b of small) sum += over(b, o) * 1.5;
   return sum;
 }
 const LEANS = [0, -0.5, 0.5, -1, 1] as const;
 
 /** The seats of every city of a map, and what they meet at each zoom (`report`). */
-export function findSeats(map: MapFile, wish: PlaceId, print: Footprint, size: NameSize): Seats & { report: { id: number; name: string; seat: Seat; free: Meets; wished: Meets; fight: Meets }[] } {
+export function findSeats(map: MapFile, print: Footprint, size: NameSize): Seats & { report: { id: number; name: string; seat: Seat; free: Meets; wished: Meets; fight: Meets }[] } {
   const of = new Map<number, Seat>();
   const report: { id: number; name: string; seat: Seat; free: Meets; wished: Meets; fight: Meets }[] = [];
   for (const n of map.nodes) {
@@ -147,7 +148,7 @@ export function findSeats(map: MapFile, wish: PlaceId, print: Footprint, size: N
     let best: Seat | null = null;
     for (let k = 0; k <= 72; k++) {
       const d = (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * 5;
-      const angle = WISH[wish] + (d * Math.PI) / 180;
+      const angle = WISH + (d * Math.PI) / 180;
       const lean = LEANS.map((x) => ({ x, c: rounds.reduce((s, q) => s + priceSmall(print(angle, r * q.z, q.z, x).small, q.a), 0) + Math.abs(x) * 2 })).reduce((x, y) => (y.c < x.c ? y : x)).x;
       const cost = rounds.reduce((s, q) => s + price(print(angle, r * q.z, q.z, lean), q.a), 0);
       const total = cost + Math.abs(d) * 0.35;
@@ -159,7 +160,7 @@ export function findSeats(map: MapFile, wish: PlaceId, print: Footprint, size: N
       rounds
         .map((q) => meets(print(angle, r * q.z, q.z, lean)[what], q.a))
         .reduce((x, y) => ({ road: x.road || y.road, sign: x.sign || y.sign, name: x.name || y.name, order: x.order || y.order }));
-    report.push({ id: n.id, name: n.name, seat, free: all(seat.angle, 'full'), wished: all(WISH[wish], 'full'), fight: all(seat.angle, 'small', seat.lean) });
+    report.push({ id: n.id, name: n.name, seat, free: all(seat.angle, 'full'), wished: all(WISH, 'full'), fight: all(seat.angle, 'small', seat.lean) });
   }
   return { of, report };
 }

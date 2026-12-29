@@ -1,0 +1,76 @@
+/**
+ * The unit under way: three real parts are set onto the helmet that is not begun, one a second. The brim
+ * with its strap comes from the side, the smaller lining comes down on it, the shell covers both. The
+ * part under way is light and takes the player's colour once it is in place. A pure function of the
+ * share that is made; the times are shares of a part's second.
+ */
+import { CASING, INK } from '@client/render/style.ts';
+import { easeSettle, easeTravel } from '@client/theme/tokens.ts';
+import { helmetLines, type Point } from '@client/units/helmet.ts';
+import { BAND, DOME, mixColor, RIM, STRAP, type Line, type Pen } from './pen.ts';
+
+export const PARTS = 3;
+/** The part under way. */
+export const LIGHT = INK;
+/** The lining against the shell, and how far each part comes, in the helmet's own units (100 wide). */
+const LINING = 0.74;
+const WAY = { brim: { x: 40, y: -4.8 }, strap: (-95 * Math.PI) / 180, lining: -26, shell: -34 } as const;
+/** The middle of the dome's lower edge: the lining stands on it. */
+const FOOT: Point = { x: (DOME[0] as Point).x + 37, y: (DOME[0] as Point).y };
+const HINGE = STRAP[0] as Point;
+
+const share = (q: number, a: number, b: number): number => Math.min(1, Math.max(0, (q - a) / (b - a)));
+const soft = (x: number): number => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, x)));
+const moved = (l: Line, dx: number, dy: number): Line => (dx === 0 && dy === 0 ? l : l.map((p) => ({ x: p.x + dx, y: p.y + dy })));
+function turned(l: Line, about: Point, a: number): Line {
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  return l.map((p) => ({ x: about.x + (p.x - about.x) * c - (p.y - about.y) * s, y: about.y + (p.x - about.x) * s + (p.y - about.y) * c }));
+}
+
+/** How light a part is `q` seconds after its work began: until it lies in its place, then it takes the colour. */
+export const lightAt = (q: number): number => 1 - soft(share(q, 0.9, 1.3));
+
+/**
+ * The parts of a unit `made` (0..1) over its blank helmet. `halt`: 1 while nothing is made (a fight):
+ * only parts in their place show, and none is light. `still`: less motion, the same without the grey.
+ */
+export function parts(p: Pen, x: number, y: number, w: number, made: number, tone: number, alpha: number, halt: number, still: boolean): void {
+  const at = made * PARTS;
+  const there = Math.floor(at + 1e-6);
+  const k = w / 100;
+  const lines = helmetLines(w);
+  // A part on its way leaves as the fight begins and is there again as it ends.
+  const seen = (i: number): number => (i < there ? 1 : at <= i || still ? 0 : soft(share(at - i, 0.02, 0.22)) * (1 - halt)) * alpha;
+  const ink = (i: number): number => mixColor(tone, LIGHT, still ? 0 : lightAt(at - i) * (1 - halt));
+  /** How far a part has come. */
+  const come = (i: number, a: number, b: number, ease: (q: number) => number): number => (i < there ? 1 : ease(share(at - i, a, b)));
+  const down = come(2, 0.3, 0.92, easeTravel);
+
+  if (seen(1) > 0) {
+    const lift = WAY.lining * (1 - come(1, 0.3, 0.9, easeTravel));
+    const [lx, ly] = [x + FOOT.x * (1 - LINING) * k, y + (FOOT.y * (1 - LINING) + lift) * k];
+    p.spent(lx, ly, w * LINING, tone, seen(1), 0.2 * halt);
+    p.line(RIM, lx, ly, w * LINING, lines.edge, ink(1), seen(1));
+    // The shell brings the whole inside with it.
+    if (seen(2) > 0) p.spent(x, y, w, tone, seen(2) * share(down, 0.6, 1));
+  }
+  if (seen(0) > 0) {
+    const off = 1 - come(0, 0.2, 0.65, easeSettle);
+    const swing = come(0, 0.4, 0.9, easeTravel);
+    const band = moved(BAND, WAY.brim.x * off, WAY.brim.y * off);
+    const strap = swing < 1 ? turned(STRAP, HINGE, WAY.strap * (1 - swing)) : STRAP;
+    p.line(band, x, y, w, lines.casing * 0.85, CASING, seen(0));
+    p.line(strap, x, y, w, lines.casing * 0.8, CASING, seen(0) * share(swing, 0, 0.15));
+    p.line(band, x, y, w, lines.band, ink(0), seen(0));
+    p.line(strap, x, y, w, lines.strap, ink(0), seen(0) * share(swing, 0, 0.15));
+  }
+  if (seen(2) > 0) {
+    const rim = moved(RIM, 0, WAY.shell * (1 - down));
+    p.line(rim, x, y, w, lines.casing * 0.8, CASING, seen(2));
+    p.line(rim, x, y, w, lines.edge, ink(2), seen(2));
+    if (down >= 1) {
+      p.line(BAND, x, y, w, lines.band, tone, seen(2));
+      p.line(STRAP, x, y, w, lines.strap, tone, seen(2));
+    }
+  }
+}
