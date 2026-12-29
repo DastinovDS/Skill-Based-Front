@@ -1,12 +1,14 @@
 /** The page of the mockup: one large view of the client's renderer, the variants as buttons. */
 import { setReducedMotion } from '@client/render/motion.ts';
-import type { MapFile } from '@client/protocol.gen.ts';
+import type { MapFile, PlayerColour } from '@client/protocol.gen.ts';
 import type { MapInteraction } from '@client/render/interaction.ts';
 import { CAPTION } from '@client/render/nameLayout.ts';
+import { CONTRAST_COLOUR, PLAYER_COLOUR_IDS } from '@client/theme/tokens.ts';
 import { loadFilm, Stage, stage as staged, type Film, type PageData } from '../fight-line-up/engine.ts';
 import { LINE_ZOOM, look } from '../fight-line-up/look.ts';
 import { StoryTeller } from '../fight-line-up/story.ts';
 import { lineViews } from '../fight-line-up/views/fightView.ts';
+import { FIGHT, LOOKS, SIZES, type Size } from './looks.ts';
 import { now, type VariantId } from './now.ts';
 import { findSeats, type NameSize } from './seats.ts';
 import { footprint } from './stackView.ts';
@@ -20,7 +22,7 @@ const VARIANTS: readonly { id: VariantId; name: string; text: string }[] = [
 /** `fit`: the whole map of the client at 1280 x 800. */
 const ZOOMS: Readonly<Record<string, number>> = { near: 1.7, normal: 1, fit: 0.6 };
 
-const state = { v: 'A' as VariantId, m: 'three', z: 'normal', t: 0, grey: false, still: false, slow: false, more: false };
+const state = { v: 'A' as VariantId, m: 'three', z: 'normal', s: 27 as Size, c: 'lapis' as PlayerColour, pale: true, t: 0, grey: false, still: false, slow: false, more: false };
 type Flag = 'grey' | 'still';
 const FLAGS: readonly [Flag, string][] = [
   ['grey', 'Grey'],
@@ -72,6 +74,12 @@ function read(): void {
   const m = MOMENTS.find((x) => x.id === q.get('at'));
   const z = q.get('zoom');
   const t = q.get('t');
+  const s = SIZES.find((x) => String(x) === q.get('size'));
+  const c = PLAYER_COLOUR_IDS.find((x) => x === q.get('colour'));
+  if (s !== undefined) state.s = s;
+  if (c !== undefined) state.c = c;
+  // Only for the frames before and after: the pale colours without the change.
+  state.pale = !q.has('flat');
   if (v !== undefined) state.v = v.id;
   if (m !== undefined) state.m = m.id;
   if (z !== null && z in ZOOMS) state.z = z;
@@ -82,8 +90,9 @@ function read(): void {
 }
 
 function write(): void {
-  const q = [`v=${state.v}`, `at=${state.m}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
+  const q = [`v=${state.v}`, `at=${state.m}`, `zoom=${state.z}`, `size=${String(state.s)}`, `colour=${state.c}`, `t=${String(Math.round(stage.tick))}`];
   for (const [flag] of FLAGS) if (state[flag]) q.push(flag);
+  if (!state.pale) q.push('flat');
   if (state.slow) q.push('slow');
   if (state.more) q.push('more');
   history.replaceState(null, '', `#${q.join('&')}`);
@@ -108,6 +117,9 @@ function aim(): void {
 async function load(t: number): Promise<void> {
   const r = reel();
   now.v = state.v;
+  now.size = state.s;
+  now.pale = state.pale;
+  look.colours = [state.c, CONTRAST_COLOUR[state.c]];
   now.map = data.map;
   now.timeline = r.timeline;
   now.view = (i) => r.raw.snaps[Math.min(r.raw.snaps.length - 1, Math.max(0, i))]?.view ?? null;
@@ -126,6 +138,8 @@ function mark(): void {
   press('v', state.v);
   press('at', state.m);
   press('zoom', moment().zoom ?? state.z);
+  press('size', String(state.s));
+  press('colour', state.c);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-zoom]')) b.disabled = moment().zoom !== undefined;
   for (const [flag] of FLAGS) document.querySelector(`[data-flag="${flag}"]`)?.setAttribute('aria-pressed', String(state[flag]));
   $('more').setAttribute('aria-expanded', String(state.more));
@@ -187,6 +201,18 @@ for (const z of Object.keys(ZOOMS))
     aim();
     mark();
     write();
+  });
+for (const s of SIZES)
+  button(`${String(s)} px`, 'size', String(s), 'sizes', () => {
+    keep();
+    state.s = s;
+    update();
+  });
+for (const c of PLAYER_COLOUR_IDS)
+  button(c.charAt(0).toUpperCase() + c.slice(1), 'colour', c, 'colours', () => {
+    keep();
+    state.c = c;
+    update();
   });
 for (const m of MOMENTS)
   button(m.name, 'at', m.id, 'states', () => {
@@ -317,6 +343,8 @@ Object.assign(globalThis, {
     state,
     now,
     look,
+    LOOKS,
+    FIGHT,
     MOMENTS,
     seatsOf,
     staged,

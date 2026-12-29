@@ -3,7 +3,7 @@ import type { MapFile } from '@client/protocol.gen.ts';
 import type { MapLayers } from '@client/render/layers.ts';
 import { captionScale } from '@client/render/nameLayout.ts';
 import { reducedMotion } from '@client/render/motion.ts';
-import { ownerColor, sideColours } from '@client/render/style.ts';
+import { ownerColor, playerColours } from '@client/render/style.ts';
 import { NameView as Client } from 'real:nameView';
 import { look } from '../look.ts';
 import { drawWork, HAMMER } from './hammer.ts';
@@ -41,7 +41,7 @@ export class NameView extends Client {
 
   override refresh(withBar?: ReadonlySet<number>): void {
     super.refresh(withBar);
-    const colours = sideColours(0);
+    const colours = playerColours(0, look.colours);
     for (const node of this.places.nodes) {
       const box = this.boxOf(node.id);
       const seen = look.nodes[node.id];
@@ -109,7 +109,7 @@ export class NameView extends Client {
         g.alpha = 1 - q;
         drawWork(g, x, 2 + 5.4 + 7 * q, {
           kind,
-          color: q > 0 ? 0x8d8779 : ownerColor(sideColours(0), seen.owner ?? 0),
+          color: q > 0 ? 0x8d8779 : ownerColor(playerColours(0, look.colours), seen.owner ?? 0),
           dir: kind === 'barracks' ? -1 : 1,
           cost,
           owed: build?.owed ?? 0,

@@ -17,10 +17,10 @@ import { rallyDues } from '@client/hud/rallyDue.ts';
 import { easeSettle, easeTravel } from '@client/theme/tokens.ts';
 import { helmetLines } from '@client/units/helmet.ts';
 import { look as fightLook } from '../fight-line-up/look.ts';
-import { gapAt, sizeAt, stepAt, STEPS, type Stand } from './looks.ts';
+import { FIGHT, fightSizeAt, gapAt, sizeAt, stepAt, type Stand } from './looks.ts';
 import { now } from './now.ts';
 import { HALF, mixColor, Pen, RIM } from './pen.ts';
-import { LIGHT, lightAt, parts, PARTS } from './parts.ts';
+import { lightAt, lightOf, parts, PARTS, WHITE } from './parts.ts';
 import { CAPACITY, ringOf, type Box, type Footprint, type Seat } from './seats.ts';
 import type { StackNow } from './timeline.ts';
 
@@ -64,8 +64,8 @@ export const footprint: Footprint = (angle, ring, zoom, lean) => {
     const q = stepAt(j, side);
     return boxAt(f.x + q.x * w, f.y + q.y * w, w, 1);
   });
-  const v = w * STEPS.fight.size;
-  const c = frontAt(angle, ring, zoom, v, STEPS.fight.gap);
+  const v = fightSizeAt(zoom);
+  const c = frontAt(angle, ring, zoom, v, FIGHT.gap);
   const small = [0, 1, 2].map((j) => {
     const q = rowAt(j, 3, angle, lean);
     return boxAt(c.x + q.x * v, c.y + q.y * v, v, 1);
@@ -79,9 +79,9 @@ export const footprint: Footprint = (angle, ring, zoom, lean) => {
  * it, `lean`: a little higher or lower.
  */
 function rowAt(j: number, n: number, angle: number, lean: number): Stand {
-  const x = j * STEPS.fight.step * sideOf(angle);
+  const x = j * FIGHT.step * sideOf(angle);
   if (!lying(angle)) return { x, y: lean * 0.7 };
-  const all = (n - 1) * STEPS.fight.step;
+  const all = (n - 1) * FIGHT.step;
   return { x: x - (all / 2) * sideOf(angle) + lean * (all / 2 + 0.5), y: 0 };
 }
 
@@ -136,8 +136,8 @@ export class StackView {
     const side = sideOf(angle);
     const small = easeTravel(s.small);
     const { n, lost } = s;
-    const w = sizeAt(zoom) * mix(1, STEPS.fight.size, small);
-    const gap = mix(gapAt(zoom), STEPS.fight.gap, small);
+    const w = mix(sizeAt(zoom), fightSizeAt(zoom), small);
+    const gap = mix(gapAt(zoom), FIGHT.gap, small);
     const from = frontAt(angle, ring, zoom, w, gap);
     let ox = at.x + from.x;
     let oy = at.y + from.y;
@@ -189,6 +189,12 @@ export class StackView {
       if (small > 0.4 && lost === 0) boxes.push(this.bars(p, spot(0), spot(n - 1), w, angle, clamp((small - 0.4) / 0.6), aside));
       this.short(id, f, w, small);
     }
+    // A line-up looks for its ground once, as the fight begins: it keeps clear of the row the stack turns into.
+    if (small < 1 && s.halt) {
+      const by = this.aside(id, t, angle);
+      const [dx, dy] = [at.x - Math.sin(angle) * by, at.y + Math.cos(angle) * by];
+      boxes.push(...footprint(angle, ring, zoom, lean).small.map((b) => ({ x0: b.x0 + dx, y0: b.y0 + dy, x1: b.x1 + dx, y1: b.y1 + dy })));
+    }
     if (boxes.length > 0)
       now.boxes.set(id, boxes.reduce((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) })));
   }
@@ -227,7 +233,7 @@ export class StackView {
       return;
     }
     p.blank(x, y, w, tone, alpha, mix(DOTS.queue, DOTS.frontHalt, small));
-    parts(p, x, y, w, s.p, tone, alpha, small, still);
+    parts(p, x, y, w, s.p, tone, lightOf(this.color), alpha, small, still);
   }
 
   /** Two strokes: nothing is made now. They stand at the end away from the attack, beside the city at the outer end. */
@@ -284,7 +290,7 @@ export class StackView {
     p.spent(x, y, w, this.color, alpha);
     // The shell is in its place now: its light goes out on the first steps.
     p.whole(x, y, w, this.color, alpha);
-    p.line(RIM, x, y, w, helmetLines(w).edge, LIGHT, alpha * lightAt(1 + (t - m.t) / 10));
+    p.line(RIM, x, y, w, helmetLines(w).edge, lightOf(this.color), alpha * lightAt(1 + (t - m.t) / 10));
   }
 
   /** Where an own group is on its road at a film tick, css px of the map. */
@@ -310,7 +316,7 @@ export class StackView {
     const q = clamp((t - m.t - m.span) / 5);
     for (const [width, alpha] of [[11, 0.22], [7, 0.4], [4, 1]] as const) {
       p.g.moveTo(at.x + ring * Math.cos(c.from), at.y + ring * Math.sin(c.from)).arc(at.x, at.y, ring, c.from, c.to);
-      p.g.stroke({ width: width * zoom, color: 0xfffaf0, alpha: alpha * (1 - q) });
+      p.g.stroke({ width: width * zoom, color: WHITE, alpha: alpha * (1 - q) });
     }
   }
 }
