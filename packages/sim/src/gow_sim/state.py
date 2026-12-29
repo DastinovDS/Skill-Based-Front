@@ -205,9 +205,10 @@ class FightMember:
 class FightRound:
     """The last round of a fight (DEC-24, item I1 as revised with DEC-29): by player, the shots
     made, the virtual ones among them, the charges that left its units (``spent``), the units it
-    lost and the charges the terrain burned before the shots (``burned``, DEC-45, not in
-    ``spent``). Public to both players, like the ``fight_round`` event of that round, and so are
-    the virtual shots still left (``Fight.virtual``, DEC-32)."""
+    lost and the charges the terrain burned (``burned``, DEC-45, not in ``spent``): only in the
+    tick of contact (``Fight.start``), which has no shots. Public to both players, like the
+    ``fight_round`` event of that round, and so are the virtual shots still left
+    (``Fight.virtual``, DEC-32)."""
 
     tick: int
     shots: tuple[int, int]
@@ -225,11 +226,12 @@ class Fight:
     thousandths from the end ``a`` (0..2000, item C3); ``None`` in a node. ``attacker``: the
     player attacking a node; ``None`` for an edge and a neutral node (symmetric fights).
     ``start``: the contact tick; ``next_round``: the tick of the next round. ``virtual``: the
-    virtual shots left by player (bonuses, mountains; item F); ``mute``: real charges of the
-    player silent in every round (plains, item F2), under ``combat.terrain_burn`` the charges the
-    first round will burn, 0 after it (DEC-45); ``shots`` and ``losses``: totals of the fight
-    by player (the edge winner, item G4). ``members``: the groups in the fight by group id.
-    ``last_round``: the latest round; ``None`` before the first one.
+    virtual shots left by player (bonuses, mountains; item F); ``mute``: the charges of the player
+    the terrain burns at contact (plains, DEC-45), 0 from the end of that tick on; ``shots`` and
+    ``losses``: totals of the fight by player (the edge winner, item G4). ``members``: the groups
+    in the fight by group id.
+    ``last_round``: the latest round, or the burn at contact until the first one; ``None`` before
+    either.
     """
 
     id: int

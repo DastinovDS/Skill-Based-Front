@@ -105,7 +105,7 @@ export interface RoundFx {
   /** Shots of the round by player, and the virtual (bonus) ones among them; zeros if the event lacks them. */
   readonly shots: readonly [number, number];
   readonly virtual: readonly [number, number];
-  /** Charges the terrain took from each player before the shots of the round (DEC-45); zeros if the event lacks them. */
+  /** Charges the terrain took from each player (DEC-45): at contact, in a `fight_round` without shots; zeros if the event lacks them. */
   readonly burned: readonly [number, number];
 }
 
@@ -193,8 +193,6 @@ export function fightResult(end: EndFx): FightResult {
 export const END_SHARE = 1.5;
 /** A chip that changed pulses once over this share of a round. */
 const PULSE_SHARE = 0.45;
-/** The self-shot of a chip whose charge the terrain burned (DEC-45, #791) lasts this share of a round. */
-export const SELF_SHOT_SHARE = 0.6;
 
 /** Progress 0..1 of an effect that lasts `share` of a round, `age` ticks old; `null`: not now. */
 export function roundEffect(age: number, share: number, roundTicks: number): number | null {
@@ -294,15 +292,12 @@ export interface Chips {
   readonly hiddenCharged: number;
   /** The badges of the chips drawn, by index into `shown` (`null`: none). */
   readonly badges: readonly (ChipBadge | null)[];
-  /** Indices of the pinned penalty chips whose charge the terrain burned (DEC-45): now empty. */
-  readonly burned: readonly number[];
 }
 
 /**
- * How many penalty chips a side keeps pinned in front of its chips (#791): the most it was silenced
- * or had pending to burn so far in this fight (`mute`), or burned in a round. The view remembers it
- * per fight: under `combat.terrain_burn` the view's `mute` falls to 0 after the first round, the
- * chip it marked stays where it was.
+ * How many penalty chips a side keeps pinned in front of its chips (#791): the most charges the
+ * terrain silenced (`mute`) or burned (DEC-45) so far in this fight. The view remembers it per fight:
+ * the first round replaces the burn in `last_round`, its chip stays where it was.
  */
 export function pinnedPenalty(before: number, side: SideCount, burnedNow: number): number {
   return Math.max(before, Math.max(0, side.mute), Math.max(0, burnedNow));
@@ -355,14 +350,11 @@ export function chipsOf(side: SideCount, pinned = 0, max: number = CHIP.max): Ch
     const d = down[i] ?? 0;
     return u > 0 || d > 0 ? { up: u, down: d } : null;
   });
-  const burned: number[] = [];
-  for (let i = mute; i < front && i < shown.length; i++) burned.push(i);
   return {
     shown,
     hidden: all.length - shown.length,
     hiddenCharged: all.slice(max).filter((state) => state === 'charged').length,
     badges,
-    burned,
   };
 }
 

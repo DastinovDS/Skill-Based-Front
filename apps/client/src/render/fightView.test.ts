@@ -142,13 +142,6 @@ function setup() {
     });
     return found.sort((a, b) => a.at - b.at).map((b) => b.text);
   };
-  const selfShots = (): number => {
-    let count = 0;
-    walk((node) => {
-      if (labelOf(node) === 'self-shot') count++;
-    });
-    return count;
-  };
   const arenaViews = (): Container[] => {
     const found: Container[] = [];
     walk(
@@ -201,7 +194,6 @@ function setup() {
     texts,
     chips,
     badges,
-    selfShots,
     arenaViews,
     feedViews,
     glyphs,
@@ -471,18 +463,11 @@ describe('FightView', () => {
     view.destroy();
   });
 
-  it('burns the pinned chip in the first round: a self-shot, the badge goes (DEC-45, #791)', () => {
-    const { view, frame, chips, badges, selfShots } = setup();
-    const at = (tick: number, mute: number, charged: number, round: boolean): SnapshotMsg =>
+  it('shows the charge the plains took at contact as an empty pinned chip, no badge (DEC-45, #1083)', () => {
+    const { view, frame, chips, badges, texts } = setup();
+    const at = (tick: number, charged: number, last: WireFight['last_round']): SnapshotMsg =>
       withOwn(
-        [
-          fightAt({
-            enemy_units: 0,
-            enemy_charged: 0,
-            mute: [mute, 0],
-            last_round: round ? roundOf(150, [1, 0], [0, 0], [1, 0], [0, 0], [1, 0]) : null,
-          }),
-        ],
+        [fightAt({ start_tick: 150, enemy_units: 0, enemy_charged: 0, last_round: last })],
         3,
         charged,
         tick,
@@ -492,48 +477,25 @@ describe('FightView', () => {
         .filter((chip) => chip.x < 0)
         .sort((a, b) => b.x - a.x)
         .map((chip) => chip.state);
-    // Before the round: the pending burn is the badge down of the first chip.
-    view.update(frame(at(145, 1, 3, false)), [], ROUND, false);
-    expect(badges()).toEqual(['down:1@-']);
-    expect(selfShots()).toBe(0);
-    // The round: that very chip shot itself, its charge went out, the badge is gone.
-    view.update(frame(at(151, 0, 1, true)), [], ROUND, false);
+    const burn = roundOf(150, [0, 0], [0, 0], [0, 0], [0, 0], [1, 0]);
+    const told: EventMsg = {
+      type: 'event',
+      tick: 150,
+      kind: 'fight_round',
+      data: { node: city, edge: null, point: null, losses_0: 0, losses_1: 0, burned_0: 1 },
+    };
+    // The tick of contact: the charge is gone from the first frame on, nothing is told in numbers.
+    for (const tick of [150, 157, 165]) {
+      view.update(frame(at(tick, 2, burn)), [told], ROUND, false);
+      expect(own()).toEqual(['empty', 'charged', 'charged']);
+      expect(badges()).toEqual([]);
+      expect(texts()).toEqual([]);
+    }
+    // The first round shoots the last charged chip; the burned one stays where it was.
+    const first = roundOf(150 + ROUND, [1, 1], [0, 0], [1, 1]);
+    view.update(frame(at(150 + ROUND, 1, first)), [told], ROUND, false);
+    expect(own()).toEqual(['empty', 'charged', 'empty']);
     expect(badges()).toEqual([]);
-    expect(own()).toEqual(['empty', 'charged', 'empty']);
-    expect(selfShots()).toBe(1);
-    // The self-shot lasts a share of a round, then only the empty chip tells it.
-    view.update(frame(at(150 + ROUND, 0, 1, true)), [], ROUND, false);
-    expect(selfShots()).toBe(0);
-    expect(own()).toEqual(['empty', 'charged', 'empty']);
-    view.destroy();
-  });
-
-  it('pulses a charge the terrain burned with the one that was shot (DEC-45)', () => {
-    const { view, frame, chips } = setup();
-    // 3 own units: the first round took a shot and a burned charge, one charged chip is left.
-    const at = (tick: number): SnapshotMsg =>
-      withOwn(
-        [
-          fightAt({
-            enemy_units: 0,
-            enemy_charged: 0,
-            last_round: roundOf(150, [1, 0], [0, 0], [1, 0], [0, 0], [1, 0]),
-          }),
-        ],
-        3,
-        1,
-        tick,
-      );
-    view.update(frame(at(150)), [], ROUND, false);
-    view.update(frame(at(154.5)), [], ROUND, false);
-    // Nearest the middle first: the burned chip is pinned in front, the shot one is the last.
-    const swell = chips()
-      .filter((chip) => chip.x < 0)
-      .sort((a, b) => b.x - a.x)
-      .map((chip) => chip.scale);
-    expect(swell[0]).toBeGreaterThan(1);
-    expect(swell[1]).toBe(1);
-    expect(swell[2]).toBeGreaterThan(1);
     view.destroy();
   });
 

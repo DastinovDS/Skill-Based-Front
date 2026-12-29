@@ -178,7 +178,7 @@ class OrderRules:
 class TerrainRules:
     defense_mod: TerrainTable
     """Virtual shots of a node defender by the terrain; a negative value burns that many of its
-    charges at the start of the first round (DEC-45)."""
+    charges in the tick of contact (DEC-45)."""
     speed_pct: TerrainTable
     """Movement speed in the zone of a node of this terrain, in percent (#253)."""
 

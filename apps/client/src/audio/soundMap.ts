@@ -18,6 +18,10 @@ export function cuesOf(msg: ServerMsg, me: PlayerId): SoundCue[] {
       const { kind, data, tick } = msg;
       switch (kind) {
         case 'fight_round': {
+          // The plains took a charge at contact (DEC-45): nobody shot, so nothing sounds.
+          const shots = num(data['shots_0']) + num(data['shots_1']);
+          const burned = num(data['burned_0']) + num(data['burned_1']);
+          if (shots === 0 && burned > 0) return [];
           const cues: SoundCue[] = [{ id: 'fightRound', tick }];
           if (num(data[`losses_${String(me)}`]) > 0) cues.push({ id: 'unitLoss', tick });
           return cues;

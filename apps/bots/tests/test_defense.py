@@ -263,7 +263,7 @@ def test_a_breakthrough_is_retaken_by_the_nearest_groups_together(
 def test_a_plains_stretch_is_held_only_with_a_counter_attack_ready(
     crossroads: MapDef, rules: Ruleset
 ) -> None:
-    # The owner's input of 2026-11-12: a defender on the plains burns a charge in the first round
+    # The owner's input of 2026-11-12: a defender on the plains burns a charge at contact
     # (DEC-45), so a plains province is held only while a counter-attack stands ready behind it,
     # and then by a garrison, never a thin picket. Wallside (21, plains province, a warehouse of
     # 3) faces Lookout (28), where an enemy force is seen.

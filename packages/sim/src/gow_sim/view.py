@@ -39,10 +39,10 @@ and DEC-35 (mechanics.md, section 10) and has the shape of the wire ``View`` of 
 - fights going on (DEC-24, item I1): both players fight in each, so both see it with the exact
   units and charged of the enemy in it, the shots and losses of both sides so far and the latest
   round of both sides (shots with the virtual ones apart, spent charges, losses; I1 as revised
-  with DEC-29), the virtual shots still left of both sides (DEC-32, item 3) and the charges of
-  both sides the terrain will burn in the first round (``mute``, DEC-45); the enemy's group
-  ids stay hidden. Outside a fight the bonus of an enemy group (a waiting planned order) is
-  never in a view, also not for a reinforcement on its way.
+  with DEC-29), the virtual shots still left of both sides (DEC-32, item 3) and the charge the
+  terrain burned at contact (``last_round.burned``, DEC-45); the enemy's group ids stay hidden.
+  Outside a fight the bonus of an enemy group (a waiting planned order) is never in a view, also
+  not for a reinforcement on its way.
 
 What a view never has: internal ids of enemy groups, enemy groups standing in nodes as entities
 (only the per-place ``Sighting``), positions or directions of enemy groups in fog, the barracks
@@ -440,8 +440,8 @@ class FightView:
     only ``PRESENCE`` (DEC-10). The rounds are public (DEC-24, item I1 as revised with DEC-29):
     ``shots`` and ``losses`` of both players so far, ``last_round`` of both players with the
     virtual shots apart. The virtual shots still left (bonuses, terrain) of both players are
-    public while the fight goes on (DEC-32, item 3), and so are the charges the terrain will burn
-    (``mute``, DEC-45). The enemy's group ids are hidden."""
+    public while the fight goes on (DEC-32, item 3), and so are the charges the terrain burned at
+    contact (``last_round.burned``, DEC-45). The enemy's group ids are hidden."""
 
     id: int
     """Opaque id (``fight`` in the fight events)."""
@@ -465,12 +465,12 @@ class FightView:
     virtual_left: tuple[int, int]
     """Virtual shots still left by player (``Fight.virtual``: bonuses, mountains; DEC-32)."""
     mute: tuple[int, int]
-    """Charged units of the player in the fight that do not shoot before the first round: the
-    charges the first round will burn (plains, DEC-45), 0 after it: ``min(Fight.mute, charged)``. It
-    follows from the public terrain and the counters of the fight, so the client shows it without
-    computing it (AGENTS.md 7.1)."""
+    """Charged units of the player in the fight that do not shoot: ``min(Fight.mute, charged)``.
+    Always 0 since the plains burn their charge in the tick of contact (DEC-45, #1083), before the
+    view of that tick."""
     last_round: FightRound | None
-    """The latest round, by player; ``None`` before the first round."""
+    """The latest round, by player, or the burn at contact until the first one (DEC-45: the tick
+    ``start_tick``, ``burned`` set, no shots); ``None`` before either."""
 
 
 @dataclass(frozen=True, slots=True)

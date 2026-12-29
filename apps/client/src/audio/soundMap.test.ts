@@ -22,6 +22,21 @@ describe('cuesOf', () => {
     ]);
   });
 
+  it('is silent when the plains take a charge at contact: nobody shot (DEC-45, #1083)', () => {
+    const none = { shots_0: 0, shots_1: 0, losses_0: 0, losses_1: 0 };
+    const burn = event('fight_round', { ...none, burned_0: 0, burned_1: 1 });
+    expect(cuesOf(burn, 0)).toEqual([]);
+    expect(cuesOf(burn, 1)).toEqual([]);
+    const first = event('fight_round', {
+      ...none,
+      shots_0: 1,
+      shots_1: 1,
+      burned_0: 0,
+      burned_1: 0,
+    });
+    expect(cuesOf(first, 0)).toEqual([{ id: 'fightRound', tick: 40 }]);
+  });
+
   it('plays the loss sound for my attrition only', () => {
     expect(cuesOf(event('attrition', { player: 0 }), 0)).toEqual([{ id: 'unitLoss', tick: 40 }]);
     expect(cuesOf(event('attrition', { player: 1 }), 0)).toEqual([]);

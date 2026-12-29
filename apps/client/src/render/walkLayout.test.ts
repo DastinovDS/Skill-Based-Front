@@ -68,6 +68,14 @@ describe('captureWalks: the winner of a captured node walks in (#856)', () => {
     expect(walk?.start).toBeCloseTo(401);
   });
 
+  it('does not wait for the burn at contact, a round before (DEC-45, #1083)', () => {
+    const none = { shots_0: 0, shots_1: 0, virtual_0: 0, virtual_1: 0, losses_0: 0, losses_1: 0 };
+    const burn = event(380, 'fight_round', { ...at, ...none, burned_0: 0, burned_1: 1 });
+    expect(captureWalks([burn, hit, end(true)], map, 0, 20, 10)).toEqual(
+      captureWalks([hit, end(true)], map, 0, 20, 10),
+    );
+  });
+
   it('waits at the gate, walks eased, and is in the middle at the end', () => {
     const [walk] = captureWalks([hit, end(true)], map, 0, 20, 10);
     if (walk === undefined) throw new Error('no walk');

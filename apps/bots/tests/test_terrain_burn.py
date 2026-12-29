@@ -1,8 +1,9 @@
 """The bots read the burn of a plains defender (DEC-45, #778).
 
 Expected values come from the DEC-45 table (mechanics.md, section 4): the real shots of a defender
-about to be attacked are ``charged - 1``, so a fresh target needs those shots; in a fight past its
-first round the charges the view shows all shoot, and the charge is gone after the fight.
+about to be attacked are ``charged - 1``, so a fresh target needs those shots; in a fight (the burn
+is in its contact tick, #1083) the charges the view shows all shoot, and the charge is gone after
+the fight.
 """
 
 from dataclasses import replace
@@ -19,7 +20,7 @@ BURN = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
 NODE = 7
 
 
-def _fight(node: int | None, mute: tuple[int, int]) -> FightView:
+def _fight(node: int | None) -> FightView:
     return FightView(
         id=1,
         node=node,
@@ -34,7 +35,7 @@ def _fight(node: int | None, mute: tuple[int, int]) -> FightView:
         shots=(0, 0),
         losses=(0, 0),
         virtual_left=(0, 0),
-        mute=mute,
+        mute=(0, 0),
         last_round=None,
     )
 
@@ -54,9 +55,9 @@ def test_a_fresh_target_needs_the_shots_of_its_real_charges() -> None:
     assert shots_to_take(BURN, Terrain.PLAINS, 2, 2) == 3
 
 
-def test_past_the_first_round_every_charge_the_view_shows_shoots() -> None:
-    """2 units, 1 charged left after the burn: 1 shot, the node falls to 1 + 2 = 3 shots; a fight
-    with the burn still to come takes the charge off as before."""
+def test_in_a_fight_every_charge_the_view_shows_shoots() -> None:
+    """2 units, 1 charged left after the burn: 1 shot, the node falls to 1 + 2 = 3 shots;
+    before the contact the burn takes the charge off."""
     assert defender_pool(BURN, Terrain.PLAINS, 1) == 0
     assert defender_pool(BURN, Terrain.PLAINS, 1, burned=True) == 1
     assert shots_to_take(BURN, Terrain.PLAINS, 2, 1, burned=True) == 3
@@ -65,10 +66,9 @@ def test_past_the_first_round_every_charge_the_view_shows_shoots() -> None:
 
 def test_terrain_burned_reads_the_view() -> None:
     assert not terrain_burned(BURN, _view(), NODE)
-    assert not terrain_burned(BURN, _view(_fight(NODE, (0, 1))), NODE)  # still to burn
-    assert terrain_burned(BURN, _view(_fight(NODE, (0, 0))), NODE)
-    assert not terrain_burned(BURN, _view(_fight(NODE + 1, (0, 0))), NODE)
-    assert not terrain_burned(BURN, _view(_fight(None, (0, 0))), NODE)
+    assert terrain_burned(BURN, _view(_fight(NODE)), NODE)
+    assert not terrain_burned(BURN, _view(_fight(NODE + 1)), NODE)
+    assert not terrain_burned(BURN, _view(_fight(None)), NODE)
 
 
 def test_the_burned_charge_is_gone_after_the_fight() -> None:

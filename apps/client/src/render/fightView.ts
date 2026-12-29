@@ -1,12 +1,6 @@
 import { Container, Graphics, GraphicsContext, Text, TextStyle } from 'pixi.js';
 import type { BakedSprite, SpriteCache } from './bake.ts';
-import {
-  arenaPlateSpec,
-  chevronBadgeSpec,
-  feedRowSpec,
-  helmetChipSpec,
-  selfShotSpec,
-} from './bakedShapes.ts';
+import { arenaPlateSpec, chevronBadgeSpec, feedRowSpec, helmetChipSpec } from './bakedShapes.ts';
 import type { RenderFrame } from '../net/interpolate.ts';
 import type { EventMsg, FightRoundView, MapFile, PlayerId } from '../protocol.gen.ts';
 import {
@@ -27,7 +21,6 @@ import {
   CHIP,
   END_SHARE,
   PLATE,
-  SELF_SHOT_SHARE,
   arenaSides,
   changedChips,
   chipAt,
@@ -118,8 +111,6 @@ interface Arena {
   readonly chips: BakedSprite[];
   /** The chevron badges of the chips (#791), pooled: a chip has at most one up and one down. */
   readonly badges: BakedSprite[];
-  /** The self-shot of a chip whose charge the terrain burned in the round (DEC-45), pooled. */
-  readonly burns: BakedSprite[];
   /** Per side: "+N" of the chips that do not fit, the dot and the number of the charged ones among them. */
   readonly more: Readonly<Record<Side, Text>>;
   readonly moreDot: Readonly<Record<Side, Graphics>>;
@@ -170,10 +161,9 @@ type Glyphs = Readonly<Record<FightResult, GraphicsContext>>;
  * exact number (and a small number of the charged ones hidden in it). The badges are on the chips
  * (#791, variant "Chevrons" and arena "On chips" of #776): a chip with a bonus shot left
  * (`FightView.virtual_left`: a planned order, mountains) has green chevrons up, the badge goes when
- * its shot fires; a charge the terrain takes (`FightView.mute`: plains) has red chevrons down on a
- * chip pinned in front that never moves. Under item F2 that chip stays charged and silent with its
- * badge to the end; under `combat.terrain_burn` (DEC-45) it shoots itself in the first round (a short
- * self-shot, the charge goes out, the badge goes). Along the bottom a bar fills until the next
+ * its shot fires; the charge the plains took at contact (DEC-45, `last_round.burned` in the tick the
+ * fight starts) is a chip already empty, pinned in front where it never moves, without a badge and
+ * without a shot. Along the bottom a bar fills until the next
  * round. The shots are the tracers on the map between the groups (`ShotView`, shot style 1, #352),
  * not on the plate. A chip that changed in the round, or joined with a reinforcement, pulses once. A
  * fight without round data (an old replay: #323) has chips and no badges. Every `fight_round` event also pops up the
@@ -416,7 +406,6 @@ export class FightView {
         sides,
         pulses,
         pinned: this.pinnedOf(fight.id),
-        burnedNow: this.burnedNow(fight.last_round),
         progress: roundProgress(fight.next_round_tick, frame.tick, roundTicks),
         age,
         roundTicks,
@@ -508,7 +497,6 @@ export class FightView {
         return chip;
       });
       const badges: BakedSprite[] = [];
-      const burns: BakedSprite[] = [];
       const pair = <T>(make: (side: Side) => T): Readonly<Record<Side, T>> => ({
         own: make('own'),
         enemy: make('enemy'),
@@ -525,7 +513,6 @@ export class FightView {
         plate,
         chips,
         badges,
-        burns,
         more,
         moreDot,
         moreCharged,
@@ -656,7 +643,7 @@ export class FightView {
       const pulse = chipPulse(age, roundTicks, false);
       if (round !== null && pulse !== 1) {
         const player: PlayerId = side === 'own' ? this.me : this.me === 0 ? 1 : 0;
-        // A charge the terrain burned goes out in the round on its pinned chip (DEC-45, #791).
+        // A charge the terrain burned is out from the contact on, on its pinned chip (DEC-45).
         const changed = changedChips(
           sides[side],
           {
@@ -701,7 +688,6 @@ export class FightView {
       sides: ArenaSides;
       pulses: Record<Side, ReadonlyMap<number, number>>;
       pinned: Readonly<Record<Side, number>>;
-      burnedNow: Readonly<Record<Side, number>>;
       progress: number;
       age: number;
       roundTicks: number;
@@ -710,10 +696,7 @@ export class FightView {
   ): void {
     arena.plate.visible = true;
     let badges = 0;
-    let burns = 0;
     let used = 0;
-    // The self-shot of a burned charge (DEC-45): from the tick of the round, a share of a round long.
-    const burnPhase = roundEffect(look.age, SELF_SHOT_SHARE, look.roundTicks);
     for (const side of SIDES) {
       const counts = look.sides[side];
       const own = side === 'own';
@@ -731,19 +714,6 @@ export class FightView {
         chip.visible = true;
         badges = this.drawChipBadges(arena, badges, chips.badges[index] ?? null, at);
       });
-      // The chips whose charge the terrain burned in the last round shoot themselves (DEC-45).
-      const burned = look.burnedNow[side];
-      if (burnPhase !== null && burned > 0) {
-        for (const index of chips.burned.slice(-burned)) {
-          const at = chipAt(index, chips.shown.length, own);
-          const burn = this.burn(arena, burns++);
-          const grow = look.reduced ? 1 : 0.7 + 0.7 * burnPhase;
-          burn.scale.set(grow);
-          burn.alpha = look.reduced ? 1 : 1 - burnPhase * burnPhase;
-          burn.position.set(at.x, at.y);
-          burn.visible = true;
-        }
-      }
       this.drawStrip(arena, side, chips.hidden, chips.hiddenCharged, own);
     }
     for (let i = used; i < arena.chips.length; i++) {
@@ -753,10 +723,6 @@ export class FightView {
     for (let i = badges; i < arena.badges.length; i++) {
       const badge = arena.badges[i];
       if (badge !== undefined) badge.visible = false;
-    }
-    for (let i = burns; i < arena.burns.length; i++) {
-      const burn = arena.burns[i];
-      if (burn !== undefined) burn.visible = false;
     }
     // The bar (#856; mockup `arenaV`): the part of the round passed in solid ink over the baked ruled
     // line, with a burin point at its head.
@@ -829,19 +795,6 @@ export class FightView {
       arena.badges.push(badge);
     }
     return badge;
-  }
-
-  private burn(arena: Arena, index: number): BakedSprite {
-    let burn = arena.burns[index];
-    if (burn === undefined) {
-      burn = arena.view.addChildAt(
-        this.sprites.sprite(selfShotSpec()),
-        arena.view.getChildIndex(arena.fill),
-      );
-      burn.label = 'self-shot';
-      arena.burns.push(burn);
-    }
-    return burn;
   }
 
   // --- The end of a fight: the kill feed (#812) --------------------------------------------------

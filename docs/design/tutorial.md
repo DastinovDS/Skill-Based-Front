@@ -240,7 +240,7 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 | R16 | A fight runs in rounds, one shot a side a round | DEC-24 items B, F1; DEC-32 | IV.1 (with the shot, before the first fight; #1075), IV.8 (bonus shots first) | `combat.round_ticks` |
 | R17 | No retreat: a group in a fight stays until it ends; groups that arrive join it | DEC-40; DEC-24 item D | IV.4 (with the head-on attack, before the first fight; #1075; that groups arriving join is shown by V.6 and Advanced 1) | `combat.retreat` |
 | R18 | Winning: the enemy capital wins at once; otherwise every 30 s each city gives VP (the gilt number at the upper right of the city, ui-style 9.5) and more VP wins when the clock runs out | DEC-03 | IV.11 (the chapter's own clock of one minute, review 5) | `victory.vp_period_ticks`, `match_ticks`; `View.vp_gain` |
-| R19 | Terrain helps or hurts only the defender of a place that has a charged unit: mountains a bonus shot, plains burn a charge at the first round, forest nothing; the chevron by a helmet shows it | DEC-07 rule 1; DEC-45 | V.1 (before the fight, review 5) | `combat.terrain_defense_mod`; `NodeView.terrain_mark` |
+| R19 | Terrain helps or hurts only the defender of a place that has a charged unit: mountains a bonus shot, plains burn a charge at contact, forest nothing; the chevron by a helmet shows it | DEC-07 rule 1; DEC-45 | V.1 (before the fight, review 5) | `combat.terrain_defense_mod`; `NodeView.terrain_mark` |
 | R20 | A road fort costs CP, works after a build time, and takes a charge per started 3 units from an enemy crossing it toward its place; a capture destroys it | DEC-43 item D | V.4 to V.7 | `fort.cost`, `fort.build_ticks`, `fort.toll_units`, `fort.toll_charges` |
 | R21 | A group order: several groups, one order; to an enemy place they arrive in one tick (full price), to an own place they rally (half price) | DEC-48 items A to E | Advanced 1 | `cost.move`, `group_order.rally_pct` |
 | R22 | A rally point: the new units of a city with a barracks walk to an own place by themselves, for half a CP each when they leave | DEC-48 item H | Advanced 2 | `recruit.rally_cost` |
@@ -768,7 +768,7 @@ Stormcrown (never fires now).
 at 169, waiting for Continue since #1075; V.2 no longer waits). The strike is planned at 200 (V.4: the planned intent is in the view of tick 200); the fort at 201 (V.6;
 V.5 is the client's menu beat between), works at 301; Millbrook's group sent at 202, in Flatford at 267 (4/4). The
 strike gathers its bonus at 258, pays `toll_paid` 2 charges at the fort's point at 384 (4 units: 2 started threes;
-V.7), contact at Flatford at 415, the first round burns a defender's charge (`burned_0 = 1`), the fight ends at 475
+V.7), contact at Flatford at 415, where the plains burn a defender's charge (`burned_0 = 1`, DEC-45), the fight ends at 475
 with no losses, `winner = 0`; the chapter ends at 476. (Review 6: the same ticks, the beats after V.4 renumbered.
 Before review 5: V.1 the march at 10, V.2 the terrain card at 129.)
 

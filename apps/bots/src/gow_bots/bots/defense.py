@@ -18,7 +18,7 @@ benchmarks) adds, from the ``PlayerView`` only:
    defender (with the cities, the critical points of the front); a plains province is held only
    while a counter-attack is ready behind it (``backed``: an own neighbour off the front with
    ``HOLD`` charged units), and a plains node gets ``HOLD`` units or nobody, never a thin picket
-   (a defender on the plains burns a charge in the first round, DEC-45). A ranked node with an
+   (a defender on the plains burns a charge at contact, DEC-45). A ranked node with an
    enemy force in sight next to it (``seen_near``: a fresh sighting of a neighbour, a figure
    heading in) keeps a garrison (``SmartBot.front_hold``, ``garrison``): ``HOLD`` units where it
    is ranked ``W_GARRISON`` or more, a ``PICKET`` else (a charged unit makes a walk-in a fight,

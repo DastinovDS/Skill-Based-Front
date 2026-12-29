@@ -2,7 +2,7 @@
 
 Expected values come from the rules and the map (``dec41`` of the simulation tests under
 ``mvp-7``: plains everywhere, so a neighbour sees a node exactly, DEC-21; a plains defender burns
-one charge in the first round, DEC-45), not from the output of the bot. In the frame of the bot
+one charge at contact, DEC-45), not from the output of the bot. In the frame of the bot
 its own group stands in 2, a city of capacity 6 with a warehouse of 3 (DEC-43, item C), next to the
 enemy's 6 (a small city, 2 is its only neighbour); the enemy's capital 16 is far away and the
 rest of the map is neutral. A strike

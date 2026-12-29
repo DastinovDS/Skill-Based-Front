@@ -85,7 +85,7 @@ barracks = 0 # BuildBarracks(node): no CP, paid in charges (city_upgrades.barrac
 # Terrain modifier of the node defender's pool, in charges (DEC-07, #11, rule 1; mechanics.md, section 4).
 # Applies only to the node's defender and only if it has at least one firing charge;
 # in a fight on an edge and on simultaneous arrival at a neutral node there is no terrain effect.
-# A negative value burns that many charges of the defender at the start of the first round (DEC-45).
+# A negative value burns that many charges of the defender in the tick of contact (DEC-45).
 mountains = 1
 forest = 0
 plains = -1

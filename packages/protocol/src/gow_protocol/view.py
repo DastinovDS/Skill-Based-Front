@@ -494,8 +494,9 @@ class FightRoundView(WireModel):
     """The latest round of a fight (DEC-24, item I1 as revised with DEC-29), both players, index
     = player id: ``shots`` made (cancelling and killing ones), ``virtual`` among them (bonuses,
     terrain), ``spent`` charges that left the player's units, ``losses`` in units, ``burned``
-    charges the terrain took before the shots of the round (first round only, not in ``spent``,
-    DEC-45). The same numbers as the ``fight_round`` event of that ``tick``."""
+    charges the terrain took (not in ``spent``, DEC-45): only in the tick of contact
+    (``FightView.start_tick``), a "round" without shots one round before the first real one. The
+    same numbers as the ``fight_round`` event of that ``tick``."""
 
     tick: Tick
     shots: tuple[NonNegInt, NonNegInt]
@@ -519,11 +520,12 @@ class FightView(WireModel):
     the own groups in the fight. ``enemy_units`` and ``enemy_charged``: the enemy's totals in this
     fight, exact. A round happens at ``next_round_tick``, every ``combat.round_ticks``.
     ``shots`` and ``losses``: totals of the fight so far by player; ``last_round``: the latest
-    round of both players, ``None`` before the first one. ``virtual_left``: the virtual shots
-    (bonuses, mountains) still left by player, public to both while the fight goes on (DEC-32,
-    item 3); it grows when a reinforcement with a bonus joins and drops after each round.
-    ``mute``: by player, the charged units in the fight the first round will burn because of the
-    terrain (plains, DEC-45), at most the side's charged units, 0 after it; they do not shoot.
+    round of both players, before the first one the burn at contact (DEC-45) or ``None``.
+    ``virtual_left``: the virtual shots (bonuses, mountains) still left by player, public to both
+    while the fight goes on (DEC-32, item 3); it grows when a reinforcement with a bonus
+    joins and drops after each round.
+    ``mute``: by player, the charged units in the fight that do not shoot; always 0 since the
+    plains burn their charge in the tick of contact (DEC-45, #1083).
     """
 
     id: OpaqueId

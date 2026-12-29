@@ -316,10 +316,9 @@ function fightRoundEvents(snapshot: SnapshotMsg): EventMsg[] {
 }
 
 /**
- * The burn of a plains defender (DEC-45, #778) in two fights on the `siege` map at tick 400: in
- * city 1 the first round is still to come, so the pending burn is the amber mark of the last
- * charged chip (`mute`); in city 0 the first round was 4 ticks ago: the enemy defender (3 charged
- * of 4) shot once and burned a charge, both chips went out, nothing is silent any more.
+ * The burn of a plains defender (DEC-45, #1083) in two fights on the `siege` map at tick 400: in
+ * city 0 the contact was 4 ticks ago and took a charge of the enemy defender (4 charged of 4),
+ * nobody has shot yet; in city 1 the first round was 4 ticks ago, the charge burned a round before.
  */
 function fightsBurnSnapshot(): SnapshotMsg {
   const base = fightsSnapshot();
@@ -334,9 +333,24 @@ function fightsBurnSnapshot(): SnapshotMsg {
           ...city0,
           attacker: 0,
           enemy_units: 4,
-          enemy_charged: 1,
+          enemy_charged: 3,
           losses: [0, 0],
           virtual_left: [0, 0],
+          mute: [0, 0],
+          start_tick: 396,
+          next_round_tick: 416,
+          last_round: {
+            tick: 396,
+            shots: [0, 0],
+            virtual: [0, 0],
+            spent: [0, 0],
+            losses: [0, 0],
+            burned: [0, 1],
+          },
+        },
+        {
+          ...city1,
+          enemy_charged: 1,
           mute: [0, 0],
           start_tick: 376,
           next_round_tick: 416,
@@ -346,10 +360,9 @@ function fightsBurnSnapshot(): SnapshotMsg {
             virtual: [0, 0],
             spent: [1, 1],
             losses: [0, 0],
-            burned: [0, 1],
+            burned: [0, 0],
           },
         },
-        city1,
       ],
     },
   };
@@ -358,7 +371,7 @@ function fightsBurnSnapshot(): SnapshotMsg {
 /**
  * Walk in and Parry (#856) on the `siege` map: an own group (3 units) attacks the enemy city 2 from
  * city 1 along road 1. `fight`: the fight going on at tick 400, its round just fired (the plains burned
- * a charge of the enemy defender, then the own bonus shot hit): the own icon stands at the gate of road
+ * a charge of the enemy defender, as in a recording from before #1083, then the own bonus shot hit): the own icon stands at the gate of road
  * 1, the defender in the middle. `captured`: the same round ended the fight with the capture of the
  * city; the own group walks from the gate into the middle once the shot has landed. The road is the
  * fallback of a reload (the own neighbour), as a frozen scene has no frames before it. `pair`: the
@@ -972,7 +985,7 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
     snapshot: fightsSnapshot('flight'),
     events: fightRoundEvents(fightsSnapshot('flight')),
   },
-  // The burn of a plains defender (DEC-45): pending in one fight, just done in the other.
+  // The burn of a plains defender (DEC-45): just done in one fight, a round ago in the other.
   {
     id: 'fights_burn',
     map: 'siege',
