@@ -379,6 +379,10 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.docker == 'true') }}
     runs-on: ubuntu-latest
+    # Host ports for every step: on some runners 443 is already taken, so not the defaults 80/443.
+    env:
+      HTTP_PORT: "8080"
+      HTTPS_PORT: "8443"
     steps:
       - uses: actions/checkout@v7
         with:
