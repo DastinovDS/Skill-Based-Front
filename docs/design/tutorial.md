@@ -191,19 +191,23 @@ into a fragment. Not decided, left as it is: II and Advanced 3 ask for one order
 (the intro, the cards a player sees with their act lines, the Seal): 2,128 to 1,431 (-33%), Continue and Next 24 to
 20; the table per chapter is in #1075's PR.
 
-**Round 7 (2026-12-29), the chapter screens [accepted, not implemented yet: #1104].** A schematic of the two screens
-comes first. The text of sections 3 and 8 describes the game until then.
+**Round 7 (2026-12-29), the chapter screens [accepted, not implemented yet: #1104].** The owner answered a schematic
+of the two screens: **form А on every screen**. The code comes after #1092 (until then hints exist only in the first
+match). The text of sections 3 and 8 describes the game until then.
 
-1. **The chapter result (Seal):** `Next chapter` is the primary button, beside it `All chapters`, and a small `Replay`.
-   Replaces round 4, item 4. *Proposed, not decided:* after V the primary is `First match` (just unlocked), or
-   `All chapters` if it was already played; after the last Advanced chapter `All chapters`.
-2. **The chapter select (Charter):** `First match` is locked until chapter V is done, and its button on every chapter
-   goes. Before that a bot is played from the main menu. Replaces round 5, item 1, "Skip everywhere", the "player may go
-   to the first match after any chapter" of round 2 and the "open from the start" of Q8.
+1. **The chapter result (Seal):** `Next chapter` is the primary button, beside it `All chapters`, and a small third
+   button, `Play again` (not `Replay`: a replay is a recording elsewhere in the game). After V the primary is
+   `First match` (just unlocked), or `All chapters` if it was already played. After the last Advanced chapter the
+   primary is `All chapters`. Replaces round 4, item 4.
+2. **The chapter select (Charter):** the road of seals on top, the chosen chapter's goals and map crop below. A locked
+   chapter shows both dimmed, with a lock on `Start`. On a phone the seals are a list and the chosen one opens in place.
+   `First match` is locked until chapter V is done, and its button on every chapter goes; before that a bot is played
+   from the main menu. A player who has already played the first match keeps it open. Replaces round 5, item 1, "Skip
+   everywhere", the "player may go to the first match after any chapter" of round 2 and the "open from the start" of Q8.
 3. **No captions under the seals** (`After N`, `Next`, `Done`, `Played`, `Optional`, `Any time`): the seal says it. The
    states stay in the accessible names.
-4. **No intro screen (Sheet):** `Next chapter` and `Start` begin the chapter at once; the goals and the map crop move
-   into the chapter select.
+4. **No intro screen (Sheet):** `Next chapter`, `Start` and the entry popup's `Start the tutorial` (chapter I) begin
+   the chapter at once; the goals and the map crop move into the chapter select.
 
 ---
 

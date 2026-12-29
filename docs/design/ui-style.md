@@ -569,7 +569,7 @@ triangle, the valve caps of the «Supply» view.
 | A scheduled order (own) | a wide ribbon, a **solid** outline | both |
 | The enemy's scheduled order (ODb, #519) | the same ribbon with a **double outline** (two thin lines) and a dashed ring round the target (below); the IN3 thin arrow and crosshair (#353) are gone | both |
 | Sent, awaiting confirmation | nothing is drawn (round 4: the flickering ghost and the dashed straight line to the target were removed; the order is shown by the snapshot) | the own player |
-| Server rejection | the ghost shakes for 200 ms and fades; no toast since #765 (a refusal for CP flashes the CP gauge, a recruit with no room pulses the capacity ring, an unknown code alone keeps a toast) | the own player |
+| Server rejection | the ghost shakes for 200 ms and fades; no toast since #765 (a refusal for CP flashes the CP gauge, a recruit with no room pulses the capacity ring, an unknown code alone keeps a toast). The pulse goes: the sector says `City full` instead (section 88, #1106, not in the client yet) | the own player |
 
 The ribbon arrow (HOI4, Mini Motorways):
 
@@ -834,7 +834,7 @@ in any stance gives another +12 charges/min".
 
 ## 12. The starvation warning
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the grey ring and the seconds of the grace are removed; the rings of an overfull city and of hunger to come wait for a rework.
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the grey ring and the seconds of the grace are removed. The ring of an overfull city becomes a second row of places outside the capacity ring, and the ring of hunger to come a melting charge with a broken link (form А of each, a detailed mockup first).
 
 The rule (mechanics.md, section 9; SIM-07): as long as there are more of the owner's units standing in a city than its capacity,
 `Node.over_ticks` grows; on the `capacity.attrition_ticks`-th tick in a row (30 ticks, 3 s) one
@@ -2290,7 +2290,7 @@ The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome
 
 - **The bonus shot: variant 7 "Octagram".** A bonus tracer is an ordinary tracer (path, tail, glow, dark underlay, timing, the owner's colour, sparks and the hit burst with the dashed ring and the paler flash) with a different head: an outer square 1.3 times the inner one, lighter than the side's colour and turned 45 degrees, an inner square in the side's colour, a small light square in the middle (the opponent's: dark), the two big ones turning against each other (`octaAngles`, a pure function of the age of the round: about 4.2 and 3.3 rad per second of a 2 s round). The two big squares are baked sprites (`octagramSpec` in `bakedShapes.ts`, per part, side and colour, via `SpriteCache` like the helmets and badges): the colour in the usual gradient under a dark outline, a light rim, a soft highlight inside (the opponent's has the second, dark contour instead, as its real head), a small light square in the middle (the opponent's: dark on a light rim). The head swells from 55 % to full size at the start of the flight and the turn eases in from a still start. Pooled sprites in a layer above the particles, no filter, no `Graphics` per shot. The rows of the kill feed are baked too (`feedRowSpec`: the arena plate's shadow, rim and fill, a thick or a thin outline). The shape (two turning squares) tells the bonus, the tail's colour the side. The bonus is not tied to its source: terrain, plan and bunker look the same. The chevron is not shot anywhere any more; the sparks of a bonus hit are squares, bigger than a real shot's.
 - **The arena is unchanged.** Chips, badges, the bar and the plate of a fight going on keep their look and behaviour.
-- **The outcome: variant 9 "Kill feed".** Replaces the two tinted plates with `−0` and `−2` and the word pill above them. `render/fightView.ts` (`drawFeeds`) and `render/feedLayout.ts`: for each `fight_ended` event within 3 s two rows (118 by 34 px, `FEED` in `style.ts`) beside the node, the own one above. A row is a dark plate, the baked helmet chip of the side (the opponent's faces left, as in the arena), `−N` (the losses of the whole fight, as in the event) and, on the winner's row only, the glyph of `fightResult` (flag for `captured`, shield for `held`). The winner is told by a thick light outline and the glyph, the other row by a thin grey outline, so nothing rests on colour alone (the chip's shape and the side of the pair also tell who is who). A fight nobody won (both retreated) has no outline and no glyph, as in the mockup. The verdict is read from `winner` and `captured` of the event, nothing is computed. The feed slides in from the side of the node's far edge over the first 8 % of its life (not with "less motion"), then fades in the last 30 %.
+- **The outcome: variant 9 "Kill feed"** (removed by the owner, 2026-12-29, section 88, not in the client yet). Replaces the two tinted plates with `−0` and `−2` and the word pill above them. `render/fightView.ts` (`drawFeeds`) and `render/feedLayout.ts`: for each `fight_ended` event within 3 s two rows (118 by 34 px, `FEED` in `style.ts`) beside the node, the own one above. A row is a dark plate, the baked helmet chip of the side (the opponent's faces left, as in the arena), `−N` (the losses of the whole fight, as in the event) and, on the winner's row only, the glyph of `fightResult` (flag for `captured`, shield for `held`). The winner is told by a thick light outline and the glyph, the other row by a thin grey outline, so nothing rests on colour alone (the chip's shape and the side of the pair also tell who is who). A fight nobody won (both retreated) has no outline and no glyph, as in the mockup. The verdict is read from `winner` and `captured` of the event, nothing is computed. The feed slides in from the side of the node's far edge over the first 8 % of its life (not with "less motion"), then fades in the last 30 %.
 - **Several fights ending together.** The feeds are placed one by one by `layoutFeeds` (scaled-world px, like `arenaLayout.ts`): the default spot is up and to the right of the node; if it is taken by another feed, a plate of a fight going on, another city or the edge of the screen, the search tries the other side of the node and blocks above and below it and takes the cheapest. At most six feeds at once.
 - **Left out on purpose.** The bonus source is not drawn, and the blinking of the unit's chevron badge on a bonus shot (an option of the mockup) is not done.
 
@@ -2536,7 +2536,7 @@ Not done here: the lozenges running into the tower when paid in full, their pop 
 
 **Plan fill, Eased steps with slots** (53e, 54e, `render/planFill.ts`): each bonus the server reports eases in over 0.9 s from 0.25 s after the snapshot (a tween between two server values, never ahead), while the charge flies from the first empty place of the warehouse row into the tail (0.5 s, an arc up). The pill is a thin Engraved panel with a chevron slot per asked bonus, solid as gathered; economy v1 keeps "+N" with one chevron.
 
-**Bounce, Chevrons home** (54m): three amber chevrons on a casing run ahead of an own bounced group to the ring of the node it left, while it walks the road home. **Undo, Rewind fixed** (54b): the cancelled order winds back into the group (0.55 s) behind a double barb that points at the group, and a three-quarter ring winds round the group or the city (from 0.3 s), its head leading the turn; "nothing to undo" a crossed quarter ring at the pointer. Less motion: nothing runs (the burin points and chevrons stand, the fill and the path jump, the undo ring stands wound and fades).
+**Bounce, Chevrons home** (54m; removed by the owner, 2026-12-29, section 88, not in the client yet): three amber chevrons on a casing run ahead of an own bounced group to the ring of the node it left, while it walks the road home. **Undo, Rewind fixed** (54b): the cancelled order winds back into the group (0.55 s) behind a double barb that points at the group, and a three-quarter ring winds round the group or the city (from 0.3 s), its head leading the turn; "nothing to undo" a crossed quarter ring at the pointer. Less motion: nothing runs (the burin points and chevrons stand, the fill and the path jump, the undo ring stands wound and fades).
 
 Not done here: the un-drawing of a cancelled ribbon from its head (the undo mark has no kind, so a cancelled plan winds back as an arrow along its path), the CP mote of an undone recruit (part 6, the HUD).
 
@@ -2857,6 +2857,8 @@ The style-fit list, the variants dropped before the page, the table with estimat
 ## 77. The tutorial round: hint card, goal mark, chapter screens, match hints (#806) **[accepted: Leader, Compass, Sheet, Seal, Charter, Leader; owner 2026-11-13]**
 
 > **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** hint H5 and the chapter "Rally points" leave with the rally point (#1099).
+>
+> **The result and the chapter select, form А on every screen (owner, 2026-12-29; #1104, not in the client yet):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals.
 
 The look of the playable tutorial (`docs/design/tutorial.md`: the five main chapters, the first match and the Advanced
 side road, owner 2026-11-13). Mockup [`mockups/tutorial.html`](mockups/tutorial.html), round 2: the chosen variants
@@ -3256,17 +3258,29 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 - Last minute (41): a plain "one minute left" text, not "victory points decide": taking the capital still ends the game.
 - Pause (43): the second line says when the game resumes.
 
-**Rework, a schematic first:** the arcs at the screen edge (1 to 3, "unprofessional and too simple"), the result of a fight (12), the ring of an overfull city (15), the ring of hunger to come (18), the bounce (20).
+**Rework (the owner's answers on the schematics, 2026-12-29).** Letters are the forms of the schematic, as he saw them.
+
+| Signal | Decision | What comes next |
+|---|---|---|
+| 1 to 3, the screen edge | form В: the city itself, pressed to the edge | a mockup of the pictures and what each means |
+| 15, overfull city | form А: the extra places as a second row outside the capacity ring; the last one melts over 3 s; hollow during the 5 safe seconds after a capture | a detailed mockup |
+| 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | a detailed mockup; he wants to see the melting in the real look first |
+| 20, bounce | no sign: the chevrons running home go | none |
+| 12, result of a fight | no sign of its own for now (the winners walk in, the land changes colour, the losers leave): the plates with losses go | a mockup with the fallen is being made, he decides then |
+
+The detailed mockups of 1 to 3, 15 and 18 come after the one of the city.
 
 **Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
 
 **"Too big for the road" (28, owner, 2026-12-29).** The tooltip and the dashed ring go. A short tip stays only where a planned order is refused for that reason.
 
-**A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge, several fights on one side become one sign with a number (in the schematic of 1 to 3).
+**A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge, several fights on one side become one sign with a number (the form В of the schematic shows one city and the number; how several places look is decided on its mockup).
 
-**Open:** 12 (his later mark asks for a rework of the result; earlier he accepted that the line-up replaces the "Kill feed", sections 84 to 86); "city full" (29: he has to see a frame first).
+**A full city (29, owner, 2026-12-29; #1106, not in the client yet).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. The swelling capacity ring goes. The server says that the city is full (`AGENTS.md` 7.1).
 
-## 89. The own capital in danger (#1089) **[form accepted, the owner, 2026-12-29; the variation is awaiting the owner's decision; no client code yet]**
+## 89. The own capital in danger (#1089) **[form and variation C Seal chosen, the owner, 2026-12-29; the outline is not final; no client code yet]**
+
+> **The owner, 2026-12-29:** variation **C Seal**, but he does not like how the outline looks. A second round on the outline follows; C is not final until then. The text and the table below are round 1.
 
 Page: [`mockups/capital-danger.html`](mockups/capital-danger.html) (frames: [`mockups/img/capital-danger/`](mockups/img/capital-danger/), sources: [`mockups/src/capital-danger/`](mockups/src/capital-danger/)). The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87. `Today` is the client as it is.
 
@@ -3308,6 +3322,6 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 
 **Checked.** The lands of both capitals on the four pool maps and on eight generated maps ([frame](mockups/img/capital-danger/lands.jpg)), the six player colours, grey, three zooms. Amber on the casing and on the plate: contrast at least 9.5. Seven automated readers who did not know the answer, each with four stills of one variation: in view all named the city and called it the capital; what broken and solid mean they worked out only by comparing two stills, at the screen edge hardly at all, so the alert strip has to say it in words. One took the word at the edge for the name of the city beside it; the plate has pointed outwards since, and the next reader read it right.
 
-**Open, for the owner:** the variation. An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
+**Then open:** the variation (answered above: C, the outline to be redone). An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
 
 No DEC, protocol or simulation change.

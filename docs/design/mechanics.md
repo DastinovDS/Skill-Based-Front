@@ -152,6 +152,7 @@ a queue of up to 3, and accepted the other recommendations. Implemented in #278 
     neutral nodes `None`: the enemy's production is hidden (AGENTS.md, 4.4). A fog test for
     each field. The events `recruited` (as now), `recruit_cancelled` (node, refund) only to
     the owner.
+    **[accepted]** (owner 2026-12-29, not implemented yet: #1106): the view of an own city also says that no unit fits (item 7), for the grey `Recruit` sector; no new rule.
 13. **[accepted]** **Bots:** queue no more than can be produced before the next
     decision, taking CP into account; handle `QUEUE_FULL`; keep the queue in the rear cities (the risk of
     losing it on capture, item 10).
@@ -4628,14 +4629,14 @@ The owner's decision of 2026-12-29. Revises DEC-35, detail 4 (and item 5 of DEC-
 | 5 | M is an own city that is not the capital | nothing on the road (DEC-35, detail 4) |
 | 6 | as 2, the flag is off | nothing until the group is in M |
 
-**Edge cases, with a recommendation; those that change what a player sees wait for the owner before the code** (#1103):
+**Edge cases, confirmed by the owner on 2026-12-29** (#1103; the first four change what a player sees):
 
-| Case | Changes what a player sees | Recommendation |
+| Case | Changes what a player sees | Decision |
 |---|---|---|
-| Road forts of the capital: `toll_taken` goes to the owner while the half is seen (DEC-43, item D9), so an empty capital is often not told | yes | told always: the half is always seen; still no group id |
-| The look and content of the figure (item 6) | yes (follows DEC-33) | as everywhere at `PRESENCE` |
-| The warning starts at the border point, about half of the last road | yes (the limit of the rule) | accept |
-| The tutorial and the first match play on `mvp-7` | yes | the same rule; play every chapter, retime only what breaks |
+| Road forts of the capital: a fort takes a charge while no own group is near | yes | nothing extra, no toast, no strip: what DEC-43 item D9 and the client's sign of an own fort's toll already do for a half that is seen holds here too, with no exception for the capital. The half is seen, so `toll_taken` goes to the owner; still no group id |
+| The look and content of the figure (item 6) | yes (follows DEC-33) | the figure without numbers, as everywhere at `PRESENCE` |
+| The warning starts at the border point, about half of the last road | yes (the limit of the rule) | visible from the border point on; the neighbours stay closed |
+| The tutorial and the first match play on `mvp-7` | yes | the tutorial plays by the same rule; play every chapter, retime only what breaks |
 | Enemy road forts on the capital's half | no | they cannot stand there: only the owner of a node builds on its half, and a captured capital ends the match; a neighbour's forts on the same road keep item D8 |
 | Fog memory of the capital's halves | no | refreshed every tick, so no "last seen" is shown there; a figure's opaque id is new when it comes back out of fog (DEC-33, detail 5) |
 | Commands that need a visible target | no | no command targets an enemy group; only the reject code for one changes (`NOT_OWNER`, not `NOT_FOUND_OR_HIDDEN`) |
@@ -5054,7 +5055,7 @@ capacity and supply that are not in sections 7, 8 and 9 are set in the MVP plan:
 | DEC-48 | #896 | group order: one command for several groups; a rally to an own node (each group departs at once, merges, price `ceil(n * move / 2)` rounded up to a whole CP) or a synchronized arrival at any other node (the server times each departure for one arrival tick, full price); planned parts gathered per group, timed once all are ready; `ReleasePlan` removed under the section; a recruit rally point behind `recruit.rally_point`; the selection by Shift, the planned order on `E`; the recruit walk costs 0.5 CP (`recruit.rally_cost`); a member too big for every path is split automatically, the part that fits goes in the order (owner 2026-11-10, #913) | section 5 | [accepted] (owner decisions 2026-11-09 and 2026-11-10; the client look chosen from mockup round 1); under the optional section `[group_order]`; implemented (#904 simulation, protocol, bots; #908 client) |
 | DEC-49 | #906 | player colour choice: the set Engraved six (Lapis `#86a6ea`, Minium `#e5785e`, Glacier `#a6e0e8`, Shell `#f4b4a4`, Violet `#966fd6`, Madder `#c8587e`); proposed: a clash gives the later player the farthest allowed colour, a pair is allowed at CIEDE2000 >= 12 (normal, protan, deutan), the opponent drawn in their own colour in matches and replays, nicks in ink | visual and profile (no sim change) | set [accepted] (owner 2026-11-10); clash, threshold, match colours, text [proposed]; server and protocol implemented (`PROTOCOL_VERSION` 49), client implemented (#906) |
 | DEC-50 | #929 | no leaf shift lever: the level of the supply flow always sits at the front leaves, `SetLeafShift` gives `INVALID_ARGUMENT`; under the optional key `supply.leaf_shift = false`, revises DEC-43 item B there only | section 7 | [accepted] (owner decision 2026-11-10, #928 item 8); on in `mvp-7` and `test-short`, `SIM_VERSION` 50, `PROTOCOL_VERSION` 50; the client follow-up removes the lever and the Supply layer |
-| DEC-51 | #1103 | the own capital always sees the enemy on its land: the halves of its roads are at least `PRESENCE` for enemy groups, without numbers and without opening the neighbours; other own cities as before; behind a ruleset flag; revises DEC-35 detail 4 there only | section 10 | [accepted] (owner 2026-12-29), not implemented yet; the player-visible edge cases wait for the owner |
+| DEC-51 | #1103 | the own capital always sees the enemy on its land: the halves of its roads are at least `PRESENCE` for enemy groups, without numbers and without opening the neighbours; other own cities as before; behind a ruleset flag; revises DEC-35 detail 4 there only | section 10 | [accepted] (owner 2026-12-29), not implemented yet; the player-visible edge cases confirmed (owner 2026-12-29) |
 
 How to close a DEC issue: confirm the default value or choose an alternative, replace the status
 in the section block and in this table with [accepted] (or record another decision) and reflect the numbers in
