@@ -189,6 +189,35 @@ CASES = [
         factories={7, 25},
         ticks=420,
     ),
+    # One side after another: five cities far to the right within twenty seconds.
+    Case(
+        name="flood",
+        foe={50, 48, 47, 45, 41},
+        groups=[
+            *HOME,
+            ("cordon", ME, 43, 5, 5),
+            ("a", FOE, 50, 6, 6),
+            ("hamlet", ME, 44, 3, 3),
+            ("b", FOE, 48, 3, 3),
+            ("acres", ME, 46, 4, 4),
+            ("c", FOE, 41, 3, 3),
+            ("thicket", ME, 42, 3, 3),
+            ("d", FOE, 47, 3, 3),
+            ("firdale", ME, 49, 2, 2),
+            ("e", FOE, 45, 3, 3),
+        ],
+        moves=[
+            (10, "a", 43, 2),
+            (30, "b", 44, 2),
+            (60, "c", 46, 2),
+            (100, "d", 42, 2),
+            (140, "e", 49, 0),
+        ],
+        stock=STOCK | {41: 1, 45: 1, 47: 1, 48: 1},
+        barracks=CITIES,
+        factories={7, 25},
+        ticks=420,
+    ),
 ]
 
 

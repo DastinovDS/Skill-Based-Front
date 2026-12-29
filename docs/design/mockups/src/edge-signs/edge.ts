@@ -1,75 +1,60 @@
 /**
- * Where the signs stand and how they move. One sign for each side of the screen: the most urgent city of the
- * side, the others look out from behind it. It stands where the way from the middle of the screen to its city
- * leaves the screen, and steps aside along the edge from the band of the capital and from the pieces of the
- * interface. A click takes the camera to the city.
+ * The signs at the screen edge on the screen: every city out of view has a tab of its own that knows its pile and
+ * its place in it (`piles.ts`), so a tab that joins a pile is seen to slide behind another one, and out again.
+ * With the camera a tab moves at once; only a change of place is eased. A click takes the camera to a city.
  */
-import type { MapFile } from '@client/protocol.gen.ts';
 import { easeSettle } from '@client/theme/tokens.ts';
-import { exitOf, type Rect } from '../capital-danger/track.ts';
-import { draw, REACH, type FormId, type Side } from './signs.ts';
+import { OUT, Piles, SEEN, type Ground, type Pile } from './piles.ts';
+import { draw } from './signs.ts';
 import { RANK, type Kind, type Threat } from './threats.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
-/** It comes with a settle, goes quickly, ms. */
+/** It comes with a settle, goes quickly; it joins, parts or steps aside in between, ms. */
 const IN = 320;
-const OUT = 160;
+const GO = 160;
+const MOVE = 220;
+/** A step longer than this is not played as a way: the tab goes and comes anew, css px. */
+const FAR = 150;
+/** A place that differs by less follows at once, css px. */
+const STEP = 4;
 /** The call for attention: beats of this period, ms, and how many (motion.md 4). */
 const BEAT = 900;
 const BEATS: Readonly<Record<Kind, number>> = { fight: 3, plan: 2, taken: 0 };
-/** A city counts as in view once this much of it is on the screen, css px from its middle to the edge. */
-const IN_VIEW = 6;
-/** How far a sign steps aside for a city in view, css px. */
-const ASIDE = 90;
-/** How many signs lie in a pile at most. */
-const PILE = 3;
+const SAYS: Readonly<Record<Kind, string>> = { fight: 'a fight', plan: 'the enemy is coming', taken: 'taken' };
 
-export interface Input {
-  readonly form: FormId;
-  readonly threats: readonly Threat[];
+export interface Input extends Ground {
   readonly tick: number;
-  readonly map: MapFile;
-  /** The part of the screen the map is seen in. */
-  readonly view: Rect;
-  /** What a sign must not lie on: the band of the capital, the strip, a menu. */
-  readonly busy: readonly Rect[];
-  /** What it leaves readable if a step aside is enough: the cities in view and their names. */
-  readonly soft: readonly Rect[];
-  readonly place: (node: number) => { x: number; y: number };
   readonly own: string;
   readonly enemy: string;
   readonly still: boolean;
   /** The capital beats: nothing else moves. */
   readonly alarm: boolean;
-  /** The piece of the map round a city, for the inset. */
-  readonly ground: (node: number, taken: boolean) => string;
 }
-interface Pile {
-  readonly side: Side;
-  readonly all: readonly Threat[];
-  readonly x: number;
-  readonly y: number;
-  /** The way along the edge the others lie, +1 or -1. */
-  readonly step: number;
-}
-interface Shown {
+
+interface Tab {
   readonly root: SVGGElement;
-  readonly key: string;
-  readonly side: Side;
+  readonly node: number;
+  threat: Threat;
+  pile: Pile;
+  /** How much of it is there, 0..1; it goes. */
   there: number;
   gone: boolean;
-  /** How far aside it stands now, eased. */
-  aside: number;
+  /** The change of place under way: from here (off its place now) and how far back in the pile, its age, ms. */
+  off: { x: number; y: number; back: number };
+  age: number;
+  /** Its place in the pile, and where it was drawn last. */
+  back: number;
+  at: { x: number; y: number; back: number };
   html: string;
 }
 
-const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
-export const upright = (s: Side): boolean => s === 'left' || s === 'right';
-
 export class EdgeSigns {
-  private readonly shown: Shown[] = [];
-  /** What stood last, for the checks and the keyboard. */
+  private readonly tabs = new Map<number, Tab>();
+  private readonly layout = new Piles();
+  /** What stood last, for the checks. */
   piles: readonly Pile[] = [];
+  /** The city the last click went to, while it is still out of view. */
+  private went: number | null = null;
 
   constructor(
     private readonly root: SVGSVGElement,
@@ -78,141 +63,140 @@ export class EdgeSigns {
   ) {}
 
   clear(): void {
-    for (const s of this.shown.splice(0)) s.root.remove();
+    for (const t of this.tabs.values()) t.root.remove();
+    this.tabs.clear();
+    this.layout.clear();
     this.piles = [];
+    this.went = null;
+  }
+
+  /** The top city of the pile; clicked again while the camera is still on its way, the next one behind it. */
+  private click(node: number): void {
+    const pile = this.piles.find((p) => p.all.some((t) => t.node === node));
+    if (pile === undefined) return;
+    const last = pile.all.findIndex((t) => t.node === this.went);
+    this.went = (pile.all[(last + 1) % pile.all.length] as Threat).node;
+    this.go(this.went);
   }
 
   update(i: Input, ms: number): void {
-    const piles = this.lay(i);
-    this.piles = piles.map((p) => p.pile);
+    const held = [...this.tabs.values()].find((t) => t.root === document.activeElement)?.pile;
+    this.piles = this.layout.lay(i);
+    if (this.went !== null && !this.layout.has(this.went)) this.went = null;
+    const now = i.still || ms === 0;
     // One call moves at a time: the most urgent of the ones that are still young.
-    const young = piles
-      .map(({ pile }) => pile.all[0] as Threat)
+    const young = this.piles
+      .map((p) => p.all[0] as Threat)
       .filter((t) => (i.tick - t.from) * 100 < BEAT * BEATS[t.kind])
       .sort((a, b) => RANK[a.kind] - RANK[b.kind] || b.from - a.from)[0];
-    for (const { pile, aside } of piles) {
-      const top = pile.all[0] as Threat;
-      const key = `${pile.side}:${String(top.node)}`;
-      let s = this.shown.find((x) => x.key === key && !x.gone);
-      if (s === undefined) {
-        const root = document.createElementNS(NS, 'g');
-        root.setAttribute('class', 'sign');
-        root.setAttribute('tabindex', '0');
-        root.setAttribute('role', 'button');
-        root.addEventListener('click', () => this.go(top.node));
-        root.addEventListener('keydown', (e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return;
-          e.preventDefault();
-          e.stopPropagation();
-          this.go(top.node);
-        });
-        this.root.append(root);
-        s = { root, key, side: pile.side, there: i.still || ms === 0 ? 1 : 0, gone: false, aside, html: '' };
-        this.shown.push(s);
+    const live = new Set<number>();
+    for (const pile of this.piles)
+      pile.all.forEach((threat, back) => {
+        live.add(threat.node);
+        this.place(threat, pile, back, now, ms);
+      });
+    for (const tab of [...this.tabs.values()]) {
+      if (!live.has(tab.node)) {
+        tab.gone = true;
+        tab.there -= now ? 1 : ms / GO;
+        if (tab.there <= 0) {
+          tab.root.remove();
+          this.tabs.delete(tab.node);
+          continue;
+        }
       }
-      s.there = i.still || ms === 0 ? 1 : Math.min(1, s.there + ms / IN);
-      s.aside = i.still || ms === 0 ? aside : s.aside + (aside - s.aside) * Math.min(1, ms / 90);
-      const age = (i.tick - top.from) * 100;
-      const beat = top === young && !i.still && !i.alarm ? 0.5 - 0.5 * Math.cos((2 * Math.PI * age) / BEAT) : 0;
-      this.paint(s, pile, i, beat, age);
+      this.paint(tab, i, tab.threat === young && !i.still && !i.alarm);
     }
-    const now = new Set(piles.map(({ pile }) => `${pile.side}:${String((pile.all[0] as Threat).node)}`));
-    for (const s of [...this.shown]) {
-      if (!s.gone && now.has(s.key)) continue;
-      s.gone = true;
-      s.there -= i.still || ms === 0 ? 1 : ms / OUT;
-      if (s.there > 0) {
-        s.root.setAttribute('opacity', s.there.toFixed(2));
-        continue;
-      }
-      s.root.remove();
-      this.shown.splice(this.shown.indexOf(s), 1);
-    }
+    this.sort();
+    this.keep(held);
   }
 
-  /** The piles of the four sides and how far each stands aside from its own place. */
-  private lay(i: Input): { pile: Pile; aside: number }[] {
-    const { view } = i;
-    const reach = REACH[i.form];
-    const sides = new Map<Side, { t: Threat; u: number }[]>();
-    for (const t of i.threats) {
-      const at = i.place(t.node);
-      if (at.x > view.x0 + IN_VIEW && at.x < view.x1 - IN_VIEW && at.y > view.y0 + IN_VIEW && at.y < view.y1 - IN_VIEW) continue;
-      const out = exitOf(view, at);
-      const side: Side = out.x <= view.x0 + 0.01 ? 'left' : out.x >= view.x1 - 0.01 ? 'right' : out.y <= view.y0 + 0.01 ? 'top' : 'bottom';
-      const list = sides.get(side) ?? [];
-      list.push({ t, u: upright(side) ? out.y : out.x });
-      sides.set(side, list);
+  /** Gives the tab of a city its place; a jump of it becomes a movement. */
+  private place(threat: Threat, pile: Pile, back: number, now: boolean, ms: number): void {
+    let tab = this.tabs.get(threat.node);
+    if (tab === undefined) {
+      const root = document.createElementNS(NS, 'g');
+      root.setAttribute('class', 'sign');
+      root.addEventListener('click', () => {
+        this.click(threat.node);
+      });
+      root.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.click(threat.node);
+      });
+      this.root.append(root);
+      tab = { root, node: threat.node, threat, pile, there: 0, gone: false, off: { x: 0, y: 0, back: 0 }, age: MOVE, back, at: { x: pile.x, y: pile.y, back }, html: '' };
+      this.tabs.set(threat.node, tab);
+    } else {
+      const was = tab.pile;
+      // Its place jumped: another sign, another side, a step aside, another place in the pile.
+      const jumped = was.anchor !== pile.anchor || was.side !== pile.side || Math.abs(was.aside - pile.aside) > STEP || tab.back !== back;
+      if (jumped || tab.gone) {
+        const off = { x: tab.at.x - pile.x, y: tab.at.y - pile.y, back: tab.at.back - back };
+        if (Math.hypot(off.x, off.y) > FAR) Object.assign(tab, { there: 0, age: MOVE });
+        else Object.assign(tab, { off, age: 0 });
+      } else tab.age += ms;
+      Object.assign(tab, { threat, pile, back, gone: false });
     }
-    const out: { pile: Pile; aside: number }[] = [];
-    for (const [side, found] of sides) {
-      const all = found.sort((a, b) => RANK[a.t.kind] - RANK[b.t.kind] || a.t.from - b.t.from);
-      const [lo, hi] = upright(side) ? [view.y0, view.y1] : [view.x0, view.x1];
-      const n = Math.min(PILE, all.length) - 1;
-      const { u } = all[0] as { u: number };
-      const step = u < (lo + hi) / 2 ? 1 : -1;
-      const pad = reach.along + 6;
-      const more = n * reach.step;
-      const least = lo + pad + (step < 0 ? more : 0);
-      const most = hi - pad - (step > 0 ? more : 0);
-      const depth = side === 'left' || side === 'top' ? 1 : -1;
-      const wall = side === 'left' ? view.x0 : side === 'right' ? view.x1 : side === 'top' ? view.y0 : view.y1;
-      // The boxes of the interface it would lie on, as stretches of the edge.
-      const [near, far] = [wall, wall + depth * (reach.edge + reach.deep)];
-      const stretch = (list: readonly Rect[]): (readonly [number, number])[] =>
-        list.flatMap((b) => {
-          const [d0, d1, a, c] = upright(side) ? [b.x0, b.x1, b.y0, b.y1] : [b.y0, b.y1, b.x0, b.x1];
-          return d1 > Math.min(near, far) && d0 < Math.max(near, far) ? [[a, c] as const] : [];
-        });
-      const [hard, soft] = [stretch(i.busy), stretch(i.soft)];
-      const clear = (v: number, list: readonly (readonly [number, number])[], air: number): boolean => {
-        const [a, c] = [v - reach.along - (step < 0 ? more : 0) - air, v + reach.along + (step > 0 ? more : 0) + air];
-        return list.every(([p, q]) => c <= p || a >= q);
-      };
-      const seek = (from: number, way: number, ok: (v: number) => boolean): number | undefined => {
-        for (let d = 0; d <= way; d += 2) for (const v of [from + d, from - d]) if (v >= least && v <= most && ok(v)) return v;
-        return undefined;
-      };
-      const base = clamp(u, least, Math.max(least, most));
-      const at = seek(base, ASIDE, (v) => clear(v, hard, 6) && clear(v, soft, 0)) ?? seek(base, hi - lo, (v) => clear(v, hard, 6)) ?? base;
-      const c = wall + depth * reach.edge;
-      out.push({ pile: { side, all: all.map((x) => x.t), x: upright(side) ? c : base, y: upright(side) ? base : c, step }, aside: at - base });
-    }
-    return out;
+    if (now) tab.age = MOVE;
+    tab.there = now ? 1 : Math.min(1, tab.there + ms / IN);
   }
 
-  private paint(s: Shown, p: Pile, i: Input, beat: number, age: number): void {
-    const reach = REACH[i.form];
-    const [nx, ny] = { left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1] }[p.side] as [number, number];
-    // The ones behind are a little smaller and stay at the edge: the pile goes back.
-    const behind = (k: number): string => {
-      const small = 1 - 0.1 * k;
-      const [back, d] = [reach.edge * (1 - small), p.step * (reach.step + reach.along * 0.1) * k];
-      return `translate(${(nx * back + (nx === 0 ? d : 0)).toFixed(1)} ${(ny * back + (ny === 0 ? d : 0)).toFixed(1)}) scale(${small.toFixed(2)})`;
-    };
-    const [x, y] = upright(p.side) ? [p.x, p.y + s.aside] : [p.x + s.aside, p.y];
-    const look = (t: Threat, solid: number, b: number, behind = false): string => {
-      const c = i.place(t.node);
-      const taken = t.kind === 'taken';
-      return draw({ form: i.form, kind: t.kind, way: t.way, held: t.held, side: p.side, out: Math.atan2(c.y - y, c.x - x), own: i.own, enemy: i.enemy, solid, beat: b, behind, ...(i.form === '3' ? { ground: i.ground(t.node, taken) } : {}) });
-    };
-    const top = p.all[0] as Threat;
-    const grown = i.still ? 1 : easeSettle(age / IN);
-    const solid = top.kind === 'plan' ? 0 : top.before === 'plan' ? grown : 1;
-    let html = p.all
-      .slice(1, PILE)
-      .map((t, k) => `<g transform="${behind(k + 1)}">${look(t, t.kind === 'plan' ? 0 : 1, 0, true)}</g>`)
-      .reverse()
-      .join('');
-    html += look(top, solid, beat);
-    // At least 44 px to hit.
-    html += `<circle class="hit" r="24" fill="transparent"/><title>${this.name(top.node)}</title>`;
-    if (html !== s.html) s.root.innerHTML = s.html = html;
-    const come = i.still ? 1 : easeSettle(s.there);
-    const push = (1 - come) * (reach.edge + reach.deep) * 0.6;
-    const [ox, oy] = [nx * push, ny * push];
-    s.root.setAttribute('transform', `translate(${(x + ox).toFixed(1)} ${(y + oy).toFixed(1)}) scale(${(1 + 0.08 * beat).toFixed(3)})`);
-    s.root.setAttribute('opacity', come.toFixed(2));
-    s.root.setAttribute('aria-label', `${this.name(top.node)}: ${{ fight: 'a fight', plan: 'the enemy is coming', taken: 'taken' }[top.kind]}${p.all.length > 1 ? `, and ${String(p.all.length - 1)} more on this side` : ''}`);
+  private paint(tab: Tab, i: Input, calls: boolean): void {
+    const { pile, threat } = tab;
+    const left = 1 - easeSettle(Math.min(1, tab.age / MOVE));
+    if (!tab.gone) tab.at = { x: pile.x + tab.off.x * left, y: pile.y + tab.off.y * left, back: tab.back + tab.off.back * left };
+    const { x, y } = tab.at;
+    const back = Math.min(tab.at.back, SEEN - 1);
+    const age = (i.tick - threat.from) * 100;
+    const beat = calls ? 0.5 - 0.5 * Math.cos((2 * Math.PI * age) / BEAT) : 0;
+    const solid = threat.kind === 'plan' ? 0 : threat.before === 'plan' && !i.still ? easeSettle(Math.min(1, age / IN)) : 1;
+    const top = tab.back === 0 && !tab.gone;
+    const says = this.says(pile);
+    const html =
+      draw({ kind: threat.kind, way: threat.way, side: pile.side, own: i.own, enemy: i.enemy, solid, beat, back }) +
+      // At least 44 px to hit.
+      (top ? `<circle class="hit" r="24" fill="transparent"/>` : '') +
+      `<title>${says}</title>`;
+    if (html !== tab.html) tab.root.innerHTML = tab.html = html;
+    const come = i.still ? 1 : tab.gone ? tab.there : easeSettle(tab.there);
+    const push = tab.gone ? 0 : (1 - come) * 24;
+    const o = OUT[pile.side];
+    tab.root.setAttribute('transform', `translate(${(x + o.x * push).toFixed(1)} ${(y + o.y * push).toFixed(1)}) scale(${(1 + 0.08 * beat).toFixed(3)})`);
+    // Past the third the ones behind do not show.
+    tab.root.setAttribute('opacity', (come * Math.min(1, Math.max(0, SEEN - tab.at.back))).toFixed(2));
+    tab.root.setAttribute('pointer-events', tab.gone ? 'none' : 'auto');
+    // One button for a pile: its top tab.
+    for (const [k, v] of Object.entries({ role: 'button', tabindex: '0', 'aria-label': says }))
+      if (top) tab.root.setAttribute(k, v);
+      else tab.root.removeAttribute(k);
+    if (top) tab.root.removeAttribute('aria-hidden');
+    else tab.root.setAttribute('aria-hidden', 'true');
+  }
+
+  /** Every city of a pile by its name, the top one first. */
+  private says(p: Pile): string {
+    const [first, ...rest] = p.all.map((t) => `${this.name(t.node)}: ${SAYS[t.kind]}`);
+    return rest.length === 0 ? (first as string) : `${first as string}. Behind it ${rest.join(', ')}`;
+  }
+
+  /** The keyboard stays with what is left of the pile it was on. */
+  private keep(held: Pile | undefined): void {
+    const left = held?.all.find((t) => this.layout.has(t.node));
+    const pile = left === undefined ? undefined : this.piles.find((p) => p.all.some((t) => t.node === left.node));
+    const top = pile === undefined ? undefined : this.tabs.get((pile.all[0] as Threat).node);
+    if (top !== undefined && document.activeElement !== top.root) top.root.focus();
+  }
+
+  /** The further back, the lower it lies. */
+  private sort(): void {
+    const order = [...this.tabs.values()].sort((a, b) => Number(b.gone) - Number(a.gone) || b.back - a.back || a.node - b.node);
+    let next: Element | null = null;
+    for (const t of order.reverse()) {
+      if (t.root.nextElementSibling !== next) this.root.insertBefore(t.root, next);
+      next = t.root;
+    }
   }
 }
