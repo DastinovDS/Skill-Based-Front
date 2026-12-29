@@ -1,180 +1,189 @@
 /**
- * Where the barracks and the factory of a city stand (#954, ui-style 73 topic T, P2 "Free side";
- * mockup `docs/design/mockups/city-buildings-r2.html`, `freeGap` and the placement `P2`): outside
- * the capacity ring, in the widest free angle between the roads that leave the city, clear of the VP
- * lozenge and the warehouse side; side by side, or stacked outward (the barracks the outer one) when
- * the angle is narrow. The owed charges of a build are a row of lozenges beyond the icon; while the
- * city recruits, the barracks moves onto its own foundation (`foundationLayout.ts`).
+ * Where the barracks and the factory of a city stand (#1065, C "Title", ui-style 79 and 82; mockup
+ * `docs/design/mockups/build-by-name.html`): in the line of the city's name, the barracks before it
+ * and the factory after it, at the name's size on screen at every zoom. Where two names on one line
+ * leave room for one building or for none, a city takes both to its free end.
  *
- * Pure functions, no PixiJS. The only inputs are the map's roads (public and static: the angles at
- * which they leave a city), the radius of the city, whether it carries a VP lozenge and which
- * buildings the snapshot gives it; nothing about the rules is decided here (AGENTS.md 7.1). Angles
- * are radians on screen (y grows down): 0 is to the right, `PI / 2` straight down.
+ * Pure functions, no PixiJS. The only inputs are the places and the names of the cities (public and
+ * static), never what stands there: nothing jumps when a build starts or ends. Everything is in CSS
+ * px; a seat is measured from the middle of the top of the city's caption (`captionTop`), y down.
  */
-import type { MapFile } from '../protocol.gen.ts';
 import type { Point } from './camera.ts';
-import { ringRadius } from './cityLayout.ts';
-import { BUILDING, LOZENGE, RING_ENGRAVED, VP_BADGE_LIFT } from './style.ts';
+import { cornerBounds, solidCorners } from './cutPath.ts';
+import { CAPTION } from './nameLayout.ts';
+import { BUILDING } from './style.ts';
+import { CUT_SOLIDS } from '../theme/cutIcons.ts';
 
 export type BuildingKind = 'barracks' | 'factory';
 
 export const BUILDING_KINDS: readonly BuildingKind[] = ['barracks', 'factory'];
 
-const TAU = 2 * Math.PI;
-
-/**
- * The size of a building icon at `cameraScale` css px per world unit, in world units across its
- * box: `BUILDING.world` near zoom 1, and big enough to stay `BUILDING.minPx` css px zoomed out.
- * Rounded up to a quarter octave, so that a zoom gesture lays the buildings out again only now and
- * then.
- */
-export function iconSize(cameraScale: number): number {
-  const raw = Math.max(BUILDING.world, BUILDING.minPx / Math.max(1e-3, cameraScale));
-  return BUILDING.world * 2 ** (Math.ceil(Math.log2(raw / BUILDING.world) * 4 - 1e-9) / 4);
+/** The name of a city on screen: the middle of its line and its width, CSS px (0: no name is shown). */
+export interface CityName {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
 }
 
-/** The angle at which every road leaves each city of the map (the roads are straight and static). */
-export function roadAngles(map: MapFile): number[][] {
-  const out: number[][] = map.nodes.map(() => []);
-  for (const edge of map.edges) {
-    const a = map.nodes[edge.a];
-    const b = map.nodes[edge.b];
-    if (a === undefined || b === undefined) continue;
-    out[edge.a]?.push(Math.atan2(b.y - a.y, b.x - a.x));
-    out[edge.b]?.push(Math.atan2(a.y - b.y, a.x - b.x));
-  }
+/** The ends of its name a city's buildings take: one at each (`split`), or both at one. */
+export type Ends = 'split' | 'left' | 'right';
+
+/** The order in which the ends are tried: the first of equal choices stays. */
+const ENDS: readonly Ends[] = ['split', 'left', 'right'];
+
+/** How many buildings stand at the `side` of a name with these ends. */
+const standing = (ends: Ends, side: 'left' | 'right'): number =>
+  ends === 'split' ? 1 : ends === side ? 2 : 0;
+
+/** The width a building keeps at the end of a name: the gap and the building at work. */
+const ROOM = BUILDING.gap + BUILDING.slot;
+
+/** Two names on one line, `a` left of `b`, and the px between them (negative: they overlap). */
+interface Gap {
+  readonly a: number;
+  readonly b: number;
+  readonly free: number;
+}
+
+/** The px the buildings at the two inner ends of a gap lack. */
+function lack(gap: Gap, a: Ends, b: Ends): number {
+  const n = standing(a, 'right') + standing(b, 'left');
+  return n === 0 ? 0 : Math.max(0, n * ROOM + 1 - gap.free);
+}
+
+/**
+ * The ends each city's buildings take, by the place in `names` (`null`: not a city, or nothing is
+ * known of it): one at each end by default; where the names on one line leave too little room, the
+ * choice that lacks the fewest px, and of those the one that moves the fewest cities.
+ */
+export function chooseEnds(names: readonly (CityName | null)[]): Ends[] {
+  const out: Ends[] = names.map(() => 'split');
+  const gaps: Gap[] = [];
+  const links: Gap[][] = names.map(() => []);
+  names.forEach((p, a) => {
+    names.forEach((q, b) => {
+      if (p === null || q === null || a === b) return;
+      if (q.x < p.x || (q.x === p.x && b < a) || Math.abs(q.y - p.y) > BUILDING.line) return;
+      const free = q.x - q.width / 2 - (p.x + p.width / 2);
+      // Room for two buildings at each inner end: the two cities do not meet whatever they choose.
+      if (free > 4 * ROOM) return;
+      const gap = { a, b, free };
+      gaps.push(gap);
+      links[a]?.push(gap);
+      links[b]?.push(gap);
+    });
+  });
+  const seen = new Set<number>();
+  names.forEach((_, first) => {
+    if (seen.has(first) || (links[first]?.length ?? 0) === 0) return;
+    const group: number[] = [];
+    const todo = [first];
+    seen.add(first);
+    for (let id = todo.pop(); id !== undefined; id = todo.pop()) {
+      group.push(id);
+      for (const { a, b } of links[id] ?? []) {
+        for (const next of [a, b]) {
+          if (seen.has(next)) continue;
+          seen.add(next);
+          todo.push(next);
+        }
+      }
+    }
+    // From the right: of equal choices the city further left moves.
+    group.sort((a, b) => (names[b]?.x ?? 0) - (names[a]?.x ?? 0) || b - a);
+    settle(group, links, out);
+  });
   return out;
 }
 
-const polar = (angle: number, dist: number): Point => ({
-  x: dist * Math.cos(angle),
-  y: dist * Math.sin(angle),
-});
-
-/** Half the drawn extent of an icon of `size`, casing included. */
-export function iconHalf(size: number): number {
-  return BUILDING.half * size;
+/** The best ends of a group of cities whose names meet, written into `out`: a depth-first search with a bound. */
+function settle(group: readonly number[], links: readonly (readonly Gap[])[], out: Ends[]): void {
+  const picks = new Map<number, Ends>();
+  let best = Infinity;
+  const visit = (i: number, cost: number): void => {
+    if (cost >= best) return;
+    const id = group[i];
+    if (id === undefined) {
+      best = cost;
+      for (const [city, ends] of picks) out[city] = ends;
+      return;
+    }
+    for (const ends of ENDS) {
+      let next = cost + (ends === 'split' ? 0 : 1);
+      picks.set(id, ends);
+      for (const gap of links[id] ?? []) {
+        const a = picks.get(gap.a);
+        const b = picks.get(gap.b);
+        // A px that is missing outweighs any number of moved cities.
+        if (a !== undefined && b !== undefined) next += lack(gap, a, b) * 100;
+      }
+      visit(i + 1, next);
+      picks.delete(id);
+    }
+  };
+  visit(0, 0);
 }
 
-/** The scale of a lozenge of the owed row by the icon's size (1 is the warehouse's). */
-export function lozengeScale(size: number): number {
-  const { min, max, share, ref } = BUILDING.lozenge;
-  return Math.max(min, Math.min(max, (share * size) / ref));
+/** The seat of one building of a city, CSS px from the middle of the top of the city's caption. */
+export interface BuildingSeat {
+  /** The end of the name it stands at: before it (-1) or after it (1). */
+  readonly dir: -1 | 1;
+  /** Its edge towards the name: it stays when the building grows. */
+  readonly inner: number;
+  /** Where the row of owed charges of its build begins (beyond every building of that end) and its height. */
+  readonly row: Point;
 }
+
+/** The middle of the line of a name and the line the buildings stand on, below the top of the caption. */
+export const NAME_MIDDLE = CAPTION.gapPx + BUILDING.nameMiddle;
+const GROUND = NAME_MIDDLE + BUILDING.lift + (9 * BUILDING.size) / BUILDING.box;
+
+/** The seats of the buildings of a city whose name is `width` px wide (0: none, they close up under the city). */
+export function buildingSeats(
+  width: number,
+  ends: Ends,
+): Readonly<Record<BuildingKind, BuildingSeat>> {
+  const near = width / 2 + BUILDING.gap;
+  const seat = (kind: BuildingKind): BuildingSeat => {
+    const dir = ends === 'split' ? (kind === 'barracks' ? -1 : 1) : ends === 'left' ? -1 : 1;
+    const second = near + BUILDING.slot + BUILDING.pairGap;
+    // Two at one end: the barracks by the name, and their rows of charges one over the other.
+    const last = ends === 'split' ? near : second;
+    const shift =
+      ends === 'split' ? 0 : kind === 'barracks' ? -BUILDING.row.apart : BUILDING.row.apart;
+    return {
+      dir,
+      inner: dir * (kind === 'factory' ? last : near),
+      row: { x: dir * (last + BUILDING.row.from), y: GROUND - BUILDING.row.over + shift },
+    };
+  };
+  return { barracks: seat('barracks'), factory: seat('factory') };
+}
+
+const SOLID = {
+  barracks: cornerBounds(solidCorners(CUT_SOLIDS.barracks ?? '')),
+  factory: cornerBounds(solidCorners(CUT_SOLIDS.factory ?? '')),
+} as const;
 
 /**
- * The widest free angle between the roads, seen from a ring of distance `dist`: each road blocks a
- * half-width of `free.road` units, the VP lozenge (when `vp`, at -45 degrees) `free.vp`, and the
- * warehouse side (straight down) `free.store` radians either side. `mid`: its middle, `width`: its
- * span (0 when nothing is free: `mid` is then the left).
+ * The middle of the icon's box when a building of `size` px stands on `seat`: a larger one (a build at
+ * work) grows outward and up, its inner edge and its ground line stay.
  */
-export function freeGap(
-  roads: readonly number[],
-  dist: number,
-  vp: boolean,
-): { mid: number; width: number } {
-  const { road, vp: vpHalf, store } = BUILDING.free;
-  const blocks: [number, number][] = roads.map((a) => [a, Math.asin(Math.min(1, road / dist))]);
-  if (vp) blocks.push([-Math.PI / 4, Math.asin(Math.min(1, vpHalf / dist))]);
-  blocks.push([Math.PI / 2, store]);
-  const spans = blocks
-    .map(([a, half]): [number, number] => {
-      const c = ((a % TAU) + TAU) % TAU;
-      return [c - half, c + half];
-    })
-    .sort((p, q) => p[0] - q[0]);
-  let best = { mid: Math.PI, width: 0 };
-  spans.forEach(([, end], i) => {
-    const next = i + 1 < spans.length ? (spans[i + 1]?.[0] ?? end) : (spans[0]?.[0] ?? 0) + TAU;
-    let reach = end;
-    for (let j = 0; j <= i; j++) reach = Math.max(reach, spans[j]?.[1] ?? reach);
-    const width = next - reach;
-    if (width > best.width) best = { mid: reach + width / 2, width };
-  });
-  return best;
+export function standAt(kind: BuildingKind, seat: BuildingSeat, size: number): Point {
+  const k = size / BUILDING.box;
+  const { x, y, width, height } = SOLID[kind];
+  const edge = BUILDING.edge;
+  return {
+    x: seat.dir > 0 ? seat.inner + (edge - x) * k : seat.inner - (x + width + edge) * k,
+    y: GROUND - (y + height) * k,
+  };
 }
 
-/** What one city shows of its buildings. */
-export interface BuildingInput {
-  /** The radius of the city body (`cityRadius`, the province's is not used: a province has none). */
-  readonly radius: number;
-  /** The angles of the roads that leave it (`roadAngles`). */
-  readonly roads: readonly number[];
-  /** The city carries the VP lozenge. */
-  readonly vp: boolean;
-  /** The buildings to seat: built ones and ones being built. */
-  readonly kinds: readonly BuildingKind[];
-  /** The icon size now (`iconSize`). */
-  readonly size: number;
-}
-
-export interface BuildingLayout {
-  readonly size: number;
-  /** The middle of each icon's art box, from the city centre, and its direction away from the centre. */
-  readonly items: Readonly<Partial<Record<BuildingKind, Point>>>;
-  readonly angles: Readonly<Partial<Record<BuildingKind, number>>>;
-  /** The free angle the seats were taken from. */
-  readonly gap: { readonly mid: number; readonly width: number };
-}
-
-/**
- * The seats of the buildings of a city (the mockup's P2): one icon in the middle of the free angle;
- * two side by side when the angle is wide enough for both, else on one line outward, the barracks the
- * outer one.
- */
-export function layoutBuildings(input: BuildingInput): BuildingLayout {
-  const { radius, roads, vp, kinds, size } = input;
-  const half = iconHalf(size);
-  const dist = ringRadius(radius) + RING_ENGRAVED.cut / 2 + BUILDING.free.ringAir + half;
-  const gap = freeGap(roads, dist, vp);
-  const step = 2 * half + BUILDING.free.sep;
-  const side = gap.width >= step / dist + (2 * half) / dist;
-  const items: Partial<Record<BuildingKind, Point>> = {};
-  const angles: Partial<Record<BuildingKind, number>> = {};
-  kinds.forEach((kind, i) => {
-    let at: Point;
-    if (kinds.length === 1) at = polar(gap.mid, dist);
-    else if (side) at = polar(gap.mid + ((i === 0 ? -1 : 1) * step) / dist / 2, dist);
-    else at = polar(gap.mid, dist + (kind === 'barracks' ? 1 : 0) * step);
-    items[kind] = at;
-    angles[kind] = Math.atan2(at.y, at.x);
-  });
-  return { size, items, angles, gap };
-}
-
-/** The row of owed charges beside an icon: `cost` lozenge centres, the scale of each, in payment order. */
-export interface OwedRow {
-  readonly k: number;
-  readonly slots: readonly Point[];
-}
-
-/**
- * The owed charges of a build of `cost` charges (the menu's price row): a row just outside the icon
- * at `item` along its direction `angle` from the city centre, laid across it and centred. `boost`
- * scales the lozenges (the build in motion draws them a little larger, #972).
- */
-export function owedRow(
-  item: Point,
-  angle: number,
-  size: number,
-  cost: number,
-  boost = 1,
-): OwedRow {
-  const k = lozengeScale(size) * boost;
-  const out = iconHalf(size) + BUILDING.row.gap + LOZENGE.casing * k * BUILDING.row.rim;
-  const middle = { x: item.x + Math.cos(angle) * out, y: item.y + Math.sin(angle) * out };
-  const across = { x: -Math.sin(angle), y: Math.cos(angle) };
-  const pitch = LOZENGE.pitch * k * BUILDING.lozenge.pitch;
-  const n = Math.max(0, Math.floor(cost));
+/** The owed charges of a build of `cost` charges: the middle of each lozenge, outward from the building, in payment order. */
+export function owedRow(seat: BuildingSeat, cost: number): Point[] {
   const slots: Point[] = [];
-  for (let j = 0; j < n; j++) {
-    const d = (j - (n - 1) / 2) * pitch;
-    slots.push({ x: middle.x + across.x * d, y: middle.y + across.y * d });
+  for (let j = 0; j < Math.floor(cost); j++) {
+    slots.push({ x: seat.row.x + seat.dir * j * BUILDING.row.pitch, y: seat.row.y });
   }
-  return { k, slots };
-}
-
-/** Where the VP lozenge of a city of `radius` stands, from its centre (`vpBadgeAt`'s place). */
-export function vpSeat(radius: number): Point {
-  return polar(-Math.PI / 4, ringRadius(radius) + VP_BADGE_LIFT);
+  return slots;
 }

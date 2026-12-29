@@ -117,7 +117,7 @@ export class MapScene {
   private readonly view: MapView;
   /** Baked shapes in world units (cities, tokens): re-baked when the zoom changes. */
   private readonly sprites: SpriteCache;
-  /** Baked shapes drawn in screen px (the arenas of fights): the device pixel ratio only. */
+  /** Baked shapes drawn in screen px (the arenas of fights, the buildings): the device pixel ratio only. */
   private readonly screenSprites: SpriteCache;
   /** Made by the scene itself (not handed in): freed with it. */
   private readonly ownedSprites: SceneSprites | null;
@@ -195,16 +195,17 @@ export class MapScene {
       options.geo ?? null,
       colours,
     );
-    this.cities = new CityView(map, this.layers, me, 1, this.sprites, colours);
+    this.cities = new CityView(map, this.layers, me, 1, this.sprites, this.screenSprites, colours);
     const radiusOf = (node: number): number => this.cities.radiusOf(node);
     this.names = new NameView(map, this.layers, radiusOf, 1);
-    // The barracks' foundation keeps clear of the names, the arenas of fights clear of it (#1005).
-    this.cities.setCaptions((node) => this.names.sizeOf(node));
+    // The buildings stand at the ends of the names (#1065).
+    this.cities.setNames((node) => this.names.widthOf(node));
     this.entities = new EntityView(map, this.layers, me, 1, radiusOf, this.sprites, colours);
     this.intents = new IntentView(map, this.layers, me, radiusOf, colours);
     this.intents.setWarehouseSlots((node, index) => this.cities.warehouseSlot(node, index));
     this.forts = new FortView(map, this.layers, me, () => this.view.territoryEdges, colours);
     this.effects = new EffectsView(map, this.layers, me, 1, radiusOf, this.screenSprites, colours);
+    // The arenas of fights keep clear of a barracks on its foundation (#1005).
     this.effects.setPieces(() => this.cities.pieceBoxes());
     this.tolls = new TollView(
       this.layers.layer.tolls,

@@ -1,6 +1,5 @@
 import { Graphics } from 'pixi.js';
 import { ENGRAVED, easeSettle } from '../theme/tokens.ts';
-import { iconHalf } from './buildingLayout.ts';
 import { tickPoints, type TickCorner } from './cornerTicks.ts';
 import { BUILDING, BUILD_TICKS, CASING } from './style.ts';
 
@@ -29,11 +28,11 @@ export function buildTicksShow(ageMs: number, reduced: boolean): BuildTicksShow 
   return { alpha, grow };
 }
 
-/** The ticks round an icon of `size` world units: the half side of their box and the arm length. */
+/** The ticks round an icon of `size` px: the half side of their box and the arm length. */
 export function buildTicksBox(size: number): { edge: number; arm: number; unit: number } {
-  const unit = Math.max(1, size / BUILDING.world);
+  const unit = Math.max(1, size / BUILDING.ref);
   return {
-    edge: iconHalf(size) + BUILD_TICKS.gap * unit,
+    edge: BUILDING.half * size + BUILD_TICKS.gap * unit,
     arm: Math.max(BUILD_TICKS.arm.min * unit, BUILD_TICKS.arm.share * size),
     unit,
   };

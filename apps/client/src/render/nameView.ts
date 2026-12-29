@@ -81,14 +81,12 @@ export class NameView {
   }
 
   /**
-   * The size on screen (CSS px) of the caption of node `id`, the gap above it included (`null`: it
-   * has none): what is drawn next to a city keeps clear of it.
+   * The width on screen (CSS px) of the name of node `id`, its outline not counted (0: it has none):
+   * the buildings of the city stand at its two ends (#1065).
    */
-  sizeOf(id: number): { width: number; height: number } | null {
-    const caption = this.captions[id];
-    if (caption === undefined || caption === null) return null;
-    const bounds = caption.text.getLocalBounds();
-    return { width: bounds.width, height: bounds.height + CAPTION.gapPx };
+  widthOf(id: number): number {
+    const text = this.captions[id]?.text;
+    return text === undefined ? 0 : Math.max(0, text.getLocalBounds().width - CAPTION.strokePx);
   }
 
   /** The text resolution: the device pixel ratio. */
