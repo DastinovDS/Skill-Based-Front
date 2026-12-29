@@ -50,6 +50,8 @@ class Case:
     factories: set[int] = field(default_factory=set[int])
     builds: list[tuple[int, int, str, int]] = field(default_factory=list[tuple[int, int, str, int]])
     """Tick, node, barracks or factory, charges still owed."""
+    captured: list[tuple[int, int]] = field(default_factory=list[tuple[int, int]])
+    """Tick, own node that counts as taken then: nobody dies in it for the seconds after."""
     start: int = 0
     """The first tick kept (what goes before only brings the pieces into place)."""
 
@@ -109,6 +111,9 @@ def play(case: Case) -> dict[str, object]:
                     node.factory_build = FactoryBuild(owner=node.owner, since=state.tick, owed=owed)
                 else:
                     node.build = Build(owner=node.owner, since=state.tick, owed=owed)
+        for tick, node_id in case.captured:
+            if tick == now:
+                state.nodes[node_id].captured_tick = state.tick
         # The garrisons keep the charges of the case until they fight or go.
         for name, _, at, units, charged in case.groups:
             group = state.groups.get(ids[name])
@@ -199,7 +204,7 @@ CASES = [
     Case(
         name="front",
         foe=EAST | NORTH | {25},
-        nobody={5, 9},
+        nobody={5, 9, 15},
         groups=[
             *OWN,
             ("fair", ME, 18, 5, 3),
@@ -219,12 +224,15 @@ CASES = [
         ticks=330,
         start=40,
     ),
-    # Every warning at once: Plowland over its room, Stonebrook cut off and hungry.
+    # Every warning at once: Plowland and the capital over their room, Outpost too, but just taken,
+    # Stonebrook cut off and hungry.
     Case(
         name="warn",
         foe=EAST | NORTH | {25, 13, 18, 9, 8},
         groups=[
-            *[g for g in OWN if g[0] not in ("fords", "stone", "wood")],
+            *[g for g in OWN if g[0] not in ("cap", "post", "fords", "stone", "wood")],
+            ("cap", ME, 0, 14, 14),
+            ("post", ME, 7, 13, 13),
             ("stone", ME, 14, 4, 3),
             ("plow", ME, 4, 10, 7),
             ("a", FOE, 13, 4, 4),
@@ -234,6 +242,7 @@ CASES = [
         stock=STOCK | {14: 1, 4: 2},
         barracks=CITIES,
         factories={7, 16},
+        captured=[(-4, 7)],
         ticks=140,
         start=60,
     ),

@@ -8,6 +8,8 @@ import { signs } from '../signs.ts';
 
 export * from '../../recruit-at-city/views/nameView.ts';
 
+type Kind = 'barracks' | 'factory';
+
 interface Inside {
   readonly map: MapFile;
   readonly captions: ({ kind: 'city' | 'province'; box: Container; text: Container } | null)[];
@@ -36,7 +38,9 @@ export class NameView extends Base {
     for (const n of self.map.nodes) {
       const [box, drawn] = [self.captions[n.id]?.box, here.drawn.get(n.id)];
       if (box === undefined || drawn === undefined) continue;
-      box.y = Math.max(box.y, n.y + (drawn.bottom - 1) * box.scale.y);
+      // A hammer strikes above its building: without the name beside it the store is right over it.
+      const hammer = (['barracks', 'factory'] as const).some((kind) => self.works.get(`${String(n.id)}:${kind}`)?.visible === true);
+      box.y = n.y + (drawn.bottom - 1 + (hammer ? 6 * (1 - signs.show('names', n.id)) : 0)) * box.scale.y;
     }
   }
 
@@ -47,30 +51,25 @@ export class NameView extends Base {
     for (const n of self.map.nodes) {
       const c = self.captions[n.id];
       if (c === undefined || c === null) continue;
-      const name = signs.show(c.kind === 'city' ? 'names' : 'provinces', n.id);
+      const name = signs.show('names', n.id);
       c.text.alpha = CAPTION[c.kind].alpha * name;
-      const size = this.sizeOf(n.id);
+      const icon = (kind: Kind): Graphics | undefined => self.icons.get(`${String(n.id)}:${kind}`);
+      const works = (kind: Kind): Graphics | undefined => self.works.get(`${String(n.id)}:${kind}`);
+      const there = (kind: Kind): boolean => icon(kind)?.visible === true || works(kind)?.visible === true;
+      // Without the name its buildings close up; one alone stands in the middle.
+      const half = TITLE_ICON.half * TITLE_ICON.size;
+      const shut = there('barracks') && there('factory') ? half + 3 : 0;
+      const open = ((this.sizeOf(n.id)?.width ?? 0) - 3) / 2 + TITLE_ICON.gap + half * 0.95;
       for (const kind of ['barracks', 'factory'] as const) {
-        const key = `${String(n.id)}:${kind}`;
         const side = kind === 'barracks' ? -1 : 1;
-        const icon = self.icons.get(key);
-        // Without the name its buildings close up.
-        const both = self.icons.get(`${String(n.id)}:barracks`)?.visible === true && self.icons.get(`${String(n.id)}:factory`)?.visible === true;
-        const shut = both ? TITLE_ICON.half * TITLE_ICON.size + 2 : 0;
-        const open = ((size?.width ?? 0) - 3) / 2 + TITLE_ICON.gap + TITLE_ICON.half * TITLE_ICON.size * 0.95;
-        if (icon !== undefined) {
-          icon.alpha = signs.show('buildings', n.id);
-          icon.x = side * (shut + (open - shut) * name);
-        }
-        const works = self.works.get(key);
-        if (works !== undefined) works.alpha *= signs.show('builds', n.id);
+        const [built, work] = [icon(kind), works(kind)];
+        if (built !== undefined) built.x = side * (shut + (open - shut) * name);
+        // A build is drawn where its building will stand, for a name in full; the container moves.
+        if (work !== undefined) work.x = side * (shut + 2 - open) * (1 - name);
       }
       const door = self.work.get(n.id);
-      const barracks = self.icons.get(`${String(n.id)}:barracks`);
-      if (door !== undefined && barracks !== undefined) {
-        door.x = barracks.x;
-        door.alpha = barracks.alpha;
-      }
+      const barracks = icon('barracks');
+      if (door !== undefined && barracks !== undefined) door.x = barracks.x;
     }
   }
 }
