@@ -3325,3 +3325,38 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 **Then open:** the variation (answered above: C, the outline to be redone). An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
 
 No DEC, protocol or simulation change.
+
+## 90. What stands at a city (#1107) **[awaiting the owner's decision]**
+
+Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/img/city-signs/`](mockups/img/city-signs/), sources: [`mockups/src/city-signs/`](mockups/src/city-signs/)). The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87 and without the signals of section 88. `Today` is the client as it is. The inventory of the signs, the measurements and the readings are in #1107.
+
+**The complaints of players.** Zoomed out, an empty store is hard to see; the ring melts into the background; the room left in a city is not read at once. Measured, they are right: an empty place of the store has the brightness of the ground (1.2 to 1.4 : 1), and both signs are pure map units, 2 to 4 px at the far zoom.
+
+**The ring and the store** ([frame](mockups/img/city-signs/looks.jpg)). In every look both keep a least size on the screen, as names and helmets do, and stand on a dark ground of their own. A foreign ring is a thin wall with a gap per place: how many places there are, never that they are free.
+
+| Look | Solves it by | Readers at the far zoom: room left | Against |
+|---|---|---|---|
+| A Firm | the same cells and charges, firm | 1 of 10 | the cells are seen, but nobody counts round a circle |
+| B Boxes | compartments, filled in the player's colour | 4 of 10 | the same; a second big patch of colour |
+| C Bar | the room as a straight bar under the city | 26 of 30, never sure | bar and store lie on each other and look alike |
+| D Figures | room and store written | 10 of 10 | most to read; the empty places are not seen any more |
+| **E Count (recommended)** | A, and `5/8` beside the ring | 10 of 10, sure | one more sign, a figure |
+
+As today: 3 of 20.
+
+**The arrangements** ([frame](mockups/img/city-signs/arrangements.jpg)). Every sign has a moment that is read from the snapshot alone (`src/city-signs/signs.ts`).
+
+- `All`: everything, always.
+- **`Core` (recommended).** Held back: the lozenge of a city worth one point, province names, terrain chevrons away from foreign land, the `!` where no unit is short of a charge.
+- `Quiet`: also all victory points, and names and buildings where nothing happens.
+- `Bare`: also the ring and the store. It brings the complaints back, so it is there to be seen, not to be chosen.
+
+**What is held back** comes when it matters, or for the city under the pointer or selected (**recommended**); or, the second way on the page, for all places while `V` is held. The ring and the store of an own place are never held back.
+
+**Movement** (as in [`motion.md`](motion.md), section 8):
+
+> a held-back sign becomes due; next frame; it fades in place; 160 ms `settle`; none; stays while it is due; one per place, all at once with the key; cut by the end of its reason, back in 160 ms; less motion: at once; alpha only, no redraw
+
+**Checked** ([states](mockups/img/city-signs/states.jpg)): the grounds of the four pool maps, three zooms, own, foreign, nobody's and in fog, in grey, beside the recruit stack, the lozenge of victory points, the line-up and the warnings of an overfull and a hungry city. The sign of an overfull city is drawn as it is today: it is being reworked (section 88).
+
+No DEC, protocol or simulation change.
