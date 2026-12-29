@@ -3261,3 +3261,49 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 **Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
 
 **Open:** 12 (his later mark asks for a rework of the result; earlier he accepted that the line-up replaces the "Kill feed", sections 84 to 86); "too big for the road" (28: recommended to remove it, keeping a short tip for a refused planned order only); "city full" (29: he has to see a frame first).
+
+## 89. The own capital in danger (#1089) **[form accepted, the owner, 2026-12-29; the variation is awaiting the owner's decision; no client code yet]**
+
+Page: [`mockups/capital-danger.html`](mockups/capital-danger.html) (frames: [`mockups/img/capital-danger/`](mockups/img/capital-danger/), sources: [`mockups/src/capital-danger/`](mockups/src/capital-danger/)). The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87. `Today` is the client as it is.
+
+**The form (owner).** The land of the capital is the sign: an amber frame in it, and a long band along the screen edge on the side of a capital out of view. Broken and hollow: they are coming. Solid: they are fighting. It beats as long as the danger lasts and goes out at once, without an "all clear". The ring, the star, the word alone and the frame of the window were dropped.
+
+| What the player sees | Sign |
+|---|---|
+| A fight in the capital (`view.fights`, the whole fight) | fighting |
+| A visible enemy on a road to it, a planned enemy order at it, a fight on a road that ends at it | coming |
+| Both | fighting |
+| An enemy only standing next to it | none |
+
+**How the frame is drawn, in all variations.**
+
+- It runs 18 world units inside the border of the land, clear of the owner's band, the enemy's beads, a road fort and the hover rim, so it never hides who owns the land. It lies under roads, cities, names, helmets and arrows.
+- 7 px broad with a dark casing. Coming: dashes of 30 px, hollow. Fighting: whole and filled, with a second thin line inside. Told apart without colour and without motion.
+- It never leaves the screen: where the land runs out of view, the frame closes along the screen edge. Once the city itself is out of view, that stretch becomes 11 px broad and about 380 px long and takes the mark, over 40 px of the camera's way. The mark moves up to 80 px along the edge to leave cities and names readable.
+- An ordinary city keeps its present arcs, and they stand still while the capital beats. The arcs are being reworked (section 88); a new city sign can be a shorter stretch of the same band without a mark.
+
+**What says "capital"** ([frames](mockups/img/capital-danger/variations.jpg), [states](mockups/img/capital-danger/states.jpg)):
+
+| Variation | Mark | For | Against |
+|---|---|---|---|
+| A Stars | the star of a capital, set several times in the frame, once at the edge | no single place can be covered; works in every land | at the edge a star is only "something important" to a newcomer; stars and helmets mix in a fight |
+| **B Title (recommended)** | the word on a plate in the frame; at the edge the plate points out of the screen | the only one its readers called the capital at the screen edge with certainty | the widest; in the smallest generated lands no free place (1 of 24 looked at covers the city's name); a word to translate |
+| C Seal | the disc of an empty capital, own colour and star, once on the frame and at the edge | the game's own sign, small, shows whose capital | must be learnt; one place, which a line-up can cover |
+
+A fourth one, a broad ribbon with a star in every piece, was dropped: at the edge readers took it for a stuck part of the interface, and it was the heaviest on the map.
+
+**Movements** ([strip](mockups/img/capital-danger/motion.jpg), written as in [`motion.md`](motion.md), section 8):
+
+> the capital is in danger; first snapshot with the danger; the frame, or the band at the edge, fades in place; 320 ms `settle`; none; it stays as long as the danger; one at a time; cut by the end of the danger; less motion: at once; one Graphics on the map and one at the edge, redrawn every frame, 0.1 ms (95 %: 0.3 ms)
+
+> the danger goes on; the frame; it swells inwards by 2.5 px and lightens; a sine, 1.8 s coming, 1.1 s fighting; none; none; endless while the danger lasts, the arcs of other cities stand still; cut by the end; less motion: none
+
+> coming becomes fighting; first snapshot with the fight; the gaps close and the hollow fills; 320 ms `settle`; none; stays; once per fight; cut by the end; less motion: at once
+
+> the danger is over; first snapshot without it; the frame fades; 160 ms; none; none; once; cut by new danger; less motion: at once
+
+**Checked.** The lands of both capitals on the four pool maps and on eight generated maps ([frame](mockups/img/capital-danger/lands.jpg)), the six player colours, grey, three zooms. Amber on the casing and on the plate: contrast at least 9.5. Seven automated readers who did not know the answer, each with four stills of one variation: in view all named the city and called it the capital; what broken and solid mean they worked out only by comparing two stills, at the screen edge hardly at all, so the alert strip has to say it in words. One took the word at the edge for the name of the city beside it; the plate has pointed outwards since, and the next reader read it right.
+
+**Open, for the owner.** The variation. And whether an **empty capital that enemy land touches** gets a quiet sign: a thin line in the same place with a small mark, without motion (`More`, `Empty capital`).
+
+No DEC, protocol or simulation change.
