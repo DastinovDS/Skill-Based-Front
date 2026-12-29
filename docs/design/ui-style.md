@@ -1380,8 +1380,8 @@ A **major visual decision** (a new map or unit style, a change of the icon shape
 the look of most frames or costs more than a day) **does not start with code.** A simple schematic first, then the detailed mockup
 (**[accepted]**, owner, 2026-12-28; example: recruiting at a city, #1084, two schematic rounds, then the mockup). The order:
 
-0. **A schematic**, for a new visual element. First agree in text on what the player must see (state, progress, cause, result, attention) and
-   what must not be there. Then draw a very simple schematic: grey shapes, one accent colour, no style. It shows only the place, the form and,
+0. **A schematic**, for a new visual element. Agree in words on what the player must see (state, progress, cause, result, attention) and
+   what must not be there; this may come in the same message as the schematic. Draw a very simple schematic: grey shapes, one accent colour, no style. It shows only the place, the form and,
    if something moves, the movement (a small self-contained HTML that plays it, plus a strip of stills). Several ideas side by side are fine
    here, they are cheap; for an element that is small on the map each idea also has an inset at its real size on a real map frame, because
    details disappear there. The owner drops and picks on the schematic; a second schematic round is cheaper than a detailed one. Only the
