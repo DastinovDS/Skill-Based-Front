@@ -163,6 +163,7 @@ function snapshot(map: MapFile, frame: ReplayFrame): SnapshotMsg {
     attrition_in: null, // not in the replay files: the viewer shows no countdown
     grace_left: null,
     starve_in: null, // not in the replay files (DEC-19)
+    recruit_full: null, // not in the replay files: the viewer sends no commands (#1106)
     // The places of the warehouse (#556): without them the bar would show the node capacity.
     warehouse_cap: warehouseCap ?? null,
     // The buildings, queues and rally points (#905): from the frame keys `c`, none in older files.
