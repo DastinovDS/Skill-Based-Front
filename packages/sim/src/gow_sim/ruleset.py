@@ -435,6 +435,9 @@ class VisionRules:
     """Lower bounds of the unit ranges, ascending, the first one 1 (DEC-21, item 4): ``[1, 3, 6,
     11, 21]`` gives 1..2, 3..5, 6..10, 11..20 and 21+."""
     by_terrain: SightByTerrain
+    capital_land: bool = dataclasses.field(default=False, metadata=OPTIONAL)
+    """DEC-51: the halves of roads of the own capital are at least ``PRESENCE``, also without an
+    own group near. Left out of the hash at ``False``."""
 
     def range_of(self, units: int) -> tuple[int, int | None]:
         """The range ``(low, high)`` holding ``units >= 1``; ``high`` is ``None`` for the last,
@@ -652,7 +655,7 @@ def parse_ruleset(data: object) -> Ruleset:
             root.table("city_upgrades", ("barracks_ticks", "barracks_charges"))
         ),
         warehouse=_parse_warehouse(root.table("warehouse", ("start_by_kind", "province"))),
-        vision=_parse_vision(root.table("vision", ("range_starts", "by_terrain"))),
+        vision=_parse_vision(root.table("vision", ("range_starts", "by_terrain", "capital_land"))),
         factory=_parse_factory(
             root.table("factory", ("built_period_ticks", "cost", "build_ticks", "max")),
             stances.factories_follow,
@@ -860,6 +863,7 @@ def _parse_vision(t: "_Table") -> VisionRules:
     return VisionRules(
         range_starts=starts,
         by_terrain=SightByTerrain(**{k: row(k) for k in keys}),
+        capital_land=t.boolean("capital_land") if t.has("capital_land") else False,
     )
 
 

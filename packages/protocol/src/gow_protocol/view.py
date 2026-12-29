@@ -1,8 +1,8 @@
 """The player's view on the wire: the ``view`` of a ``snapshot`` message.
 
 It carries a ``PlayerView`` (``gow_sim.view.project()``, SIM-14 #30) and nothing else; the
-conversion is PRO-03 (#46). The shape follows DEC-04, DEC-21, DEC-33, DEC-10 and DEC-35
-(mechanics.md, section 10)
+conversion is PRO-03 (#46). The shape follows DEC-04, DEC-21, DEC-33, DEC-10, DEC-35
+and DEC-51 (mechanics.md, section 10)
 and the list of what a view must not contain (AGENTS.md, section 4.4):
 
 - public to everyone: ownership and capacity (DEC-22) of every node, VP of both players,
@@ -13,7 +13,8 @@ and the list of what a view must not contain (AGENTS.md, section 4.4):
 - own nodes: never in fog, an enemy in an own node without a source is ``presence``; their own
   data (warehouse, recruit queue, builds) is exact at any ``detail`` (DEC-35, detail 3);
 - neighbours of sources by the terrain table (DEC-21, item 2) and the halves of edges by the
-  level of their node (an own node without a source gives its halves none, DEC-35, detail 4):
+  level of their node (an own node without a source gives its halves none, DEC-35, detail 4;
+  the own capital at least ``presence`` under ``vision.capital_land``, DEC-51):
   ``exact`` the enemy totals, ``range`` the range of the enemy units, ``presence`` whether enemy
   groups are there (the modes on every level: every group attacks, so they mark the presence);
   never the warehouse;
@@ -294,7 +295,8 @@ class HalfView(WireModel):
 
     detail: Detail
     """The level of the node the half belongs to by the sources and the terrain table (a source's
-    half is ``exact``); ``fog`` for an own node without a source (DEC-35, detail 4)."""
+    half is ``exact``); ``fog`` for an own node without a source (DEC-35, detail 4), at least
+    ``presence`` for the own capital (DEC-51)."""
     seen: Seen | None
     """The enemy groups in the half now (those in a fight too) unless ``detail`` is ``fog``; for
     ``fog`` the last sighting (no positions, DEC-33, detail 8), or ``None``."""

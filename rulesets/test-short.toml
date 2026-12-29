@@ -207,6 +207,9 @@ city_small = 3
 # position and direction (DEC-33, #296).
 # Lower bounds of the unit ranges: 1..2, 3..5, 6..10, 11..20, 21+ (the first must be 1).
 range_starts = [1, 3, 6, 11, 21]
+# The own capital always sees its land (DEC-51, #1103; owner decision 2026-12-29): the halves of the roads of the own
+# capital are at least presence, also without an own group near; nothing is opened in the neighbours.
+capital_land = true
 
 [vision.by_terrain.plains]
 # The source is on plains.

@@ -1995,7 +1995,7 @@
               "$ref": "#/$defs/Detail"
             }
           ],
-          "description": "The level of the node the half belongs to by the sources and the terrain table (a source's\nhalf is ``exact``); ``fog`` for an own node without a source (DEC-35, detail 4)."
+          "description": "The level of the node the half belongs to by the sources and the terrain table (a source's\nhalf is ``exact``); ``fog`` for an own node without a source (DEC-35, detail 4), at least\n``presence`` for the own capital (DEC-51)."
         },
         "seen": {
           "anyOf": [

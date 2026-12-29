@@ -972,7 +972,8 @@ export interface EdgeView {
 export interface HalfView {
   /**
    * The level of the node the half belongs to by the sources and the terrain table (a source's
-   * half is ``exact``); ``fog`` for an own node without a source (DEC-35, detail 4).
+   * half is ``exact``); ``fog`` for an own node without a source (DEC-35, detail 4), at least
+   * ``presence`` for the own capital (DEC-51).
    */
   detail: Detail;
   /**

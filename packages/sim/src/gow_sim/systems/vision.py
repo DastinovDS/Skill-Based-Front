@@ -1,5 +1,5 @@
-"""Vision (SIM-03; DEC-21, DEC-33, DEC-35): detail levels by terrain, halves of edges, the fog
-memory.
+"""Vision (SIM-03; DEC-21, DEC-33, DEC-35, DEC-51): detail levels by terrain, halves of edges, the
+fog memory.
 
 DEC-21 with the sources of DEC-35 (mechanics.md, section 10):
 
@@ -14,6 +14,9 @@ DEC-21 with the sources of DEC-35 (mechanics.md, section 10):
 - an own node is never in fog for the enemy groups in it: its level (``Vision.nodes``) is the
   better of its zone level and ``PRESENCE`` (DEC-35, detail 3). That ``PRESENCE`` is a level of
   the node only: it gives no zone and no levels to the neighbours (detail 4);
+- under ``vision.capital_land`` (DEC-51) the own capital alone has a zone of at least
+  ``PRESENCE``: its halves of roads are seen without an own group near. It is still no source: it
+  gives no level to a neighbour, its warehouse or its halves;
 - an edge is split by its border point ``border_permille`` into the half of ``a`` and the half of
   ``b``; a half is seen with the zone level of its node (a source's half is ``EXACT``), so a half of
   a visible node is seen even when the edge has no source at either end (DEC-33, item 1). A group
@@ -67,7 +70,8 @@ class Vision:
     ``nodes[node_id]``: the level of the enemy groups standing in the node: its zone level, at
     least ``PRESENCE`` for an own node (DEC-35, detail 3). ``zones[node_id]``: the level by the
     sources and the terrain table (DEC-21, items 1 and 2), also the level of the node's halves of
-    edges (``half``); an own node without a source gets none (DEC-35, detail 4).
+    edges (``half``); an own node without a source gets none (DEC-35, detail 4), except the own
+    capital under ``vision.capital_land``: at least ``PRESENCE`` (DEC-51).
     ``edges[edge_id]``: the edge visibility of DEC-17: ``PRESENCE`` while at least one end is a
     source, else ``FOG``. ``sources[node_id]``: the node is a source of vision.
     ``stands[node_id]``: an own group really stands in the node, so the warehouse of a foreign
@@ -82,7 +86,7 @@ class Vision:
 
     def half(self, node: int) -> Detail:
         """The level of a half of an edge that belongs to ``node``: the zone level of the node
-        (DEC-21, item 5; DEC-33, item 1; DEC-35, detail 4)."""
+        (DEC-21, item 5; DEC-33, item 1; DEC-35, detail 4; DEC-51)."""
         return self.zones[node]
 
 
@@ -150,7 +154,7 @@ _MEMO: Final = ("vision.0", "vision.1")
 def compute_vision(state: GameState, rules: Ruleset, player: int) -> Vision:
     """Detail levels of all nodes and edges for ``player``. O(V + E + G).
 
-    A pure function of the map, the terrain table of the ruleset, the own vision sources and
+    A pure function of the map, the ``[vision]`` section of the ruleset, the own vision sources and
     stands (``sources``) and which nodes ``player`` owns; the last result is kept with these inputs
     in ``GameState.memo`` and returned again while they are equal (O(V + G) then)."""
     mapdef = state.map
@@ -168,7 +172,7 @@ def compute_vision(state: GameState, rules: Ruleset, player: int) -> Vision:
         and memo.mine == mine
     ):
         return memo.vision
-    levels = _compute(mapdef, rules, source, stands, mine)
+    levels = _compute(mapdef, rules, player, source, stands, mine)
     halves = tuple(
         (e.id, n) for e in mapdef.edges for n in (e.a, e.b) if levels.zones[n] is not Detail.FOG
     )
@@ -177,7 +181,12 @@ def compute_vision(state: GameState, rules: Ruleset, player: int) -> Vision:
 
 
 def _compute(
-    mapdef: MapDef, rules: Ruleset, source: list[bool], stands: list[bool], mine: list[bool]
+    mapdef: MapDef,
+    rules: Ruleset,
+    player: int,
+    source: list[bool],
+    stands: list[bool],
+    mine: list[bool],
 ) -> Vision:
     """``compute_vision`` without the memo."""
     zones = [Detail.EXACT if s else Detail.FOG for s in source]
@@ -191,6 +200,10 @@ def _compute(
             level = Detail(table.of(here, mapdef.nodes[m].terrain).value)
             if _RANK[level] < _RANK[zones[m]]:
                 zones[m] = level
+    if rules.vision.capital_land:  # DEC-51, after the table: the capital gives no levels itself
+        capital = mapdef.capital(player)
+        if mine[capital] and zones[capital] is Detail.FOG:
+            zones[capital] = Detail.PRESENCE
     nodes = tuple(
         Detail.PRESENCE if level is Detail.FOG and mine[n] else level
         for n, level in enumerate(zones)
@@ -270,8 +283,8 @@ def is_visible(
       always visible.
     - An enemy group is visible in a node not in fog (an own node is never in fog, DEC-35,
       detail 3) and in a half of an edge whose node has a zone (DEC-33, item 1; DEC-35, detail
-      4); a group in a fight is visible: fights are public (DEC-24, item I1). How much of it is
-      shown is the level of that place.
+      4; the own capital's, DEC-51); a group in a fight is visible: fights are public (DEC-24,
+      item I1). How much of it is shown is the level of that place.
     - Enemy packets are never visible, on any edge (DEC-10, item 6).
 
     Pass ``vision`` to reuse levels computed for the same state and player.
