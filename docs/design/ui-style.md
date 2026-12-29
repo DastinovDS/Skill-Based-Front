@@ -42,7 +42,7 @@ recommendation are ready, there is no choice, there is no code. **[replaced]**: 
 | 1 Owner's decisions | [accepted] | in force |
 | 5 Principles | [accepted]; item 10 refined by section 20 | in force |
 | 6 Palette | [accepted] (blue is own, red is the enemy, amber is the alert); the pair `--vp`/`--warn` changed (R2): `--vp` is now the paler gilt `#e8d594`, lighter than the amber alert (#1069) | implemented |
-| 9 Map | [accepted] as implemented (#222, #224, #256, #272, #325); arena 9.9 [replaced by DEC-32] | implemented |
+| 9 Map | [accepted] as implemented (#222, #224, #256, #272, #325); arena 9.9 [replaced by DEC-32, then by the line-up, sections 84 to 86] | implemented |
 | 10, 11, 18, 19 HUD and menus | [accepted] by the decisions of the owner's rounds 2-4 | implemented |
 | 13 Screens outside the match, IM1, IM11, IM13, IM20 | [proposed], package E; new design decisions on them are **postponed** until the mechanics are done (section 23) | **not done** (K6-K11) |
 | 14.1 Sound, onboarding, package F | [proposed] | not checked |
@@ -426,7 +426,7 @@ intents → effects (the groups moved above the fog in #419, 9.8). Only the cont
 - `territory`: a thin 1 px line (`CELL_LINE`, light, alpha 0.16) around every area, including between areas of one owner (a shared edge once; the map edge is not drawn); on top of it the border of the owner's area as a light 2 px line in the owner's color (Northgard), stronger;
 - `nodes`: capacity rings and the warehouse bar;
 - `groups`: packets under the helmets, motion trails under the packets;
-- `effects`: the starvation countdown, the fight animation (arena, exchange of blows, losses, result; 9.9), the start ring (IM4), the alert (IM7).
+- `effects`: the starvation countdown, the fights (the line-ups, sections 84 to 86), the start ring (IM4), the alert (IM7).
 
 ### 9.2 Terrain on the map
 
@@ -652,6 +652,8 @@ The ribbon arrow (HOI4, Mini Motorways):
 ### 9.9 Fight, bounce, capture (IM8; a fight over time: DEC-24, #276)
 
 > **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the flag of a capture is removed (the flood stays); the result of a fight and the bounce wait for a rework.
+
+> **Replaced, 2026-12-30 (#1077, sections 84 to 86):** no arena in the client any more. A fight is two lines of small helmets, one a unit; the result is what the survivors do.
 
 > **v3: the arena below (a circle of halves) is replaced per DEC-32 by the V3 view "chips"** (#330, **[accepted]** 2026-10-21): a capsule per unit
 > (charged: filled, discharged: empty with hatching, dead: dashed, one that changed in the round pulses once, scale 1 → 1.2 → 1 over `PULSE_SHARE` of a round, `render/fightFx.ts`), up to 8 chips per side, then "+N"
@@ -1353,8 +1355,8 @@ The principle: **one shape means one thing**, and the shape reads without color 
 | a cell (a wide frame) | one unit of a count or a duration: a CP, a queued unit, a build; **frame + dot** queued, **hatch + head line** in progress, **solid** done or ready, **dashed frame** a free slot; the dashed amber ring and `MAX` on a full bar (#439) | HUD CP bar, queue and build plates at a city |
 | `✂` | starvation (cut off from the capital, DEC-19) | city, "Supply" |
 | dashed outline | what does not exist or is not visible exactly: the opponent's scheduled order, an enemy without numbers "?", a ghost, a killed chip; a bonus shot (a dashed hit ring) | map |
-| an amber crossed circle, an amber dashed ring | a silent charge (DEC-24, F2): a sign on the group and a dim ring for one round tick (FX3, #351); since #1083 the server never sends a silent charge: the plains burn it at contact (DEC-45), so the sign does not show. In the arena the chevrons down replaced it (#791) | map (fight effects) |
-| chevrons ^ up (green) / v down (red), with a dark outline | **[accepted]** (owner 2026-11-07, #791, variant 8 "Chevrons" of #776) an advantage (a bonus shot: mountains, a planned order in a fight) / a disadvantage (plains: a charge silenced or burned); the count by strokes, up to three, then one chevron and a number, "9+" (section 45) | the top right corner of a defender's icon in a city (terrain only), the top right corner of an arena chip |
+| an amber crossed circle, an amber dashed ring | a silent charge (DEC-24, F2): a sign on the group and a dim ring for one round tick (FX3, #351); since #1083 the server never sends a silent charge: the plains burn it at contact (DEC-45), so the sign does not show. The sign left the client with the arena (#1077) | nowhere |
+| chevrons ^ up (green) / v down (red), with a dark outline | **[accepted]** (owner 2026-11-07, #791, variant 8 "Chevrons" of #776) an advantage (a bonus shot: mountains, a planned order in a fight) / a disadvantage (plains: a charge silenced or burned); the count by strokes, up to three, then one chevron and a number, "9+" (section 45) | the top right corner of a defender's icon in a city (terrain only), over the helmet of a line-up that carries it (#1077) |
 
 Checking against the map revealed one place where the language is broken (**[proposed]**, a small fix):
 
@@ -1633,6 +1635,8 @@ The implementation issues were opened after the choice per section 27: #344, #34
 
 ## 27. Orders, the fight on the map and the arena in the chosen map style (#339)
 
+> **Replaced, 2026-12-30 (#1077, sections 84 to 86):** the arena AR1 of this section; the orders and ribbons stay.
+
 **Status: [accepted] 2026-10-21 (section 27.3, shots: 29.4).** Issue #339 is closed; implementation: #330 (arena AR1), #346 (layers LY2), #351 (FX3), #352 (SH1), #353 (IN3, the bonus on the head), #354 (EF2). A continuation of #335: the map style is chosen (section 26.3), the current order ribbons next to it "do not look very good" (the owner, 2026-10-21).
 
 Mockup: [`mockups/orders-style.html`](mockups/orders-style.html): self-contained, opens from a file, no network; **the same map `arteriya` (now `artery`, #390) and the chosen style** (restrained shading with the border highlighting of "pronounced", T2, haze F1, lanes R1, a square packet). Six scenes, each with axes with variant switches (**3-4 variants per element plus the current look**, section 23), "side by side" shows all the variants of an axis, scenarios, a clock with a time slider (play, pause, speed), grayscale, "reduced motion", scale 60% / 100% / 200%, a frame by address (`orders-style.html#s=plan&rib=4&side=3&p=1&t=2.6`). The fight engine in the mockup plays the DEC-24 and DEC-32 rules round by round and is checked against the table of examples of `mechanics.md` on the page (scene 6).
@@ -1731,6 +1735,8 @@ FPS prices: estimates from the measurement of section 24.4 (the ratio to flat dr
 ---
 
 ## 29. Shots in the fight on the map: animation variants (#339)
+
+> **Replaced, 2026-12-30 (#1077, sections 84 to 86):** the shots of the line-up.
 
 **Status: [accepted] 2026-10-21 (section 29.4).** Issue #339 is closed; implementation: #351 (FX3, the common part), #352 (SH1). Basis: the owner's choice of 2026-10-21 on scene 4 (section 27.3): the FX3 "Expressive" effects, strength medium, arena AR1; the owner wants the shots themselves to look better and "not so banal".
 
@@ -2256,6 +2262,8 @@ Small fixes from the `mvp-4` playtest of 2026-11-05, straight into code (no mock
 
 ## 45. Advantage and disadvantage badges (#791, variant 8 "Chevrons" of #776) **[accepted]**
 
+> **Replaced, 2026-12-30 (#1077, sections 84 to 86):** the chevrons of the arena chips. In a fight a chevron stands over the helmet that carries it; the marks on the map stay.
+
 The owner's decision of 2026-11-06 and 2026-11-07 (mockup `docs/design/mockups/unit-badges.html`, the choice in #776): the badge is variant 8 "Chevrons", a count by strokes, on helmets (the only unit look since 2026-11-07, #801); the arena follows "On chips".
 
 - **The shape.** Up to three chevrons stacked `0.46` of their size apart: ^ up, green `--badge-up`, an advantage; v down, red `--badge-down`, a disadvantage. Above three one chevron and the number, `9+` above nine. Every stroke lies on a dark outline (`--bg`, the stroke plus 2.6 units), so the mark reads on every terrain, on the own blue and on the enemy red. The direction tells it, the colour only repeats it (AGENTS.md 7.4).
@@ -2281,10 +2289,12 @@ The owner's feedback of 2026-11-07 on #791 and #793.
 
 - **No plan banner.** The bottom-left pill of a planned order ("Planned order", its key, "Shift + wheel over the target sets the bonus", and the gathering row with "Release now") is gone. Shift + hover + wheel over a target is unchanged (`E` + hover + wheel since DEC-48, #896, section 68) and the counter over the target says the bonus; the help panel keeps its lines; a gathering plan is let go by `F` or the sector of the group menu, which show its progress.
 - **A plain tooltip for a gathering group.** The tooltip of an own group whose plan gathers its bonus shows only the charges, like any other own group: no "Plan bonus +N of M" block and no paragraph of the rule.
-- **The last shots land on something.** When a fight ends and a side's token goes at once (it died or retreated), the tracers of the last round used to end in empty space. The place keeps a faded helmet of that side (`leaverLayout.ts`, drawn by `EffectsView`) until the last shot lands, then it fades with the afterglow of the tracers. Not drawn for a side whose token still stands. Presentation only: the places are the remembered tokens, the times are shares of a round.
+- **The last shots land on something** (gone with the arena, #1077: the unit that is hit stands until the shot lands). When a fight ends and a side's token goes at once (it died or retreated), the tracers of the last round used to end in empty space. The place keeps a faded helmet of that side (`leaverLayout.ts`, drawn by `EffectsView`) until the last shot lands, then it fades with the afterglow of the tracers. Not drawn for a side whose token still stands. Presentation only: the places are the remembered tokens, the times are shares of a round.
 - **The recruit plate (not a bug).** The yellow dashed rectangle above a city that the owner saw is the cell of the recruit queue (section 32): a solid amber cell with a dashed amber ring means a unit is ready and the city has no room for it (DEC-25); up to `recruit.queue_max` cells (3) stand side by side, one per queued unit.
 
 ## 48. The bonus shot and the fight outcome (#812) **[accepted]**
+
+> **Replaced, 2026-12-30 (#1077, sections 84 to 86):** the "Kill feed" and the loss numbers are gone. The octagram stays the head of a bonus shot.
 
 > **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the look of a fight's result waits for a rework (schematic first).
 
@@ -2292,7 +2302,7 @@ The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome
 
 - **The bonus shot: variant 7 "Octagram".** A bonus tracer is an ordinary tracer (path, tail, glow, dark underlay, timing, the owner's colour, sparks and the hit burst with the dashed ring and the paler flash) with a different head: an outer square 1.3 times the inner one, lighter than the side's colour and turned 45 degrees, an inner square in the side's colour, a small light square in the middle (the opponent's: dark), the two big ones turning against each other (`octaAngles`, a pure function of the age of the round: about 4.2 and 3.3 rad per second of a 2 s round). The two big squares are baked sprites (`octagramSpec` in `bakedShapes.ts`, per part, side and colour, via `SpriteCache` like the helmets and badges): the colour in the usual gradient under a dark outline, a light rim, a soft highlight inside (the opponent's has the second, dark contour instead, as its real head), a small light square in the middle (the opponent's: dark on a light rim). The head swells from 55 % to full size at the start of the flight and the turn eases in from a still start. Pooled sprites in a layer above the particles, no filter, no `Graphics` per shot. The rows of the kill feed are baked too (`feedRowSpec`: the arena plate's shadow, rim and fill, a thick or a thin outline). The shape (two turning squares) tells the bonus, the tail's colour the side. The bonus is not tied to its source: terrain, plan and bunker look the same. The chevron is not shot anywhere any more; the sparks of a bonus hit are squares, bigger than a real shot's.
 - **The arena is unchanged.** Chips, badges, the bar and the plate of a fight going on keep their look and behaviour.
-- **The outcome: variant 9 "Kill feed"** (removed by the owner, 2026-12-29, section 88, not in the client yet). Replaces the two tinted plates with `−0` and `−2` and the word pill above them. `render/fightView.ts` (`drawFeeds`) and `render/feedLayout.ts`: for each `fight_ended` event within 3 s two rows (118 by 34 px, `FEED` in `style.ts`) beside the node, the own one above. A row is a dark plate, the baked helmet chip of the side (the opponent's faces left, as in the arena), `−N` (the losses of the whole fight, as in the event) and, on the winner's row only, the glyph of `fightResult` (flag for `captured`, shield for `held`). The winner is told by a thick light outline and the glyph, the other row by a thin grey outline, so nothing rests on colour alone (the chip's shape and the side of the pair also tell who is who). A fight nobody won (both retreated) has no outline and no glyph, as in the mockup. The verdict is read from `winner` and `captured` of the event, nothing is computed. The feed slides in from the side of the node's far edge over the first 8 % of its life (not with "less motion"), then fades in the last 30 %.
+- **The outcome: variant 9 "Kill feed"** (removed by the owner, 2026-12-29, section 88; out of the client since #1077). Replaces the two tinted plates with `−0` and `−2` and the word pill above them. `render/fightView.ts` (`drawFeeds`) and `render/feedLayout.ts`: for each `fight_ended` event within 3 s two rows (118 by 34 px, `FEED` in `style.ts`) beside the node, the own one above. A row is a dark plate, the baked helmet chip of the side (the opponent's faces left, as in the arena), `−N` (the losses of the whole fight, as in the event) and, on the winner's row only, the glyph of `fightResult` (flag for `captured`, shield for `held`). The winner is told by a thick light outline and the glyph, the other row by a thin grey outline, so nothing rests on colour alone (the chip's shape and the side of the pair also tell who is who). A fight nobody won (both retreated) has no outline and no glyph, as in the mockup. The verdict is read from `winner` and `captured` of the event, nothing is computed. The feed slides in from the side of the node's far edge over the first 8 % of its life (not with "less motion"), then fades in the last 30 %.
 - **Several fights ending together.** The feeds are placed one by one by `layoutFeeds` (scaled-world px, like `arenaLayout.ts`): the default spot is up and to the right of the node; if it is taken by another feed, a plate of a fight going on, another city or the edge of the screen, the search tries the other side of the node and blocks above and below it and takes the cheapest. At most six feeds at once.
 - **Left out on purpose.** The bonus source is not drawn, and the blinking of the unit's chevron badge on a bonus shot (an option of the mockup) is not done.
 
@@ -2602,6 +2612,8 @@ The second out-of-game piece of #826: intro B "Grain" of round 3 (section 56) on
 - **Tests and shots**: the e2e players mark the scene seen; `/?menu=welcome-intro&t=<s>` freezes a moment (`mise run shots`: `screen-intro-<s>.png`).
 
 ## 61. In-game style 4/6: fights and captures (#856) **[implemented]**
+
+> **Replaced, 2026-12-30 (#1077, sections 84 to 86):** Parry, Arena, Kill feed and Walk in, with their files (`parry*`, `walk*`, `arena*`, `feed*`, `fightView.ts`). The capture (flood, ring, flag) stays; it waits until the winner has walked in and paid.
 
 The fight and capture topics of the Combined view of round 5 (sections 54d, 54j, 55), on top of pieces 1 to 3. Code: `render/parryLayout.ts` and `render/parryView.ts` (the shots), `render/walkLayout.ts` (Walk in), the Engraved specs of `bakedShapes.ts` (chips, arena plate, feed rows, octagram), `fightView.ts` (arena and feed), `floodView.ts` (the front), `effectsView.ts` (the ring and the flag).
 
@@ -3077,7 +3089,7 @@ These replace looks accepted earlier: the arena plate (#327), the "Kill feed" (#
 
 The style-fit list, the blind checks, the table of variants and the recommendation (**A Battle ring**, fallback **C Under the name**) are in #1077. Every variant is client only; no DEC, protocol or simulation change. The mockup redraws its signs every frame; the client must bake them (one texture per look, a bounded key).
 
-## 84. A fight as a line-up, round 2 (#1077) **[answered by the owner, 2026-12-27; goes on in section 85]**
+## 84. A fight as a line-up, round 2 (#1077) **[answered by the owner, 2026-12-27; goes on in section 85]** **[implemented, #1077]**
 
 **The owner's answer.** The chevrons are good and stay as they are. In no look can spent units be told from charged ones: the main thing to solve. After a shot the units go too far away. Once a fight is decided, the survivors gather under one helmet at once, not only in the city. No arrangement was named; round 3 goes on with B Field, the recommendation of round 2. The page of the mockup now shows round 3; the looks A, C and D are in the git history (commit `c73f8db`), their frames below stay.
 
@@ -3116,7 +3128,7 @@ A reinforcement comes up its road and takes its place, charged to the front, emp
 
 The blind readings, the critique, the table and the recommendation (**B Field**, fallback **A Wall**; the charge taken **at contact**) are in #1077. The look needs no DEC, protocol or simulation change. It replaces the arena plate (#327) and the "Kill feed" (#812, section 48).
 
-## 85. A fight as a line-up, round 3 (#1077) **[the flow accepted by the owner, 2026-12-27; the look of a spent unit: 2 Soft, section 86]**
+## 85. A fight as a line-up, round 3 (#1077) **[the flow accepted by the owner, 2026-12-27; the look of a spent unit: 2 Soft, section 86]** **[implemented, #1077]**
 
 **The owner's answer.** Accepted: the flow of the fight (the line-up in the open in front of the city, the short fall-back, one helmet once the fight is decided), with the plains taking the charge **at contact**, which is also his decision on the rule (DEC-45 in `mechanics.md`, #1083). Not accepted: the look of a spent unit. In Dark the complete lack of a fill strikes the eye too much; the hatch should stay, but darker. The arena plate (#327) and the "Kill feed" (#812, section 48) are replaced when the client code of the line-up comes. The looks "Dark and charge" and "Hatched" and the switch of the plains charge left the page (git history: commit `76a0a4b`).
 
@@ -3165,7 +3177,7 @@ Looks 1 and 2 are measured on an ordinary screen (1 pixel per css pixel); on a h
 
 The readings, the places of the client the change of the big helmet touches, the table and the recommendation (**1 Dark**) are in #1077. No DEC, protocol or simulation change.
 
-## 86. A fight as a line-up, round 4: a dark hatch for spent units (#1077) **[accepted: 2 Soft, the owner, 2026-12-27]**
+## 86. A fight as a line-up, round 4: a dark hatch for spent units (#1077) **[accepted: 2 Soft, the owner, 2026-12-27]** **[implemented, #1077]**
 
 **The owner's answer.** **2 Soft**, for the small helmet and for the big one with a number, on the map and in a city. The code comes after all the mockup choices of this pass. The rule of the plains charge at contact is in the game since #1083; drawing it in the line-up is part of the client issue of the line-up. The mockup of recruiting (section 87) already uses Soft.
 
@@ -3201,6 +3213,18 @@ First an ordinary screen (1 pixel per css pixel), then a high density one (2); o
 The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC, protocol or simulation change. In the client it is the inside of a dome in `bakedShapes.ts` and new visual references.
 
 **Also changed:** the charge the plains take leaves to where nothing stands: down from its unit, turned away from names, buildings under way, cities and other units.
+
+**In the client (#1077).** One line-up in the code, from the facts of the view to the picture:
+
+- `lineFacts.ts` reads a snapshot and the fight events, `lineTeller.ts` turns them into a `Story` (`lineStory.ts`): for every unit the times and places it stands at, its charge, its chevrons, its end. `lineDrill.ts` says who stands where and who shoots, `lineGround.ts` and `linePlace.ts` find the ground, `lineBlocks.ts` and `lineLand.ts` what to keep clear of, `lineStage.ts` what the rest of the map shows meanwhile, `lineView.ts` draws. A frame is a function of the clock: pause, seek, speeds and a reconnect need nothing of their own. Met in the middle, a fight stands as the view says, without an opening.
+- **Obstacles** are the places as section 93 draws them: names with their buildings, laurels, the star, the barracks on its foundation, other cities, the points of the enemy's plans, other line-ups, water and foreign land. The siege arc slides along the edge past the laurel, the star and the figure of the room.
+- **The capital.** Hit 0.4 s, gathered 0.2 s, walked in 0.3 s, paid at once: the city changes its colour 0.9 s after the tick, the result opens 1.5 s after it on the picture.
+- **The city waits.** Until the winner has paid the place keeps its old owner, walls and roads on the map; the numbers of the match do not wait. No charge travels to it meanwhile.
+- **The number on the big helmet** is left out where the figure at the foot of the place says it (section 93).
+- **An own order of a group that fights on its road** is not drawn: its ribbon would lie over both sides.
+- **Less motion**: the state after each round, without the ways between.
+- **For the fallen (#1110)**: `Story.fallen` holds every unit lost to a shot with the moment it was hit, its place is `LinePlaces.poseOf` of that moment, `Story.lastShot` is the moment the last shot of the fight has landed. Until then a lost unit breaks up as above.
+- **Frames**: the scenes `fight_*` play recorded fights (`scripts/fight_films.py`), `fights_many` is the worst case of `mise run perf`; `mise run shots` adds the strips `strip-*.png`.
 
 ## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[accepted, the owner, 2026-12-29; no client code yet]**
 
