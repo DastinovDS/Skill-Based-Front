@@ -527,8 +527,8 @@ def test_mirrored_commands_give_the_mirrored_state(path: Path, rules: Ruleset) -
         sent += sum(e.kind == "packet_sent" for e in events)
         moves_on_edges += sum(isinstance(g.location, OnEdge) for g in state.groups.values())
         _assert_mirrored(state, groups)
-        full = [n.recruit_full for n in match.view(1).nodes]
-        assert [n.recruit_full for n in match.view(0).nodes] == [full[m] for m in mapdef.mirror_nodes]
+        own, other = (match.view(p).nodes for p in (0, 1))
+        assert all(n.recruit_full == other[mapdef.mirror_nodes[n.id]].recruit_full for n in own)
         if match.finished:
             break
         pending = _decide(state, rules, 0) if tick % DECIDE_EVERY == 0 else []

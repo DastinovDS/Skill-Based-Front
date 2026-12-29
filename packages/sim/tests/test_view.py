@@ -497,7 +497,12 @@ def test_dec25_recruit_full_only_for_own_cities(rules: Ruleset) -> None:
     state.nodes[2].recruit_queue = 3
     _add(state, 1, AtNode(4), city_capacity(state, rules, 4), 0)  # a full city of the enemy
     assert [n.recruit_full for n in _view(state, rules).nodes] == [
-        False, False, None, None, None, None
+        False,
+        False,
+        None,
+        None,
+        None,
+        None,
     ]
     assert _view(state, rules, player=1).nodes[4].recruit_full is True
     mapdef = state.map
