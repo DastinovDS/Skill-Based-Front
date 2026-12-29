@@ -7,7 +7,6 @@ import { EntityKit, Token } from './shapes.ts';
 import { helmet, helmetExtent } from '../units/helmet.ts';
 import { UNIT_SIDES, YOU } from './style.ts';
 import { testSprites } from './testSprites.ts';
-import { createLayers } from './layers.ts';
 
 // The helmet (#784, variant Full of #775) is three baked sprites (U1, #347): the back with its
 // shadow, casing, strap and plate, the charge fill shown from the bottom by a crop of its frame, and
@@ -178,7 +177,7 @@ describe('Token, the helmet as baked sprites', () => {
   });
 });
 
-describe('helmetFit: a unit icon stays inside the capacity ring (#940)', () => {
+describe('helmetFit: a unit icon stays inside the edge (#940)', () => {
   const span = (width: number): number => {
     const e = helmetExtent(helmet('own', width));
     return Math.max(e.right, -e.left, e.bottom, -e.top);
@@ -194,39 +193,5 @@ describe('helmetFit: a unit icon stays inside the capacity ring (#940)', () => {
     expect(span(width)).toBeLessThanOrEqual(12.2);
     // The opponent's helmet is the mirror image: the same size, to a quarter unit.
     expect(helmetFit('enemy', 29.6, 12)).toBeCloseTo(width, 0);
-  });
-});
-
-describe('Token, the badges over the outlines (#797)', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('draws its badges through the badge layer, above the overlay, its token still their parent', () => {
-    vi.spyOn(CanvasTextMetrics, 'measureText').mockImplementation(
-      (text: string) => ({ width: text.length * 7, height: 14 }) as CanvasTextMetrics,
-    );
-    const layers = createLayers();
-    const kit = new EntityKit(0, testSprites(), layers.badges);
-    const token = new Token(kit, 1);
-    layers.layer.groups.addChild(token.view);
-    token.set({
-      owner: 0,
-      counts: { units: 3, charged: 3 },
-      inside: true,
-      badges: [{ dir: 'down', count: 1 }],
-    });
-    expect(token.badgeKeys).toHaveLength(1);
-    const [attached] = layers.badges.renderLayerChildren;
-    expect(layers.badges.renderLayerChildren).toHaveLength(1);
-    // The badges follow the token (position, scale, fade) and are drawn after the intents.
-    expect(attached?.parent).toBe(token.view);
-    const order = layers.world.children;
-    expect(order.indexOf(layers.badges)).toBeGreaterThan(order.indexOf(layers.layer.intents));
-    // A token that goes takes its badges out of the layer.
-    token.view.destroy({ children: true });
-    expect(layers.badges.renderLayerChildren).toHaveLength(0);
-    kit.destroy();
-    layers.world.destroy({ children: true });
   });
 });

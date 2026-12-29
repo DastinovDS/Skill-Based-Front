@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FlowIdle, GroupView, NodeView, PacketView, View } from '../protocol.gen.ts';
-import { flowOn, starvingNodes } from './flowLayout.ts';
+import { starvingNodes } from './flowLayout.ts';
 
 interface Spec {
   owner?: 0 | 1 | null;
@@ -68,15 +68,6 @@ const packet = (edge: number, from: number, to: number): PacketView => ({
   arrive_tick: 30,
   path: [to],
   dest_tick: 30,
-});
-
-describe('the flow fields in the view', () => {
-  it('flowOn: the fields are there when leaf_shift is a number', () => {
-    expect(flowOn(view(0))).toBe(true);
-    expect(flowOn(view(1))).toBe(true);
-    const old = view(0);
-    expect(flowOn({ ...old, me: { ...old.me, leaf_shift: null } })).toBe(false);
-  });
 });
 
 describe('the node marks: starving', () => {

@@ -492,6 +492,7 @@
         {kicker}
         {map}
         {orders}
+        capitalVp={hud?.current?.vpNext.capital ?? 0}
         anchors={{
           node: (id: number) => canvas?.nodeAnchor(id) ?? null,
           group: (id: string) => canvas?.groupAnchor(id) ?? null,

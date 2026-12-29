@@ -19,7 +19,7 @@ import {
   MENU_BORDER,
   MENU_INK,
   MENU_LANE,
-  MENU_RING,
+  menuEdge,
   menuCity,
   type MenuLand,
 } from './menuPieces.ts';
@@ -350,14 +350,19 @@ function drawCity(
   c.translate(at.x, at.y);
   c.scale(p.k, p.k);
   c.translate(-at.x, -at.y);
-  c.globalAlpha = 0.8;
+  const edge = menuEdge(piece, side);
+  c.globalAlpha = 0.86;
   c.strokeStyle = C.cut;
-  c.lineWidth = MENU_RING.cut;
-  c.stroke(new Path2D(piece.ring.cut));
-  c.globalAlpha = 0.85;
-  c.strokeStyle = C.ink;
-  c.lineWidth = MENU_RING.room.width;
-  c.stroke(new Path2D(piece.ring.room));
+  c.lineWidth = edge.outer - r;
+  circle(c, at, (edge.outer + r) / 2);
+  c.stroke();
+  c.globalAlpha = 1;
+  c.strokeStyle = side === 'neutral' ? C.neutral : C.ink;
+  for (const line of edge.lines) {
+    c.lineWidth = line.width;
+    circle(c, at, line.r);
+    c.stroke();
+  }
   c.globalAlpha = 0.85;
   c.fillStyle = C.cut;
   circle(c, at, r + 3.2);
@@ -443,7 +448,7 @@ function drawNames(c: CanvasRenderingContext2D, p: MapPaint): void {
   for (const node of p.scene.nodes) {
     if (!node.city) continue;
     const text = node.name.toUpperCase();
-    const y = node.world.y + menuCity(node.kind, node.world).ring.radius * p.k + 11 * px;
+    const y = node.world.y + menuCity(node.kind, node.world).ring * p.k + 11 * px;
     c.globalAlpha = 0.7;
     c.strokeStyle = p.colours.plate;
     c.strokeText(text, node.world.x, y);

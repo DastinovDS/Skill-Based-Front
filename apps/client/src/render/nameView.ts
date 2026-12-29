@@ -5,13 +5,11 @@ import {
   CAPTION,
   captionKind,
   captionScale,
-  captionTop,
   captionVisible,
   type CaptionKind,
 } from './nameLayout.ts';
+import type { SignFade } from './mapSigns.ts';
 import { BG, PAPER } from './style.ts';
-
-const NO_BARS: ReadonlySet<number> = new Set();
 
 interface Caption {
   readonly kind: CaptionKind;
@@ -34,12 +32,12 @@ export class NameView {
   private readonly captions: (Caption | null)[];
   private readonly styles: Record<CaptionKind, TextStyle>;
   private cameraScale = 1;
-  private withBar: ReadonlySet<number> = NO_BARS;
 
   constructor(
     private readonly map: MapFile,
     layers: MapLayers,
-    private readonly radiusOf: (node: number) => number,
+    /** Where the caption of a place begins, world units below its middle (`CityView.captionTop`). */
+    private readonly topOf: (node: number) => number,
     resolution: number,
   ) {
     const style = (kind: CaptionKind): TextStyle =>
@@ -98,14 +96,20 @@ export class NameView {
     }
   }
 
-  /**
-   * A new snapshot may change the size of a city (its capacity class): the captions follow.
-   * `withBar`: the provinces that show a warehouse bar (own ones); their caption
-   * sits under it.
-   */
-  refresh(withBar: ReadonlySet<number> = NO_BARS): void {
-    this.withBar = withBar;
+  /** The signs of the places changed with a snapshot: the captions stand under them. */
+  refresh(): void {
     this.place();
+  }
+
+  /** The names of `moved` came or went a step (`City names`), and the captions of `pushed` moved. */
+  show(names: SignFade, moved: readonly number[], pushed: readonly number[]): void {
+    for (const id of moved) {
+      const caption = this.captions[id];
+      if (caption !== undefined && caption !== null)
+        caption.text.alpha = CAPTION[caption.kind].alpha * names.of(id);
+    }
+    for (const id of moved) this.placeOne(id);
+    for (const id of pushed) this.placeOne(id);
   }
 
   destroy(): void {
@@ -115,18 +119,19 @@ export class NameView {
   }
 
   private place(): void {
-    const scale = captionScale(this.cameraScale);
-    this.map.nodes.forEach((node, id) => {
-      const caption = this.captions[id];
-      if (caption === undefined || caption === null) return;
-      const visible = captionVisible(caption.kind, this.cameraScale);
-      caption.box.visible = visible;
-      if (!visible) return;
-      caption.box.scale.set(scale);
-      caption.box.position.set(
-        node.x,
-        node.y + captionTop(caption.kind, this.radiusOf(id), this.withBar.has(id)),
-      );
+    this.captions.forEach((_, id) => {
+      this.placeOne(id);
     });
+  }
+
+  private placeOne(id: number): void {
+    const caption = this.captions[id];
+    const node = this.map.nodes[id];
+    if (caption === undefined || caption === null || node === undefined) return;
+    const visible = captionVisible(caption.kind, this.cameraScale);
+    caption.box.visible = visible;
+    if (!visible) return;
+    caption.box.scale.set(captionScale(this.cameraScale));
+    caption.box.position.set(node.x, node.y + this.topOf(id));
   }
 }

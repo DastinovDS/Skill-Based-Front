@@ -36,9 +36,9 @@ export interface CoachMarks {
   readonly roads: readonly (readonly [number, number])[];
   /** Roads whose moving charges (the packets) are lit, each one, by their two end nodes (P8). */
   readonly charges: readonly (readonly [number, number])[];
-  /** The VP badge of these cities is ringed. */
+  /** The laurel of these cities' points is ringed. */
   readonly vpBadges: readonly number[];
-  /** The capacity ring of these places is lit itself, segment by segment (review 4, P3). */
+  /** The figure of the room of these places shows and is lit itself (review 4, P3). */
   readonly capacities: readonly number[];
   /** The warehouse row under these places is lit itself (P3). */
   readonly warehouses: readonly number[];
@@ -62,14 +62,15 @@ export interface CoachMarks {
 
 /** The look of a Compass mark in world units (the walkthrough's marks at the map's fit scale). */
 export const COMPASS = {
-  /** From the capacity ring of the place to the inner ring. */
+  /** From the edge of the place to the inner ring. */
   gap: 9,
   /** From the inner ring to the outer, dashed one. */
   step: 6,
   /** The wide ring (capacity, a fight) stands this much further out. */
   wide: 5,
-  /** Around a VP badge. */
-  badge: 9,
+  /** Around the laurel of a city's points: at least `badge`, `badgeClear` outside a bigger one. */
+  badge: 14,
+  badgeClear: 3,
   /** Around an enemy figure on a road. */
   figure: 15,
   /** The rails of a road mark stand this far either side of the road. */

@@ -14,7 +14,7 @@ import { FEED } from './style.ts';
 /** One feed to place: the node (or the point on a road) and the ring of its city. */
 export interface FeedSlot {
   readonly at: Point;
-  /** Radius of the capacity ring of the city in world units; 0 on a road. */
+  /** Radius of the edge of the city in world units; 0 on a road. */
   readonly ring: number;
 }
 

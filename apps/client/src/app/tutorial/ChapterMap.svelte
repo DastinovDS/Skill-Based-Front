@@ -83,7 +83,7 @@
     {/each}
     {#each nodes as node (node.id)}
       {@const r = radius(node)}
-      <!-- The capacity ring of the map, as a faint ruled ring round every place. -->
+      <!-- The edge of a place on the map, as a faint ruled ring round every place. -->
       <circle cx={node.x} cy={node.y} r={r + 6 * k} class="cap-ring" />
       {#if node.city}
         <circle cx={node.x} cy={node.y} r={r + 2.5 * k} class="cut" />

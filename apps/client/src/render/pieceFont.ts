@@ -36,3 +36,10 @@ export function usePieceFont(styles: readonly TextStyle[]): void {
     () => undefined,
   );
 }
+
+/** Calls `ready` once EB Garamond is loaded, if it is not there yet: baked figures are baked anew. */
+export function onPieceFont(ready: () => void): void {
+  const set = fonts();
+  if (set === null || pieceFamily() === FONT.text) return;
+  set.load(PROBE).then(ready, () => undefined);
+}

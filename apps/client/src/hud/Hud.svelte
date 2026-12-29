@@ -215,7 +215,13 @@
     queue={data?.node?.recruitQueue ?? null}
     city={data?.node ?? null}
   />
-  <GroupRadial {orders} {anchors} group={data?.group ?? null} {mergeable} />
+  <GroupRadial
+    {orders}
+    {anchors}
+    group={data?.group ?? null}
+    place={data?.node ?? null}
+    {mergeable}
+  />
   <SelectionCard {orders} groups={data?.groups ?? []} />
   <StackRadial {orders} {anchors} names={hud.nodeName} />
   <GroupTip group={data?.hovered ?? null} {anchors} />

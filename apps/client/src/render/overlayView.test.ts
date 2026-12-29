@@ -15,7 +15,7 @@ import {
   UNIT_SIDES,
 } from './style.ts';
 import { createLayers } from './layers.ts';
-import { OverlayView } from './overlayView.ts';
+import { atFoot, OverlayView } from './overlayView.ts';
 import { tickCorners, tickCornersFor, tickProgress } from './cornerTicks.ts';
 import { helmetWidth } from './helmetFit.ts';
 import { helmet } from '../units/helmet.ts';
@@ -32,6 +32,14 @@ function setup() {
 }
 
 describe('OverlayView', () => {
+  it('keeps the strokes of a target off the foot of a place, where its name stands (#1107)', () => {
+    const open = Array.from({ length: 16 }, (_, j) => j).filter((j) =>
+      atFoot((j / 16) * Math.PI * 2),
+    );
+    // Straight down (y grows down) and one tick to each side.
+    expect(open).toEqual([3, 4, 5]);
+  });
+
   it('draws no ring round a hovered city, only round a selected one (#928)', () => {
     const { layers, view, none } = setup();
     const state = (over: Partial<OverlayState>): OverlayState => ({

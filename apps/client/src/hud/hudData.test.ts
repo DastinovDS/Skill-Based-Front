@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { MapFile, SnapshotMsg } from '../protocol.gen.ts';
 import { DEV_RULES } from './devFeed.ts';
-import { buildHudData, type HudContext } from './hudData.ts';
+import { buildHudData, placeFigure, type HudContext } from './hudData.ts';
 
 const snapshotFiles = import.meta.glob<string>(
   '../../../../packages/protocol/fixtures/server/snapshot_fog.json',
@@ -47,11 +47,41 @@ describe('buildHudData: the numbers of the snapshot', () => {
     expect(buildHudData({ ...ctx, me: 1 }, fog, null).vp).toEqual({ mine: 6, enemy: 4 });
   });
 
+  it('tells what the own capital earns: the gain the other own cities leave (#1107)', () => {
+    // Section 11 of mechanics.md: a capital pays its map points times 3 (`capital_multiplier`).
+    const nodes = map.nodes.map((n) => ({
+      ...n,
+      vp: n.id === 0 ? 1 : 2,
+      capital_of: n.id === 0 ? (0 as const) : null,
+    }));
+    const view = {
+      ...fog.view,
+      vp_gain: [3 * 1 + 2, 0] as [number, number],
+      nodes: fog.view.nodes.map((n) => ({ ...n, owner: n.id < 2 ? (0 as const) : null })),
+    };
+    const own = buildHudData({ ...ctx, map: { ...map, nodes } }, { ...fog, view }, null);
+    expect(own.vpNext.capital).toBe(3);
+  });
+
   it('lists the groups and nodes to pick from', () => {
     expect(data.groups).toEqual([
       { id: '71ad4e0c9b2f6358', units: 3, charged: 2, mode: 'attack', node: 0, planned: false },
     ]);
     expect(data.nodes.map((n) => n.owner)).toEqual(['mine', 'enemy', 'enemy']);
+  });
+});
+
+describe('placeFigure: the room of an own place in its menu (ui-style 93)', () => {
+  const at = (units: number, capacity: number) => {
+    const node = buildHudData(ctx, fog, { kind: 'node', id: 0 }).node;
+    if (node === null) throw new Error('node 0');
+    return placeFigure({ ...node, capacity, mine: { units, charged: 0 } });
+  };
+
+  it('says the units over the room, amber only with units too many', () => {
+    expect(at(0, 6)).toEqual({ text: '0/6', over: false });
+    expect(at(8, 8)).toEqual({ text: '8/8', over: false });
+    expect(at(12, 10)).toEqual({ text: '12/10', over: true });
   });
 });
 

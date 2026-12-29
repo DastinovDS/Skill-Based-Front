@@ -6,11 +6,8 @@ import {
   CAPTION_MIN_PX,
   captionKind,
   captionScale,
-  captionTop,
   captionVisible,
 } from './nameLayout.ts';
-import { barTop } from './cityLayout.ts';
-import { BAR_SEGMENT, PROVINCE } from './style.ts';
 
 describe('captionVisible', () => {
   it('shows a caption from its zoom threshold up, and hides it below', () => {
@@ -55,17 +52,6 @@ describe('captions', () => {
     for (const kind of ['capital', 'city_large', 'city_medium', 'city_small'] as const) {
       expect(captionKind(kind)).toBe('city');
     }
-  });
-
-  it('sit under the signs: under the bar of a city (lower for a bigger one) and the ring of a province', () => {
-    expect(captionTop('city', 20)).toBeGreaterThan(captionTop('city', 11));
-    expect(captionTop('city', 11)).toBeGreaterThan(11);
-    expect(captionTop('province', 0)).toBeGreaterThan(PROVINCE.radius);
-  });
-
-  it('sit under the warehouse bar of an own province under economy v2, clear of it (#679)', () => {
-    expect(captionTop('province', 0, true)).toBeGreaterThan(captionTop('province', 0));
-    expect(captionTop('province', 0, true)).toBe(barTop(PROVINCE.radius) + BAR_SEGMENT.height + 2);
   });
 
   it('every node of the bundled maps has a name to show', () => {

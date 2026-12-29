@@ -26,10 +26,12 @@
     kicker: string;
     map: MapFile;
     orders: OrderController;
+    /** What the player's capital earns at a credit (`HudData.vpNext.capital`). */
+    capitalVp: number;
     anchors: MapAnchors;
   }
 
-  let { coach, kicker, map, orders, anchors }: Props = $props();
+  let { coach, kicker, map, orders, capitalVp, anchors }: Props = $props();
 
   const view = $derived(coach.current);
   const card = $derived(view.card);
@@ -45,6 +47,7 @@
     label: (action: Parameters<typeof keyBindings.label>[0]) => keyBindings.label(action),
     shift: t('tutorial.shift'),
     esc: t('tutorial.esc'),
+    capitalVp,
   });
 
   const sayKey = $derived(

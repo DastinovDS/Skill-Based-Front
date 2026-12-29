@@ -113,7 +113,7 @@ export function provincesSnapshot(map: MapFile): SnapshotMsg {
       flow_idle: null,
       flow_pocket: null,
       // The own provinces and cities with a group stand on terrain with a mark: the badges stand
-      // outside the capacity ring, the helmet inside it (#940).
+      // outside the edge, the helmet inside it (#940).
       terrain_mark: TERRAIN_MARKS[n.id] ?? null,
       rally_point: null,
     };

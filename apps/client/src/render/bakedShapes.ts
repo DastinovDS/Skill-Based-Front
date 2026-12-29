@@ -1,17 +1,12 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import type { BakeSpec } from './bake.ts';
-import { capacityRing, ringRadius, type Arc } from './cityLayout.ts';
 import { ARENA_BAR, CHIP, PLATE, lighten, type ChipState } from './fightFx.ts';
-import { circleBox, shadowBox, type Box } from './shading.ts';
+import { circleBox, type Box } from './shading.ts';
 import {
-  BAKE_MARGIN,
-  BG,
-  FLOW_STARVE,
   ENEMY,
   FEED,
   YOU,
   NEUTRAL_STROKE,
-  WARN,
   BADGE,
   BADGE_DOWN,
   BADGE_UP,
@@ -22,9 +17,6 @@ import {
   INK,
   DARK_PLATE,
   PROVINCE_ENGRAVED,
-  RING_ENGRAVED,
-  VP,
-  VP_LOZENGE,
 } from './style.ts';
 import { hatchAcross } from './pieceShapes.ts';
 import {
@@ -129,8 +121,8 @@ export function cityBodySpec(
 /**
  * A province (DEC-23; Engraved, #847, mockup `provinceAt`): a dark disc, the owner's dot with an ink
  * ring, the opponent's with a second ink ring outside (the side without the hue); nobody's a thin
- * grey ring with a dot. `occupied`: units stand there, only the dark disc under the helmet. The
- * capacity ring is the city ring (`cityRingSpec`). `color`: the owner's colour (DEC-49).
+ * grey ring with a dot. `occupied`: units stand there, only the dark disc under the helmet.
+ * `color`: the owner's colour (DEC-49).
  */
 export function provinceBodySpec(
   kind: CityKind,
@@ -164,78 +156,6 @@ export function provinceBodySpec(
   };
 }
 
-function strokeArcs(
-  g: Graphics,
-  radius: number,
-  arcs: readonly Arc[],
-  style: { width: number; color: number; alpha?: number },
-): void {
-  for (const arc of arcs) {
-    g.moveTo(radius * Math.cos(arc.from), radius * Math.sin(arc.from)).arc(
-      0,
-      0,
-      radius,
-      arc.from,
-      arc.to,
-    );
-  }
-  g.stroke({ ...style, cap: 'butt' });
-}
-
-/**
- * The capacity ring (Engraved, #847; mockup `ringAt`): every place on a dark cut; a place with a unit
- * of the viewer a solid ink arc, room a hollow cell: a faint ink wash between two ink hairlines
- * either side of the ring, closed at its ends (filled against hollow, never the colour alone; the
- * wash and the closed ends keep an empty place readable on the dark city plate and on any ground,
- * #928). Above `RING_MAX_SEGMENTS` one arc with a dark notch every fifth.
- */
-export function cityRingSpec(radius: number, capacity: number, garrison: number): BakeSpec {
-  const r = ringRadius(radius);
-  const R = RING_ENGRAVED;
-  const reach = r + R.cut / 2;
-  return {
-    key: `ring:${String(radius)}:${String(capacity)}:${String(garrison)}`,
-    box: circleBox(reach + 1),
-    draw(into, tools) {
-      const ring = capacityRing(capacity, garrison);
-      const g = graphics(into);
-      strokeArcs(g, r, ring.arcs, { width: R.cut, color: CUT, alpha: R.cutAlpha });
-      strokeArcs(
-        g,
-        r,
-        ring.arcs.filter((arc) => arc.filled),
-        { width: R.filled, color: INK },
-      );
-      const room = ring.arcs.filter((arc) => !arc.filled);
-      const o = R.room.offset;
-      strokeArcs(g, r, room, { width: 2 * o, color: INK, alpha: R.room.wash });
-      for (const side of [-1, 1]) {
-        strokeArcs(g, r + side * o, room, {
-          width: tools.hair(R.room.width),
-          color: INK,
-        });
-      }
-      for (const arc of room) {
-        for (const angle of [arc.from, arc.to]) {
-          const c = Math.cos(angle);
-          const s = Math.sin(angle);
-          g.moveTo((r - o) * c, (r - o) * s).lineTo((r + o) * c, (r + o) * s);
-        }
-      }
-      if (room.length > 0) g.stroke({ width: tools.hair(R.room.width), color: INK, cap: 'butt' });
-      for (const angle of ring.notches) {
-        const inner = r - R.cut / 2;
-        const outer = r + R.cut / 2;
-        g.moveTo(inner * Math.cos(angle), inner * Math.sin(angle)).lineTo(
-          outer * Math.cos(angle),
-          outer * Math.sin(angle),
-        );
-      }
-      if (ring.notches.length > 0) g.stroke({ width: R.notch, color: CUT });
-    },
-  };
-}
-
 /** Today's colour of a city kind (the viewer Lapis, the opponent Minium): the look without colours. */
 function kindColor(kind: CityKind): number {
   return kind === 'you' ? YOU : kind === 'enemy' ? ENEMY : NEUTRAL_STROKE;
@@ -244,29 +164,6 @@ function kindColor(kind: CityKind): number {
 /** The colour of the warehouse stock of a city kind: the owner's `color` (DEC-49), grey for nobody. */
 export function stockColor(kind: CityKind, color: number = kindColor(kind)): number {
   return kind === 'neutral' ? NEUTRAL_STROKE : color;
-}
-
-/**
- * The VP badge (Engraved, #847; mockup `vpBadge`): a gilt lozenge, a dark square turned 45 degrees
- * with two gilt squares inside its edge (the number is a Text over it, gilt too).
- */
-export function vpBadgeSpec(): BakeSpec {
-  const V = VP_LOZENGE;
-  const lozenge = (g: Graphics, side: number): Graphics => {
-    const h = (side * Math.SQRT2) / 2;
-    return g.poly([0, -h, h, 0, 0, h, -h, 0]);
-  };
-  const reach = (V.side * Math.SQRT2) / 2;
-  return {
-    key: 'vp-badge',
-    box: circleBox(reach + 1),
-    draw(into, tools) {
-      const g = graphics(into);
-      lozenge(g, V.side).fill(DARK_PLATE);
-      lozenge(g, V.outer).stroke({ width: tools.hair(V.width), color: VP, join: 'miter' });
-      lozenge(g, V.inner).stroke({ width: tools.hair(V.width), color: VP, join: 'miter' });
-    },
-  };
 }
 
 // --- Helmets (#784, variant Full of #775) ------------------------------------------------------------
@@ -660,33 +557,6 @@ export function octagramSpec(part: OctaPart, enemy: boolean, color: number): Bak
         .stroke({ width: OCTA_LOOK.casing, color: CASING, join: 'miter' });
       const m = half * 0.32;
       g.rect(-m, -m, 2 * m, 2 * m).fill(enemy ? CASING : INK);
-    },
-  };
-}
-
-// --- Supply flow ---------------------------------------------------------------------------------
-
-/**
- * The starving mark (DEC-43, ui-style 42): an amber triangle with an exclamation mark, a shape and
- * a glyph so that it is not told by colour alone. Centred on its middle; the same texture for every
- * node.
- */
-export function starveMarkSpec(): BakeSpec {
-  const { half, height } = FLOW_STARVE;
-  return {
-    key: 'flow-starve',
-    box: shadowBox(
-      { x: -half - 1, y: -height / 2 - 1, width: 2 * half + 2, height: height + 2 },
-      BAKE_MARGIN,
-    ),
-    draw(into) {
-      const g = graphics(into);
-      g.poly([0, -height / 2, half, height / 2, -half, height / 2])
-        .fill(WARN)
-        .stroke({ width: 1.6, color: BG, join: 'round' });
-      // The bang: a bar and a dot, cut from the dark of the background.
-      g.roundRect(-1, -height / 2 + 5.5, 2, 5, 1).fill(BG);
-      g.circle(0, height / 2 - 3.4, 1.25).fill(BG);
     },
   };
 }

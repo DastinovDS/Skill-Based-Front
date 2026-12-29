@@ -5,7 +5,7 @@
   import type { MapAnchors } from '../render/anchors.ts';
   import { cityChoices } from './cityChoices.ts';
   import { formatCentis } from './format.ts';
-  import type { NodeInfo } from './hudData.ts';
+  import { placeFigure, type NodeInfo } from './hudData.ts';
   import type { NodeNamer } from './nodeName.ts';
   import Radial from './Radial.svelte';
   import { BAR_CLEAR, halfFor, spreadAngles, type RadialItem } from './radial.ts';
@@ -187,6 +187,7 @@
     label={tf(province ? 'city.titleProvince' : 'city.title', { node: names(target) })}
     at={() => anchors.node(target)}
     {ring}
+    figure={city === null || (province && city.mine.units === 0) ? null : placeFigure(city)}
     half={halfFor(count)}
     top={BAR_CLEAR}
     hover={menu.hover}

@@ -24,6 +24,9 @@ describe('renderRules: the numbers the map draws with, from one ruleset (ARC-C02
         factory: { ticks: rules.factory.build_ticks, charges: rules.factory.cost },
       },
       fortBuildTicks: rules.fort.build_ticks,
+      attritionTicks: rules.capacity.attrition_ticks,
+      // Not in `ruleset_public`: the value every ruleset has.
+      starveTicks: 100,
     });
   });
 

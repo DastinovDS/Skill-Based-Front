@@ -19,7 +19,12 @@ import { CUT_SOLIDS } from '../theme/cutIcons.ts';
 /** How many instructions of each kind a spec draws (nothing needs WebGL: `draw` only fills a container). */
 function drawn(spec: BakeSpec): Record<string, number> {
   const into = new Container();
-  spec.draw(into, { gradient: (color) => color, ramp: (top) => top, hair: (width) => width });
+  spec.draw(into, {
+    gradient: (color) => color,
+    ramp: (top) => top,
+    hair: (width) => width,
+    textResolution: (d) => d,
+  });
   const count: Record<string, number> = {};
   for (const child of into.children) {
     if (!(child instanceof Graphics)) continue;

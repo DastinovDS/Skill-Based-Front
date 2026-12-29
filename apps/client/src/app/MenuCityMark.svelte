@@ -1,7 +1,7 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  import { MENU_RING, type MenuCity } from './menuPieces.ts';
+  import { menuEdge, type MenuCity } from './menuPieces.ts';
   import { starPoints } from './menuScene.ts';
 
   interface Props {
@@ -16,17 +16,33 @@
 
   const c = $derived(piece.at);
   const r = $derived(piece.radius);
+  const edge = $derived(menuEdge(piece, side));
   const transform = $derived(
     `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${k.toFixed(4)}) translate(${(-c.x).toFixed(2)} ${(-c.y).toFixed(2)})`,
   );
 </script>
 
-<!-- A city of the menu map in the match's Engraved look (#839; `CITY_ENGRAVED`, `RING_ENGRAVED`):
-     the disc on a dark cut with an ink rim, on its ring of places (all room); the enemy's with an
+<!-- A city of the menu map in the match's Engraved look (#839, #1107; `CITY_ENGRAVED`,
+     `PLACE_EDGE`): the disc on a dark cut with an ink rim, inside its edge; the enemy's with an
      ink ring inside, a neutral one hatched in its grey, the capital with the dark star. -->
 <g {transform}>
-  <path d={piece.ring.cut} class="ring-cut" stroke-width={MENU_RING.cut} />
-  <path d={piece.ring.room} class="ring-room" stroke-width={MENU_RING.room.width} />
+  <circle
+    cx={c.x}
+    cy={c.y}
+    r={(edge.outer + r) / 2}
+    class="edge-ground"
+    stroke-width={edge.outer - r}
+  />
+  {#each edge.lines as line (line.r)}
+    <circle
+      cx={c.x}
+      cy={c.y}
+      r={line.r}
+      class="edge"
+      class:nobody={side === 'neutral'}
+      stroke-width={line.width}
+    />
+  {/each}
   <circle cx={c.x} cy={c.y} r={r + 3.2} class="city-cut" />
   <circle cx={c.x} cy={c.y} {r} class={`city ${side}`} />
   {#if side === 'neutral'}
@@ -43,15 +59,17 @@
 </g>
 
 <style>
-  .ring-cut {
+  .edge-ground {
     fill: none;
     stroke: var(--cut);
-    stroke-opacity: 0.8;
+    stroke-opacity: 0.86;
   }
-  .ring-room {
+  .edge {
     fill: none;
     stroke: var(--map-ink, var(--ink));
-    stroke-opacity: 0.85;
+  }
+  .edge.nobody {
+    stroke: var(--neutral);
   }
   .city-cut {
     fill: var(--cut);

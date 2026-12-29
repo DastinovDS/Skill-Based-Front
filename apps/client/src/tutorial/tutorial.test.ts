@@ -136,6 +136,12 @@ describe('card text', () => {
       { kind: 'text', text: '-click {unknown}' },
     ]);
   });
+
+  it('puts in what the capital earns, which stands nowhere on the map (#1107)', () => {
+    expect(richText('your capital earns {capital_vp}.', { ...KEYS, capitalVp: 3 })).toEqual([
+      { kind: 'text', text: 'your capital earns 3.' },
+    ]);
+  });
 });
 
 describe('gate (section 4.9)', () => {

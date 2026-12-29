@@ -3,7 +3,7 @@
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import type { GroupChoice, OrderController } from '../match/orderController.ts';
   import type { MapAnchors } from '../render/anchors.ts';
-  import type { GroupInfo } from './hudData.ts';
+  import { placeFigure, type GroupInfo, type NodeInfo } from './hudData.ts';
   import Radial from './Radial.svelte';
   import { BAR_CLEAR, GROUP_RING, spreadAngles, type RadialItem } from './radial.ts';
 
@@ -12,11 +12,13 @@
     anchors: MapAnchors;
     /** The selected group (the menu belongs to it). */
     group: GroupInfo | null;
+    /** The place the group stands in; `null` on a road. */
+    place?: NodeInfo | null;
     /** How many own groups could merge now (the selected one and those standing with it). */
     mergeable: number;
   }
 
-  let { orders, anchors, group, mergeable }: Props = $props();
+  let { orders, anchors, group, place = null, mergeable }: Props = $props();
 
   const menu = $derived(orders.groupMenu.current);
 
@@ -89,6 +91,7 @@
     label={t('group.title')}
     at={() => anchors.group(target)}
     ring={GROUP_RING}
+    figure={place !== null && place.mine.units >= place.capacity ? placeFigure(place) : null}
     top={BAR_CLEAR}
     hover={menu.hover}
     onhover={(id: string | null) => {

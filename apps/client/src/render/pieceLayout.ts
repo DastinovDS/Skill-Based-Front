@@ -7,7 +7,6 @@
  * `factory_build`) and `ruleset_public` (the build times and prices); nothing about the rules is
  * decided here (AGENTS.md 7.1).
  */
-import { ringRadius } from './cityLayout.ts';
 import { LOZENGE } from './style.ts';
 
 // --- The warehouse as lozenges (57u) ----------------------------------------------------------------
@@ -24,11 +23,6 @@ export function lozengeRow(n: number): number[] {
   const xs: number[] = [];
   for (let j = 0; j < count; j++) xs.push(-width / 2 + j * LOZENGE.pitch + Math.floor(j / 3) * gap);
   return xs;
-}
-
-/** The middle of the warehouse row under a city of `radius`, from its centre. */
-export function lozengeRowY(radius: number): number {
-  return ringRadius(radius) + LOZENGE.drop;
 }
 
 /** What a build shows: the charges it costs, how many are paid, and the share of its time done. */

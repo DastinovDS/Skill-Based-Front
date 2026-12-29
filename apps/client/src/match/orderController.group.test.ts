@@ -7,6 +7,7 @@ import type {
   Command,
   GroupView,
   NodeView,
+  ReachNode,
   RulesetPublic,
   SnapshotMsg,
 } from '../protocol.gen.ts';
@@ -499,5 +500,39 @@ describe('the recruit rally point (DEC-48, items H, K7)', () => {
     const { controller } = setup(DEV_RULES);
     controller.click({ kind: 'node', id: a }, false);
     expect(controller.key({ type: 'keydown', code: 'KeyP', shiftKey: false })).toBe(false);
+  });
+});
+
+describe('the places whose signs show by themselves (#1107)', () => {
+  it('every node one of the selected groups can go to, whole or in part', () => {
+    const { controller } = setup();
+    controller.click({ kind: 'group', id: 'g1', node: a }, false);
+    controller.key(shiftDown);
+    controller.click({ kind: 'group', id: 'g2', node: b }, true);
+    controller.key(shiftUp);
+    controller.overlay();
+    const leg = (node: number, from: number): ReachNode => ({
+      node,
+      ticks: 10,
+      path: [from, node],
+    });
+    controller.onReach({
+      type: 'reach',
+      group: 'g1',
+      tick: 30,
+      nodes: [leg(b, a), leg(d, a)],
+      split: [{ node: enemy, units: 1, ticks: 10, path: [a, enemy] }],
+    });
+    controller.onReach({
+      type: 'reach',
+      group: 'g2',
+      tick: 30,
+      nodes: [leg(c, b)],
+      split: [],
+    });
+    expect(new Set(controller.overlay().pickTargets)).toEqual(new Set([b, c, d, enemy]));
+    // Nothing is selected: nothing shows for a group.
+    controller.click(null, false);
+    expect(controller.overlay().pickTargets).toEqual([]);
   });
 });

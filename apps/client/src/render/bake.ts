@@ -16,6 +16,11 @@ export interface BakeSpec {
     readonly width: number;
     readonly height: number;
   };
+  /**
+   * Texture pixels per pixel of the cache's own density, 1 when left out. A small text asks for 2: it
+   * mostly stands between two pixels of the screen, and at 1 it would lose half of its contrast there.
+   */
+  readonly density?: number;
   draw(into: Container, tools: BakeTools): void;
 }
 
@@ -31,6 +36,8 @@ export interface BakeTools {
    * the resolution changes, so the floor follows the zoom.
    */
   hair(width: number): number;
+  /** The density a text of a shape with this `density` needs (`Text.resolution`). */
+  textResolution(density: number): number;
 }
 
 /** What turns a scratch container into a texture: `renderer.generateTexture` (a fake one in tests). */
@@ -185,6 +192,10 @@ export class SpriteCache implements BakeTools {
     return Math.max(width, SOFT.weight / Math.max(1e-6, this.current));
   }
 
+  textResolution(density: number): number {
+    return this.current * density;
+  }
+
   gradient(color: number): FillGradient | number {
     if (this.baker.flat === true) return shadeEnds(color).top;
     let fill = this.gradients.get(color);
@@ -214,7 +225,7 @@ export class SpriteCache implements BakeTools {
     const texture = this.baker.generateTexture({
       target: scratch,
       frame: new Rectangle(x, y, width, height),
-      resolution: this.current,
+      resolution: this.current * (spec.density ?? 1),
       antialias: true,
     });
     scratch.destroy({ children: true });

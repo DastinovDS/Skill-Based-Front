@@ -1,27 +1,8 @@
 import { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { BakeSpec } from './bake.ts';
-import {
-  cityBodySpec,
-  cityRingSpec,
-  feedRowSpec,
-  octagramSpec,
-  provinceBodySpec,
-  vpBadgeSpec,
-} from './bakedShapes.ts';
-import { warehouseMarksSpec } from './pieceShapes.ts';
-import {
-  CASING,
-  CITY_ENGRAVED,
-  DARK_PLATE,
-  ENEMY,
-  INK,
-  PROVINCE,
-  PROVINCE_ENGRAVED,
-  RING_ENGRAVED,
-  VP_LOZENGE,
-  YOU,
-} from './style.ts';
+import { cityBodySpec, feedRowSpec, octagramSpec, provinceBodySpec } from './bakedShapes.ts';
+import { CITY_ENGRAVED, DARK_PLATE, ENEMY, PROVINCE, PROVINCE_ENGRAVED, YOU } from './style.ts';
 
 // The look of the shapes of C1 (#348, ui-style 9.4), read from what they draw. Nothing here needs
 // WebGL: `draw` only puts vector shapes into a scratch container.
@@ -41,7 +22,12 @@ interface Instruction {
  */
 function drawn(spec: BakeSpec): Instruction[] {
   const into = new Container();
-  spec.draw(into, { gradient: (color) => color, ramp: (top) => top, hair: (width) => width });
+  spec.draw(into, {
+    gradient: (color) => color,
+    ramp: (top) => top,
+    hair: (width) => width,
+    textResolution: (d) => d,
+  });
   const shape = into.children
     .filter((child): child is Graphics => child instanceof Graphics)
     .at(-1);
@@ -58,7 +44,7 @@ function circles(spec: BakeSpec, action: 'stroke' | 'fill'): number[] {
 }
 
 describe('provinceBodySpec: the Engraved province (DEC-23, #847)', () => {
-  it('is a small dot on a dark disc, inside the capacity ring', () => {
+  it('is a small dot on a dark disc, inside the edge of the province', () => {
     for (const kind of ['you', 'enemy', 'neutral'] as const) {
       const filled = circles(provinceBodySpec(kind), 'fill');
       expect(filled[0]).toBe(PROVINCE_ENGRAVED.plate);
@@ -125,74 +111,6 @@ describe('cityBodySpec: the Engraved city (#847)', () => {
 
   it('keys the plate of units standing there apart from the empty city', () => {
     expect(cityBodySpec('you', 14, true).key).not.toBe(cityBodySpec('you', 14, true, true).key);
-  });
-});
-
-// #928, item 9 (owner 2026-11-10): the empty places of the capacity ring blended with the dark city
-// plate and the ground; the VP number was too small.
-describe('cityRingSpec: an empty place reads on the dark plate (#928)', () => {
-  interface Stroke {
-    readonly color: number;
-    readonly alpha: number;
-    readonly width: number;
-  }
-  const strokes = (spec: BakeSpec): Stroke[] =>
-    (drawn(spec) as unknown as { action: string; data: { style: Stroke } }[])
-      .filter((i) => i.action === 'stroke')
-      .map((i) => i.data.style);
-  const R = RING_ENGRAVED.room;
-  const hairlines = (spec: BakeSpec): number =>
-    strokes(spec).filter((s) => s.color === INK && s.width === R.width).length;
-
-  it('is a hollow cell: a faint ink wash between two hairlines, closed at its ends', () => {
-    const ring = strokes(cityRingSpec(17, 4, 1));
-    expect(ring).toContainEqual(
-      expect.objectContaining({ color: INK, alpha: R.wash, width: 2 * R.offset }),
-    );
-    // Two hairlines along the place and one stroke of the ticks that close it.
-    expect(hairlines(cityRingSpec(17, 4, 1))).toBe(3);
-    // A full ring has no room: no ticks.
-    expect(hairlines(cityRingSpec(17, 4, 4))).toBe(2);
-  });
-
-  it('keeps the wash faint, so a place with a unit (solid ink) still reads apart', () => {
-    expect(R.wash).toBeGreaterThan(0);
-    expect(R.wash).toBeLessThanOrEqual(0.4);
-    expect(2 * R.offset).toBeLessThan(RING_ENGRAVED.filled + 0.01);
-  });
-});
-
-describe('vpBadgeSpec: the gilt VP lozenge (#847, #928)', () => {
-  it('is large enough to read its number at the normal zoom', () => {
-    expect(VP_LOZENGE.font).toBeGreaterThanOrEqual(14);
-    expect(VP_LOZENGE.side).toBeGreaterThanOrEqual(18);
-    expect(vpBadgeSpec().box.width).toBeGreaterThan(VP_LOZENGE.side * Math.SQRT2);
-  });
-});
-
-describe('warehouseMarksSpec: the warehouse as lozenges (57u)', () => {
-  /** The lozenges drawn, as the polygons filled with the side's colour (in stock) or the plate (room). */
-  function fills(spec: BakeSpec, color: number): number {
-    return (
-      drawn(spec).filter((i) => i.action === 'fill') as unknown as {
-        data: { style?: { color: number } };
-      }[]
-    ).filter((i) => i.data.style?.color === color).length;
-  }
-
-  it('fills a lozenge per charge and leaves the room hollow, no bar and no number', () => {
-    const spec = warehouseMarksSpec(6, 4, YOU);
-    expect(fills(spec, YOU)).toBe(4);
-    expect(fills(spec, DARK_PLATE)).toBe(2);
-    expect(fills(spec, CASING)).toBe(6);
-  });
-
-  it('has a key per look, so a texture is shared only by warehouses that look the same', () => {
-    const key = (cap: number, stock: number) => warehouseMarksSpec(cap, stock, YOU).key;
-    expect(key(4, 1)).not.toBe(key(5, 1));
-    expect(key(4, 1)).not.toBe(key(4, 2));
-    expect(key(4, 1)).toBe(key(4, 1));
-    expect(warehouseMarksSpec(4, 1, YOU).key).not.toBe(warehouseMarksSpec(4, 1, ENEMY).key);
   });
 });
 

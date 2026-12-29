@@ -8,8 +8,6 @@
  * hides when the map is zoomed out so far that the captions would crowd each other.
  */
 import type { NodeKind } from '../protocol.gen.ts';
-import { barTop, ringRadius } from './cityLayout.ts';
-import { BAR_SEGMENT, PROVINCE } from './style.ts';
 
 /** A city or capital, or a province: a province gets the lighter caption and hides first. */
 export type CaptionKind = 'city' | 'province';
@@ -25,6 +23,8 @@ export const CAPTION = {
   gapPx: 2,
   /** The dark outline that keeps the text readable on roads and terrain, screen px. */
   strokePx: 3,
+  /** The room a hammer at work takes over its building when no name stands beside it, screen px. */
+  hammer: 6,
 } as const;
 
 export function captionKind(kind: NodeKind): CaptionKind {
@@ -37,19 +37,6 @@ export function captionKind(kind: NodeKind): CaptionKind {
  */
 export function captionVisible(kind: CaptionKind, scale: number): boolean {
   return scale >= CAPTION[kind].minScale;
-}
-
-/**
- * Where the top of the caption is below the centre of the place, world units: under the warehouse
- * bar of a city (the bar is there whether it is filled in or not, so the caption does not jump
- * when a city comes into sight) and under the ring of a province, or under its warehouse bar when
- * it shows one (`bar`: an own province, DEC-41, item 13).
- */
-export function captionTop(kind: CaptionKind, radius: number, bar = false): number {
-  if (kind === 'province') {
-    return bar ? barTop(PROVINCE.radius) + BAR_SEGMENT.height + 2 : ringRadius(PROVINCE.radius) + 4;
-  }
-  return barTop(radius) + BAR_SEGMENT.height + 2;
 }
 
 /** The scale of a caption container that keeps its text at the size on screen. */

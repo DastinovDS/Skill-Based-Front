@@ -136,8 +136,12 @@ export interface OverlayState {
   readonly group?: GroupPreview | null;
   /** The own city whose rally point is being picked (DEC-48, item K7); `null`: no pick. */
   readonly rallyFrom?: number | null;
-  /** The newest recruit refused for want of room (#765, B21): its city's ring pulses; `null`: none. */
+  /** The newest recruit refused for want of room (#765, B21): the edge of its city swells; `null`: none. */
   readonly cityFull?: CapacityPulse | null;
+  /** Where the groups of a group order can go, all the server's answers (`reach`, `split`) together. */
+  readonly pickTargets?: readonly number[];
+  /** The places an alert or a toast on screen speaks of: their names show (`City names` off). */
+  readonly spoken?: readonly number[];
 }
 
 /** A rectangle of the map in world units: the Shift+drag selection box (DEC-48, item K1). */
@@ -210,6 +214,8 @@ export const EMPTY_OVERLAY: OverlayState = {
   group: null,
   rallyFrom: null,
   cityFull: null,
+  pickTargets: [],
+  spoken: [],
 };
 
 export interface MapInteraction {

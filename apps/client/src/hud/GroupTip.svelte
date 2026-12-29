@@ -15,7 +15,7 @@
 
   let { group, anchors = NO_ANCHORS }: Props = $props();
 
-  // In a city the city with its ring and its VP lozenge, else the token of the group on its road.
+  // In a city the city with its ring and its laurel, else the token of the group on its road.
   function subject(): Anchor | null {
     if (group === null) return null;
     const city = group.node === null ? null : anchors.node(group.node);

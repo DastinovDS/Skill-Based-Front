@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { Point } from './camera.ts';
 import type { BakedSprite, SpriteCache } from './bake.ts';
 import { foundationOrigin, markSeats, socketAt, type SocketKind } from './foundationLayout.ts';
-import { dropShape, ringCell, type RecruitShow } from './recruitDrop.ts';
+import { DROP_CELL, dropShape, type RecruitShow } from './recruitDrop.ts';
 import {
   cpMarkGlyph,
   cpMarkSpec,
@@ -14,7 +14,7 @@ import {
   socketRuleSpec,
   socketSpec,
 } from './pieceShapes.ts';
-import { CASING, FOUNDATION, RING_ENGRAVED } from './style.ts';
+import { CASING, FOUNDATION, PLACE_EDGE } from './style.ts';
 import { EaseTween } from './tween.ts';
 import { ENGRAVED } from '../theme/tokens.ts';
 
@@ -33,13 +33,6 @@ export interface FoundationLook {
    * pay it (#930, W4).
    */
   readonly walks: readonly boolean[];
-}
-
-/** The capacity ring a made unit drops into: its radius, its places and the cell it fills. */
-export interface DropRing {
-  readonly radius: number;
-  readonly capacity: number;
-  readonly index: number;
 }
 
 /** One socket's two sprites: its body (plate and hatch) and its rule over it. */
@@ -65,13 +58,13 @@ const ruleOf = (kind: SocketKind): 'empty' | 'free' | 'filled' =>
 
 /**
  * The barracks' foundation of one city (#1005, D2 "Foundation", ui-style 76): baked sprites in a
- * container at the barracks' seat, scaled with the icon; the made unit's drop into the capacity
- * ring is a short-lived `Graphics` in the city's own frame, redrawn only while it moves.
+ * container at the barracks' seat, scaled with the icon; the made unit's drop onto the edge
+ * of the city is a short-lived `Graphics` in the city's own frame, redrawn only while it moves.
  */
 export class FoundationView {
   /** At the barracks' seat, scaled with the icon (the shapes are drawn for the 16 px icon). */
   readonly root: Container;
-  /** The made unit on its way into the ring and the flash of the ring's cell (city frame). */
+  /** The made unit on its way to the edge of the city and the flash there (city frame). */
   readonly drop: Graphics;
   /** The shown share of the unit under way: eases toward the snapshot's. */
   readonly share = new EaseTween(0, FILL_EASE_MS);
@@ -103,7 +96,7 @@ export class FoundationView {
   ) {
     this.root = new Container({ label: 'foundation', visible: false });
     this.drop = new Graphics({ label: 'recruit-drop', visible: false });
-    // Over the body, the ring and the store of the city, under its VP lozenge.
+    // Over the body, the ring and the store of the city, under its laurel.
     city.addChildAt(this.drop, Math.min(3, city.children.length));
     yard.addChildAt(this.root, at);
     // Bottom up: the base, the recesses, the queue's cells, the made part with its head, the unit
@@ -184,12 +177,12 @@ export class FoundationView {
   }
 
   /**
-   * The made unit this frame (`show`, or `null`: none): it leaves the first socket and, when `ring`
-   * is given (the viewer's own garrison), drops into the cell `ring.index` of the capacity ring, then
-   * the cell flashes. `seat` and `k`: where the barracks stands from the city's centre and the
+   * The made unit this frame (`show`, or `null`: none): it leaves the first socket and, when `edge`
+   * is given (its radius: the viewer's own garrison), drops to the foot of the edge of the city, which
+   * then flashes. `seat` and `k`: where the barracks stands from the city's centre and the
    * foundation's scale, in world units.
    */
-  showDrop(show: RecruitShow | null, seat: Point, k: number, ring: DropRing | null): void {
+  showDrop(show: RecruitShow | null, seat: Point, k: number, edge: number | null): void {
     const look = this.look;
     const lift = show === null ? 0 : show.drop !== null ? liftOf(show.drop) : show.leave;
     this.lift.visible = lift > 0 && look !== null;
@@ -201,7 +194,7 @@ export class FoundationView {
     }
     const drop = show?.drop ?? null;
     const flash = show?.flash ?? null;
-    const on = look !== null && ring !== null && (drop !== null || flash !== null);
+    const on = look !== null && edge !== null && (drop !== null || flash !== null);
     const key = on
       ? `${String(drop)}:${String(flash)}:${String(seat.x)}:${String(seat.y)}:${String(k)}`
       : '';
@@ -210,7 +203,7 @@ export class FoundationView {
     this.drop.clear();
     this.drop.visible = on;
     if (!on) return;
-    const cell = ringCell(ring.capacity, ring.index);
+    const cell = DROP_CELL;
     if (drop !== null) {
       const o = foundationOrigin(look.kinds.length);
       const at = socketAt(0);
@@ -221,7 +214,7 @@ export class FoundationView {
         width: side * k,
         height: side * k,
       };
-      const s = dropShape(drop, socket, ring.radius, cell, k);
+      const s = dropShape(drop, socket, edge, cell, k);
       if (s.alpha > 0) {
         this.arc(s.r, s.from, s.to, s.casing, CASING, 0.9 * s.alpha);
         this.arc(s.r, s.from, s.to, s.width, look.color, s.alpha);
@@ -233,8 +226,8 @@ export class FoundationView {
       }
     }
     if (flash !== null) {
-      const width = RING_ENGRAVED.filled + 3 * (1 - flash);
-      this.arc(ring.radius, cell.from, cell.to, width, ENGRAVED.ink, 1 - flash);
+      const width = PLACE_EDGE.city.own + 3 * (1 - flash);
+      this.arc(edge, cell.from, cell.to, width, ENGRAVED.ink, 1 - flash);
     }
   }
 

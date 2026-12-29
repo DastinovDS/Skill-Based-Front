@@ -3,7 +3,8 @@ import type { MapFile } from '../protocol.gen.ts';
 import { FONT, ENGRAVED } from '../theme/tokens.ts';
 import type { SpriteCache } from './bake.ts';
 import type { Point } from './camera.ts';
-import { capacityRing, ringRadius, vpBadgeAt } from './cityLayout.ts';
+import { ringRadius } from './cityLayout.ts';
+import { laurelAt } from './placeLayout.ts';
 import {
   COMPASS,
   compassGlow,
@@ -15,7 +16,7 @@ import {
 import { compassGlowSpec, compassPointsSpec, compassRingSpec } from './compassShapes.ts';
 import type { MapLayers } from './layers.ts';
 import { reducedMotion } from './motion.ts';
-import { CASING, LOZENGE, RING_ENGRAVED } from './style.ts';
+import { CASING, STORE } from './style.ts';
 
 /** A box in world units. */
 export interface Box {
@@ -32,10 +33,10 @@ export interface Box {
 export interface CoachGeometry {
   /** Where the own group standing in `node` is drawn this frame. */
   groupAt(node: number): Point | null;
-  /** The capacity of `node` the snapshot gives. */
-  capacityOf(node: number): number | null;
-  /** The warehouse row under `node`: the centres of its first and last lozenge. */
-  warehouseRow(node: number): { x0: number; x1: number; y: number } | null;
+  /** The figure at the foot of `node` ("5/8"). */
+  figureBox(node: number): Box | null;
+  /** The warehouse row under `node`: the centres of its first and last charge, half a charge. */
+  warehouseRow(node: number): { x0: number; x1: number; y: number; half: number } | null;
   /** The count under the group in `node` (an enemy's range, "1-2"). */
   countBox(node: number): Box | null;
   /** Where the enemy figure on a road that touches `node` is drawn this frame (#1054). */
@@ -56,14 +57,6 @@ interface Compass {
   readonly points: ReturnType<SpriteCache['sprite']>;
 }
 
-interface Arc {
-  readonly x: number;
-  readonly y: number;
-  readonly r: number;
-  readonly from: number;
-  readonly to: number;
-}
-
 const INK = ENGRAVED.ink;
 
 /** A key no drawing has: the part is drawn again on the next frame. */
@@ -81,10 +74,10 @@ function edgeKey(a: Point, b: Point): string {
 
 /**
  * The goal marks of a tutorial card on the map (`docs/design/tutorial.md`, sections 7.7 and 8,
- * "Compass"), in the effects layer: a place, the own group standing in one, a city's VP badge (a
+ * "Compass"), in the effects layer: a place, the own group standing in one, the laurel of a city's points (a
  * double ring whose four points turn once), a road of a first-match hint (two rails and a
  * chevron). Review 4 (#1047) adds the element a card names, lit itself rather than ringed (P3: the
- * segments of a capacity ring, the warehouse row, the count under a group), the terrain areas of
+ * figure of a place's room, the warehouse row, the count under a group), the terrain areas of
  * the marks in turn with their labels (P4), and the focus phase (P5): the map dimmed but for the
  * places and rows that make and carry charges. Review 5 (#1053): a chapter's road lights the
  * charges moving on it, each one, rather than the road (P8: the map draws its own arrows there),
@@ -109,10 +102,16 @@ export class CoachMarkView {
   private readonly focusShade = new Graphics({ label: 'coach-focus-dim' });
   private readonly focusHoles = new Graphics({ label: 'coach-focus-holes' });
   private readonly focusRims = new Graphics({ label: 'coach-focus-rims' });
+  /**
+   * The Compasses lie under the signs of the places: a ring goes round a city through the place of
+   * its figure and of its name, and both stay whole over it (#1107).
+   */
+  private readonly compassRoot = new Container({ label: 'coach-compasses' });
   private readonly compasses: Compass[] = [];
   private readonly turnLabels: Text[] = [];
   private readonly labelStyle: TextStyle;
   private marks: CoachMarks | null = null;
+  private cameraScale = 1;
   private roadKey = '';
   private turnKey = '';
   private areaKey = '';
@@ -146,11 +145,17 @@ export class CoachMarkView {
       this.elementGlow,
       this.elementInk,
     );
+    layers.layer.intents.addChild(this.compassRoot);
     layers.layer.effects.addChild(this.root);
   }
 
   setLabelResolution(resolution: number): void {
     for (const label of this.turnLabels) label.resolution = resolution;
+  }
+
+  /** The camera scale: the laurel a mark goes round keeps a least size on the screen. */
+  setCameraScale(scale: number): void {
+    if (scale > 0) this.cameraScale = scale;
   }
 
   /**
@@ -169,9 +174,11 @@ export class CoachMarkView {
     }
     if (marks === null) {
       this.root.visible = false;
+      this.compassRoot.visible = false;
       return;
     }
     this.root.visible = true;
+    this.compassRoot.visible = true;
     const reduced = reducedMotion();
     const age = nowMs - marks.since;
     const turn = compassTurn(age, reduced);
@@ -207,8 +214,13 @@ export class CoachMarkView {
       for (const id of marks.vpBadges) {
         const node = this.map.nodes[id];
         if (node === undefined) continue;
-        const v = vpBadgeAt(this.radiusOf(id));
-        place({ x: node.x + v.x, y: node.y + v.y }, COMPASS.badge);
+        // The laurel keeps a least size on the screen, so the mark takes its place and size at this zoom.
+        const zoom = this.cameraScale;
+        const v = laurelAt(this.radiusOf(id), zoom);
+        place(
+          { x: node.x + v.x / zoom, y: node.y + v.y / zoom },
+          Math.max(COMPASS.badge, Math.ceil(v.size / zoom) + COMPASS.badgeClear),
+        );
       }
     }
     for (let i = used; i < this.compasses.length; i++) {
@@ -226,6 +238,7 @@ export class CoachMarkView {
 
   destroy(): void {
     this.root.destroy({ children: true });
+    this.compassRoot.destroy({ children: true });
     this.compasses.length = 0;
     this.turnLabels.length = 0;
   }
@@ -237,7 +250,7 @@ export class CoachMarkView {
     const glow = root.addChild(this.sprites.sprite());
     const ring = root.addChild(this.sprites.sprite());
     const points = root.addChild(this.sprites.sprite());
-    this.root.addChild(root);
+    this.compassRoot.addChild(root);
     const made = { root, glow, ring, points };
     this.compasses.push(made);
     return made;
@@ -419,73 +432,30 @@ export class CoachMarkView {
   }
 
   /**
-   * The elements a card names, lit themselves (P3): each segment of a capacity ring rimmed in
-   * ivory on a casing, the warehouse row and the count under a group in an engraved capsule with a
-   * lozenge at each end; a soft glow behind them breathes with the Compass. Nothing covers them.
+   * The elements a card names, lit themselves (P3): the figure of a place's room, the warehouse
+   * row and the count under a group in an engraved capsule with a lozenge at each end; a soft glow behind them breathes with the Compass. Nothing covers them.
    */
   private drawElements(marks: CoachMarks, map: CoachGeometry, glow: number): void {
-    const arcs: Arc[] = [];
     const capsules: Box[] = [];
     const { pad } = COMPASS.element;
     if (!marks.focus) {
-      for (const id of marks.capacities) {
-        const node = this.map.nodes[id];
-        const cap = map.capacityOf(id);
-        if (node === undefined || cap === null) continue;
-        const r = ringRadius(this.radiusOf(id));
-        for (const arc of capacityRing(cap, 0).arcs) {
-          arcs.push({ x: node.x, y: node.y, r, from: arc.from, to: arc.to });
-        }
-      }
+      const boxes = [
+        ...marks.capacities.map((id) => map.figureBox(id)),
+        ...marks.counts.map((id) => map.countBox(id)),
+      ];
       capsules.push(...this.rowBoxes(marks, map));
-      for (const id of marks.counts) {
-        const box = map.countBox(id);
+      for (const box of boxes) {
         if (box === null) continue;
         capsules.push({ x: box.x - pad, y: box.y - pad, w: box.w + 2 * pad, h: box.h + 2 * pad });
       }
     }
-    const key = [
-      ...arcs.map(
-        (a) => `a${halfUnit(a.x)},${halfUnit(a.y)},${halfUnit(a.r)},${a.from.toFixed(3)}`,
-      ),
-      ...capsules.map(
-        (c) => `c${halfUnit(c.x)},${halfUnit(c.y)},${halfUnit(c.w)},${halfUnit(c.h)}`,
-      ),
-    ].join('|');
+    const key = capsules
+      .map((c) => `${halfUnit(c.x)},${halfUnit(c.y)},${halfUnit(c.w)},${halfUnit(c.h)}`)
+      .join('|');
     if (key !== this.elementKey) {
       this.elementKey = key;
       const g = this.elementGlow.clear();
       const ink = this.elementInk.clear();
-      const band = RING_ENGRAVED.cut / 2 + 1.6;
-      for (const a of arcs) {
-        // The glow: arcs fading out on both sides of the segment (no filter, ui-style BL1).
-        for (let i = 0; i < 6; i++) {
-          const spread = 1.5 + i * 1.3;
-          const alpha = 0.24 * (1 - i / 6);
-          g.arc(a.x, a.y, a.r + band + spread, a.from, a.to).stroke({
-            width: 1.4,
-            color: INK,
-            alpha,
-          });
-          g.moveTo(
-            a.x + (a.r - band - spread) * Math.cos(a.from),
-            a.y + (a.r - band - spread) * Math.sin(a.from),
-          )
-            .arc(a.x, a.y, Math.max(1, a.r - band - spread), a.from, a.to)
-            .stroke({ width: 1.4, color: INK, alpha: alpha / 2 });
-        }
-        // The rim of the segment: its outer edge, its end, its inner edge back, its other end.
-        const rim = (gfx: Graphics): Graphics =>
-          gfx
-            .moveTo(a.x + (a.r + band) * Math.cos(a.from), a.y + (a.r + band) * Math.sin(a.from))
-            .arc(a.x, a.y, a.r + band, a.from, a.to)
-            .lineTo(a.x + (a.r - band) * Math.cos(a.to), a.y + (a.r - band) * Math.sin(a.to))
-            .arc(a.x, a.y, a.r - band, a.to, a.from, true)
-            .closePath();
-        rim(g).fill({ color: INK, alpha: 0.22 });
-        rim(ink).stroke({ width: 3.4, color: CASING, join: 'round' });
-        rim(ink).stroke({ width: 1.5, color: INK, join: 'round' });
-      }
       for (const c of capsules) {
         const r = Math.min(c.h / 2, 6);
         for (let i = 0; i < 6; i++) {
@@ -579,12 +549,12 @@ export class CoachMarkView {
     for (const id of marks.warehouses) {
       const row = map.warehouseRow(id);
       if (row === null) continue;
-      const h = LOZENGE.casing + 2 * pad;
+      const reach = row.half * (1 + STORE.casing / STORE.least) + pad;
       out.push({
-        x: row.x0 - LOZENGE.casing / 2 - pad,
-        y: row.y - h / 2,
-        w: row.x1 - row.x0 + LOZENGE.casing + 2 * pad,
-        h,
+        x: row.x0 - reach,
+        y: row.y - reach,
+        w: row.x1 - row.x0 + 2 * reach,
+        h: 2 * reach,
       });
     }
     return out;

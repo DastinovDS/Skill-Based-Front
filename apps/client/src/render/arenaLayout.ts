@@ -27,7 +27,7 @@ export interface Rect {
 export interface ArenaSlot {
   /** The true place (a city, or the meeting point on a road) in world units. */
   readonly at: Point;
-  /** Radius of the capacity ring of the city in world units; 0 on a road. */
+  /** Radius of the edge of the city in world units; 0 on a road. */
   readonly ring: number;
   /** The fight is on a road: its plate floats over the meeting point and has a tether. */
   readonly road: boolean;

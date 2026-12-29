@@ -12,8 +12,6 @@ import {
   DARK_PLATE,
   TERRAIN_FILL,
   VP,
-  VP_LOZENGE,
-  VP_LOZENGE_FLOOR,
   WARN,
   YOU,
   otherPlayer,
@@ -21,7 +19,6 @@ import {
   playerColours,
   sideColours,
   sideOf,
-  vpLozengeScale,
 } from './style.ts';
 import { PLAYER_COLOURS } from '../theme/tokens.ts';
 
@@ -90,20 +87,5 @@ describe('sides and colours (DEC-49)', () => {
       violet: '#966fd6',
       madder: '#c8587e',
     });
-  });
-});
-
-describe('the VP lozenge floor (#1069)', () => {
-  it('draws the lozenge at its world size once the camera is close enough', () => {
-    expect(vpLozengeScale(1)).toBe(1);
-    expect(vpLozengeScale(VP_LOZENGE_FLOOR.px / VP_LOZENGE.side)).toBe(1);
-  });
-
-  it('grows it so it is at least the floor across on screen, to a limit', () => {
-    const scale = 0.5;
-    const k = vpLozengeScale(scale);
-    expect(k).toBeGreaterThan(1);
-    expect(VP_LOZENGE.side * scale * k).toBeGreaterThanOrEqual(VP_LOZENGE_FLOOR.px - 1e-9);
-    expect(vpLozengeScale(0.05)).toBe(VP_LOZENGE_FLOOR.maxScale);
   });
 });

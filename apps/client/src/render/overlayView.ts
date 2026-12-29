@@ -22,6 +22,7 @@ import type { MapLayers } from './layers.ts';
 import { CornerTicks } from './cornerTicks.ts';
 import { nodePoint, type TokenSpot } from './layout.ts';
 import { ringRadius } from './cityLayout.ts';
+import { edgeReach } from './placeLayout.ts';
 import {
   BONUS_MARK,
   GROUP_ORDER,
@@ -47,7 +48,7 @@ import {
 } from './style.ts';
 
 // --- Fine rings (ui-style 55p; mockup `highlight4`, H3) -----------------------------------------------
-// One weight system round the capacity ring `R`: a 1 px ink line on a 2.6 px casing at R + 5, 8, 11.
+// One weight system round the edge of a place `R`: a 1 px ink line on a 2.6 px casing at R + 5, 8, 11.
 
 /** Selected: two ink rings over a dark band, four lozenges on the outer one. */
 function drawSelectRings(g: Graphics, at: Point, R: number): void {
@@ -76,13 +77,19 @@ function drawSelectRings(g: Graphics, at: Point, R: number): void {
   }
 }
 
-/** A reachable target: a ring of ink ticks, every fourth longer. */
+/** A stroke at the angle `a` would lie on the signs at the foot of a place. */
+export function atFoot(a: number): boolean {
+  return Math.abs(a - Math.PI / 2) < FINE_RING.foot;
+}
+
+/** A reachable target: a ring of ink ticks, every fourth longer, open at the foot. */
 function drawTargetTicks(g: Graphics, at: Point, R: number): void {
   const T = FINE_RING.target;
   const r1 = R + FINE_RING.r1;
   const ticks = (pass: 'casing' | 'ink'): void => {
     for (let j = 0; j < T.ticks; j++) {
       const a = (j / T.ticks) * Math.PI * 2;
+      if (atFoot(a)) continue;
       const r2 = r1 + (j % T.every === 0 ? T.long : T.short);
       const pad = pass === 'casing' ? 0.8 : 0;
       g.moveTo(at.x + (r1 - pad) * Math.cos(a), at.y + (r1 - pad) * Math.sin(a)).lineTo(
@@ -109,6 +116,7 @@ function drawSplitRing(g: Graphics, at: Point, R: number): void {
   for (const pass of ['casing', 'ink'] as const) {
     for (let i = 0; i < n; i++) {
       const from = (2 * Math.PI * i) / n;
+      if (atFoot(from + span / 2)) continue;
       g.moveTo(at.x + r * Math.cos(from), at.y + r * Math.sin(from));
       g.arc(at.x, at.y, r, from, from + span);
     }
@@ -282,8 +290,9 @@ export class OverlayView {
     if (changed) {
       this.overlay = next;
       this.drawLines(next);
-      this.drawRing(next);
     }
+    // Far out the edge of a place steps outside its helmet: the strokes follow the zoom.
+    if (changed || this.ringScale !== this.cameraScale) this.drawRing(next);
     this.placeEta(next);
     this.placeBonus(next);
     this.drawPath(now);
@@ -315,6 +324,8 @@ export class OverlayView {
   }
 
   private labelResolution = 1;
+  /** The camera scale the strokes round the places were drawn for. */
+  private ringScale = 0;
 
   /** The selection box being dragged, world units (DEC-48, item K1); `null`: none. */
   setBox(box: WorldRect | null): void {
@@ -665,9 +676,10 @@ export class OverlayView {
 
   /**
    * The city highlights (Fine rings, ui-style 55p, #847): a reachable target, one that needs a split
-   * first, the hovered city and the selected one, each its own stroke round the capacity ring.
+   * first, the hovered city and the selected one, each its own stroke round the edge of its place.
    */
   private drawRing(state: OverlayState): void {
+    this.ringScale = this.cameraScale;
     const g = this.ring;
     g.clear();
     this.drawReach(g, state);
@@ -677,19 +689,24 @@ export class OverlayView {
     if (selected?.kind !== 'node') return;
     const at = nodePoint(this.map, selected.id);
     if (at === undefined) return;
-    drawSelectRings(g, at, ringRadius(this.radiusOf(selected.id)));
+    drawSelectRings(g, at, this.edgeOf(selected.id));
   }
 
   /** The nodes the selected group can go to: a ring of ticks; a dashed amber ring where it must split first. */
   private drawReach(g: Graphics, state: OverlayState): void {
     for (const id of state.reach) {
       const at = nodePoint(this.map, id);
-      if (at !== undefined) drawTargetTicks(g, at, ringRadius(this.radiusOf(id)));
+      if (at !== undefined) drawTargetTicks(g, at, this.edgeOf(id));
     }
     for (const id of state.split) {
       const at = nodePoint(this.map, id);
-      if (at !== undefined) drawSplitRing(g, at, ringRadius(this.radiusOf(id)));
+      if (at !== undefined) drawSplitRing(g, at, this.edgeOf(id));
     }
+  }
+
+  /** The edge of the place `id` as drawn now, world units. */
+  private edgeOf(id: number): number {
+    return edgeReach(this.radiusOf(id), this.cameraScale);
   }
 
   private drawLines(state: OverlayState): void {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAPACITY_PULSE, capacityPulse } from './capacityPulse.ts';
 
-describe('the capacity ring pulse of a recruit with no room (#765, B21)', () => {
+describe('the pulse of the edge of a recruit with no room (#765, B21)', () => {
   const beat = CAPACITY_PULSE.ms / CAPACITY_PULSE.beats;
 
   it('swells twice by its size and settles, never by colour', () => {

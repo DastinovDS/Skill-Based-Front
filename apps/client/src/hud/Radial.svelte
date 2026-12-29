@@ -3,6 +3,7 @@
   import { t } from '../i18n/index.ts';
   import { reducedMotion } from '../render/motion.ts';
   import CpMark from '../theme/CpMark.svelte';
+  import type { PlaceFigure } from './hudData.ts';
   import Icon from './Icon.svelte';
   import { markPaths } from './marks.ts';
   import { pointerAt } from './pointer.ts';
@@ -56,6 +57,11 @@
     top?: number;
     /** Content of the hole (a slider), HTML. */
     centre?: Snippet;
+    /**
+     * The figure of the place the menu stands on ("5/8", #1107): the ring covers the one on the map,
+     * so it stands at the foot of the hole. `null`: none.
+     */
+    figure?: PlaceFigure | null;
     /** Radius of the plain disc when there are no sectors. */
     disc?: number;
     /** Half the angle of a sector, degrees; by default as wide as the number of sectors allows. */
@@ -78,6 +84,7 @@
     clamp = true,
     top = 0,
     centre,
+    figure = null,
     disc = 0,
     half: halfAngle,
   }: Props = $props();
@@ -419,6 +426,16 @@
     <!-- The name of the sector under the pointer, in cut capitals over the ring. -->
     <div class="hub" style:left="{halfW}px" aria-hidden="true">{hubName}</div>
   {/if}
+  {#if figure !== null}
+    <div
+      class="room"
+      class:over={figure.over}
+      style:left="{halfW}px"
+      style:top="{outer + pad + ring.inner}px"
+    >
+      {figure.text}
+    </div>
+  {/if}
   {#if centre !== undefined}
     <div
       class="centre"
@@ -456,6 +473,23 @@
     color: var(--ink);
     font-family: var(--font-text);
     font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* The figure at the foot of the place, as the map draws it (`FIGURE`, render/style.ts). */
+  .room {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 0 4px;
+    border-radius: 3px;
+    background: rgb(14 12 9 / 90%);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .room.over {
+    color: var(--warn);
   }
 
   svg {

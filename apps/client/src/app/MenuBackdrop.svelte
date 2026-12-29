@@ -523,7 +523,7 @@
         {@const own = menuCity('capital', ownCapital)}
         {@const enemy = menuCity('capital', enemyCapital)}
         {@const e = scene.enemyCapital}
-        {@const ringPx = own.ring.radius * k * scene.scale}
+        {@const ringPx = own.ring * k * scene.scale}
         <g transform={worldTransform}>
           <!-- The own capital: the engraved disc and star on its ring of places. -->
           {#if phase === 'banned'}
@@ -531,7 +531,7 @@
               class="ban-ring pulse"
               cx={ownCapital.x}
               cy={ownCapital.y}
-              r={(own.ring.radius + 9) * k}
+              r={(own.ring + 9) * k}
               stroke-width={2 * px}
               stroke-dasharray={`${String(6 * px)} ${String(4 * px)}`}
             />
@@ -546,7 +546,7 @@
                 <circle
                   cx={enemyCapital.x}
                   cy={enemyCapital.y}
-                  r={(enemy.ring.radius + 12) * k}
+                  r={(enemy.ring + 12) * k}
                   class="enemy-plate"
                 />
               {/if}
