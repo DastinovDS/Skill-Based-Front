@@ -1585,6 +1585,8 @@ The simulation, the protocol and the bots are implemented (#904, `SIM_VERSION` 4
 
 **Owner decision of 2026-11-11 (#940, #941) [accepted]:** (10) **a planned group order splits nothing.** In a planned attack (item F) a member too big for every path to `dest` (DEC-20, item D) is dropped with `STACK_LIMIT` for that member only, as before owner decision (9); the other members go as usual; a command without a valid member is rejected as a whole with the first member's code (as row S6). Ordinary group orders (an ordinary attack and a rally) keep the automatic split of owner decision (9) unchanged (rows S5, S14, S15, R8). Reason (owner): a planned order must never be given to a node the group cannot reach without a split; the client stops offering the split for the planned order of a single group (a single planned `Move` already answers `STACK_LIMIT`, DEC-20, D2). Rows P10 (changed) and P11 (new). Implemented in #941 (`SIM_VERSION` 52, `PROTOCOL_VERSION` 52: the description of the `ack` member only).
 
+**Owner decision of 2026-12-29 [accepted], not in the ruleset yet (#1099):** (11) **the recruit rally point leaves the game for now** ("useless in 1v1"): `recruit.rally_point = false` in the main ruleset. The code stays behind the flag, for a mode with many players. Group orders (items A to F) do not change. Until #1099 is done, `mvp-7` and `test-short` still have the point on, and items H and J below describe what the game does.
+
 **A. The owner's decisions [accepted]** (2026-11-09)
 
 1. **One command for several groups.** The player picks a target node and one or more own groups.
@@ -1659,6 +1661,8 @@ Reading of item A2 **[accepted]** (it follows from the owner's numbers): the rou
 2. Defense and modes inside a group order: none (economy v2 has no "Defense"). ~~Splits: none (a member is a group, splitting it is a separate command before the order).~~ (superseded by the owner 2026-11-10, owner decision (9), #913) The only split inside a group order is the automatic split of a member too big for every path (item B4) of an ordinary order; a planned attack splits nothing (owner decision (10), 2026-11-11); a split of any other size is a separate command before the order.
 
 **H. The recruit rally point [accepted]** (item A5)
+
+To be switched off in the played ruleset (owner 2026-12-29, decision (11), #1099; not in the ruleset yet). The rule below stays for a ruleset with the flag on.
 
 1. **The flag:** `recruit.rally_point` (optional, `false` when absent and left out of `ruleset_hash()` at `false`, like `combat.retreat`, DEC-40). Under `false` the command gives `INVALID_ARGUMENT` (owner decision (8)) and no recruit walks. The walk price is the key `recruit.rally_cost` (item J).
 2. **The command** `SetRallyPoint(node, target)`: the own city `node` sends its new units to the own node `target`; `target = None` clears it. Checks in order: `node` not found or hidden (`NOT_FOUND_OR_HIDDEN`), not own (`NOT_OWNER`), a province (`NOT_CITY`), no barracks (`NO_BARRACKS`); `target` not found (`NOT_FOUND_OR_HIDDEN`), not own (`NOT_OWNER`), equal to `node` (`INVALID_ARGUMENT`); clearing a city without a point or setting the same point again (`NO_CHANGE`). No path is required at setting time: the point is persistent.
