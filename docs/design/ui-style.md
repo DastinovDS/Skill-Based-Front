@@ -3495,49 +3495,69 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 
 No DEC, protocol or simulation change.
 
-## 94. The signs at the screen edge: what each picture means (#1100) **[awaiting the owner's decision]**
+## 94. The signs at the screen edge: what each picture means (#1100) **[form 2 Tab chosen by the owner 2026-12-29; the pile awaits his look]**
 
-Signals 1 to 3 of section 88. The owner chose form В, the city itself pressed to the edge, and asked for the sign with its meaning.
+Signals 1 to 3 of section 88. The owner chose form В, the city itself pressed to the edge, and asked for the sign with its meaning. Round 1 (#1116) showed five forms.
 
-Page: [`mockups/edge-signs.html`](mockups/edge-signs.html) (frames: [`mockups/img/edge-signs/`](mockups/img/edge-signs/), sources: [`mockups/src/edge-signs/`](mockups/src/edge-signs/)). Real matches of the simulation under `mvp-7`, the client's renderer, the city of section 93 (G Foot), the capital of section 92 (1 Neatline, with 4 Swelled line as a switch). The key with the meanings stands above the map; a click on a sign takes the camera there, `Space` goes through the fights.
+**His answers (2026-12-29):**
 
-**What the signs say** (form 2 Tab):
+- The form is **2 Tab**. The others are gone from the page.
+- The picture "coming, and it is empty" goes. A plan aimed at an empty own city shows the ordinary "coming" sign, the own helmet and the arrow.
+- Nothing said against the rest of the key, so the flag for "taken" stays.
+- Several cities must be put together correctly. In round 1 they were not: one pile stood for a whole side of the screen, so a sign spoke of a city hundreds of px away and jumped when another city took the top. Round 2 below.
+
+Page: [`mockups/edge-signs.html`](mockups/edge-signs.html) (frames: [`mockups/img/edge-signs/`](mockups/img/edge-signs/), sources: [`mockups/src/edge-signs/`](mockups/src/edge-signs/)). Real matches of the simulation under `mvp-7`, the client's renderer, the city of section 93 (G Foot), the capital with the outline 3 Rays (his choice, #1089).
+
+**What the signs say:**
 
 | Sign | It means | It stays |
 |---|---|---|
 | broken amber rim; the own helmet, the enemy's arrow running at it from the side they come from | the enemy has a planned attack on this own city | while the plan stands |
-| the same, a bare disc in place of the helmet | the same, and no own unit stands there | while the plan stands |
 | whole amber rim with a fine line inside; the own and the enemy's helmet face to face | a fight in this own city | the whole fight |
 | heavy rim in the enemy's colour; the own disc with the enemy's flag on it | the enemy has taken it | 6 s |
-| one or two more edges looking out from behind | two cities on this side, three or more | as long as they last |
+| one or two more tabs looking out from behind, each with its rim and a small picture: the arrow, two helmets, the flag | more cities in nearly the same direction, and what happens there | as long as they last |
 | the star in its long band | the own capital, a sign of its own (sections 89 and 92) | while it is in danger |
 
-One side of the screen has one sign. The most urgent city lies on top: a fight, then a plan, then a city that is taken. Overfull and hungry cities do not appear.
+Overfull and hungry cities do not appear.
 
-**What was wrong with the first proposal, and the answer:**
+**The rule of the pile (round 2):**
 
-1. A broken and a whole ring are told apart only side by side (seen already in section 89). The picture says it now, an arrow or two helmets; the rim only repeats it.
-2. "Red" is one of six player colours. The sign uses the enemy's colour, and a heavier rim, so it holds without colour.
-3. A wedge for "from there" and a point for "that way" sat on one disc of 30 px and were mixed up. The arrow now runs inside the picture at the city, the shape of the sign shows the way out.
-4. A ring round a dark disc is a place on the map. The recommended form is no disc and stands on the edge.
-5. The enemy's helmet alone was read as "the enemy is there". The struck out disc was read as a fight, the broken disc as an attack or a cut road. The flag was the only one read as taking the city.
-6. In a pile the pictures of the hidden signs left scraps. Only their edges show now, each with the rim of its kind.
-7. On a phone the band of the capital would fill a whole short side. It takes at most half of its side.
-8. Signs lay on cities, names, the alert strip, an open menu. They slide along the edge: always off the interface and the capital's band, up to 90 px off a city or a name in view.
+1. **Every city has a sign of its own, where the way to it leaves the screen.** Two share one only if their signs would stand less than 56 px apart: a tab is 50 px wide, plus 6 px of air. A corner counts the same way.
+2. **They part again past 72 px**, so a moving camera does not make them flicker.
+3. **Who stands first keeps the place.** A later city joins the sign that is there, and only the picture on top changes. So a new threat never moves a sign that stands.
+4. **On top the most urgent:** a fight, then a plan, then a city that is taken. The longest one first among equals.
+5. **The ones behind look out into the screen, not along the edge.** A pile is as wide as one tab and points as exactly. Two are to be seen, more are only counted for a screen reader.
+6. **Three signs on a side, then it is crowded.** A further city joins the nearest sign up to 168 px away (three tabs; they part past 184). With none so near it gets a fourth sign: a wrong place is worse than one sign more.
+7. **Stepping aside.** Always off the interface and the band of the capital, round a corner if that is nearer; up to 56 px off a city or a name in view, only while the camera rests. Signs keep the order of their cities along the edge; one with no room left joins its neighbour. The middle 260 px of the upper edge stay free for the alert strip even without one, so a new strip moves no sign.
 
-**The forms** ([all, close and at real size](mockups/img/edge-signs/variations.jpg)):
+**A click** takes the camera to the city on top. That city is then in view and leaves the pile; what is left out of view still has its sign and shows the next one, so the next click goes there. A second click while the camera is still on its way goes to the next city at once. At the normal zoom one click brings all cities of a pile into view in 9 of 10 cases on a wide screen, in 2 of 3 on a phone. A screen reader hears every city of the pile with what happens there; the keyboard stays with what is left of the pile.
 
-| Form | How it belongs to the edge | For | Against |
-|---|---|---|---|
-| First proposal | a disc with a ring and a point | the smallest | the faults 1 to 6; two signs were nearly taken for a unit and for a city |
-| 1 Pin (runner-up) | a drop whose tip touches the edge, turned to the city | shows the exact direction | its reader took each pile for one place; in the top corner of a city it passes for a mark of that city |
-| **2 Tab (recommended)** | the tab of a card index, its wide side on the edge | no reader took its final shape for a city; piles read as more than one place; the calmest line of the five | the exact direction only by where it stands |
-| 3 Inset | a small sheet of the map with the city's own ground and roads | the clearest pile: "2 or 3" | the largest, and the busiest at real size |
-| 4 Rule | a round head on a short piece of the capital's line | one family with the capital | for the same reason close to the capital; its line was not understood |
+**Checked** on three films, every 6th tick, 136 camera positions, three zooms, a wide screen and a phone, 148 000 situations in all:
 
-**Movements** (as in [`motion.md`](motion.md), section 8; [strip](mockups/img/edge-signs/motion.jpg)):
+| | Wide, normal zoom | Phone, normal zoom |
+|---|---|---|
+| a city in a pile, from the place of its own sign | 56 px at most, crowded 133 | 56 px at most, crowded 113 |
+| a sign from the way to any of its cities, nothing of the interface near | 99 px at most | 123 px at most |
+| the same beside the strip or the capital's band | 294 px at most | 405 px at most |
+| cities more than 128 px / 200 px off | 3.7 % / 0.5 % | 9.0 % / 0.8 % |
+| sides with four signs (never more) | 0.3 % | none |
+| crowded joins, of all sides with a sign | 2.5 % | 1.4 % |
 
-> a sign comes; first snapshot with the plan, the fight or the capture, or the city leaves the view; it slides in from the edge, 24 px, and fades in; 320 ms `settle`; none; stays while it is due, taken 6 s; one per side; cut by the end; less motion: at once; one small SVG
+- No two signs overlap, none lies on the interface, none stands in another order than its cities.
+- 951 times a new threat came: no sign that stood moved because of it. It moves only when the capital's band comes or goes, or when another sign ends.
+- The camera moved over 75 000 frames: 265 changes of a pile. The bounds are 72 px then, crowded 132.
+- All zooms together: up to 161 px in a crowded pile, up to 414 px beside the interface.
+- 12 % of the signs still cover a part of a city or a name, because nothing within 56 px is free.
+
+Frames: [two far apart](mockups/img/edge-signs/far.jpg), [two near ones](mockups/img/edge-signs/near.jpg), [a fight beside a plan](mockups/img/edge-signs/beside.jpg), [many on one side, and in grey](mockups/img/edge-signs/many.jpg), [the piles at density 2](mockups/img/edge-signs/density-2.jpg), [every sign alone](mockups/img/edge-signs/states.jpg), [all sides and a phone](mockups/img/edge-signs/everywhere.jpg), [the six colours and grey](mockups/img/edge-signs/colours.jpg).
+
+**What a reader gets from an edge behind.** Three blind automated readers saw only stills. In colour both named the arrow as an attack on its way, and the one who saw the flag named it as a city being taken. That each edge is one more place was a guess for both ("one place with reinforcements, or two"). In grey the third read neither the helmets nor the small pictures. So the edge tells the kind in colour, the number only to someone who knows the key, and without colour the rim (broken, double, heavy) and the hover text are what is left.
+
+**Movements** (as in [`motion.md`](motion.md), section 8; [strip of the signs](mockups/img/edge-signs/motion.jpg), [strip of the piles](mockups/img/edge-signs/piles-motion.jpg)). Seen as strips at density 1 and 2, not live:
+
+> a sign comes; first snapshot with the plan, the fight or the capture, or the city leaves the view; it slides in from the edge, 24 px, and fades in; 320 ms `settle`; none; stays while it is due, taken 6 s; one per city; cut by the end; less motion: at once; one small SVG
+
+> signs join, part or change places in a pile; the frame the rule says so; the tab slides to its new place, up to 150 px, and 16 px further out for each one before it, the large picture gives way to the small one; 220 ms `settle`; none; none; as often as it happens; cut by the next change, from where it is; less motion: at once; one small SVG. A longer way is not played: the tab comes anew at its place
 
 > call for attention; with the sign; it grows by 8 % and its rim lightens; a sine, 900 ms; none; then it rests; 2 times for a plan, 3 for a fight, none for taken; only the most urgent one at a time, none while the capital's sign pulses; less motion: none
 
@@ -3545,19 +3565,16 @@ One side of the screen has one sign. The most urgent city lies on top: a fight, 
 
 > a sign goes; the end, or the city comes into view; it fades; 160 ms; none; none; once; cut by nothing; less motion: at once
 
-**Checked** ([situations](mockups/img/edge-signs/states.jpg), [all sides at once and a phone](mockups/img/edge-signs/everywhere.jpg), [the six colours and grey](mockups/img/edge-signs/colours.jpg)): every sign alone, all four sides, near the corners, one to three on a side, under the top bar and the strip, beside an open menu, both outlines of the capital, density 1 and 2, less motion. Each sign takes a click or a tap in 48 px, `Enter` and `Space` when focused, shows a focus ring and says its city and meaning to a screen reader and on hover. Contrast on the plate: amber 9.6, the player colours 4.8 to 13.4 (on a hidden plate 3.8 or more). Placing and drawing three piles takes 0.1 ms.
+Placing and drawing three piles takes 0.1 ms. Each sign takes a click or a tap in 48 px, `Enter` and `Space` when focused.
 
-**Read by 15 blind automated readers** who saw only stills. In colour the fight was read by everyone, the plan as "red comes at my city from there" by most, the direction by all. "Taken" is the hardest sign: with the flag all five who saw it in colour spoke of a city being taken, but none was sure whether it was over. One reader without colour did not understand the flag and was unsure of the fight; after that the flag got the enemy's hatching and the helmets grew by 1 px. That last change was not read again.
+**What round 1 found, still true:** the picture says what happens and the rim only repeats it, because a broken and a whole rim are told apart only side by side. "Taken" has the enemy's colour, not red, which is one of six player colours. The enemy's helmet alone was read as "the enemy is there"; the flag was the only picture read as taking the city. The band of the capital takes at most half of its side. The alert strip (6) with a city such as `Cordon` was read as an action, "red cordons something off".
 
-**Side finding, not changed here:** the alert strip (6) with a city such as `Cordon` was read as an action, "red cordons something off", by nearly every reader.
+**For the owner to look at:**
 
-**Recommendation: 2 Tab.**
-
-**For the owner to decide:**
-- The form.
-- **The flag for "taken".** He took the flag of a capture off the map (signals 9 and 34). Here it is a sign at the edge and not on the map, and it was the only picture read as a capture. Without it: the enemy's helmet, as in the first proposal.
-- The pile replaces the number of section 88, because a number was read as units.
-- Proposals: only cities get a sign, provinces do not (today's arcs cover both); an ordinary order of the enemy gives none, only a planned one; "taken" stays 6 s.
+- The pile: the 56 px, the small pictures on the edges behind.
+- A fourth sign on a side where no other is near, instead of a hard limit of three.
+- Beside the strip and the capital's band a sign can stand far from its place. Closer would mean to let it lie over them.
+- Still proposals: only cities get a sign, provinces do not (today's arcs cover both); an ordinary order of the enemy gives none, only a planned one; "taken" stays 6 s.
 
 No DEC, protocol or simulation change.
 

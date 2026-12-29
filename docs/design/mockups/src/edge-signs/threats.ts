@@ -22,12 +22,12 @@ export interface Threat {
   /** The ticks it lasts, `to` not included. */
   readonly from: number;
   readonly to: number;
+  /** The tick its trouble began: a plan, its fight and the capture are one trouble. */
+  readonly since: number;
   /** What it was the tick before; `null`: nothing. */
   readonly before: Kind | null;
   /** The way (radians, from the city) the plan comes by. */
   readonly way: number;
-  /** Own units stand in the city. */
-  readonly held: boolean;
 }
 
 export class Threats {
@@ -42,7 +42,7 @@ export class Threats {
     }
     for (const city of map.nodes) {
       if (city.kind === 'province' || city.kind === 'capital') continue;
-      let open: { kind: Kind; from: number; before: Kind | null; way: number; held: boolean } | null = null;
+      let open: Omit<Threat, 'node' | 'to'> | null = null;
       film.snaps.forEach(({ view }, i) => {
         const own = view.nodes[city.id]?.owner === 0;
         const since = taken.get(city.id);
@@ -64,12 +64,12 @@ export class Threats {
             : {
                 kind,
                 from: i,
+                since: open?.since ?? i,
                 before: open?.kind ?? null,
                 way: from === undefined ? 0 : Math.atan2(from.y - city.y, from.x - city.x),
-                held: view.groups.some((g) => g.location.kind === 'node' && g.location.node === city.id),
               };
       });
-      const last = open as { kind: Kind; from: number; before: Kind | null; way: number; held: boolean } | null;
+      const last = open as Omit<Threat, 'node' | 'to'> | null;
       if (last !== null) this.list.push({ node: city.id, ...last, to: film.snaps.length });
     }
   }
