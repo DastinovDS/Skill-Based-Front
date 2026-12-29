@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Signs at the screen edge</title>
+<!-- Built by src/edge-signs/build.mjs (#1100): edit the sources there, not this file. -->
+<style>
+@font-face{font-family:'EB Garamond';src:url(__FONT__) format('woff2');font-weight:400 800;font-style:normal;font-display:block}
+:root{--stone:#16130f;--panel:#1d1a15;--ink:#ece4d1;--ink-soft:#cfc4ab;--ink-dim:#ada38f;--rule:#7d7363;--line:#6f6657}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--stone);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+body{display:flex;flex-direction:column;min-height:100%}
+header{padding:10px 16px}
+h1{font:600 20px/1 'EB Garamond',Georgia,serif;letter-spacing:.04em;margin:0 8px 0 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;margin-top:8px}
+header>.bar:first-child{margin-top:0}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.group>span{margin-right:4px;color:var(--ink-dim);font-size:13px}
+button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);padding:6px 10px;font:500 13px/1 system-ui,sans-serif;cursor:pointer;border-radius:0;min-height:30px}
+button:hover{border-color:var(--rule);color:var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
+#forms button{padding:7px 12px;font-size:14px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{padding:0 16px 14px;display:flex;flex-direction:column}
+#key{display:grid;grid-template-columns:repeat(6,1fr);gap:4px 14px;width:min(1280px,100%);margin:0 0 8px;padding:0;list-style:none}
+#key li{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.3;color:var(--ink-soft)}
+#key b{display:block;color:var(--ink);font-size:14px}
+#key svg{flex:none;overflow:visible}
+#host{position:relative;background:#0b0a08;overflow:hidden;width:min(1280px,100%);height:clamp(420px,calc(100vh - 250px),748px);touch-action:none;cursor:grab}
+#host.phone{width:390px;height:844px}
+#view,#signs{position:absolute;inset:0;width:100%;height:100%}
+#signs{pointer-events:none;overflow:hidden}
+.sign{pointer-events:auto;cursor:pointer;outline:none}
+.sign:hover,.sign:focus-visible{filter:brightness(1.18)}
+.sign:focus-visible .hit{stroke:var(--ink);stroke-width:2}
+#bar{position:absolute;left:0;top:0;width:1280px;height:54px;pointer-events:none}
+.phone #bar{width:390px}
+#menu{position:absolute;width:174px;height:174px;margin:-87px;pointer-events:none}
+/* The strip of the client (hud/AlertStack.svelte). */
+#strip{position:absolute;top:52px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;margin-top:4px;padding:4px 14px 5px;border:1px solid rgb(236 228 209 / 55%);border-top:0;background:rgb(14 12 9 / 95%);font:500 12px/1.3 'EB Garamond',serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+#strip i{font:500 17px/1 'EB Garamond',serif;letter-spacing:0}
+#strip svg{display:block}
+canvas{display:block}
+#time{display:flex;align-items:center;gap:6px;width:min(1280px,100%);margin-top:8px}
+#play{min-width:64px}
+#scrub{flex:1;accent-color:var(--ink);height:24px;margin:0 6px}
+#clock{min-width:48px;text-align:right;color:var(--ink-dim);font-variant-numeric:tabular-nums}
+#hint{color:var(--ink-dim);font-size:13px;margin:6px 0 0}
+@media (max-width:1180px){#key{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:620px){#key{grid-template-columns:1fr}}
+.grey #host,.grey #key{filter:grayscale(1)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>Signs at the screen edge</h1><div class="group" id="forms" role="group" aria-label="Form"></div></div>
+  <div class="bar">
+    <div class="group" id="moments" role="group" aria-label="Moment"></div>
+    <button id="more" type="button" aria-expanded="false" aria-controls="extra">More</button>
+  </div>
+  <div class="bar" id="extra" hidden>
+    <div class="group" id="zooms" role="group" aria-label="Zoom"><span aria-hidden="true">Zoom</span></div>
+    <div class="group" id="colours" role="group" aria-label="Player colour"><span aria-hidden="true">Colour</span></div>
+    <div class="group" id="capitals" role="group" aria-label="Outline of the capital"><span aria-hidden="true">Capital</span></div>
+    <div class="group" id="flags" role="group" aria-label="View"></div>
+  </div>
+</header>
+<main>
+  <ul id="key" aria-label="What each sign means"></ul>
+  <div id="host"><canvas id="view" role="img"></canvas><svg id="signs"></svg><img id="menu" alt="" src="__MENU__" hidden><div id="strip" aria-hidden="true" hidden></div><img id="bar" alt="" data-wide="__BAR__" data-phone="__PHONEBAR__"></div>
+  <div id="time">
+    <button id="play" type="button">Play</button><button id="slow" type="button" aria-pressed="false">Quarter speed</button>
+    <input id="scrub" type="range" min="0" max="100" step="1" value="0" aria-label="Time"><span id="clock"></span>
+  </div>
+  <p id="hint">Click a sign: the camera goes there. Space goes through the fights. Drag the map to see the signs on every side.</p>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
