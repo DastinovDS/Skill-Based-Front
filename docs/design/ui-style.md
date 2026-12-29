@@ -3260,7 +3260,11 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 **Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
 
-**Open:** 12 (his later mark asks for a rework of the result; earlier he accepted that the line-up replaces the "Kill feed", sections 84 to 86); "too big for the road" (28: recommended to remove it, keeping a short tip for a refused planned order only); "city full" (29: he has to see a frame first).
+**"Too big for the road" (28, owner, 2026-12-29).** The tooltip and the dashed ring go. A short tip stays only where a planned order is refused for that reason.
+
+**A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge, several fights on one side become one sign with a number (in the schematic of 1 to 3).
+
+**Open:** 12 (his later mark asks for a rework of the result; earlier he accepted that the line-up replaces the "Kill feed", sections 84 to 86); "city full" (29: he has to see a frame first).
 
 ## 89. The own capital in danger (#1089) **[form accepted, the owner, 2026-12-29; the variation is awaiting the owner's decision; no client code yet]**
 
@@ -3304,6 +3308,6 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 
 **Checked.** The lands of both capitals on the four pool maps and on eight generated maps ([frame](mockups/img/capital-danger/lands.jpg)), the six player colours, grey, three zooms. Amber on the casing and on the plate: contrast at least 9.5. Seven automated readers who did not know the answer, each with four stills of one variation: in view all named the city and called it the capital; what broken and solid mean they worked out only by comparing two stills, at the screen edge hardly at all, so the alert strip has to say it in words. One took the word at the edge for the name of the city beside it; the plate has pointed outwards since, and the next reader read it right.
 
-**Open, for the owner:** the variation. What the player should see while the capital stands empty beside enemy land is still being discussed; there is no sign for it here.
+**Open, for the owner:** the variation. An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
 
 No DEC, protocol or simulation change.

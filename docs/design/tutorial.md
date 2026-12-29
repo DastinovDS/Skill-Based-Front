@@ -191,6 +191,20 @@ into a fragment. Not decided, left as it is: II and Advanced 3 ask for one order
 (the intro, the cards a player sees with their act lines, the Seal): 2,128 to 1,431 (-33%), Continue and Next 24 to
 20; the table per chapter is in #1075's PR.
 
+**Round 7 (2026-12-29), the chapter screens [accepted, not implemented yet: #1104].** A schematic of the two screens
+comes first. The text of sections 3 and 8 describes the game until then.
+
+1. **The chapter result (Seal):** `Next chapter` is the primary button, beside it `All chapters`, and a small `Replay`.
+   Replaces round 4, item 4. *Proposed, not decided:* after V the primary is `First match` (just unlocked), or
+   `All chapters` if it was already played; after the last Advanced chapter `All chapters`.
+2. **The chapter select (Charter):** `First match` is locked until chapter V is done, and its button on every chapter
+   goes. Before that a bot is played from the main menu. Replaces round 5, item 1, "Skip everywhere", the "player may go
+   to the first match after any chapter" of round 2 and the "open from the start" of Q8.
+3. **No captions under the seals** (`After N`, `Next`, `Done`, `Played`, `Optional`, `Any time`): the seal says it. The
+   states stay in the accessible names.
+4. **No intro screen (Sheet):** `Next chapter` and `Start` begin the chapter at once; the goals and the map crop move
+   into the chapter select.
+
 ---
 
 ## 2. What is taught, and where
@@ -241,6 +255,8 @@ capital (item L2).
 ---
 
 ## 3. The screens and the flow
+
+> Round 7 (section 1) changes the Seal, the chapter select and the intro below; not implemented yet (#1104).
 
 ```
 first entry (no tutorial progress, no match) ─> main screen + popup ─┬─ Start the tutorial ─> Intro I (Sheet)
@@ -1606,6 +1622,8 @@ The owner's decisions of section 1, "Attention review".
 
 ## 8. The look [accepted 2026-11-13]
 
+> Round 7 (section 1) drops the chapter intro (Sheet) and changes the buttons of the Seal and Charter; not implemented yet (#1104).
+
 [`mockups/tutorial.html`](mockups/tutorial.html): self-contained (the fonts are the client's own, SIL OFL), on frames
 of the real client: every chapter frame is the chapter map of section 4 (baked like a pool map) played on the
 simulation by its script and drawn by the client; the first-match frames are dev scenes of the artery map and one
@@ -1668,7 +1686,7 @@ The defaults are in force until the owner changes them.
   group is full 3.3 s after IV.10 (no map change needed).
 - **Q7.** Chapter III asks for four things (factory, barracks, recruit, stance). Keep all four in one chapter, or move
   the stance to chapter II? **Default: keep** (the stance is the throttle of what III builds).
-- **Q8 (changed in round 3).** On Charter a main chapter opens when the one before it is done; the first match is open
+- **Q8 (changed in round 3; the first match changed by round 7, #1104: locked until V is done).** On Charter a main chapter opens when the one before it is done; the first match is open
   from the start; **the Advanced chapters open when V is done** (round 2: from the start), since they use CP, fights and
   recruits (Advanced 3: fights and the warehouses of II). Alternative: every chapter open from the start, each starting
   with the HUD of the chapters before it whatever was played.
