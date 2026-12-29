@@ -462,6 +462,55 @@ def test_dec25_enemy_recruit_queue_hidden_even_in_sight(rules: Ruleset) -> None:
     assert _view(state, rules) == view
 
 
+def test_dec25_recruit_full_counts_the_standing_units_and_the_queue(rules: Ruleset) -> None:
+    """DEC-25, items 7 and 12: ``recruit_full`` when the standing own units plus the queue reach
+    the capacity, exactly when ``Recruit`` is refused with ``CITY_FULL``."""
+    state = _state("line6", rules)
+    state.players[0].cp = 1000
+    state.nodes[1].has_barracks = True
+    capacity = city_capacity(state, rules, 1)
+    group = _add(state, 0, AtNode(1), capacity - 2, 0)
+    for units, queue, full in (
+        (capacity - 2, 1, False),
+        (capacity - 2, 2, True),  # e.g. 8/10 with 2 queued
+        (capacity - 1, 0, False),
+        (capacity, 0, True),
+        (capacity + 1, 0, True),
+    ):
+        group.units, state.nodes[1].recruit_queue = units, queue
+        assert _view(state, rules).nodes[1].recruit_full is full
+        refused = validate(state, rules, 0, Recruit(1)) == Reject(RejectCode.CITY_FULL)
+        assert refused is full
+    group.location = OnEdge(0, 0, 1)  # on a road: it takes no place (DEC-12, item 3)
+    assert _view(state, rules).nodes[1].recruit_full is False
+
+
+def test_dec25_recruit_full_only_for_own_cities(rules: Ruleset) -> None:
+    """DEC-25, item 12: never set for a node the player does not own, also with an own group there;
+    the enemy's room and queue do not show. A province has none."""
+    state = _state("line6", rules)
+    state.nodes[2].owner = 1  # an enemy city next to an own one
+    _add(state, 0, AtNode(2))
+    view = _view(state, rules)
+    assert view.nodes[2].detail is E
+    assert [n.recruit_full for n in view.nodes] == [False, False, None, None, None, None]
+    state.nodes[2].recruit_queue = 3
+    _add(state, 1, AtNode(4), city_capacity(state, rules, 4), 0)  # a full city of the enemy
+    assert [n.recruit_full for n in _view(state, rules).nodes] == [
+        False,
+        False,
+        None,
+        None,
+        None,
+        None,
+    ]
+    assert _view(state, rules, player=1).nodes[4].recruit_full is True
+    mapdef = state.map
+    province = dataclasses.replace(mapdef.nodes[1], kind=NodeKind.PROVINCE)
+    state.map = dataclasses.replace(mapdef, nodes=(mapdef.nodes[0], province, *mapdef.nodes[2:]))
+    assert _view(state, rules).nodes[1].recruit_full is None
+
+
 def test_dec19_no_starve_in_when_there_is_nothing_to_spend(rules: Ruleset) -> None:
     """#253 (DEC-19, item 8): an own starving node with an empty warehouse and no charged standing
     unit, or with no standing unit at all, has no countdown; charges bring it back."""

@@ -242,6 +242,9 @@ class NodeView(WireModel):
     rally_point: NodeId | None = None
     """DEC-48, item I2: own city only, the own node its new units walk to; ``None`` without one
     and for every other node."""
+    recruit_full: bool | None = None
+    """Own city only: ``Recruit`` would give ``CITY_FULL``, the standing own units plus the queue
+    reach the capacity (DEC-25, items 7 and 12). ``None`` for every other node."""
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -252,6 +255,8 @@ class NodeView(WireModel):
         recruit = (self.recruit_queue, self.recruit_progress, self.recruit_waiting)
         if any(v is not None for v in recruit) and (None in recruit or not own_data):
             raise ValueError("a recruit queue only for an own city, all three fields together")
+        if self.recruit_full is not None and self.recruit_queue is None:
+            raise ValueError("recruit_full only for an own city, with its queue")
         if self.warehouse_cap is not None and (self.has_barracks is None or not own_data):
             raise ValueError("barracks and warehouse only for an own city, both together")
         if self.has_barracks is not None and self.owner is None:

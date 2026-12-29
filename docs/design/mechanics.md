@@ -152,7 +152,10 @@ a queue of up to 3, and accepted the other recommendations. Implemented in #278 
     neutral nodes `None`: the enemy's production is hidden (AGENTS.md, 4.4). A fog test for
     each field. The events `recruited` (as now), `recruit_cancelled` (node, refund) only to
     the owner.
-    **[accepted]** (owner 2026-12-29, not implemented yet: #1106): the view of an own city also says that no unit fits (item 7), for the grey `Recruit` sector; no new rule.
+    **[accepted]** (owner 2026-12-29, #1106): the view of an own city also says that no unit fits:
+    `recruit_full` is true when the standing own units plus the queue reach the capacity, so `Recruit`
+    would be refused with `CITY_FULL` (item 7); no new rule. `None` for provinces, the enemy's and
+    neutral nodes. The grey `Recruit` sector of the client that reads it is not implemented yet (#1106).
 13. **[accepted]** **Bots:** queue no more than can be produced before the next
     decision, taking CP into account; handle `QUEUE_FULL`; keep the queue in the rear cities (the risk of
     losing it on capture, item 10).

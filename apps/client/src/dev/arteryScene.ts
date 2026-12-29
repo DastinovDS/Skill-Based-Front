@@ -106,6 +106,7 @@ export function arterySnapshot(map: MapFile): SnapshotMsg {
       recruit_queue: city ? 0 : null,
       recruit_progress: city ? 0 : null,
       recruit_waiting: city ? false : null,
+      recruit_full: city ? false : null,
       has_barracks: n.kind === 'province' ? null : barracks(n.id),
       warehouse_cap: city ? cap : null,
       building: null,

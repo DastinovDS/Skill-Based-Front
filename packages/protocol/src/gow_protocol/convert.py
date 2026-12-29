@@ -353,6 +353,7 @@ def view_to_wire(view: sv.PlayerView) -> View:
                 flow_pocket=n.flow_pocket,
                 terrain_mark=n.terrain_mark,
                 rally_point=n.rally_point,
+                recruit_full=n.recruit_full,
             )
             for n in view.nodes
         ),
@@ -553,6 +554,7 @@ def _view_data(view: sv.PlayerView) -> dict[str, object]:
                 "flow_pocket": n.flow_pocket,
                 "terrain_mark": n.terrain_mark,
                 "rally_point": n.rally_point,
+                "recruit_full": n.recruit_full,
             }
             for n in view.nodes
         ],

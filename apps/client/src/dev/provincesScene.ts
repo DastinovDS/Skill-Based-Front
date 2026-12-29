@@ -100,6 +100,7 @@ export function provincesSnapshot(map: MapFile): SnapshotMsg {
       recruit_queue: mine && city ? 0 : null,
       recruit_progress: mine && city ? 0 : null,
       recruit_waiting: mine && city ? false : null,
+      recruit_full: mine && city ? false : null,
       has_barracks: mine && city ? n.kind === 'capital' : null,
       warehouse_cap: mine && city ? cap : null,
       building: null,

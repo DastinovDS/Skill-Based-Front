@@ -96,7 +96,7 @@ from gow_sim.systems.orders import (
     set_intent,
     settle_group_orders,
 )
-from gow_sim.systems.recruit import cancel_unit, free_capacity, queue_unit
+from gow_sim.systems.recruit import cancel_unit, queue_unit, recruit_full
 from gow_sim.systems.supply import is_city
 from gow_sim.systems.vision import compute_vision, is_visible
 
@@ -706,7 +706,7 @@ def _check(
                 return Reject(RejectCode.NO_BARRACKS)
             if city.recruit_queue >= rules.recruit.queue_max:
                 return Reject(RejectCode.QUEUE_FULL)
-            if free_capacity(state, rules, player, node) - city.recruit_queue <= 0:
+            if recruit_full(state, rules, player, node):
                 return Reject(RejectCode.CITY_FULL)
             return ()
         case CancelRecruit(node=node):
