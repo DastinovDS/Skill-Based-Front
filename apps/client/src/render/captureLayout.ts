@@ -161,7 +161,7 @@ export const BORDER_FIT = { inside: 0.98, outside: 1.02 } as const;
 export interface CityLight {
   /** Alpha of the flash; its reach is `CAPTURE.flash.reach` radii of the city. */
   readonly flash: number;
-  /** Alpha of the ring, and how far it is outside the capacity ring (world units at 100 %). */
+  /** Alpha of the ring, and how far it is outside the edge (world units at 100 %). */
   readonly ring: number;
   readonly ringRadius: number;
 }

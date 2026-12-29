@@ -6,8 +6,8 @@ import type { OrderFeedback } from './orderUi.svelte.ts';
  * `rejects.test.ts` compares this list with the Python enum.
  *
  * A refused command is no toast (the owner's marks on the pop-up catalogue, #765): the map answers
- * it (a refused ghost shakes and fades, the CP gauge flashes for `NOT_ENOUGH_CP`, the capacity ring
- * pulses for `CITY_FULL`), the menus do not offer what would be refused, and the console keeps a
+ * it (a refused ghost shakes and fades, the CP gauge flashes for `NOT_ENOUGH_CP`, the edge of
+ * the city swells for `CITY_FULL`), the menus do not offer what would be refused, and the console keeps a
  * line of every refusal for the developers. Only a code this client does not know is still told
  * (`reject.unknown`): the client and the server are out of step.
  */

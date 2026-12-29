@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENTRY_WORLD, MENU_WORLD } from './menuMap.ts';
-import { MENU_RING, arcPath, menuCity, menuLand, segmentsPath } from './menuPieces.ts';
+import { menuCity, menuLand, segmentsPath } from './menuPieces.ts';
 import { groundMatrix } from './menuSeason.ts';
 
 describe('the pieces of the menu map in the Engraved look (#839)', () => {
@@ -45,20 +45,10 @@ describe('the pieces of the menu map in the Engraved look (#839)', () => {
     ).toBe('M0.0 0.0L10.0 0.0M10.0 10.0L0.0 0.0');
   });
 
-  it('lays a city on its ring of places, as many as the capacity of its kind', () => {
+  it('puts the edge of a city 7 outside its body', () => {
     const capital = menuCity('capital', { x: 100, y: 100 });
     expect(capital.radius).toBe(20);
-    expect(capital.ring.radius).toBe(27);
-    expect(capital.ring.cut.match(/M/g)).toHaveLength(10);
-    // Room: two hairlines either side of the ring, per place.
-    expect(capital.ring.room.match(/M/g)).toHaveLength(20);
-    expect(MENU_RING.room.offset).toBe(1.5);
-    expect(menuCity('city_small', { x: 0, y: 0 }).ring.cut.match(/M/g)).toHaveLength(4);
-  });
-
-  it('draws a short arc with the small flag and a long one with the large flag', () => {
-    expect(arcPath({ x: 0, y: 0 }, 10, 0, 1)).toContain(' 0 0 1 ');
-    expect(arcPath({ x: 0, y: 0 }, 10, 0, 4)).toContain(' 0 1 1 ');
+    expect(capital.ring).toBe(27);
   });
 });
 

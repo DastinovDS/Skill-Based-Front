@@ -7,7 +7,7 @@
 import type { MapFile, NodeView } from '../protocol.gen.ts';
 import type { Point } from './camera.ts';
 import { edgeEnds, edgePoint, nodePoint, sideways } from './layout.ts';
-import { GHOST_ALPHA, GHOST_FADE_START_S, GHOST_HIDE_S, RING_GAP } from './style.ts';
+import { GHOST_ALPHA, GHOST_FADE_START_S, GHOST_HIDE_S, EDGE_GAP } from './style.ts';
 
 /** Enemy markers on an edge sit this far from the road, to the left of the a → b way. */
 const EDGE_MARKER_OFFSET = -24;
@@ -24,8 +24,8 @@ export function nodeMarkerPoint(
 ): Point | undefined {
   const point = nodePoint(map, id);
   if (point === undefined) return undefined;
-  // Beyond the capacity ring (it reaches `RING_GAP + 4` outside the body).
-  return { x: point.x + radius + RING_GAP + 8 + width / 2, y: point.y + 6 };
+  // Beyond the edge of the place (it reaches `EDGE_GAP + 4` outside the body).
+  return { x: point.x + radius + EDGE_GAP + 8 + width / 2, y: point.y + 6 };
 }
 
 /**

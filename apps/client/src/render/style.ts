@@ -189,27 +189,21 @@ export const ROAD_FOG = {
 export const NODE_RADIUS = 14;
 export const CAPITAL_RADIUS = 17;
 
-/** The capacity ring: `RING_GAP` outside the body, segments 4 wide on a 7 wide dark base. */
-export const RING_GAP = 7;
-export const RING_SEGMENT = { width: 4, base: 7, baseAlpha: 0.75, gap: 0.16 } as const;
-/** Above this capacity the ring is one solid arc with a notch at every fifth unit. */
-export const RING_MAX_SEGMENTS = 10;
-
-/** The warehouse bar under the ring: one 5 x 4 segment per unit of capacity (6 apart). */
-export const BAR_SEGMENT = { width: 5, height: 4, pitch: 6, pad: 1 } as const;
-export const BAR_GAP = 9;
+/** The edge of a place runs `EDGE_GAP` outside its body; a helmet stays `HELMET_CLEAR` inside that. */
+export const EDGE_GAP = 7;
+export const HELMET_CLEAR = 4;
 /**
  * A province (DEC-23, PB "Pale dot", #431, ui-style 35): a small solid dot of `dot` radius in a pale
  * tint of the owner (`lighten` of the owner's colour, no dark plate, so no centre that reads as a
- * target), a thin darker outline (`outline.darken`) and a dark casing; the capacity ring of 3
- * places outside it (`ringRadius(radius)`) is the same as ever. The opponent's dot has a second
+ * target), a thin darker outline (`outline.darken`) and a dark casing; its edge
+ * (`ringRadius(radius)`) is thinner than a city's. The opponent's dot has a second
  * thin light ring `enemy.inset` outside it, so the side reads without the hue; nobody's is a paler,
  * see-through grey dot with a dashed outline. No gradient, no rim, no star, no warehouse, no VP.
  */
 export const PROVINCE = {
   /**
-   * The radius the capacity ring and the label are laid out by (A6 "Larger province", #949: 9 until
-   * then): the ring stands 20 out, so a small group's helmet keeps about its size over the cells.
+   * The radius the edge and the label are laid out by (A6 "Larger province", #949: 9 until
+   * then): the edge stands 20 out, so a small group's helmet keeps about its size inside it.
    */
   radius: 13,
   dot: 6.5,
@@ -220,17 +214,11 @@ export const PROVINCE = {
   neutralOutline: { width: 1.3, dash: 2.6, gap: 2 },
   enemy: { inset: 3.4, width: 1.1, alpha: 0.95 },
 } as const;
-/**
- * The middle of the gilt VP lozenge lies this far outside the capacity ring's centre line (#847;
- * further out since the lozenge grew, #928, so it covers less of the ring and the helmet).
- */
-export const VP_BADGE_LIFT = 4.5;
-
 // --- Units on the map (9.5): helmets (#784) ----------------------------------------------------------
 // A group is a helmet (`units/helmet.ts`): own Rim facing right, the opponent's Cut facing left. Its
 // size steps with the number of units; the share of charged units fills the dome from the bottom
 // (`charged / units` of its height), so the charge reads as a level. An opponent without numbers
-// and a memory are dashed with "?"; the top right carries the badges.
+// and a memory are dashed with "?".
 
 export const PLATE_FILL = 0x161b22;
 export const GLYPH_COLOR = PAPER;
@@ -245,7 +233,7 @@ export const UNIT_SIDES = [24, 30, 36, 42] as const;
 export const UNIT_SIDE_UNKNOWN = 30;
 /**
  * A helmet in a city (#784) is this share of the one on a road: with its strap it stays inside the
- * capacity ring (the mockup of #775 took 8% off too).
+ * edge (the mockup of #775 took 8% off too).
  */
 export const HELMET_INSIDE = 0.92;
 /** On screen a unit's size step is at least this wide, and a click hits at least this wide (CSS px). */
@@ -253,18 +241,14 @@ export const UNIT_MIN_SIDE_PX = 20;
 export const UNIT_MIN_HIT_PX = 28;
 export const UNIT_LABEL = { fill: PLATE_FILL, alpha: 0.92, padX: 4, height: 13, gap: 3 } as const;
 /**
- * The chevron badges (#791, ui-style 32): `size` is the side of a mark in world units on the map
- * (in px in the arena, `chipSize`); on screen a map mark is at least `minPx` (the exception to the
- * 20 px of section 22). Up to `maxStrokes` chevrons tell the count by strokes; above it one chevron
+ * The chevron badges (#791, ui-style 32): `size` is the side of the bonus chevron of a
+ * plan in world units, `chipSize` of a mark on a chip of the arena in px. Up to `maxStrokes` chevrons tell the count by strokes; above it one chevron
  * and the number, up to `maxCount`, then "9+": the keys of the baked badges stay bounded
  * (2 directions x 10 counts x 2 sizes = 40).
  */
 export const BADGE = {
   size: 11,
   chipSize: 9,
-  minPx: 8,
-  /** The height a chevron on the helmet's shoulder (C2, #956) is asked for on screen at a far zoom. */
-  shoulderPx: 6.5,
   maxStrokes: 3,
   maxCount: 9,
   /** The stroke of a chevron, a share of the size; the dark outline is this much wider (units). */
@@ -302,22 +286,10 @@ export const PROVINCE_ENGRAVED = {
   neutral: { radius: 6, width: 0.9, dot: 1.5 },
 } as const;
 /**
- * The capacity ring (`ringAt`): every place on a dark cut `cut` wide; a place with a unit of the
- * viewer a solid ink arc `filled` wide, room a hollow cell: ink hairlines `width` wide `offset`
- * either side of the ring, closed at the ends, over an ink `wash` (#928: readable on the dark plate).
- */
-export const RING_ENGRAVED = {
-  cut: 6,
-  cutAlpha: 0.8,
-  filled: 3.4,
-  room: { width: 0.9, offset: 1.6, wash: 0.3 },
-  notch: 1.3,
-} as const;
-/**
  * A charge (Lozenges, 57u): a square turned 45 degrees on its own casing (`casing` across), filled in
  * the side's colour (`fill`) or hollow (the dark plate with an ink square `hollow` across). The
- * warehouse is a row of them `pitch` apart, set in threes past four (`groupGap`), its middle `drop`
- * under the capacity ring.
+ * prices of the HUD are a row of them `pitch` apart, set in threes past four (`groupGap`); the store of
+ * a place is `STORE`.
  */
 export const LOZENGE = {
   casing: 8.2,
@@ -327,23 +299,84 @@ export const LOZENGE = {
   lineAlpha: 0.92,
   pitch: 8.8,
   groupGap: 3.5,
-  drop: 8.5,
 } as const;
-/** The VP badge (`vpBadge`): a gilt lozenge, a dark square `side` across with two gilt squares. */
-export const VP_LOZENGE = { side: 18.5, outer: 17.2, inner: 12.4, width: 1.1, font: 14.5 } as const;
+// --- A place without the capacity ring (ui-style 93, G "Foot", #1107) ---------------------------------
+// Everything in CSS px: the signs of a place keep a least size on the screen (`placeLayout.ts`).
+
+/** How long a name or a figure takes to come or go when its setting or the pointer changes, ms. */
+export const SIGN_FADE_MS = 160;
 
 /**
- * The smallest the VP lozenge is drawn on screen (CSS px across its side) and how much larger than
- * its world size it may grow to reach it: at a fit view of a wide window the camera scale is under
- * 0.5, which made it 8 px across with an unreadable number (#1069).
+ * The edge of a place: own one firm line (`own` wide), the opponent's two thin ones `apart`, nobody's
+ * one thin one in grey, on a dark ground that reaches `casing` past them. The lines grow with the
+ * zoom up to `grow.most`. `step`: the room kept for the helmet at its least size; the edge steps out
+ * by at most `most`.
  */
-export const VP_LOZENGE_FLOOR = { px: 13, maxScale: 1.7 } as const;
-
-/** The factor of the VP lozenge at the camera scale `cameraScale` (CSS px per world unit), 1 or more. */
-export function vpLozengeScale(cameraScale: number): number {
-  const wanted = VP_LOZENGE_FLOOR.px / (VP_LOZENGE.side * Math.max(1e-3, cameraScale));
-  return Math.min(VP_LOZENGE_FLOOR.maxScale, Math.max(1, wanted));
-}
+export const PLACE_EDGE = {
+  city: { own: 2.4, enemy: 1.3, nobody: 1.6, apart: 3 },
+  province: { own: 1.4, enemy: 0.9, nobody: 1.1, apart: 2.4 },
+  enemyOut: 0.8,
+  grow: { most: 1.35 },
+  casing: 1.8,
+  casingAlpha: 0.86,
+  step: { room: { least: 5.2, base: 2.8, grow: 2.8, air: 0.5 }, most: 3 },
+} as const;
+/** The figure at the foot of a place ("5/8"): EB Garamond 700 on a dark plate standing in the edge. */
+export const FIGURE = {
+  size: 16,
+  pad: 4,
+  drop: 1,
+  sink: 0.4,
+  under: 3,
+  radius: 3,
+  alpha: 0.9,
+} as const;
+/**
+ * The store: a row of charges `h` px from the middle to a corner (`least`, or `base + grow * zoom`),
+ * `apart` px apart, `air` more after every three past four, on one dark ground `casing` wider. A
+ * charge is solid in the owner's colour, a place without one dark in an ivory edge; the first empty
+ * place of units that wait for a charge is amber with a `!`.
+ */
+export const STORE = {
+  least: 5,
+  base: 2.8,
+  grow: 2.2,
+  apart: 1.6,
+  air: 3,
+  over: 2.2,
+  casing: 3.2,
+  charge: 0.4,
+  empty: { inset: 0.6, line: 1.3 },
+  short: { grow: 0.2, line: 1.5 },
+  hungry: { grow: 0.2, line: 1.4 },
+} as const;
+/**
+ * The signs on the edge: the laurel of the victory points and the star of a capital at the upper right,
+ * the shield of the ground at the upper left (sizes `least` far out, `at1` at the normal zoom, `out`
+ * of the edge), a block per unit over the capacity at the left (`surplus`), the torn link of a hungry
+ * place beside its store.
+ */
+export const SIGN = {
+  /** A sign with its middle on the edge keeps this far from the number of the helmet, far zoom or not. */
+  clear: 8,
+  laurel: { least: 9.4, at1: 10.6, out: 0.42 },
+  star: { least: 7.4, at1: 8, out: 1 },
+  shield: { least: 7, at1: 7.6, out: 0.36, max: 2 },
+  surplus: {
+    least: 5.6,
+    base: 3,
+    grow: 2.8,
+    apart: 1.8,
+    turn: 1.6,
+    wide: 11,
+    low: 0.36,
+    gap: 1.1,
+    casing: 1.8,
+    casingAlpha: 0.92,
+    rim: 1.2,
+  },
+  link: { size: 0.86 },
+} as const;
 /**
  * The helmet (`helmet`, engraved): a dark casing (`casing`, thicker by `inside` in a city) under the
  * dome and the strap, the dome on the dark plate, hatched in the side's colour above the charge and
@@ -490,7 +523,7 @@ export const BUILD_TICKS = {
  * sweeping left to right behind an ivory `head` line, past the queue a dark recess (dashed, a free
  * slot, when the city is selected); with no room the foundation's rim turns amber and dashed
  * (`alert`, pulsing down to `alert.low`). Motion: the foundation comes and goes over `fadeMs`;
- * a made unit drops from its socket into the capacity ring over `drop.ms` and the ring's cell
+ * a made unit drops from its socket to the foot of the edge over `drop.ms`, where an arc
  * flashes for `drop.flashMs`; the queue slides one socket left over `drop.slideMs`; a unit that
  * walks to the rally point leaves its socket over `drop.walkMs`. The CP marks of the queued walks
  * (#930, W4) are a row under the foundation (`marks`).
@@ -521,9 +554,11 @@ export const FOUNDATION = {
 } as const;
 /**
  * Fine rings (55p): every city highlight on one weight system, a 1 px ink line on a 2.6 px casing at
- * `R + 5`, `R + 8` and `R + 11` from the capacity ring `R`. Selected: two rings over a dark band and
+ * `R + 5`, `R + 8` and `R + 11` from the edge `R` of a place (`ringRadius`). Selected: two rings over a dark band and
  * four lozenges; a reachable target: a ring of `ticks` ticks; one reachable only after a split: a
- * dashed amber ring. A hovered city has no ring (owner 2026-11-10, #928).
+ * dashed amber ring. A hovered city has no ring (owner 2026-11-10, #928). The strokes of a target stay
+ * open at the foot, `foot` radians to each side of straight down: the name and the figure stand there
+ * (#1107).
  */
 export const FINE_RING = {
   r1: 5,
@@ -534,6 +569,7 @@ export const FINE_RING = {
   select: { band: 3.6, outer: 1.4, lozenge: 3.4, lozengeCasing: 1.1 },
   target: { ticks: 16, short: 2.6, long: 4.6, every: 4, casing: 2.4 },
   split: { dash: 4, gap: 3, width: 1.3 },
+  foot: 0.6,
 } as const;
 /**
  * The corner ticks of a selected group (B6, #949; mockup `node-piece.html`): four ivory L-shaped
@@ -684,7 +720,7 @@ export const NUMBERS_RISE = 12;
  * `behind` it (field units) at `inkAlpha`, fading in and out over `in` and `out` of the flood. The roads
  * of the city switch as the front runs out along them (`roads`), and what is left outside the area
  * switches in `clean` (ms). The city flips in `cityMs`, and a `ring` of the owner's colour on a casing
- * leaves it: `from` world units outside the capacity ring, growing `grow` more over `ms`. No flash: the
+ * leaves it: `from` world units outside the edge, growing `grow` more over `ms`. No flash: the
  * Engraved style has no light (`flash.alpha` 0). An enemy capture is calmer: the rim and the ring at
  * `calm`. "Less motion": a cross-fade of `reducedMs`, no travel, no ring.
  */
@@ -819,13 +855,6 @@ export const GHOST_CP = {
   cross: 8,
   crossWidth: 3.5,
 } as const;
-
-// --- The starving mark of the supply flow (the «Supply» layer was removed, DEC-50, #928) ------
-
-/** The starving mark of a node under the flow: a triangle `half` wide each side and `height` high. */
-export const FLOW_STARVE = { half: 8, height: 14 } as const;
-/** The battle mode of the flow (the normal map): the starving mark off the lower right rim. */
-export const FLOW_BATTLE = { starveAngle: 45, starveGap: 9 } as const;
 
 // --- Orders on the map in the Engraved style (#851, part 3 of #829) ------------------------------
 // Sources: docs/design/mockups/in-game-style-r5.html, Combined view (`burinArrow` B2, `bounceHome`

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ringRadius } from './cityLayout.ts';
-import { buildProgress, lozengeRow, lozengeRowY } from './pieceLayout.ts';
+import { buildProgress, lozengeRow } from './pieceLayout.ts';
 import { LOZENGE } from './style.ts';
 
 /** Item `i` of `xs` (NaN when missing, so a check fails). */
@@ -22,10 +21,6 @@ describe('lozengeRow: the warehouse as marks (ui-style 57u)', () => {
     expect(at(six, 2) - at(six, 1)).toBeCloseTo(LOZENGE.pitch);
     expect(at(six, 3) - at(six, 2)).toBeCloseTo(LOZENGE.pitch + LOZENGE.groupGap);
     expect(at(six, 0) + at(six, 5)).toBeCloseTo(0);
-  });
-
-  it('hangs the row under the capacity ring', () => {
-    expect(lozengeRowY(14)).toBe(ringRadius(14) + LOZENGE.drop);
   });
 });
 

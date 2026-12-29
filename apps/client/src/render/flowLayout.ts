@@ -1,6 +1,6 @@
 /**
  * What the supply flow looks like on the normal map (DEC-43, item E; `docs/design/ui-style.md`,
- * section 42), as plain data from one snapshot. Pure functions, no PixiJS. The «Supply» layer and
+ * sections 42 and 93), as plain data from one snapshot. Pure functions, no PixiJS. The «Supply» layer and
  * the leaf shift were removed (DEC-50, #928); only the starving marks stay.
  *
  * The client computes no part of the dispatch rule (`AGENTS.md`, 7.1): every number here is a field
@@ -11,13 +11,8 @@
  */
 import type { PlayerId, View } from '../protocol.gen.ts';
 
-/** The view carries the fields of the supply flow (`me.leaf_shift` is set, DEC-43). */
-export function flowOn(view: View): boolean {
-  return typeof view.me.leaf_shift === 'number';
-}
-
 /**
- * A node shown as starving (a shape, the `!` triangle, not a colour only): its warehouse is empty
+ * A node shown as starving (a shape, the `!` in its first empty charge, not a colour only): its warehouse is empty
  * and either an own group stands there short of a charge, or it is on the level with no own packet
  * on the way to it. A display class from the snapshot; whether and when charges come is the
  * server's.

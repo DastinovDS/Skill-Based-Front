@@ -10,7 +10,7 @@ export interface Anchor {
   readonly y: number;
   readonly r: number;
   /**
-   * How far the thing and the marks on its rim (a city's capacity ring and VP lozenge) reach from
+   * How far the thing and the marks on its rim (a city's edge and laurel) reach from
    * the point, page px: what a tag next to it keeps clear of. Absent: `r`.
    */
   readonly reach?: number;

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EventMsg } from '../protocol.gen.ts';
-import { capacityRing } from './cityLayout.ts';
-import { RECRUIT_SPAN_MS, RecruitLog, dropShape, recruitShow, ringCell } from './recruitDrop.ts';
-import { FOUNDATION, RING_ENGRAVED } from './style.ts';
+import { DROP_CELL, RECRUIT_SPAN_MS, RecruitLog, dropShape, recruitShow } from './recruitDrop.ts';
+import { FOUNDATION } from './style.ts';
 
 const ev = (tick: number, kind: string, data: EventMsg['data']): EventMsg => ({
   type: 'event',
@@ -67,7 +66,7 @@ describe('recruitShow: the motion of a unit made', () => {
     expect(over.flash).toBeNull();
   });
 
-  it('a walker leaves its socket and never drops into the ring', () => {
+  it('a walker leaves its socket and never drops into the city', () => {
     const walk = recruitShow(50, true);
     expect(walk.drop).toBeNull();
     expect(walk.flash).toBeNull();
@@ -76,11 +75,11 @@ describe('recruitShow: the motion of a unit made', () => {
   });
 });
 
-describe('dropShape: from the socket into the ring', () => {
+describe('dropShape: from the socket onto the edge of the city', () => {
   const socket = { x: -40, y: -10, width: 4.1, height: 4.1 };
-  const cell = ringCell(4, 1);
+  const cell = DROP_CELL;
 
-  it('starts at the socket as long as it, ends on the ring as long as the cell, a unit of the ring wide', () => {
+  it('starts at the socket as long as it, lands at the foot of the edge', () => {
     const start = dropShape(0, socket, 21, cell, 1);
     expect(start.r).toBeCloseTo(Math.hypot(socket.x, socket.y), 9);
     expect((start.to - start.from) * start.r).toBeCloseTo(socket.width, 9);
@@ -90,24 +89,13 @@ describe('dropShape: from the socket into the ring', () => {
     const turn = (end.from + end.to) / 2 - (cell.from + cell.to) / 2;
     expect(Math.cos(turn)).toBeCloseTo(1, 9);
     expect(end.to - end.from).toBeCloseTo(cell.to - cell.from, 9);
-    expect(end.width).toBeCloseTo(RING_ENGRAVED.filled + 0.6, 9);
+    // The foot: straight below the middle, where the figure stands that counts the unit.
+    expect(Math.sin((end.from + end.to) / 2)).toBeCloseTo(1, 9);
     expect(end.lift).toBe(0);
   });
 
   it('goes round the short way', () => {
-    // From the left of the city to a cell at the upper left: it turns clockwise, not all round.
-    const mid = dropShape(0.6, socket, 21, ringCell(4, 3), 1);
+    const mid = dropShape(0.6, socket, 21, cell, 1);
     expect(Math.abs((mid.from + mid.to) / 2)).toBeLessThan(Math.PI * 1.5);
-  });
-});
-
-describe('ringCell', () => {
-  it('is the cell of the capacity ring, solid rings split evenly', () => {
-    const ring = capacityRing(4, 0);
-    expect(ringCell(4, 2)).toEqual({ from: ring.arcs[2]?.from, to: ring.arcs[2]?.to });
-    const solid = ringCell(20, 5);
-    expect(solid.to - solid.from).toBeCloseTo((2 * Math.PI) / 20, 9);
-    // Past the ring: its last cell.
-    expect(ringCell(4, 9)).toEqual(ringCell(4, 3));
   });
 });

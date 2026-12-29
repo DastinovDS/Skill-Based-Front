@@ -8,7 +8,7 @@ import { CP_SHORT_FLASH_MS, OrderController } from './orderController.ts';
 
 // The owner's marks on the pop-up catalogue (#765): a refused command is no toast, the map answers
 // it. B8: a recruit or a road fortification short of CP marks the CP gauge as a move does. B21: a
-// recruit refused for want of room pulses the capacity ring of its city. B10: a group waiting to
+// recruit refused for want of room swells the edge of its city. B10: a group waiting to
 // depart is not split.
 const RULES: RulesetPublic = DEV_RULES;
 const snapshot = devSnapshot(DEFAULT_MAP, RULES, 30);
@@ -91,7 +91,7 @@ describe('a recruit or a fortification short of CP flashes the CP gauge (#765, B
   });
 });
 
-describe('a recruit with no room pulses the capacity ring (#765, B21)', () => {
+describe('a recruit with no room swells the edge of the city (#765, B21)', () => {
   it('hands the city and the time of the refusal to the map', () => {
     const { controller, book, clock } = setup();
     expect(controller.overlay().cityFull ?? null).toBeNull();

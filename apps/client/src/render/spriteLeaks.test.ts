@@ -67,7 +67,7 @@ describe('the baked sprites over a long scene', () => {
     const baker = fakeBaker();
     const sprites = new SpriteCache(baker);
     const layers = createLayers();
-    const cities = new CityView(map, layers, 0, 1, sprites, sprites);
+    const cities = new CityView(map, layers, 0, sprites, sprites);
     const entities = new EntityView(map, layers, 0, 1, (id) => cities.radiusOf(id), sprites);
     const next = stream(7);
     const sizes: number[] = [];
@@ -79,8 +79,8 @@ describe('the baked sprites over a long scene', () => {
       sizes.push(sprites.size);
     }
     // Counts of units and charges are not part of a token's look (the number is a Text, the fill a
-    // scaled sprite). What is left are the looks themselves: the bodies by kind and size, the rings
-    // and bars by capacity class and fill (about 150 on this map), the token shapes by side, owner
+    // scaled sprite). What is left are the looks themselves: the bodies by kind and size, the edges
+    // and stores (about 150 on this map), the token shapes by side, owner
     // and outline (about 60). They are few, below the cache's own bound, and finite.
     expect(Math.max(...sizes)).toBeLessThan(260);
     expect(Math.max(...sizes)).toBeLessThan(MAX_BAKED);
@@ -96,7 +96,7 @@ describe('the baked sprites over a long scene', () => {
     const sprites = new SpriteCache(baker);
     const play = (): void => {
       const layers = createLayers();
-      const cities = new CityView(map, layers, 0, 1, sprites, sprites);
+      const cities = new CityView(map, layers, 0, sprites, sprites);
       const entities = new EntityView(map, layers, 0, 1, (id) => cities.radiusOf(id), sprites);
       const next = stream(11);
       for (let tick = 0; tick < 50; tick++) {

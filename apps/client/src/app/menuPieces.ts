@@ -1,7 +1,7 @@
 /**
  * The pieces of the map behind the screens before a match in the Engraved look of the match
  * (#839, after #829): the start territory as the Border band with the engraved border, roads as the
- * match draws them, cities as engraved discs on their capacity ring. Pure geometry for SVG: path
+ * match draws them, cities as engraved discs in their edge. Pure geometry for SVG: path
  * strings in world units of the map file (the picture scales them with one transform), reusing the
  * match's own layout functions (`render/territory.ts`, `render/regionLayout.ts`,
  * `render/cityLayout.ts`) and sizes (`render/style.ts`, `render/engraving.ts` for the band).
@@ -9,7 +9,8 @@
  */
 import type { GeoFile } from '../map/geography.ts';
 import type { MapFile } from '../protocol.gen.ts';
-import { capacityRing, ringRadius } from '../render/cityLayout.ts';
+import { ringRadius } from '../render/cityLayout.ts';
+import { edgeLines, type EdgeLines, type PlaceSide } from '../render/placeLayout.ts';
 import { territoryBorders, type Border } from '../render/regionLayout.ts';
 import { SOFT } from '../render/softness.ts';
 import { ROAD_LANE } from '../render/style.ts';
@@ -121,53 +122,24 @@ export function menuLand(
   return { own: side(0), enemy: side(1) };
 }
 
-/** An arc of radius `r` round `c` from angle `from` to `to` (radians) as an SVG path. */
-export function arcPath(c: Point, r: number, from: number, to: number): string {
-  const x0 = c.x + r * Math.cos(from);
-  const y0 = c.y + r * Math.sin(from);
-  const x1 = c.x + r * Math.cos(to);
-  const y1 = c.y + r * Math.sin(to);
-  const large = to - from > Math.PI ? 1 : 0;
-  return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r.toFixed(2)} ${r.toFixed(2)} 0 ${String(large)} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-}
-
-/** The capacity of a node of `kind` on the menu map (decoration, by the kind's look in the match). */
-const CAPACITY: Readonly<Record<string, number>> = {
-  capital: 10,
-  city_large: 8,
-  city_medium: 6,
-  city_small: 4,
-};
-
-/**
- * The capacity ring of the match (`RING_ENGRAVED`): every place on a dark cut `cut` wide, room two
- * ink hairlines `offset` either side of the ring.
- */
-export const MENU_RING = { cut: 6, room: { width: 0.8, offset: 1.5 } } as const;
-
 export interface MenuCity {
   /** World units. */
   readonly at: Point;
   readonly radius: number;
-  /**
-   * The capacity ring: its radius, the places as arcs on it (`cut`) and the two hairlines of room
-   * either side (`room`); all room, the menu shows no garrison.
-   */
-  readonly ring: { readonly radius: number; readonly cut: string; readonly room: string };
+  /** The circle its edge is drawn on. */
+  readonly ring: number;
 }
 
-/** A city of `kind` at `at` (world units): its disc and its capacity ring of empty places. */
+/** A city of `kind` at `at` (world units). */
 export function menuCity(kind: string, at: Point): MenuCity {
   const radius = menuCityRadius(kind as Parameters<typeof menuCityRadius>[0]);
-  const ring = ringRadius(radius);
-  const arcs = capacityRing(CAPACITY[kind] ?? 4, 0).arcs;
-  const along = (r: number): string => arcs.map((arc) => arcPath(at, r, arc.from, arc.to)).join('');
-  const off = MENU_RING.room.offset;
-  return {
-    at,
-    radius,
-    ring: { radius: ring, cut: along(ring), room: along(ring - off) + along(ring + off) },
-  };
+  return { at, radius, ring: ringRadius(radius) };
+}
+
+/** The edge of a menu city as the match draws it at its own size (ui-style 93). */
+export function menuEdge(piece: MenuCity, side: 'own' | 'enemy' | 'neutral'): EdgeLines {
+  const of: PlaceSide = side === 'neutral' ? 'nobody' : side;
+  return edgeLines({ kind: 'city', side: of, radius: piece.radius }, 1);
 }
 
 /** Width of one lane of a road (the match's `ROAD_LANE`): every road of the map starts at level 1. */

@@ -67,6 +67,13 @@ export class AlertState {
     this.#stayTimers.push(timer);
   }
 
+  /** The places the strips on screen name: a strip about several cities names its first one. */
+  spoken(): number[] {
+    return [this.overflow[0], this.current[0], ...this.stays].flatMap((a) =>
+      a === undefined ? [] : [a.node],
+    );
+  }
+
   reset(): void {
     this.current = [];
     this.overflow = [];

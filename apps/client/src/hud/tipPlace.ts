@@ -24,7 +24,7 @@ export interface Clear {
 
 /**
  * The tag's nearest corner starts at the corner of the circle's bounding square (plus the offsets),
- * so the tag clears the circle and the marks round its rim (the VP lozenge, the brackets).
+ * so the tag clears the circle and the marks round its rim (the laurel, the brackets).
  */
 const CLEAR_SHARE = 1;
 

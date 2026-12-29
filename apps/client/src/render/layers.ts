@@ -9,8 +9,8 @@ import { Container, RenderLayer } from 'pixi.js';
  * the fog layer itself. `tolls` (the toll of a road fortification, #707) has a layer of its own above the
  * effects, above everything.
  *
- * `badges` (#797) holds no children of its own: it is a `RenderLayer` that draws the advantage and
- * disadvantage badges of the unit tokens (#791) over the selection and hover outlines of `intents`,
+ * `badges` (#797) holds no children of its own: it is a `RenderLayer` that draws the signs
+ * of the places (#1107) and the badges of the unit tokens (#791) over the selection and hover outlines of `intents`,
  * while each badge keeps its token as its parent (position, scale, fade and visibility come from it).
  */
 export const LAYER_ORDER = [

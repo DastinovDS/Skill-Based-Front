@@ -20,6 +20,7 @@ import { NameView } from './nameView.ts';
 import {
   EMPTY_OVERLAY,
   type MapInteraction,
+  type OverlayState,
   type PickHit,
   type WheelInput,
   type WorldRect,
@@ -33,16 +34,25 @@ import { pickAt } from './pick.ts';
 import { DEFAULT_ROUND_TICKS, DEFAULT_TICK_HZ } from './renderRules.ts';
 import type { RenderSource } from './source.ts';
 import { SightView } from './sightView.ts';
-import { FlowView } from './flowView.ts';
 import { CoachMarkView } from './coachMarkView.ts';
 import { compassReach, type CoachMarks } from './coachMarks.ts';
 import { ringRadius } from './cityLayout.ts';
+import { laurelAt } from './placeLayout.ts';
+import {
+  DEFAULT_SIGNS,
+  SignFade,
+  figureDue,
+  mapSigns,
+  nameDue,
+  type SignReasons,
+} from './mapSigns.ts';
+import { reducedMotion } from './motion.ts';
 import type { Anchor, ScreenBox } from './anchors.ts';
 import { ARENA_REACH, PLATE } from './fightFx.ts';
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
 import type { EventMsg } from '../protocol.gen.ts';
-import { JUMP_STEP_S, VP_BADGE_LIFT, playerColours, type ColourIds } from './style.ts';
+import { JUMP_STEP_S, playerColours, type ColourIds } from './style.ts';
 import { captureWalks, floodDelayMs, type Walk } from './walkLayout.ts';
 
 /** The casing round the compass points, world units. */
@@ -131,7 +141,6 @@ export class MapScene {
   /** The Shift+drag selection box being dragged (world units); `null`: none (DEC-48, item K1). */
   private box: WorldRect | null = null;
   private readonly undo: UndoView;
-  private readonly flow: FlowView;
   /** The road fortifications (DEC-43, item D; #707). */
   private readonly forts: FortView;
   /** The toll of the lines (K6): its own layer. */
@@ -146,6 +155,15 @@ export class MapScene {
   private hovering = false;
   /** Where the pointer rests on the canvas, CSS px; `null`: off it. */
   private pointer: Point | null = null;
+  /** The place under the pointer: its signs show whatever the settings are (ui-style 93). */
+  private pointed: number | null = null;
+  /** The names and the figures of the places, coming and going. */
+  private readonly places: readonly number[];
+  private readonly nameFade: SignFade;
+  private readonly figureFade: SignFade;
+  /** Where the selected groups can go now, read anew with a new overlay or new marks of a card. */
+  private targets: ReadonlySet<number> = new Set();
+  private targetsOf: { overlay: OverlayState; coach: CoachMarks | null } | null = null;
   private readonly controller: CameraController;
   private source: RenderSource | null;
   private base: unknown = null;
@@ -175,6 +193,9 @@ export class MapScene {
     this.onbackground = options.onbackground;
     this.guard = new FrameGuard(FRAME_FAILURE_LIMIT, (error) => options.onframefailure?.(error));
     this.layers = createLayers();
+    this.places = map.nodes.map((node) => node.id);
+    this.nameFade = new SignFade(map.nodes.length);
+    this.figureFade = new SignFade(map.nodes.length);
     const me = options.player ?? 0;
     this.me = me;
     const colours = playerColours(me, options.colours);
@@ -193,12 +214,13 @@ export class MapScene {
       options.geo ?? null,
       colours,
     );
-    this.cities = new CityView(map, this.layers, me, 1, this.sprites, this.screenSprites, colours);
+    this.cities = new CityView(map, this.layers, me, this.sprites, this.screenSprites, colours);
     const radiusOf = (node: number): number => this.cities.radiusOf(node);
-    this.names = new NameView(map, this.layers, radiusOf, 1);
+    this.names = new NameView(map, this.layers, (node) => this.cities.captionTop(node), 1);
     // The buildings stand at the ends of the names (#1065).
     this.cities.setNames((node) => this.names.widthOf(node));
     this.entities = new EntityView(map, this.layers, me, 1, radiusOf, this.sprites, colours);
+    this.entities.setNumbers((node) => this.cities.numberShare(node));
     this.intents = new IntentView(map, this.layers, me, radiusOf, colours);
     this.intents.setWarehouseSlots((node, index) => this.cities.warehouseSlot(node, index));
     this.forts = new FortView(map, this.layers, me, () => this.view.territoryEdges, colours);
@@ -225,7 +247,6 @@ export class MapScene {
     this.overlay = new OverlayView(map, this.layers, me, radiusOf, colours[me]);
     this.groupOrders = new GroupOrderView(map, this.layers, me, radiusOf, this.sprites, colours);
     this.undo = new UndoView(map, this.layers, radiusOf, colours[me]);
-    this.flow = new FlowView(map, this.layers, me, radiusOf, this.sprites);
     this.sight = new SightView(map, this.layers, me, radiusOf);
     this.alerts = new AlertView(map, this.layers, me, radiusOf, colours);
     this.coach = new CoachMarkView(map, this.layers, radiusOf, this.sprites);
@@ -273,9 +294,9 @@ export class MapScene {
     if (at === undefined) return null;
     const radius = this.cities.radiusOf(id);
     const anchor = this.anchorAt(at, radius);
-    // The ring and the VP lozenge on it reach past the body: a tag keeps clear of them.
-    const scale = radius === 0 ? 0 : anchor.r / radius;
-    return { ...anchor, reach: (ringRadius(radius) + VP_BADGE_LIFT) * scale + 6 };
+    // The edge and the laurel on it reach past the body: a tag keeps clear of them.
+    const laurel = laurelAt(radius, this.layers.world.scale.x);
+    return { ...anchor, reach: Math.hypot(laurel.x, laurel.y) + laurel.size };
   }
 
   /** Where the own group `id` is drawn on the page (CSS px); `null`: no such token now. */
@@ -363,7 +384,6 @@ export class MapScene {
     this.overlay.destroy();
     this.groupOrders.destroy();
     this.undo.destroy();
-    this.flow.destroy();
     this.forts.destroy();
     this.tolls.destroy();
     this.sight.destroy();
@@ -414,7 +434,7 @@ export class MapScene {
     if (frame === undefined || frame === null || this.source === null) return;
     const overlay = this.interaction?.overlay() ?? EMPTY_OVERLAY;
     this.setTerrainMode(overlay.terrain);
-    // The selected city shows the free slots of its queue; the rings that ask for a look pulse.
+    // The selected city shows the free slots of its queue; the marks that ask for a look pulse.
     this.cities.setSelected(overlay.selection?.kind === 'node' ? overlay.selection.id : null);
     // The area a click would pick or aim at is lit lightly (#762); not the selected city itself.
     const hovered = overlay.hover?.node ?? null;
@@ -459,20 +479,14 @@ export class MapScene {
         rules.recruitQueueMax,
         rules.provinceWarehouse,
         rules.rallyCost,
+        rules,
       );
-      // An own province shows its warehouse (DEC-41, item 13): its caption goes under it.
-      const places = rules.provinceWarehouse;
-      this.names.refresh(
-        new Set(
-          places > 0
-            ? frame.base.view.nodes
-                .filter((n) => n.owner === this.me && this.map.nodes[n.id]?.kind === 'province')
-                .map((n) => n.id)
-            : [],
-        ),
-      );
+      this.names.refresh();
     }
     const tickHz = rules.tickHz;
+    const gate = this.source.gate?.() ?? null;
+    const coachMarks = this.source.coachMarks?.() ?? null;
+    this.showSigns(overlay, coachMarks, gate !== null, announce);
     this.entities.setTickHz(tickHz);
     this.overlay.setTickHz(tickHz);
     const delays = rules.orderDelays;
@@ -496,12 +510,11 @@ export class MapScene {
       }
       return null;
     });
-    // A made unit leaves the barracks' foundation: into the ring, or off to the rally point (#1005).
+    // A made unit leaves the barracks' foundation: into the city, or off to the rally point (#1005).
     this.cities.setRecruits(this.source.events(), tickHz);
     this.cities.advance(this.frameMs);
     // A tutorial card's marks (#1053): what the map draws round a place it rings (the threat of a
     // plan, the bonus counter over a target) stands clear of its Compass.
-    const coachMarks = this.source.coachMarks?.() ?? null;
     if (coachMarks !== this.compassFor) {
       this.compassFor = coachMarks;
       const reach = new Map(
@@ -546,17 +559,14 @@ export class MapScene {
       this.pointerOnMap(),
       Math.max(1, 1 / this.layers.world.scale.x),
     );
-    // The starving marks of the supply flow (ui-style 42): alerts only.
-    this.flow.update(frame.base);
     // The road fortifications; the road pick adds a ghost of the line on every road it reaches.
     this.forts.setBuildTicks(rules.fortBuildTicks);
     this.forts.update(frame.base.view, frame.tick, overlay.fortPick ?? null);
     this.forts.advance(this.frameMs);
     this.sight.update(this.terrainOn, frame.base.view.nodes, this.layers.world.scale.x);
-    this.alerts.update(frame.base.view.nodes, tickHz, overlay.beacon, performance.now());
-    // A tutorial chapter (#806): the VP badges by its gate, and the goal marks of its card.
-    const gate = this.source.gate?.() ?? null;
-    this.cities.setVpBadges(gate === null || gate.has('vp'));
+    this.alerts.update(overlay.beacon, performance.now());
+    // A tutorial chapter (#806): the victory points by its gate, and the goal marks of its card.
+    this.cities.setPoints(gate === null || gate.has('vp'));
     const points = this.entities.groupPoints();
     this.coach.update(
       coachMarks,
@@ -568,9 +578,9 @@ export class MapScene {
           }
           return null;
         },
-        capacityOf: (node) => this.cities.capacityOf(node),
+        figureBox: (node) => this.cities.figureBox(node),
         warehouseRow: (node) => this.cities.warehouseRow(node),
-        countBox: (node) => this.entities.enemyCountBox(node),
+        countBox: (node) => this.entities.enemyCountBox(node) ?? this.cities.figureBox(node),
         enemyNear: (node) =>
           this.entities.enemyFigureOn(
             this.map.edges.filter((e) => e.a === node || e.b === node).map((e) => e.id),
@@ -592,6 +602,54 @@ export class MapScene {
     );
     if (announce) this.onsnapshot?.(frame.base.tick);
   };
+
+  /**
+   * The names and the figures of the places (ui-style 93, #1107): shown by the two settings, or where a
+   * place has a reason of its own. A chapter is played with the signs its texts speak of: every name,
+   * a figure only where it shows by itself.
+   */
+  private showSigns(
+    overlay: OverlayState,
+    coach: CoachMarks | null,
+    chapter: boolean,
+    announce: boolean,
+  ): void {
+    const selected = overlay.selection?.kind === 'node' ? overlay.selection.id : null;
+    const fresh = this.targetsOf?.overlay !== overlay || this.targetsOf.coach !== coach;
+    if (fresh) {
+      this.targetsOf = { overlay, coach };
+      this.targets = new Set([
+        ...overlay.reach,
+        ...overlay.split,
+        ...(overlay.pickTargets ?? []),
+        ...(coach?.capacities ?? []),
+      ]);
+    }
+    if (fresh || announce) {
+      this.cities.setMarked(new Set([...this.targets, ...(selected === null ? [] : [selected])]));
+    }
+    const signs = chapter ? DEFAULT_SIGNS : mapSigns();
+    const why: SignReasons = {
+      hover: this.pointed,
+      selected,
+      targets: this.targets,
+      full: this.cities.fullPlaces,
+      spoken: overlay.spoken ?? [],
+    };
+    const first = !this.signsShown;
+    this.signsShown = true;
+    const ms = first || reducedMotion() ? Infinity : this.frameMs;
+    const moved = this.nameFade.step((id) => nameDue(id, signs, why), ms);
+    // The names are built visible: the first frame sets every one of them.
+    const names = first ? this.places : moved;
+    const figures = this.figureFade.step((id) => figureDue(id, signs, why), ms);
+    if (figures.length > 0) this.cities.showFigures(this.figureFade, figures);
+    if (names.length > 0) this.cities.showNames(this.nameFade, names);
+    if (names.length + figures.length > 0) this.names.show(this.nameFade, names, figures);
+  }
+
+  /** The signs of the first frame are there at once. */
+  private signsShown = false;
 
   /**
    * The terrain map mode (#429): the ground becomes flat colours with a pattern per terrain and a
@@ -679,6 +737,7 @@ export class MapScene {
   private readonly onHover = (at: Point | null): void => {
     this.pointer = at;
     const hit = at === null ? null : this.hitAt(at);
+    this.pointed = placeOf(hit);
     // The pointer cursor (CSSOM, allowed by the CSP) tells that a click does something here.
     const pointer = hit !== null && this.interaction !== null;
     if (pointer !== this.hovering) {
@@ -698,7 +757,6 @@ export class MapScene {
     // The hatches of the map keep their screen pitch, the hairlines one device pixel at least (#842).
     this.view.setCamera(camera.scale, this.app.renderer.resolution);
     this.sprites.setResolution(resolution);
-    this.cities.setLabelResolution(resolution);
     this.overlay.setLabelResolution(resolution);
     this.overlay.setCameraScale(camera.scale);
     this.groupOrders.setLabelResolution(resolution);
@@ -708,7 +766,6 @@ export class MapScene {
     this.intents.setDeviceResolution(this.app.renderer.resolution);
     this.undo.setCamera(camera.scale, this.app.renderer.resolution);
     this.entities.setLabelResolution(resolution);
-    this.alerts.setLabelResolution(resolution);
     this.coach.setLabelResolution(resolution);
     this.forts.setLabelResolution(resolution);
     this.forts.setCameraScale(camera.scale);
@@ -734,8 +791,17 @@ export class MapScene {
     this.entities.setCameraScale(camera.scale);
     this.intents.setCameraScale(camera.scale);
     this.cities.setCameraScale(camera.scale);
-    this.alerts.setCameraScale(camera.scale);
+    // The names stand under what the cities have just laid out for this zoom.
+    this.names.refresh();
+    this.coach.setCameraScale(camera.scale);
     this.fog.setCameraScale(camera.scale);
     this.fog.setLabelResolution(resolution);
   };
+}
+
+/** The place a hit of the pointer belongs to: a road on its own belongs to the area it is in. */
+function placeOf(hit: PickHit | null): number | null {
+  if (hit === null) return null;
+  if (hit.kind === 'node') return hit.id;
+  return (hit.kind === 'edge' ? hit.cell : hit.node) ?? null;
 }

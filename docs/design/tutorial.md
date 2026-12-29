@@ -86,7 +86,7 @@ and the reference.
 
 1. **No number the interface already shows or a newcomer does not need.** A card keeps a number only when its lesson
    cannot be understood without it and the screen does not show it; since this round no card quotes a ruleset number
-   (prices are in the menus and the order ghost, capacity in the ring, the factory limit in the counter, the bonus on
+   (prices are in the menus and the order ghost, capacity in the figure of a place, the factory limit in the counter, the bonus on
    the wheel and the pill, the countdowns on the marks). The rules reference keeps the numbers a player looks up
    (section 6).
 2. **No duplicate or redundant captions.** No pointer line ("Look at the top left", "Watch the rounds"): the Compass
@@ -227,7 +227,7 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 |---|---|---|---|---|
 | R1 | A group is units; the number on the helmet is how many | mechanics 3; ui-style 9.5 | I.1 | none |
 | R2 | Moving: select a group, click a place; cancelling an order turns a marching group back | DEC-20 item C | I.2, I.5 (the cancel offered, not required) | none |
-| R3 | A place holds only so many units: its capacity, one segment of its ring per unit | DEC-20 item D; DEC-22 | First-match hint H2, when it first happens (I.3 until #1075); the rules reference | `NodeView.capacity` |
+| R3 | A place holds only so many units: its capacity | DEC-20 item D; DEC-22 | First-match hint H2, when it first happens (I.3 until #1075); the rules reference | `NodeView.capacity` |
 | R4 | Taking a place costs a charge; the helmet's fill shows the charges | DEC-38; ui-style 9.5 | I.4 | `capture.charge_cost` |
 | R5 | You see only the places next to your groups; open ground exactly, a forest as a range, mountains least | DEC-21; DEC-35 | I.6 | `vision.by_terrain` (no number in the text) |
 | R6 | Units are fast on plains, normal in forest, slow in mountains (each place's zone) | mechanics 4 (speed by terrain zones) | I.7 | `terrain.speed_pct` (no number in the text) |
@@ -358,7 +358,7 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
 - **Complete sentences** (review 6, P12; owner 2026-11-15, replacing review 5's "cut, do not add"): every card and
   action line says fully what happens: who gains or loses what, and why it matters. Still no number the UI shows, no
   duplicate pointer, one idea per sentence. A cut (#1075) takes a whole card or a whole sentence, never a clause.
-- **The element a card names is lit itself** (review 4, P3): the segments of a capacity ring (no chapter since #1075), the warehouse row
+- **The element a card names is lit itself** (review 4, P3): the figure of the room (no chapter since #1075), the warehouse row
   under a place, the count under a group ("1-2"), each in an ivory rim; a Compass ring around the place never covers
   them.
   The goal mark follows the beat. **One idea per card**, in a sentence or two of plain English: what it is and how it
@@ -665,7 +665,7 @@ until the chapter ends, and when it runs out before the capital falls, the chapt
 | IV.8 | the group is selected (UI) | "A **planned order** waits before it sets off and turns charges from the warehouse where it stands into **bonus shots**, one at a time. In the fight, bonus shots fire before your group's own charges." | "Point at Ashwood, hold {planned_key}, turn the mouse wheel to +3, then click" | (as before) | as before | planned orders (`{planned_key}`, the wheel) |
 | IV.9 | your planned order accepted | "Your group gathers its bonus shots from Fernhold's warehouse, then sets off on its own." (not shown: P2, the army walks) | none | none | none | |
 | IV.10 | the enemy's planned intent appears | "That arrow is an enemy planned order. You see its target, but not its bonus shots until the fight starts, and the enemy sees yours the same way. An ordinary order hides its target." Mark: Old Mill (the arrow is the map's, no road mark, P8) | none | none (#1075) | none | |
-| IV.11 | `node_captured` Ashwood by you, 25 ticks later | "Take the enemy capital to win at once, or have more **victory points** (VP) than the enemy when the clock runs out. Every city you hold earns VP over time; the gold number at its upper right shows how many." | none | `continue` | none | VP (rail and badges); the match clock, to the end of the chapter (`clock` 600) |
+| IV.11 | `node_captured` Ashwood by you, 25 ticks later | "Take the enemy capital to win at once, or have more **victory points** (VP) than the enemy when the clock runs out. Every city you hold earns VP over time. The gold number at a city's upper right shows how many; your capital earns {capital_vp}." | none | `continue` | none | VP (rail and badges); the match clock, to the end of the chapter (`clock` 600) |
 | IV.13 | your group in Ashwood is full (`charged = units`) | "Your group is fully charged again. Take **Stormcrown**, the enemy capital." | "Click on your group in Ashwood, then on Stormcrown" | `action` | a move Ashwood to Stormcrown, ordinary or planned | |
 | done | `match_ended`, winner you (the capital), or the clock runs out (won by VP) | Seal | | | | |
 
@@ -684,7 +684,7 @@ shots first" is told once, by IV.8, and no card comes at the second fight. The t
 mark (the player knows how charges travel by now; the lit packets and the lit group were unwanted): a card without a
 pause that says to wait (IV.6, IV.12) stands until the group is full, and the next card asks for the attack.
 
-IV.11 marks Ashwood's VP badge (the gilt lozenge at the upper right of the city's ring, `vpBadgeAt`, ui-style 9.5)
+IV.11 marks Ashwood's VP badge (the laurel at the upper right of the city's edge, `laurelAt`, ui-style 93)
 besides the VP rail and the clock.
 
 #1075 (the attention review): IV opened with three Continue cards before the first order; now one. The rounds join
@@ -740,7 +740,7 @@ town (Flatford). Eastfield is a city so the group of 4 passes it (a province hol
 
 | Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
 |---|---|---|---|---|---|---|
-| V.1 | chapter start (in turn: the mountains, Highcrag; the plains, Flatford) | "Terrain changes a fight for a defender that has a charge. In the **mountains** it gets one bonus shot; on the **plains** it loses one charge as the fight starts. The chevron on its helmet points up for the bonus and down for the loss." Marks: the groups of Highcrag and Flatford (their chevrons) | none | `continue` | none | terrain marks |
+| V.1 | chapter start (in turn: the mountains, Highcrag; the plains, Flatford) | "Terrain changes a fight for a defender that has a charge. In the **mountains** it gets one bonus shot; on the **plains** it loses one charge as the fight starts. The chevron at its city points up for the bonus and down for the loss." Marks: the groups of Highcrag and Flatford (their chevrons) | none | `continue` | none | terrain marks |
 | V.2 | an enemy group on a road toward Highcrag (the view) | "A bigger enemy group is coming for **Highcrag**, up in the mountains." | none | none (#1075) | none | |
 | V.3 | `fight_ended` at Highcrag, not captured, 10 ticks later | "Highcrag held against a bigger group and lost no unit: the bonus shot from the mountains cancelled one of the attacker's shots, so the attacker ran out of charges first and turned back." | none | `continue` (#1075) | none | |
 | V.4 | the enemy's planned intent to Flatford appears | "An enemy planned order is coming for **Flatford**, and a warning at the top of the screen tells you so. A **road fort** takes charges from the attackers as they cross it on their way in." Marks: the Fortify road item of Flatford (Flatford until its menu is open), the warnings | "Click on Flatford to open its menu" | `action` | fortify Flatford's road to Eastfield | the warnings at the top; road forts (`{fortify_key}`, the menu item, the marks) |
@@ -958,7 +958,7 @@ first match keeps only what they do not cover; each hint explains its own concep
 | # | Hint | Trigger (the player's own data) | The card says | Place |
 |---|---|---|---|---|
 | H1 | A bigger map | 5 s into the match | "Bigger maps run faster: here charges and CP come in faster than in the tutorial." | the own capital |
-| H2 | Over its capacity | the first own node with `attrition_in` set | "**{node}** holds more units than the segments of its ring, so it is losing them one by one. Move some out." (#1075: chapter I no longer explains capacity, so the hint says what the ring means) | that node |
+| H2 | Over its capacity | the first own node with `attrition_in` set | "**{node}** holds more units than it has room for, so it is losing them one by one. Move some out." | that node |
 | H3 | Full warehouses / CP at their limit | the first own `charge_burned` or `cp_burned` | Charges: "Your warehouses are full, so new charges are lost. Spend some on buildings or planned orders, or switch to **War**, which makes fewer." CP: "Your CP are at their limit, so new ones are lost. Spend them on orders, or switch to **Economy**, which makes fewer." No key line: the mark is on the control | the stance chip; the CP gauge for CP |
 | H4 | Strike together | Advanced 1 not done, and an own group joins a fight that already had a round (`PlayerView.fights[].groups` grows while `last_round` is set) | "Your groups arrived one by one. A **group order** brings them in together (Advanced I)." Key line: "Shift-click to select several" | the arena |
 
@@ -1120,7 +1120,7 @@ as it is in the code:
   "clock" | "alerts" | "factories"}`, `{"menu": "factory" | "barracks" | "recruit" | "fortify" | "rally", "at": X}` (the
   item of X's menu), `{"vp_badge": X}`, `{"enemy": X}` (review 5: the enemy figure seen on a road that touches X, the fact of
 `enemy_road`, followed as it walks: II.4); and since review 4 (P3) the element of a place, lit itself:
-  `{"capacity": X}` (the segments of its capacity ring), `{"warehouse": X}` (its warehouse row), `{"count": X}` (the
+  `{"capacity": X}` (the figure of its room), `{"warehouse": X}` (its warehouse row), `{"count": X}` (the
   number or range under the group there).
 - **`on`** (triggers), exactly one kind: `start`; `event` with its filters (`node`, `to` the `to_node`, `edge` by its two
   ends, `by` and `winner` as `you` or `enemy`, `where` exact fields, `min` integer fields at least, `group_of` "the

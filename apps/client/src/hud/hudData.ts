@@ -128,6 +128,17 @@ export interface NodeInfo {
   readonly rallyPoint: number | null;
 }
 
+/** The figure of an own place: its units over its room, amber (`over`) with units too many. */
+export interface PlaceFigure {
+  readonly text: string;
+  readonly over: boolean;
+}
+
+/** The figure at the foot of an own place ("5/8", ui-style 93). */
+export function placeFigure({ mine, capacity }: NodeInfo): PlaceFigure {
+  return { text: `${String(mine.units)}/${String(capacity)}`, over: mine.units > capacity };
+}
+
 /** The current build of an own city (`NodeView.building`, DEC-26). */
 interface BuildingInfo {
   readonly kind: BuildKind;
@@ -286,6 +297,8 @@ interface VpNext {
   readonly tickHz: number;
   /** What each side gets at it with the cities held now (`View.vp_gain`). */
   readonly gain: { readonly mine: number; readonly enemy: number };
+  /** The part of `gain.mine` the own capital makes: what the other own cities leave of it. */
+  readonly capital: number;
   /** The latest credit, `null` before the first. */
   readonly credit: VpCredit | null;
 }
@@ -541,6 +554,19 @@ function supplyInfo(
   return rail === null ? null : { ...rail, ...beats };
 }
 
+/**
+ * What the own capital earns at the next credit (#1107: it shows no points on the map): the server's
+ * `vp_gain` without the points the map gives the other own cities.
+ */
+function capitalGain(map: MapFile, view: SnapshotMsg['view'], me: PlayerId): number {
+  let rest = view.vp_gain[me];
+  for (const node of view.nodes) {
+    const file = map.nodes[node.id];
+    if (node.owner === me && file !== undefined && file.capital_of === null) rest -= file.vp;
+  }
+  return rest;
+}
+
 export function buildHudData(
   ctx: HudContext,
   snapshot: SnapshotMsg,
@@ -583,6 +609,7 @@ export function buildHudData(
       period: rules.victory.vp_period_ticks,
       tickHz: rules.tick_hz,
       gain: { mine: view.vp_gain[me], enemy: view.vp_gain[me === 0 ? 1 : 0] },
+      capital: capitalGain(ctx.map, view, me),
       credit: extras.credit,
     },
     rally: rallyInfo(rules, view, me, extras),

@@ -1,7 +1,7 @@
 /**
  * The `shoulder` and `shoulder_far` scenes of the dev screen (#956, C2 of #954): the terrain
- * chevrons on the helmet's shoulder inside the capacity ring, together with what stands near them on
- * a city with a group of four or more: the VP lozenge, the corner ticks of a selected group, the
+ * chevrons in the shield on the edge, together with what stands near them on
+ * a city with a group of four or more: the laurel, the corner ticks of a selected group, the
  * number of units (up to two digits) and a mark counted by strokes or by a number. The same
  * moment twice: the artery part at the normal zoom, and the whole map (the far zoom, where tokens
  * keep their minimum size on screen). Made from `badgesSnapshot`: a picture for the eyes, the

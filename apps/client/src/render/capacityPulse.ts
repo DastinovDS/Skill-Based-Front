@@ -1,11 +1,11 @@
 /**
- * A recruit refused for want of room (`CITY_FULL`, the pop-up catalogue of #765, B21): the capacity
- * ring of the city answers instead of a sentence. It swells twice and settles (a change of size,
+ * A recruit refused for want of room (`CITY_FULL`, the pop-up catalogue of #765, B21): the edge
+ * of the city answers instead of a sentence (it goes with #1106). It swells twice and settles (a change of size,
  * not of colour, AGENTS.md 7.4); with "less motion" it does not move, it dims and comes back twice.
- * Pure: `CityView` applies it to the ring sprite.
+ * Pure: `CityView` applies it to the edge.
  */
 
-/** The whole pulse, ms; its beats; how much the ring swells; how far it dims with less motion. */
+/** The whole pulse, ms; its beats; how much the edge swells; how far it dims with less motion. */
 export const CAPACITY_PULSE = { ms: 720, beats: 2, swell: 0.16, dim: 0.6 } as const;
 
 /** The refusal to answer: the city and when it came (`performance.now()` ms). */
@@ -14,7 +14,7 @@ export interface CapacityPulse {
   readonly at: number;
 }
 
-/** The ring's scale and opacity `ageMs` after the refusal; `null`: the pulse is over (or not begun). */
+/** The edge's scale and opacity `ageMs` after the refusal; `null`: the pulse is over (or not begun). */
 export function capacityPulse(
   ageMs: number,
   reduced: boolean,

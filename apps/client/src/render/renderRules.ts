@@ -21,6 +21,14 @@ export const DEFAULT_TICK_HZ = 10;
  */
 export const DEFAULT_ROUND_TICKS = 20;
 
+/**
+ * Ticks between two losses of a garrison over the capacity (`capacity.attrition_ticks`) and of a place
+ * cut off (`starvation.period_ticks`), when the source does not say: the values of every ruleset. The
+ * second is not in `ruleset_public`; the map only draws the share of the wait that is left.
+ */
+export const DEFAULT_ATTRITION_TICKS = 30;
+export const DEFAULT_STARVE_TICKS = 100;
+
 /** Delays of planned orders in ticks (`ruleset_public.orders`). */
 export interface OrderDelays {
   readonly planned: number;
@@ -64,6 +72,10 @@ export interface RenderRules {
   readonly buildings: BuildingRules | null;
   /** `fort.build_ticks` (DEC-43, item D): the part done of an own road fortification; 0: none. */
   readonly fortBuildTicks: number;
+  /** `capacity.attrition_ticks`: the melting block of an overfull place (ui-style 93). */
+  readonly attritionTicks: number;
+  /** The wait for the next charge a place cut off loses (`DEFAULT_STARVE_TICKS`). */
+  readonly starveTicks: number;
 }
 
 /** A source that has no ruleset yet (before `welcome`) or none at all: every mark it times is off. */
@@ -77,6 +89,8 @@ export const NO_RENDER_RULES: RenderRules = {
   provinceWarehouse: 0,
   buildings: null,
   fortBuildTicks: 0,
+  attritionTicks: DEFAULT_ATTRITION_TICKS,
+  starveTicks: DEFAULT_STARVE_TICKS,
 };
 
 /** The buildings of `ruleset_public`: the barracks of `city_upgrades`, the factory of `factory`. */
@@ -103,5 +117,7 @@ export function renderRules(rules: RulesetPublic): RenderRules {
     provinceWarehouse: rules.city_upgrades.warehouse_province,
     buildings: buildingRules(rules),
     fortBuildTicks: rules.fort.build_ticks,
+    attritionTicks: rules.capacity.attrition_ticks,
+    starveTicks: DEFAULT_STARVE_TICKS,
   };
 }

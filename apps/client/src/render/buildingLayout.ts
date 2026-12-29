@@ -170,6 +170,35 @@ export function standAt(kind: BuildingKind, seat: BuildingSeat, size: number): P
   };
 }
 
+/** The seat of `dir` on which a building of its usual size stands with its middle at `x`. */
+function seatAt(kind: BuildingKind, dir: -1 | 1, x: number): BuildingSeat {
+  return { dir, inner: x - standAt(kind, { dir, inner: 0 }, BUILDING.size).x };
+}
+
+/** The seats of the buildings `kinds` without a name: closed up under the city, one alone in its middle. */
+export function closedSeats(
+  kinds: readonly BuildingKind[],
+): Readonly<Record<BuildingKind, BuildingSeat>> {
+  if (kinds.length > 1) return buildingSeats(0, 'split');
+  return { barracks: seatAt('barracks', -1, 0), factory: seatAt('factory', 1, 0) };
+}
+
+/** The seats on the way from `closed` (the name is hidden) to `open` (`share` 1: it shows). */
+export function seatsBetween(
+  closed: Readonly<Record<BuildingKind, BuildingSeat>>,
+  open: Readonly<Record<BuildingKind, BuildingSeat>>,
+  share: number,
+): Readonly<Record<BuildingKind, BuildingSeat>> {
+  if (share >= 1) return open;
+  if (share <= 0) return closed;
+  const seat = (kind: BuildingKind): BuildingSeat => {
+    const from = standAt(kind, closed[kind], BUILDING.size).x;
+    const to = standAt(kind, open[kind], BUILDING.size).x;
+    return seatAt(kind, (share < 0.5 ? closed : open)[kind].dir, from + (to - from) * share);
+  };
+  return { barracks: seat('barracks'), factory: seat('factory') };
+}
+
 /** The charges the buildings of a city cost (0: not known). */
 export type Costs = Readonly<Record<BuildingKind, number>>;
 

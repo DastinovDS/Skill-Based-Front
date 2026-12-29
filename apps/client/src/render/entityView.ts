@@ -14,13 +14,12 @@ import {
   roadPosition,
   sideways,
   packetFade,
-  type Diamond,
   type TokenSpot,
 } from './layout.ts';
 import { symbolScale, type Point } from './camera.ts';
 import { iconPoint, stackGroups, stackKey, type CityIcon } from './cityStacks.ts';
 import { nodeMarkerPoint } from './fogLayout.ts';
-import { fitReach, ringRadius, vpBadgeAt } from './cityLayout.ts';
+import { fitReach, ringRadius } from './cityLayout.ts';
 import { reducedMotion } from './motion.ts';
 import {
   WALK,
@@ -33,19 +32,10 @@ import {
 } from './walkLayout.ts';
 import { spreadApart, type SpreadItem } from './spread.ts';
 import { knownOfSeen } from './rangeLabel.ts';
-import { terrainBadges } from './badgeLayout.ts';
 import type { SpriteCache } from './bake.ts';
 import { EntityKit, Token } from './shapes.ts';
 import { FigureView } from './figureView.ts';
-import { UNIT_LABEL, VP_LOZENGE, sideColours, type PlayerColours } from './style.ts';
-
-/**
- * The terrain badges on the helmet's shoulder stay in the circle `fitReach` + this: the helmet's
- * reach is a unit inside the dark cut of the capacity ring (which is 6 wide, the cells 3.4 wide on
- * its middle line), so the badge's dark outline may sink 1.2 into the cut and still stops 0.5 short
- * of the first cell (C2 of #954, #956).
- */
-const BADGE_BOUND_PAST_FIT = 2.2;
+import { UNIT_LABEL, sideColours, type PlayerColours } from './style.ts';
 
 const ORIGIN: Point = { x: 0, y: 0 };
 
@@ -117,11 +107,7 @@ export class EntityView implements EnemyAnchors {
   private readonly groups = new Map<string, GroupEntry>();
   private readonly packets = new Map<string, PacketEntry>();
   private base: SnapshotMsg | null = null;
-  /**
-   * The terrain mark of each node and its owner, by node id (`NodeView.terrain_mark`, #791): the
-   * server says which defender carries one; the icon of that owner in the city shows it.
-   */
-  private marks: { owner: PlayerId | null; mark: number | null }[] = [];
+  private numberOf: (node: number) => number = () => 1;
   private stamp = 0;
   private spots: ReadonlyMap<string, TokenSpot> = new Map();
   private edgeSpots: ReadonlyMap<string, TokenSpot> = new Map();
@@ -153,7 +139,7 @@ export class EntityView implements EnemyAnchors {
     /** The colours of the players by id (DEC-49); today's look by default. */
     colours: PlayerColours = sideColours(me),
   ) {
-    this.kit = new EntityKit(me, sprites, layers.badges, colours);
+    this.kit = new EntityKit(me, sprites, colours);
     this.enemy = other(me);
     this.enemyNodes = map.nodes.map(() => null);
     this.figures = new FigureView(
@@ -293,18 +279,14 @@ export class EntityView implements EnemyAnchors {
     for (const token of this.enemyTokens()) this.scaleEnemy(token);
   }
 
-  /** An enemy token at its size on screen; its badges keep their own floor (ui-style 32). */
+  /** An enemy token at its size on screen. */
   private scaleEnemy(token: Token): void {
-    const scale = symbolScale(token.side, this.cameraScale);
-    token.setScale(scale);
-    token.setBadgeFloor(this.cameraScale * scale);
+    token.setScale(symbolScale(token.side, this.cameraScale));
   }
 
-  /** The badges of the icon of `owner` in `node`: its terrain mark if it holds the node (#791). */
-  private badgesAt(node: number, owner: PlayerId): ReturnType<typeof terrainBadges> {
-    const known = this.marks[node];
-    if (known === undefined || known.owner !== owner) return [];
-    return terrainBadges(known.mark);
+  /** How much of the number of the helmet in the middle of a place shows (`CityView.numberShare`). */
+  setNumbers(shareOf: (node: number) => number): void {
+    this.numberOf = shareOf;
   }
 
   /** The walks of the captures (`captureWalks`): the winner walks from the gate into the city. */
@@ -356,10 +338,6 @@ export class EntityView implements EnemyAnchors {
         fight.node === null ? [] : [[fight.node, fight.attacker]],
       ),
     );
-    this.marks = [];
-    for (const node of nodes) {
-      this.marks[node.id] = { owner: node.owner, mark: node.terrain_mark };
-    }
     nodes.forEach((node) => {
       this.setEnemyNode(node);
     });
@@ -372,7 +350,6 @@ export class EntityView implements EnemyAnchors {
     detail: NodeView['detail'],
     parent: Container,
     inside: boolean,
-    badges: ReturnType<typeof terrainBadges> = [],
     node: number | null = null,
   ): Token | null {
     const shown =
@@ -392,7 +369,6 @@ export class EntityView implements EnemyAnchors {
       range,
       inside,
       fit: inside && node !== null ? this.fitOf(node) : undefined,
-      badges,
     });
     token.setLabel(true);
     this.scaleEnemy(token);
@@ -408,47 +384,20 @@ export class EntityView implements EnemyAnchors {
       node.detail,
       this.enemyLayer,
       true,
-      this.badgesAt(node.id, this.enemy),
       node.id,
     );
   }
 
-  /**
-   * The VP lozenge of node `id` as a diamond in the units of an icon standing at `at` at `scale`
-   * (#956): the corner tick of the icon's selection stops at its edge instead of lying across the
-   * number in it. A province and a city without VP have none.
-   */
-  private lozengeUnder(id: number, at: Point, city: Point, scale: number): Diamond[] {
-    const node = this.map.nodes[id];
-    if (node === undefined || node.vp <= 0 || node.kind === 'province') return [];
-    const v = vpBadgeAt(this.radiusOf(id));
-    const k = scale > 0 ? scale : 1;
-    return [
-      {
-        x: (city.x + v.x - at.x) / k,
-        y: (city.y + v.y - at.y) / k,
-        h: (VP_LOZENGE.side * Math.SQRT2) / 2 / k,
-      },
-    ];
+  /** The number a helmet at `at` shows: in the middle of its place the figure may say it. */
+  private numberAt(id: number, at: Point, city: Point): number {
+    const middle = Math.abs(at.x - city.x) <= 0.01 && Math.abs(at.y - city.y) <= 0.01;
+    return middle ? this.numberOf(id) : 1;
   }
 
   /**
-   * How far the badges of a unit icon standing in the middle of node `id` may reach (C2 of #954):
-   * the inner edge of the capacity ring, in the icon's own units. The helmet is fitted to the same
-   * reach in them, so the badge on its shoulder stays as far in at every zoom (a far zoom grows the
-   * helmet and the badge together). `null`: the icon is not in the middle (it stands beside the ring
-   * or at a gate), the helmet's corner.
-   */
-  private badgeBoundAt(id: number, at: Point, city: Point): number | null {
-    if (Math.abs(at.x - city.x) > 0.01 || Math.abs(at.y - city.y) > 0.01) return null;
-    return this.fitOf(id) + BADGE_BOUND_PAST_FIT;
-  }
-
-  /**
-   * How far the helmet of a unit icon in node `id` may reach from its middle (#940): to the inner
-   * edge of the capacity ring (the dark cut is `RING_ENGRAVED.cut` wide, centred on it), less a hair,
-   * so the cells of the ring stay uncovered. A province's ring stands 20 out (A6, #949), room for
-   * about the full helmet of a small group.
+   * How far the helmet of a unit icon in node `id` may reach from its middle (#940): inside
+   * the edge of the place. A province's edge stands 20 out (A6, #949), room for about the full helmet
+   * of a small group.
    */
   private fitOf(id: number): number {
     return fitReach(this.radiusOf(id));
@@ -470,7 +419,7 @@ export class EntityView implements EnemyAnchors {
         this.standAt(id, this.enemy, half, city, marker) ??
         iconPoint(city, marker, false, this.ownIcons.has(id));
       token.view.position.set(at.x, at.y);
-      token.setBadgeShoulder(this.badgeBoundAt(id, at, city));
+      token.setNumber(this.numberAt(id, at, city));
     });
   }
 
@@ -502,7 +451,6 @@ export class EntityView implements EnemyAnchors {
         counts: { units: stack.units, charged: stack.charged },
         inside: true,
         fit: this.fitOf(stack.node),
-        badges: this.badgesAt(stack.node, stack.owner),
       });
       const city = nodePoint(this.map, stack.node);
       const own = stack.owner === this.me;
@@ -520,11 +468,8 @@ export class EntityView implements EnemyAnchors {
       if (at === undefined) continue;
       entry.view.scale.set(scale);
       entry.view.position.set(at.x, at.y);
-      entry.token.setBadgeShoulder(
-        city === undefined ? null : this.badgeBoundAt(stack.node, at, city),
-      );
       entry.token.setLabel(true);
-      entry.token.setBadgeFloor(this.cameraScale * scale);
+      entry.token.setNumber(city === undefined ? 1 : this.numberAt(stack.node, at, city));
       const spot: TokenSpot = {
         x: at.x,
         y: at.y,
@@ -533,7 +478,6 @@ export class EntityView implements EnemyAnchors {
         scale,
         enemy: !own,
         inside: true,
-        under: city === undefined ? [] : this.lozengeUnder(stack.node, at, city, scale),
       };
       for (const id of stack.ids) spots.set(id, spot);
       if (own) icons.push({ ...stack, spot });

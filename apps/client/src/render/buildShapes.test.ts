@@ -15,7 +15,12 @@ import {
 /** The colours a spec fills and strokes with. */
 function colours(spec: BakeSpec): Set<number> {
   const into = new Container();
-  spec.draw(into, { gradient: (color) => color, ramp: (top) => top, hair: (width) => width });
+  spec.draw(into, {
+    gradient: (color) => color,
+    ramp: (top) => top,
+    hair: (width) => width,
+    textResolution: (d) => d,
+  });
   const out = new Set<number>();
   for (const child of into.children) {
     if (!(child instanceof Graphics)) continue;

@@ -66,7 +66,7 @@ export interface FightPlace {
   readonly edge: number | null;
   /** The city, or the meeting point on the road. */
   readonly at: Point;
-  /** Radius of the capacity ring of the city in world units; 0 on a road. */
+  /** Radius of the edge of the city in world units; 0 on a road. */
   readonly ring: number;
 }
 

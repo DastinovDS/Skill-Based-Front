@@ -475,6 +475,8 @@ export const en = {
   'settings.intro': 'Opening scene',
   'settings.intro.session': 'Once a session',
   'settings.intro.off': 'Off',
+  'settings.cityNames': 'City names',
+  'settings.cityCapacity': 'City capacity',
   'settings.sound': 'Sound',
   'settings.sound.on': 'On',
   'settings.sound.off': 'Off',
@@ -540,7 +542,6 @@ export const en = {
   'legal.licenses.libraries':
     'The game also bundles PixiJS, Svelte and their dependencies (MIT, ISC and BSD-3-Clause licences). The licence text of each one:',
   'legal.licenses.libraries.link': 'third-party licences',
-  'starve.pill': 'starving in {seconds} s',
   // DEC-41, #649: factories, a plan that gathers.
   'reject.IN_FIGHT.stays': 'A group in a fight stays until the fight ends',
   'city.titleProvince': 'Province {node}',
@@ -629,7 +630,7 @@ export const en = {
   'hint.H1': 'Bigger maps run faster: here charges and CP come in faster than in the tutorial.',
   'hint.H2.title': 'Over its capacity',
   'hint.H2':
-    '**{node}** holds more units than the segments of its ring, so it is losing them one by one. Move some out.',
+    '**{node}** holds more units than it has room for, so it is losing them one by one. Move some out.',
   'hint.H3.title': 'Full warehouses',
   'hint.H3':
     'Your warehouses are full, so new charges are lost. Spend some on buildings or planned orders, or switch to **War**, which makes fewer.',
@@ -658,7 +659,7 @@ export const en = {
     'The number on a helmet is its units; its fill is their charges. Every order costs CP. Cancelling one is free, and a marching group turns back.',
   'rules.capture.title': 'Capture and capacity',
   'rules.capture.text':
-    'Taking a place costs a charge; without one, the group turns back. A place holds only so many units, one segment of its ring each; a bigger group splits off what fits.',
+    'Taking a place costs a charge; without one, the group turns back. A place holds only so many units; a bigger group splits off what fits.',
   'rules.vision.title': 'Vision and speed',
   'rules.vision.text':
     'You see only the places next to your groups, and how much depends on the ground on both sides. Plains are seen exactly from plains or mountains but only as a range from a forest; a forest is always a range; mountains show only that an enemy is there, except from other mountains, which see a range. Units are faster on plains, slower in mountains.',
@@ -788,7 +789,7 @@ export const en = {
   'tutorial.attack.10':
     'That arrow is an enemy planned order. You see its target, but not its bonus shots until the fight starts, and the enemy sees yours the same way. An ordinary order hides its target.',
   'tutorial.attack.11':
-    'Take the enemy capital to win at once, or have more **victory points** (VP) than the enemy when the clock runs out. Every city you hold earns VP over time; the gold number at its upper right shows how many.',
+    "Take the enemy capital to win at once, or have more **victory points** (VP) than the enemy when the clock runs out. Every city you hold earns VP over time. The gold number at a city's upper right shows how many; your capital earns {capital_vp}.",
   'tutorial.attack.13':
     'Your group is fully charged again. Take **Stormcrown**, the enemy capital.',
   'tutorial.attack.13.act': '{click} Click on your group in Ashwood, then on Stormcrown',
@@ -800,7 +801,7 @@ export const en = {
   'tutorial.defence.goal2': 'Hold Flatford',
   'tutorial.defence.length': 'About a minute',
   'tutorial.defence.1':
-    'Terrain changes a fight for a defender that has a charge. In the **mountains** it gets one bonus shot; on the **plains** it loses one charge as the fight starts. The chevron on its helmet points up for the bonus and down for the loss.',
+    'Terrain changes a fight for a defender that has a charge. In the **mountains** it gets one bonus shot; on the **plains** it loses one charge as the fight starts. The chevron at its city points up for the bonus and down for the loss.',
   'tutorial.defence.2': 'A bigger enemy group is coming for **Highcrag**, up in the mountains.',
   'tutorial.defence.3':
     'Highcrag held against a bigger group and lost no unit: the bonus shot from the mountains cancelled one of the attacker’s shots, so the attacker ran out of charges first and turned back.',

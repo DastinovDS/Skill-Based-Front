@@ -6,7 +6,8 @@
  */
 import type { Point } from './camera.ts';
 import type { GhostStatus } from './interaction.ts';
-import { ringRadius, vpBadgeAt } from './cityLayout.ts';
+import { ringRadius } from './cityLayout.ts';
+import { laurelAt } from './placeLayout.ts';
 import { clipToConvex } from './regionLayout.ts';
 import {
   GHOST_CP,
@@ -15,15 +16,14 @@ import {
   GHOST_SHAKE_MS,
   RIBBON,
   RIBBON_ENGRAVED,
-  RING_SEGMENT,
 } from './style.ts';
 
 /**
- * The middle of the barracks mark on the left of a city at scale 1, just outside the capacity ring:
+ * The middle of the barracks mark on the left of a city at scale 1, just outside its edge:
  * what the tail of an order keeps clear of (`tailStart`).
  */
 export function barracksAt(radius: number): { x: number; y: number } {
-  return { x: -(ringRadius(radius) + RING_SEGMENT.base / 2 + 1.5 + 8), y: 0 };
+  return { x: -(ringRadius(radius) + 13), y: 0 };
 }
 
 function dist(a: Point, b: Point): number {
@@ -296,7 +296,7 @@ export function orderBend(dx: number, followed: number, min: number, arc: number
  * How far from the centre of the start city its ribbon begins: `RIBBON.startGap` outside the
  * circle, pushed on in steps of 3 (up to `RIBBON.startMax`) until the tail is `RIBBON.slotClear`
  * from the barracks mark of the city (the B1 column on its left) and `RIBBON.badgeClear` from its
- * VP badge (upper right), so it never starts over a badge. The tail starts on the chord, so a
+ * laurel (upper right), so it never starts over them. The tail starts on the chord, so a
  * plain walk along the chord finds it.
  */
 export function tailStart(origin: Point, target: Point, radius: number): number {
@@ -306,7 +306,7 @@ export function tailStart(origin: Point, target: Point, radius: number): number 
   const uy = (target.y - origin.y) / full;
   const marks = [
     { at: barracksAt(radius), clear: RIBBON.slotClear },
-    { at: vpBadgeAt(radius), clear: RIBBON.badgeClear },
+    { at: laurelAt(radius, 1), clear: RIBBON.badgeClear },
   ];
   let gap = radius + RIBBON.startGap;
   for (; gap < radius + RIBBON.startMax; gap += 3) {

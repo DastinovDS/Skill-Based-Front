@@ -110,7 +110,7 @@ export interface OrderControllerOptions {
   /** Milliseconds, for telling a tap on Q from a hold (a test passes its own clock). */
   now?: () => number;
   /** The alerts of the match: `Space` takes the camera to the next one. */
-  alerts?: Pick<AlertState, 'nextNode'>;
+  alerts?: Pick<AlertState, 'nextNode' | 'spoken'>;
   /** Moves the camera to a city (the canvas). */
   focusNode?: (node: number) => void;
   /** Sends `reach_query` for a group (DEC-20); the answer comes back through `onReach`. */
@@ -521,11 +521,13 @@ export class OrderController implements MapInteraction {
         ? this.#bonusMark(from, route === null ? null : preview)
         : this.#bonusMark(preview, group.planned ? preview : null);
     const picks = this.#picks;
+    const pickTargets = this.#pickTargets();
+    const spoken = this.#spoken();
     const groupKey =
       group === null
         ? '-'
         : `${group.from.join(',')}>${String(group.to)}:${group.kind}:${String(group.planned)}:${group.price}:${group.routes.map((r) => r.join('>')).join(';')}`;
-    const key = `${bonus === null ? '-' : `${String(bonus.bonus)}/${String(bonus.max)}`}|${selection?.kind ?? '-'}:${String(selection?.id ?? '-')}|${String(from)}>${String(preview)}|${String(this.planned)}|${String(beacon)}|${String(eta?.ticks ?? '-')}:${route?.join('>') ?? '-'}|${reachNodes.join(',')}/${splitNodes.join(',')}|${fortPick === null ? '-' : `${String(fortPick.node)}:${fortPick.edges.join(',')}:${String(fortPick.hover)}`}|${String(hover?.node ?? '-')}:${hover?.group ?? '-'}|${picks.join(',')}|${groupKey}`;
+    const key = `${bonus === null ? '-' : `${String(bonus.bonus)}/${String(bonus.max)}`}|${selection?.kind ?? '-'}:${String(selection?.id ?? '-')}|${String(from)}>${String(preview)}|${String(this.planned)}|${String(beacon)}|${String(eta?.ticks ?? '-')}:${route?.join('>') ?? '-'}|${reachNodes.join(',')}/${splitNodes.join(',')}|${fortPick === null ? '-' : `${String(fortPick.node)}:${fortPick.edges.join(',')}:${String(fortPick.hover)}`}|${String(hover?.node ?? '-')}:${hover?.group ?? '-'}|${picks.join(',')}|${groupKey}|${pickTargets.join(',')}|${spoken.join(',')}`;
     if (
       key !== this.#overlayKey ||
       ghosts !== this.#overlayGhosts ||
@@ -568,6 +570,8 @@ export class OrderController implements MapInteraction {
         group,
         rallyFrom: this.ui.current.rallyFrom,
         cityFull: this.#cityFull,
+        pickTargets,
+        spoken,
       };
     }
     return this.#overlay;
@@ -706,6 +710,25 @@ export class OrderController implements MapInteraction {
     const route =
       reach.routes.get(target) ?? (planned ? undefined : reach.splitRoutes.get(target)?.path);
     return route !== undefined && route[0] === node ? route : null;
+  }
+
+  /** Every node one of the groups selected together can go to, whole or in part (`reach_query`). */
+  #pickTargets(): number[] {
+    if (this.#picks.length === 0) return [];
+    const nodes = new Set<number>();
+    for (const id of this.#picks) {
+      const reach = this.ui.current.pickReach[id];
+      if (reach === undefined) continue;
+      for (const node of [...reach.ticks.keys(), ...reach.split.keys()]) nodes.add(node);
+    }
+    return [...nodes];
+  }
+
+  /** The places the strips and the toasts on screen name. */
+  #spoken(): number[] {
+    const { alerts, hud } = this.#o;
+    const nodes = [...(alerts?.spoken() ?? []), ...hud.toasts.current.map((toast) => toast.place)];
+    return nodes.filter((node) => node !== undefined);
   }
 
   /** The price of the group order to `target` now, hundredths of CP (`ruleset_public`, item A2). */
@@ -2417,7 +2440,7 @@ export class OrderController implements MapInteraction {
         this.ui.patch({ cpShort: true, cpPrice: price });
       }
     }
-    // No room in the city for a recruit: its capacity ring pulses instead of a sentence (B21).
+    // No room in the city for a recruit: its edge swells instead of a sentence (B21).
     if (result.kind === 'rejected' && result.code === 'CITY_FULL' && cmd.type === 'recruit') {
       this.#cityFull = { node: cmd.node, at: this.#now() };
     }

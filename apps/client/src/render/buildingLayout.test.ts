@@ -3,7 +3,11 @@ import {
   buildingSeats,
   chargeRow,
   chooseEnds,
+  closedSeats,
+  seatsBetween,
   standAt,
+  type BuildingKind,
+  type BuildingSeat,
   type CityName,
   type Ends,
 } from './buildingLayout.ts';
@@ -188,5 +192,28 @@ describe('chargeRow: the owed charges over the roof (ui-style 82, C "Hammer")', 
           const gap = b[0] < f[0] ? f[0] - b[1] : b[0] - f[1];
           expect(gap, `${String(width)} ${ends} ${String(reach)}`).toBeGreaterThan(0);
         }
+  });
+});
+
+describe('the buildings of a city whose name is hidden (`City names` off, #1107)', () => {
+  const x = (kind: BuildingKind, seat: BuildingSeat): number =>
+    standAt(kind, seat, BUILDING.size).x;
+
+  it('stand under the city: one alone in the middle, two side by side round it', () => {
+    expect(x('barracks', closedSeats(['barracks']).barracks)).toBeCloseTo(0, 6);
+    expect(x('factory', closedSeats(['factory']).factory)).toBeCloseTo(0, 6);
+    const both = closedSeats(['barracks', 'factory']);
+    expect(x('barracks', both.barracks)).toBeLessThan(0);
+    expect(x('factory', both.factory)).toBeGreaterThan(0);
+  });
+
+  it('close up while the name fades, on a straight way', () => {
+    const closed = closedSeats(['barracks']);
+    const open = buildingSeats(80, 'split');
+    const at = (share: number): number => x('barracks', seatsBetween(closed, open, share).barracks);
+    expect(at(1)).toBeCloseTo(x('barracks', open.barracks), 6);
+    expect(at(0)).toBeCloseTo(0, 6);
+    expect(at(0.5)).toBeCloseTo(at(1) / 2, 6);
+    expect(at(0.75)).toBeCloseTo(at(1) * 0.75, 6);
   });
 });

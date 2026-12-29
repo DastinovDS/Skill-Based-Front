@@ -54,6 +54,7 @@ import { ORDERS_VIEW, ordersSnapshot } from './ordersScene.ts';
 import { PROGRESS_TICK, progressSnapshot } from './progressScene.ts';
 import { recruitEvents, recruitSnapshot } from './recruitScene.ts';
 import { PROVINCES_VIEW, provincesSnapshot } from './provincesScene.ts';
+import { SIGNS_REACH_PINS, signsReachSnapshot, signsSnapshot } from './signsScene.ts';
 import { FLOW_VIEW, flowSnapshot, stancesSnapshot } from './flowScene.ts';
 import {
   FORTS_GEO_VIEW,
@@ -736,8 +737,8 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
     cityUpgrades: true,
   },
   {
-    // The chevrons on the helmet's shoulder (#956, C2 of #954) with a group of 4+ in small cities:
-    // the VP lozenge, the corner ticks of the selected groups and the number of units beside them.
+    // The shield of the chevrons (#1107; #956) with a group of 4+ in small cities:
+    // the laurel, the corner ticks of the selected groups and the number of units beside them.
     id: 'shoulder',
     map: 'artery',
     snapshot: shoulderSnapshot(bundledMap('artery')),
@@ -956,6 +957,27 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
     events: [],
     view: PROVINCES_VIEW,
     cityUpgrades: true,
+  },
+  {
+    // What stands round a place, in every state (#1107): full, too many units, hunger, the safe seconds.
+    id: 'signs',
+    map: 'crossroads',
+    snapshot: signsSnapshot(bundledMap('crossroads')),
+    events: [],
+    view: PROVINCES_VIEW,
+    cityUpgrades: true,
+    rules: DEV_RULES_GROUP,
+  },
+  {
+    // The figures of the room where two selected groups can go (#1107).
+    id: 'signs_reach',
+    map: 'crossroads',
+    snapshot: signsReachSnapshot(bundledMap('crossroads')),
+    events: [],
+    view: PROVINCES_VIEW,
+    cityUpgrades: true,
+    rules: DEV_RULES_GROUP,
+    pins: SIGNS_REACH_PINS,
   },
   {
     id: 'snapshot',

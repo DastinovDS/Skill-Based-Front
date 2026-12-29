@@ -23,7 +23,7 @@ import {
   ribbonHalfWidth,
   tailStart,
 } from './intentLayout.ts';
-import { vpBadgeAt } from './cityLayout.ts';
+import { laurelAt } from './placeLayout.ts';
 import { GHOST_CP, GHOST_REJECT_MS, GHOST_SHAKE_MS, RIBBON } from './style.ts';
 
 const A = { x: 0, y: 0 };
@@ -260,10 +260,10 @@ describe('tailStart', () => {
     expect(gap).toBeLessThanOrEqual(radius + RIBBON.startMax);
   });
 
-  it('is pushed on until the tail is 20 clear of the VP badge at the upper right', () => {
+  it('is pushed on until the tail is 20 clear of the laurel at the upper right', () => {
     const radius = 17;
-    const badge = vpBadgeAt(radius);
-    // Along the diagonal of the badge: the plain start would be on it.
+    const badge = laurelAt(radius, 1);
+    // Along the diagonal of the laurel: the plain start would be on it.
     const dir = { x: Math.SQRT1_2, y: -Math.SQRT1_2 };
     const gap = tailStart({ x: 0, y: 0 }, { x: dir.x * 300, y: dir.y * 300 }, radius);
     expect(gap).toBeGreaterThan(radius + RIBBON.startGap);

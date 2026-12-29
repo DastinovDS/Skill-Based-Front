@@ -1,6 +1,6 @@
 /**
  * A unit made by a city's barracks (#1005, D2 "Foundation", ui-style 76): it leaves its socket of
- * the foundation and drops into the capacity ring, whose cell then flashes ivory; or, sent to the
+ * the foundation and drops to the foot of the edge, where an arc then flashes ivory; or, sent to the
  * rally point (DEC-48, item H), it leaves its socket and walks (the walking group is the map's).
  *
  * Driven only by the server: the event `recruited` (`node`, `player`, `group`) and, for a walk,
@@ -9,8 +9,7 @@
  */
 import type { EventMsg } from '../protocol.gen.ts';
 import { easeEngrave, easeSettle, easeTravel } from '../theme/tokens.ts';
-import { capacityRing } from './cityLayout.ts';
-import { FOUNDATION, RING_ENGRAVED } from './style.ts';
+import { FOUNDATION, PLACE_EDGE } from './style.ts';
 
 /** One `recruited`: where and when, and whether the unit walks to the rally point. */
 export interface Recruit {
@@ -80,18 +79,8 @@ export class RecruitLog {
   }
 }
 
-/** The angles of the cell `index` of a capacity ring of `capacity` places (`capacityRing`). */
-export function ringCell(capacity: number, index: number): { from: number; to: number } {
-  const cap = Math.max(1, Math.floor(capacity));
-  const i = Math.min(cap - 1, Math.max(0, Math.floor(index)));
-  const ring = capacityRing(cap, 0);
-  if (!ring.solid) {
-    const arc = ring.arcs[i];
-    if (arc !== undefined) return { from: arc.from, to: arc.to };
-  }
-  const start = -Math.PI / 2;
-  return { from: start + (2 * Math.PI * i) / cap, to: start + (2 * Math.PI * (i + 1)) / cap };
-}
+/** Where a made unit lands on the edge of its city: at the foot, over the figure that counts it. */
+export const DROP_CELL = { from: Math.PI / 2 - 0.35, to: Math.PI / 2 + 0.35 } as const;
 
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
 const smooth = (a: number, b: number, x: number): number => {
@@ -99,7 +88,7 @@ const smooth = (a: number, b: number, x: number): number => {
   return q * q * (3 - 2 * q);
 };
 
-/** What a made unit looks like `q` (0..1, eased) of the way from its socket into the ring. */
+/** What a made unit looks like `q` (0..1, eased) of the way from its socket to the edge of the city. */
 export interface DropShape {
   /** The radius and the angles of its arc round the city centre. */
   readonly r: number;
@@ -117,9 +106,9 @@ export interface DropShape {
 
 /**
  * The made unit as an arc round the city: it leaves its socket (`socket`: its middle, width and
- * height, from the city centre) outward to the ring's radius `ring` fast (settling), then slides
- * round to its cell `cell` and takes the cell's length and the width of a unit of the ring
- * (the mockup's `dropFromRect`). `k`: the foundation's scale.
+ * height, from the city centre) to the radius `ring` of the edge fast (settling), then slides round to
+ * `cell` and takes its length and the width of the edge (the mockup's `dropFromRect`). `k`: the
+ * foundation's scale.
  */
 export function dropShape(
   q: number,
@@ -139,7 +128,7 @@ export function dropShape(
   const a = t0 + turn * qa;
   const length = socket.width + ((cell.to - cell.from) * ring - socket.width) * qa;
   const half = length / Math.max(r, 1e-6) / 2;
-  const width = socket.height * 0.86 + (RING_ENGRAVED.filled + 0.6 - socket.height * 0.86) * qr;
+  const width = socket.height * 0.86 + (PLACE_EDGE.city.own + 0.6 - socket.height * 0.86) * qr;
   return {
     r,
     from: a - half,
@@ -156,7 +145,7 @@ export function dropShape(
 export interface RecruitShow {
   /** The drop under way (`dropShape`'s `q`, eased); `null`: not now. */
   readonly drop: number | null;
-  /** The flash of the ring's cell, 0..1 of its fade; `null`: not now. */
+  /** The flash of the edge where it landed, 0..1 of its fade; `null`: not now. */
   readonly flash: number | null;
   /** The queue slides one socket left: the share of a socket still to go (1 at the event, 0 done). */
   readonly slide: number;

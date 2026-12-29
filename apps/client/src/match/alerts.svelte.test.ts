@@ -68,6 +68,15 @@ describe('incomingAlerts', () => {
 });
 
 describe('AlertState', () => {
+  it('tells which places the strips on screen name: their names show on the map (#1107)', () => {
+    const state = new AlertState(0, DEV_RULES);
+    expect(state.spoken()).toEqual([]);
+    state.onSnapshot(withIntents([intent('a', { target: other })]));
+    expect(state.spoken()).toEqual([other]);
+    state.onSnapshot(withIntents([]));
+    expect(state.spoken()).toEqual([]);
+  });
+
   it('follows the snapshots and cycles through the alerts on Space', () => {
     const state = new AlertState(0, DEV_RULES);
     expect(state.nextNode()).toBeNull();
