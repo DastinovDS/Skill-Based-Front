@@ -8,7 +8,7 @@ import { CP_SHORT_FLASH_MS, OrderController } from './orderController.ts';
 
 // The owner's marks on the pop-up catalogue (#765): a refused command is no toast, the map answers
 // it. B8: a recruit or a road fortification short of CP marks the CP gauge as a move does. B21: a
-// recruit refused for want of room swells the edge of its city. B10: a group waiting to
+// recruit in a full city is not sent, its menu says why (#1106). B10: a group waiting to
 // depart is not split.
 const RULES: RulesetPublic = DEV_RULES;
 const snapshot = devSnapshot(DEFAULT_MAP, RULES, 30);
@@ -91,23 +91,48 @@ describe('a recruit or a fortification short of CP flashes the CP gauge (#765, B
   });
 });
 
-describe('a recruit with no room swells the edge of the city (#765, B21)', () => {
-  it('hands the city and the time of the refusal to the map', () => {
-    const { controller, book, clock } = setup();
-    expect(controller.overlay().cityFull ?? null).toBeNull();
-    controller.click({ kind: 'node', id: home }, false);
-    controller.recruit();
-    clock.now = 4321;
-    book.onAck(ack(1, 'CITY_FULL'));
-    expect(controller.overlay().cityFull).toEqual({ node: home, at: 4321 });
+describe('a full city (#1106, ui-style 88: the menu says `City full`, R sends nothing)', () => {
+  const fullView = (full: boolean): SnapshotMsg => ({
+    ...snapshot,
+    view: {
+      ...snapshot.view,
+      nodes: snapshot.view.nodes.map((n) => (n.id === home ? { ...n, recruit_full: full } : n)),
+    },
   });
 
-  it('pulses nothing for another refusal of a recruit', () => {
-    const { controller, book } = setup();
+  it('R on a selected full city opens its menu and sends nothing', () => {
+    const { controller, sent, hud } = setup(fullView(true));
+    hud.select({ kind: 'node', id: home });
+    controller.recruit();
+    expect(sent).toEqual([]);
+    expect(controller.cityMenu.current).toMatchObject({ open: true, target: home });
+  });
+
+  it('R with the menu of a full city open does nothing', () => {
+    const { controller, sent, hud } = setup(fullView(true));
+    controller.click({ kind: 'node', id: home }, false);
+    const menu = controller.cityMenu.current;
+    controller.recruit();
+    expect(sent).toEqual([]);
+    expect(controller.cityMenu.current).toBe(menu);
+    expect(hud.selection).toEqual({ kind: 'node', id: home });
+  });
+
+  it('a city with room recruits as before', () => {
+    const { controller, sent } = setup(fullView(false));
     controller.click({ kind: 'node', id: home }, false);
     controller.recruit();
-    book.onAck(ack(1, 'NOT_ENOUGH_CP'));
-    expect(controller.overlay().cityFull ?? null).toBeNull();
+    expect(sent).toEqual([{ type: 'recruit', node: home }]);
+  });
+
+  it('a refusal between two snapshots shows nothing', () => {
+    const { controller, book } = setup(fullView(false));
+    controller.click({ kind: 'node', id: home }, false);
+    controller.recruit();
+    const before = controller.overlay();
+    book.onAck(ack(1, 'CITY_FULL'));
+    expect(controller.ui.current.cpShort).toBe(false);
+    expect(controller.overlay()).toEqual(before);
   });
 });
 

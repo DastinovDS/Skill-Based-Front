@@ -1493,33 +1493,29 @@ for (const name of UX_SHOTS) {
   });
 }
 
-// A refused recruit is answered on the map, not by a toast (#765): the frozen scene `snapshot` with
-// `menus` and `?reject=<code>`, the own city n2 selected and R pressed. `CITY_FULL` pulses the capacity
-// ring of the city (B21): `refused-full-<ms>.png`, the city close up at three moments of the pulse;
-// `NOT_ENOUGH_CP` marks the CP gauge with the price of a recruit (B8): `refused-cp.png`.
-for (const code of ['CITY_FULL', 'NOT_ENOUGH_CP'] as const) {
-  test(`shot of a refused recruit (${code})`, async ({ page }) => {
-    await page.goto(`/?scene=snapshot&menus&reject=${code}`);
+// The frozen scene `snapshot` with `menus`, the own city n1. `?full=1` marks it full (#1106): the
+// recruit sector says `City full` (`city-full-menu.png`); `?cp=50` beside it, too few CP
+// (`city-poor-menu.png`); a room city with `?reject=NOT_ENOUGH_CP` and R: the CP gauge marked with
+// the price of a recruit (#765, B8, `refused-cp.png`). Each menu also in grey scale.
+const RECRUIT_SHOTS = [
+  ['city-full-menu', 'full=1'],
+  ['city-poor-menu', 'cp=50'],
+  ['refused-cp', 'reject=NOT_ENOUGH_CP'],
+] as const;
+
+for (const [name, query] of RECRUIT_SHOTS) {
+  test(`shot of the recruit sector (${name})`, async ({ page }) => {
+    await page.goto(`/?scene=snapshot&menus&${query}`);
     await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '120');
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
-    await page.mouse.click(640, 597);
+    await page.mouse.click(616, 277);
     await page.mouse.move(5, 5);
-    await page.waitForTimeout(300);
-    await page.keyboard.press('Escape');
-    await page.mouse.click(640, 597);
-    await page.mouse.move(5, 5);
+    await page.waitForTimeout(400);
+    if (name === 'refused-cp') await page.keyboard.press('KeyR');
     await page.waitForTimeout(200);
-    await page.keyboard.press('KeyR');
-    if (code === 'CITY_FULL') {
-      const clip = { x: 540, y: 497, width: 200, height: 200 };
-      for (const ms of [0, 120, 600]) {
-        if (ms > 0) await page.waitForTimeout(ms === 120 ? 120 : 480);
-        await page.screenshot({ path: join(OUT, `refused-full-${String(ms)}.png`), clip });
-      }
-    } else {
-      await page.waitForTimeout(200);
-      await page.screenshot({ path: join(OUT, 'refused-cp.png') });
-    }
+    await page.screenshot({ path: join(OUT, `${name}.png`) });
+    await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+    await page.screenshot({ path: join(OUT, `${name}-gray.png`) });
   });
 }
 

@@ -571,7 +571,7 @@ triangle, the valve caps of the «Supply» view.
 | A scheduled order (own) | a wide ribbon, a **solid** outline | both |
 | The enemy's scheduled order (ODb, #519) | the same ribbon with a **double outline** (two thin lines) and a dashed ring round the target (below); the IN3 thin arrow and crosshair (#353) are gone | both |
 | Sent, awaiting confirmation | nothing is drawn (round 4: the flickering ghost and the dashed straight line to the target were removed; the order is shown by the snapshot) | the own player |
-| Server rejection | the ghost shakes for 200 ms and fades; no toast since #765 (a refusal for CP flashes the CP gauge, a recruit with no room pulses the capacity ring, an unknown code alone keeps a toast). The pulse goes: the sector says `City full` instead (section 88, #1106, not in the client yet) | the own player |
+| Server rejection | the ghost shakes for 200 ms and fades; no toast since #765 (a refusal for CP flashes the CP gauge, an unknown code alone keeps a toast). A full city is said in its menu before anything is sent (section 88, #1106) | the own player |
 
 The ribbon arrow (HOI4, Mini Motorways):
 
@@ -3332,7 +3332,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 **A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge there is no number: each city has its own sign, and cities close together make a pile (section 94).
 
-**A full city (29, owner, 2026-12-29; #1106, not in the client yet).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. The swelling capacity ring goes. The server says that the city is full (`AGENTS.md` 7.1).
+**A full city (29, owner, 2026-12-29; #1106).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. `R` on a selected full city opens that menu and sends nothing; with the menu open it does nothing. A `CITY_FULL` refusal that comes between two snapshots shows nothing. In a tutorial beat where recruit is hidden or locked, the locked sector stays as it is. The server says that the city is full (`AGENTS.md` 7.1).
 
 ## 89. The own capital in danger (#1089) **[accepted: the form and variation C Seal, the owner, 2026-12-29; the outline is 3 Rays, section 92; no client code yet]**
 
@@ -3560,7 +3560,6 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 - **The menu of a city** covers the figure, so it stands at the foot of the menu's hole. The menu of a group shows it only at a full place.
 - **The tutorial.** Names are always on and `City capacity` is not used; the figure still shows by itself. The Compass lies under the figure and the name. Chapter IV says what the capital earns, from `vp_gain`.
 - **The strokes of a target** (the ticks, the dashed ring of a split) stay open at the foot, so they never cross the name of a place without a figure.
-- **A refused recruit** swells the edge, as it swelled the ring, until #1106.
 - **Textures.** Figures and laurels are baked at density 2 on every screen, so small digits stay sharp; one per text and colour.
 
 No DEC, protocol or simulation change.

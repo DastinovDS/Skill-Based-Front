@@ -42,7 +42,13 @@ function gateNode(node: NodeView, gate: ReadonlySet<UiFlag>): NodeView {
     out = { ...out, building: null, factory: null, factory_build: null, has_barracks: null };
   }
   if (!gate.has('recruit')) {
-    out = { ...out, recruit_queue: null, recruit_progress: null, recruit_waiting: null };
+    out = {
+      ...out,
+      recruit_queue: null,
+      recruit_progress: null,
+      recruit_waiting: null,
+      recruit_full: null,
+    };
   }
   if (!gate.has('rally')) out = { ...out, rally_point: null };
   if (!gate.has('terrainMarks')) out = { ...out, terrain_mark: null };

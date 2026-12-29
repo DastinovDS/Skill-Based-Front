@@ -62,7 +62,6 @@ export class PlaceView {
   private pointsOn = true;
   private lifted = false;
   private foot: Foot = NO_FOOT;
-  private edgeSize = 1;
 
   constructor(
     city: Container,
@@ -128,12 +127,6 @@ export class PlaceView {
     this.draw();
   }
 
-  /** The edge swells (a recruit refused for want of room, #765); 1 and 1: at rest. */
-  swell(scale: number, alpha: number): void {
-    this.edge.scale.set(this.edgeSize * scale);
-    this.edge.alpha = alpha;
-  }
-
   /** Where the name of the place begins, CSS px below its middle. */
   get bottom(): number {
     return this.foot.bottom;
@@ -178,8 +171,7 @@ export class PlaceView {
 
     const at = bakedZoom(zoom);
     this.edge.set(edgeSpec(look, at));
-    this.edgeSize = edgeScale(look.radius, zoom, at);
-    this.edge.scale.set(this.edgeSize);
+    this.edge.scale.set(edgeScale(look.radius, zoom, at));
 
     const text = this.shown > 0 ? figureText(look) : null;
     this.figure.visible = text !== null;

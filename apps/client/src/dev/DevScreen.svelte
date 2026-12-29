@@ -86,6 +86,8 @@
   const bannerPinned = params.has('banner');
   const cpParam = Number(params.get('cp'));
   const cpPinned = params.has('cp') && Number.isInteger(cpParam) ? Math.max(0, cpParam) : null;
+  // `?full=<node>` marks that own city of a frozen scene as full (`recruit_full`, #1106).
+  const fullPinned = params.has('full') ? Number(params.get('full')) : null;
   // `?clock=<seconds>` sets the time left of a frozen scene (the match clock of #1005): the match
   // ends that many seconds after the scene's tick.
   const clockParam = Number(params.get('clock'));
@@ -252,12 +254,19 @@
       // The HUD reads and writes its own state: feeding it must not make this effect depend on it.
       untrack(() => {
         // `?cp=<hundredths>` sets the own CP of the frozen scene (the CP shortage, #762).
+        const { view } = scene.snapshot;
         hud.onSnapshot(
-          cpPinned === null
+          cpPinned === null && fullPinned === null
             ? scene.snapshot
             : {
                 ...scene.snapshot,
-                view: { ...scene.snapshot.view, me: { ...scene.snapshot.view.me, cp: cpPinned } },
+                view: {
+                  ...view,
+                  me: cpPinned === null ? view.me : { ...view.me, cp: cpPinned },
+                  nodes: view.nodes.map((n) =>
+                    n.id === fullPinned ? { ...n, recruit_full: true } : n,
+                  ),
+                },
               },
         );
         for (const event of scene.events) {

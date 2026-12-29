@@ -25,7 +25,6 @@ import {
   type UndoMark,
   type WheelInput,
 } from '../render/interaction.ts';
-import type { CapacityPulse } from '../render/capacityPulse.ts';
 import { WheelSteps } from './wheelSteps.ts';
 import type { CommandResult, OrderBook } from './orderBook.ts';
 import { undoCommand, type UndoEntry } from './undoList.ts';
@@ -177,7 +176,8 @@ export interface KeyInput {
  * it) opens a small radial menu on the group (split `S`, merge `G`, cancel `X`, release `F`; no
  * release under the group order, DEC-48, item K6). The
  * menus only front the keys: a key does the same without the menu. Recruiting (R) and cancelling
- * a recruit (X) keep the city menu open, to queue several units in a row. A click on the same object
+ * a recruit (X) keep the city menu open, to queue several units in a row. In a full city `R` sends
+ * nothing: it opens the menu, whose recruit sector says `City full` (#1106). A click on the same object
  * again, any click elsewhere and Esc close the menu (a click on another node still orders the
  * selected group).
  *
@@ -271,8 +271,6 @@ export class OrderController implements MapInteraction {
   #cpFlashUntil = 0;
   /** The price the CP badge brackets while it is marked after a refusal (hundredths). */
   #cpFlashPrice = 0;
-  /** The newest recruit refused for want of room (#765, B21): the map pulses its city's ring. */
-  #cityFull: CapacityPulse | null = null;
   #hoverMark: HoverMark | null = null;
   /** Presses of `X` not served yet: one real undo each (#764). */
   #undoWanted = 0;
@@ -533,8 +531,7 @@ export class OrderController implements MapInteraction {
       ghosts !== this.#overlayGhosts ||
       undo !== this.#overlayUndo ||
       this.ui.current.terrainMode !== this.#overlay.terrain ||
-      this.ui.current.rallyFrom !== (this.#overlay.rallyFrom ?? null) ||
-      this.#cityFull !== (this.#overlay.cityFull ?? null)
+      this.ui.current.rallyFrom !== (this.#overlay.rallyFrom ?? null)
     ) {
       this.#overlayKey = key;
       this.#overlayGhosts = ghosts;
@@ -569,7 +566,6 @@ export class OrderController implements MapInteraction {
         box: null,
         group,
         rallyFrom: this.ui.current.rallyFrom,
-        cityFull: this.#cityFull,
         pickTargets,
         spoken,
       };
@@ -1606,6 +1602,21 @@ export class OrderController implements MapInteraction {
   }
 
   /**
+   * The sector of a full city says `City full` (`NodeView.recruit_full`, #1106): `R` then sends
+   * nothing and opens the menu of the city, which tells why; with the menu open it does nothing.
+   * A locked recruit (a tutorial beat) keeps its own refusal.
+   */
+  #showFullCity(node: number): void {
+    if (this.#o.send === null) return;
+    const { open, target } = this.cityMenu.current;
+    if (open && target === node) return;
+    this.#closeMenus();
+    this.#o.hud.select({ kind: 'node', id: node });
+    this.#bonusPick = null;
+    this.cityMenu.open(node);
+  }
+
+  /**
    * Queues a unit in the selected city. The menu stays open and the city stays selected, so the
    * next click on the sector or the next R queues another one (#450); the sector is dimmed by the
    * CP price and the queue length, the server rejects the rest.
@@ -1614,6 +1625,10 @@ export class OrderController implements MapInteraction {
     this.#input(() => {
       const node = this.recruitNode();
       if (node === null) return;
+      if (this.#o.hud.recruitFull(node) && !this.cityChoiceLocked('recruit', node)) {
+        this.#showFullCity(node);
+        return;
+      }
       this.#sendCommand({ type: 'recruit', node }, null);
     });
   }
@@ -2439,10 +2454,6 @@ export class OrderController implements MapInteraction {
       if (!this.ui.current.cpShort || this.ui.current.cpPrice !== price) {
         this.ui.patch({ cpShort: true, cpPrice: price });
       }
-    }
-    // No room in the city for a recruit: its edge swells instead of a sentence (B21).
-    if (result.kind === 'rejected' && result.code === 'CITY_FULL' && cmd.type === 'recruit') {
-      this.#cityFull = { node: cmd.node, at: this.#now() };
     }
     this.ui.emit(
       result.kind === 'rejected'

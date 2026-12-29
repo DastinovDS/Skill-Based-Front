@@ -111,6 +111,8 @@ export interface NodeInfo {
   readonly graceLeft: number | null;
   /** The recruit queue of an own city (DEC-25): units queued; `null` for the rest. */
   readonly recruitQueue: number | null;
+  /** Own city: no unit fits, `Recruit` would be refused (the server's word, #1106); `null` for the rest. */
+  readonly recruitFull: boolean | null;
   /** Own city: it may recruit (DEC-26: the barracks with `city_upgrades`); `null` for the rest. */
   readonly hasBarracks: boolean | null;
   /** Own city: the charges its warehouse holds at most (the capacity of the node); `null` for the rest. */
@@ -445,6 +447,7 @@ function nodeInfo(
     attritionIn: node.attrition_in,
     graceLeft: node.grace_left,
     recruitQueue: node.recruit_queue,
+    recruitFull: node.recruit_full,
     hasBarracks: node.has_barracks,
     warehouseCap: node.warehouse_cap,
     building:

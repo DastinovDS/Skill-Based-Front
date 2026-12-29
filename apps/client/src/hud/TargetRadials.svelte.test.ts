@@ -37,7 +37,7 @@ describe('the radial menus of a city and of a group', () => {
   function render(
     queue: number | null = 0,
     rules = DEV_RULES,
-    built: Pick<NodeInfo, 'hasBarracks'> | null = null,
+    built: Partial<Pick<NodeInfo, 'hasBarracks' | 'recruitFull'>> | null = null,
   ) {
     const hud = new HudState({
       me: 0,
@@ -77,6 +77,29 @@ describe('the radial menus of a city and of a group', () => {
     );
     return { target, orders, sent, hud };
   }
+
+  // #1106, ui-style 88: the recruit sector of a full city is off and says so where the price stands.
+  const recruitSector = (target: HTMLElement): Element | null =>
+    target.querySelector('[data-coach-menu="recruit"]');
+
+  it('a full city: the recruit sector is off and says City full instead of the price', () => {
+    const { target, orders } = render(0, DEV_RULES, { hasBarracks: true, recruitFull: true });
+    orders.cityMenu.open(home);
+    flushSync();
+    const sector = recruitSector(target);
+    expect(sector?.getAttribute('aria-disabled')).toBe('true');
+    expect(sector?.getAttribute('aria-label')).toBe('Recruit, City full');
+    expect(sector?.textContent).toContain('City full');
+    expect(sector?.querySelector('.figure')).toBeNull();
+  });
+
+  it('a city with room keeps the price', () => {
+    const { target, orders } = render(0, DEV_RULES, { hasBarracks: true, recruitFull: false });
+    orders.cityMenu.open(home);
+    flushSync();
+    expect(recruitSector(target)?.textContent).not.toContain('City full');
+    expect(recruitSector(target)?.querySelector('.figure')).not.toBeNull();
+  });
 
   it('shows nothing until a city or a group is clicked', () => {
     const { target } = render();
