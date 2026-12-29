@@ -9,8 +9,8 @@ export const WALL = 1.9;
 
 /** The line: its width, its dashes, the star of A; on the map and at the edge of the screen. */
 export const LINE = {
-  map: { width: 7, quiet: 1.4, dash: 30, gap: 13, mark: 10.5 },
-  edge: { width: 11, quiet: 2, dash: 40, gap: 17, mark: 20 },
+  map: { width: 7, dash: 30, gap: 13, mark: 10.5 },
+  edge: { width: 11, dash: 40, gap: 17, mark: 20 },
 } as const;
 /** The disc of C: its radius. */
 export const SEAL = { map: 15, edge: 21 } as const;

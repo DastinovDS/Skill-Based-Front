@@ -4,12 +4,11 @@
  * - `fight`: a fight in the capital, as long as it is in `view.fights`.
  * - `coming`: an enemy planned order aims at it; an enemy figure in sight walks to it on one of its roads;
  *   a fight on one of its roads.
- * - `empty`: nobody of mine stands in it and a road joins it to enemy land (not decided by the owner).
  * - `calm`: anything else, an enemy that only stands beside it included.
  */
 import type { MapFile, SnapshotMsg } from '@client/protocol.gen.ts';
 
-export type Stage = 'calm' | 'empty' | 'coming' | 'fight';
+export type Stage = 'calm' | 'coming' | 'fight';
 type View = SnapshotMsg['view'];
 
 export function stageOf(view: View, map: MapFile, node: number): Stage {
@@ -19,9 +18,7 @@ export function stageOf(view: View, map: MapFile, node: number): Stage {
   const walksIn = roads.some((e) => view.edges[e.id]?.enemy_groups.some((g) => g.toward_b === (e.b === node)) === true);
   const met = view.fights.some((f) => roads.some((e) => e.id === f.edge));
   if (walksIn || met || view.intents.some((i) => i.owner !== 0 && i.target === node)) return 'coming';
-  const home = view.groups.some((g) => g.location.kind === 'node' && g.location.node === node);
-  const door = roads.some((e) => view.nodes[e.a === node ? e.b : e.a]?.owner === 1);
-  return !home && door ? 'empty' : 'calm';
+  return 'calm';
 }
 
 export interface Now {

@@ -191,17 +191,6 @@ CASES = [
         factories={7, 18},
         ticks=150,
     ),
-    # Nobody in the capital, enemy land at its door.
-    Case(
-        name="empty",
-        foe=EAST | SOUTH | {11},
-        groups=[*FRONT],
-        moves=[],
-        stock=STOCK,
-        barracks=CITIES,
-        factories={7, 18},
-        ticks=60,
-    ),
 ]
 
 

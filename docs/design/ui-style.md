@@ -3266,7 +3266,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 Page: [`mockups/capital-danger.html`](mockups/capital-danger.html) (frames: [`mockups/img/capital-danger/`](mockups/img/capital-danger/), sources: [`mockups/src/capital-danger/`](mockups/src/capital-danger/)). The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87. `Today` is the client as it is.
 
-**The form (owner).** The land of the capital is the sign: an amber frame in it, and a long band along the screen edge on the side of a capital out of view. Broken and hollow: they are coming. Solid: they are fighting. It beats as long as the danger lasts and goes out at once, without an "all clear". The ring, the star, the word alone and the frame of the window were dropped.
+**The form (owner).** The land of the capital is the sign: an amber frame in it, and a long band along the screen edge on the side of a capital out of view. Broken and hollow: they are coming. Solid: they are fighting. It beats as long as the danger lasts, under a planned order for as long as the order stands (owner, 2026-12-29), and goes out at once, without an "all clear". The ring, the star, the word alone and the frame of the window were dropped.
 
 | What the player sees | Sign |
 |---|---|
@@ -3304,6 +3304,6 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 
 **Checked.** The lands of both capitals on the four pool maps and on eight generated maps ([frame](mockups/img/capital-danger/lands.jpg)), the six player colours, grey, three zooms. Amber on the casing and on the plate: contrast at least 9.5. Seven automated readers who did not know the answer, each with four stills of one variation: in view all named the city and called it the capital; what broken and solid mean they worked out only by comparing two stills, at the screen edge hardly at all, so the alert strip has to say it in words. One took the word at the edge for the name of the city beside it; the plate has pointed outwards since, and the next reader read it right.
 
-**Open, for the owner.** The variation. And whether an **empty capital that enemy land touches** gets a quiet sign: a thin line in the same place with a small mark, without motion (`More`, `Empty capital`).
+**Open, for the owner:** the variation. What the player should see while the capital stands empty beside enemy land is still being discussed; there is no sign for it here.
 
 No DEC, protocol or simulation change.

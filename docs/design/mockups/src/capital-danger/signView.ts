@@ -29,7 +29,6 @@ interface Pose {
   readonly solid: number;
   /** The beat, 0..1. */
   readonly beat: number;
-  readonly quiet: boolean;
 }
 
 type Look = Exclude<SignId, 'T0'>;
@@ -52,22 +51,21 @@ const loud = (s: Stage): boolean => s === 'coming' || s === 'fight';
 
 /** The pose at tick `t` (ten a second): every movement is a function of its age. */
 function poseAt(t: number, still: boolean): Pose | null {
-  if (cap.forced !== null) return { there: 1, solid: cap.forced === 'fight' ? 1 : 0, beat: 0, quiet: cap.forced === 'empty' };
+  if (cap.forced !== null) return { there: 1, solid: cap.forced === 'fight' ? 1 : 0, beat: 0 };
   const now = cap.danger?.at(t);
   if (now === undefined) return null;
   const age = (t - now.since) * 100;
   if (now.stage === 'calm') {
     if (!loud(now.before) || age >= TIMES.out || still) return null;
-    return { there: 1 - age / TIMES.out, solid: now.before === 'fight' ? 1 : 0, beat: 0, quiet: false };
+    return { there: 1 - age / TIMES.out, solid: now.before === 'fight' ? 1 : 0, beat: 0 };
   }
   const grown = still ? 1 : easeSettle(clamp(age / TIMES.in));
-  if (now.stage === 'empty') return { there: grown, solid: 0, beat: 0, quiet: true };
   const solid = now.stage === 'fight' ? (loud(now.before) ? grown : 1) : now.before === 'fight' ? 1 - grown : 0;
   const wave = (ms: number, period: number): number => 0.5 - 0.5 * Math.cos((2 * Math.PI * ms) / period);
   let beat = wave(age, PULSE[now.stage]);
   // The beat before runs out while the new one begins.
   if (loud(now.before) && grown < 1) beat = mix(wave((t - now.beforeSince) * 100, PULSE[now.before as 'coming' | 'fight']), beat, grown);
-  return { there: loud(now.before) ? 1 : grown, solid, beat: still ? 0 : beat, quiet: false };
+  return { there: loud(now.before) ? 1 : grown, solid, beat: still ? 0 : beat };
 }
 
 /** A sign grows and shrinks less than the map does. */
@@ -125,7 +123,7 @@ export class SignView {
     const brush = { color: blend(WARN, 0xffffff, 0.22 * pose.beat), pose, res };
     const swell = PULSE.swell * pose.beat;
     const base = LINE.map;
-    const w: Weight = { width: (pose.quiet ? base.quiet : base.width) * k + swell, dash: base.dash * k, gap: gapOf(base.gap * k, pose), mark: base.mark * k * (pose.quiet ? 0.75 : 1) + swell * 0.4 };
+    const w: Weight = { width: base.width * k + swell, dash: base.dash * k, gap: gapOf(base.gap * k, pose), mark: base.mark * k + swell * 0.4 };
     const seal = SEAL.map * k + swell * 0.5;
     const city = { x: cam.x + land.city.x * cam.zoom, y: cam.y + land.city.y * cam.zoom };
     const rim = (d: number): Rect => ({ x0: view.x0 + d, y0: view.y0 + d, x1: view.x1 - d, y1: view.y1 - d });
@@ -134,7 +132,7 @@ export class SignView {
     const depth = w.width / 2;
     const r = rim(EDGE.air + depth);
 
-    for (const ring of pose.quiet || pose.solid === 0 ? [] : land.line(INSET + (w.width + 3.4) / cam.zoom)) {
+    for (const ring of pose.solid === 0 ? [] : land.line(INSET + (w.width + 3.4) / cam.zoom)) {
       const clip = clipRing(ring, cam, rim(EDGE.air + w.width + 3.4));
       this.rule(this.g, ringTrack(ring, cam), clip.full ? [[0, ring.length * cam.zoom]] : clip.ring, brush);
       if (far === 0) this.rule(this.g, rectTrack(rim(EDGE.air + w.width + 3.4)), clip.frame, brush);
@@ -166,8 +164,8 @@ export class SignView {
   private edge(v: Look, cam: Camera, view: Rect, city: Point, far: number, swell: number, brush: Brush): void {
     const { pose } = brush;
     const [near, full] = [LINE.map, LINE.edge];
-    const width = mix(pose.quiet ? near.quiet : near.width, pose.quiet ? full.quiet : full.width, far) + swell;
-    const w: Weight = { width, dash: full.dash, gap: gapOf(full.gap, pose), mark: full.mark * (pose.quiet ? 0.75 : 1) + swell * 0.4 };
+    const width = mix(near.width, full.width, far) + swell;
+    const w: Weight = { width, dash: full.dash, gap: gapOf(full.gap, pose), mark: full.mark + swell * 0.4 };
     const d = EDGE.air + width / 2;
     const r: Rect = { x0: view.x0 + d, y0: view.y0 + d, x1: view.x1 - d, y1: view.y1 - d };
     const track = rectTrack(r);
@@ -181,7 +179,7 @@ export class SignView {
     const out = this.beside(exitOf(r, city), r, cam, seat, hw + 4, hh + 4);
     const at = seat(out);
     const u = onRect(r, out);
-    const half = EDGE.half * (pose.quiet ? 0.55 : 1) * mix(0.5, 1, far);
+    const half = EDGE.half * mix(0.5, 1, far);
     let [a, b] = [u - half, u + half];
     // What of the land is still on the screen closes along the edge: one stretch, not two.
     for (const ring of cap.land?.line(INSET + width / 2 / cam.zoom) ?? [])
@@ -192,7 +190,7 @@ export class SignView {
       }
     const marks = v === 'A' || v === 'C' ? [u] : [];
     this.lay(this.e, v, track, [a, b], [], null, w, 0, { ...brush, hole: marks.length === 0 ? null : [u, size + 5] }, false, u);
-    if (!pose.quiet && pose.solid > 0) {
+    if (pose.solid > 0) {
       const i = d + width / 2 + 4.5;
       const inner: Rect = { x0: view.x0 + i, y0: view.y0 + i, x1: view.x1 - i, y1: view.y1 - i };
       const shift = onRect(inner, { x: clamp(out.x, inner.x0, inner.x1), y: clamp(out.y, inner.y0, inner.y1) }) - u;
@@ -255,9 +253,9 @@ export class SignView {
   }
 
   /** The band along stretches of a track: a dark casing, the amber, hollow where it is broken. */
-  private band(g: Graphics, track: Track, all: readonly Span[], width: number, { color, pose, res }: Brush): void {
+  private band(g: Graphics, track: Track, all: readonly Span[], width: number, { color, pose }: Brush): void {
     // The rest of a dash cut by the screen is no dash: too short to be hollow.
-    const spans = pose.solid < 1 && !pose.quiet ? all.filter(([a, b]) => b - a > width + 8) : all;
+    const spans = pose.solid < 1 ? all.filter(([a, b]) => b - a > width + 8) : all;
     const trace = (grow: number): Graphics => {
       for (const [a, b] of spans) {
         if (b - a + 2 * grow < 1) continue;
@@ -265,11 +263,6 @@ export class SignView {
       }
       return g;
     };
-    if (pose.quiet) {
-      trace(1).stroke({ width: width + 2.4, color: CASING, alpha: 0.6, join: 'round' });
-      trace(0).stroke({ width: Math.max(width, 1 / res), color, alpha: 0.85, join: 'round' });
-      return;
-    }
     trace(CASE).stroke({ width: width + 2 * CASE, color: CASING, alpha: 0.9, join: 'round' });
     trace(0).stroke({ width, color, join: 'round' });
     const wall = Math.max(WALL, width / 4);
@@ -308,7 +301,7 @@ export class SignView {
   /** The capital as it stands on the map when nobody is in it: the disc in the own colour with the star. */
   private seal(g: Graphics, { x, y }: Point, size: number, { color, pose, res }: Brush): void {
     g.circle(x, y, size + CASE + 1.6).fill({ color: CASING, alpha: 0.92 });
-    g.circle(x, y, size).stroke({ width: pose.quiet ? 1.4 : mix(1.8, 3.4, pose.solid), color });
+    g.circle(x, y, size).stroke({ width: mix(1.8, 3.4, pose.solid), color });
     const r = size * 0.76;
     g.circle(x, y, r).fill(this.own);
     g.star(x, y + r * 0.04, 5, r * 0.74, r * 0.33, -Math.PI / 2)
@@ -339,7 +332,7 @@ export class SignView {
     };
     shape().fill({ color: CASING, alpha: 0.92 }).stroke({ width: 4.8, color: CASING, alpha: 0.92, join: 'miter' });
     shape().fill(blend(DARK_PLATE, color, pose.solid));
-    shape().stroke({ width: pose.quiet ? 1 : 1.6, color, alignment: 1 });
+    shape().stroke({ width: 1.6, color, alignment: 1 });
     word.visible = true;
     word.position.set(at.x + 1.1 * k, at.y - 0.5);
     word.scale.set(k);
@@ -348,7 +341,7 @@ export class SignView {
   }
 }
 
-const gapOf = (gap: number, pose: Pose): number => (pose.quiet ? 0 : gap * (1 - pose.solid));
+const gapOf = (gap: number, pose: Pose): number => gap * (1 - pose.solid);
 
 const shown = (s: number, seen: readonly Span[] | null, length: number): boolean =>
   seen === null || seen.some(([a, b]) => [s - length, s, s + length].some((x) => x > a + 4 && x < b - 4));
