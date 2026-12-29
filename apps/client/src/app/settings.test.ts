@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { mapSigns } from '../render/mapSigns.ts';
 import { reducedMotion, setReducedMotion } from '../render/motion.ts';
 import {
   DEFAULT_SETTINGS,
@@ -34,20 +35,34 @@ describe('loadSettings and saveSettings', () => {
       scale: 100,
       motion: 'system',
       intro: 'session',
+      cityNames: true,
+      cityCapacity: false,
     });
   });
 
   it('reads back what it saved', () => {
     const store = memory();
-    saveSettings(() => store, { scale: 150, motion: 'reduced', intro: 'off' });
-    expect(loadSettings(() => store)).toEqual({ scale: 150, motion: 'reduced', intro: 'off' });
+    const chosen = {
+      scale: 150,
+      motion: 'reduced',
+      intro: 'off',
+      cityNames: false,
+      cityCapacity: true,
+    } as const;
+    saveSettings(() => store, chosen);
+    expect(loadSettings(() => store)).toEqual(chosen);
   });
 
   it('takes the default for a damaged or unknown value, field by field', () => {
     const store = memory({
-      [SETTINGS_STORAGE_KEY]: JSON.stringify({ scale: 175, motion: 'full', intro: 7 }),
+      [SETTINGS_STORAGE_KEY]: JSON.stringify({
+        scale: 175,
+        motion: 'full',
+        intro: 7,
+        cityNames: 'no',
+      }),
     });
-    expect(loadSettings(() => store)).toEqual({ scale: 100, motion: 'full', intro: 'session' });
+    expect(loadSettings(() => store)).toEqual({ ...DEFAULT_SETTINGS, motion: 'full' });
     expect(loadSettings(() => memory({ [SETTINGS_STORAGE_KEY]: '{not json' }))).toEqual(
       DEFAULT_SETTINGS,
     );
@@ -99,10 +114,28 @@ describe('SettingsState', () => {
     state.set({ motion: 'reduced', scale: 150 });
     expect(root.dataset.motion).toBe('reduced');
     expect(root.style.getPropertyValue('--ui-scale')).toBe('1.5');
-    expect(loadSettings(() => store)).toEqual({ scale: 150, motion: 'reduced', intro: 'session' });
+    expect(loadSettings(() => store)).toEqual({
+      ...DEFAULT_SETTINGS,
+      scale: 150,
+      motion: 'reduced',
+    });
     state.set({ motion: 'full' });
     expect(reducedMotion()).toBe(false);
     expect(root.dataset.motion).toBe('full');
+  });
+
+  it('hands the signs of the places to the map: names on and capacity off by default (#1107)', () => {
+    const store = memory();
+    const state = new SettingsState(() => store, document.createElement('div'));
+    expect(mapSigns()).toEqual({ names: true, capacity: false });
+    for (const names of [false, true]) {
+      for (const capacity of [true, false]) {
+        state.set({ cityNames: names, cityCapacity: capacity });
+        expect(mapSigns()).toEqual({ names, capacity });
+        const again = new SettingsState(() => store, document.createElement('div'));
+        expect([again.cityNames, again.cityCapacity]).toEqual([names, capacity]);
+      }
+    }
   });
 
   it('keeps working without a storage', () => {

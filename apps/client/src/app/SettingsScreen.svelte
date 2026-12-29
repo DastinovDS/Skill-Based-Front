@@ -94,6 +94,12 @@
   const intros = $derived(INTRO_CHOICES.map((c) => ({ value: c, label: t(INTRO_KEYS[c]) })));
   // Each language is named in itself, so a viewer finds theirs in any UI language.
   const locales = LOCALES.map((l) => ({ value: l, label: translate(l, 'language.self') }));
+
+  /** The two switches of the signs on the map (#1107). */
+  const MAP_SIGNS = [
+    ['cityNames', 'settings.cityNames'],
+    ['cityCapacity', 'settings.cityCapacity'],
+  ] as const;
 </script>
 
 <svelte:window {onkeydown} />
@@ -148,6 +154,25 @@
               }}
             />
           </div>
+          {#each MAP_SIGNS as [sign, label] (sign)}
+            <div class="set">
+              <span class="sl" id="set-{sign}">{t(label)}</span>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked={settings[sign]}
+                aria-labelledby="set-{sign}"
+                onclick={() => {
+                  settings.set({ [sign]: !settings[sign] });
+                }}
+              >
+                <i aria-hidden="true"></i><span
+                  >{settings[sign] ? t('settings.sound.on') : t('settings.sound.off')}</span
+                >
+              </button>
+            </div>
+          {/each}
           <div class="set">
             <span class="sl">{t('hud.language')}</span>
             {#if hasLocaleChoice()}
@@ -489,7 +514,7 @@
     }
 
     .set {
-      padding: 8px 0;
+      padding: 5px 0;
     }
 
     .acts {

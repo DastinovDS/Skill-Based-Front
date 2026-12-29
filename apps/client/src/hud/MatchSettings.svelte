@@ -71,6 +71,11 @@
     ['Esc', 'help.key.escape'],
   ]);
 
+  /** The two switches of the signs on the map (#1107). */
+  const MAP_SIGNS = [
+    ['cityNames', 'settings.cityNames'],
+    ['cityCapacity', 'settings.cityCapacity'],
+  ] as const;
   const MOTION_KEYS = {
     system: 'settings.motion.system',
     full: 'settings.motion.full',
@@ -80,8 +85,8 @@
 </script>
 
 {#if open}
-  <!-- The settings of a match (owner 2026-11-12): the keys with their rebinding, the sound and the
-       motion, as the Settings screen offers them; no legend and no rules (the match is not the
+  <!-- The settings of a match (owner 2026-11-12): the keys with their rebinding, the sound, the
+       motion and the signs of the places, as the Settings screen offers them; no legend and no rules (the match is not the
        place to learn them). The match runs on under it (nothing pauses). -->
   <div class="dlg-backdrop fit">
     <div
@@ -166,6 +171,25 @@
                   }}
                 />
               </div>
+              {#each MAP_SIGNS as [sign, label] (sign)}
+                <div class="set">
+                  <span class="sl" id="mset-{sign}">{t(label)}</span>
+                  <button
+                    type="button"
+                    class="switch"
+                    role="switch"
+                    aria-checked={settings[sign]}
+                    aria-labelledby="mset-{sign}"
+                    onclick={() => {
+                      settings.set({ [sign]: !settings[sign] });
+                    }}
+                  >
+                    <i aria-hidden="true"></i><span
+                      >{settings[sign] ? t('settings.sound.on') : t('settings.sound.off')}</span
+                    >
+                  </button>
+                </div>
+              {/each}
             </section>
           </div>
         </div>
@@ -289,7 +313,7 @@
     color: var(--ink-dim);
   }
 
-  /* The sound switch: a frame with a square knob that sits right when on, and the word. */
+  /* A switch: a frame with a square knob that sits right when on, and the word. */
   .switch {
     justify-self: start;
     display: inline-flex;

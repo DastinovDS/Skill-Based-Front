@@ -1,6 +1,6 @@
 /**
  * The display settings of the viewer (#871), kept per browser: the interface scale, the motion
- * choice and the opening scene. Plain TypeScript: loading, saving and the values the document takes.
+ * choice, the opening scene and the signs of the places on the map (#1107). Plain TypeScript: loading, saving and the values the document takes.
  * `localStorage` may be missing or throw (private mode, blocked site data): then the defaults hold
  * until the page closes. The sound has its own store (`audio/prefs.ts`), the language its own
  * (`i18n/locale.ts`).
@@ -22,10 +22,22 @@ export interface Settings {
   readonly scale: UiScale;
   readonly motion: Motion;
   readonly intro: IntroChoice;
+  /** The map shows the name of every city; off: only where it is asked for (ui-style 93). */
+  readonly cityNames: boolean;
+  /** The map shows the room of every city ("5/8"); off: only where it is asked for. */
+  readonly cityCapacity: boolean;
 }
 
 export const SETTINGS_STORAGE_KEY = 'sbf.settings';
-export const DEFAULT_SETTINGS: Settings = { scale: 100, motion: 'system', intro: 'session' };
+export const DEFAULT_SETTINGS: Settings = {
+  scale: 100,
+  motion: 'system',
+  intro: 'session',
+  cityNames: true,
+  cityCapacity: false,
+};
+
+const SWITCH = [true, false] as const;
 
 function oneOf<T>(choices: readonly T[], value: unknown, fallback: T): T {
   return choices.find((choice) => choice === value) ?? fallback;
@@ -38,11 +50,13 @@ export function loadSettings(storage: () => Storage): Settings {
     if (raw === null) return DEFAULT_SETTINGS;
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return DEFAULT_SETTINGS;
-    const { scale, motion, intro } = parsed as Record<string, unknown>;
+    const { scale, motion, intro, cityNames, cityCapacity } = parsed as Record<string, unknown>;
     return {
       scale: oneOf(UI_SCALES, scale, DEFAULT_SETTINGS.scale),
       motion: oneOf(MOTIONS, motion, DEFAULT_SETTINGS.motion),
       intro: oneOf(INTRO_CHOICES, intro, DEFAULT_SETTINGS.intro),
+      cityNames: oneOf(SWITCH, cityNames, DEFAULT_SETTINGS.cityNames),
+      cityCapacity: oneOf(SWITCH, cityCapacity, DEFAULT_SETTINGS.cityCapacity),
     };
   } catch {
     return DEFAULT_SETTINGS;
