@@ -16,12 +16,12 @@
  */
 import { ringRadius } from '../render/cityLayout.ts';
 import { CAPTURE, CITY_ENGRAVED, CUT, DARK_PLATE, PROVINCE_ENGRAVED } from '../render/style.ts';
-import { WALK, walkPoint } from '../render/walkLayout.ts';
 import { provinceHelmetShare } from '../render/helmetFit.ts';
 import { clipBelow, helmet } from '../units/helmet.ts';
 import {
   CAPTURE_TIMES,
   LAST_SHOT,
+  WALK,
   captureLook,
   capturesAt,
   type CaptureScript,
@@ -35,6 +35,12 @@ import {
 } from './menuScene.ts';
 import { MENU_INK } from './menuPieces.ts';
 import type { Story } from './menuStory.ts';
+
+/** The point at share `q` of the way from `a` to `b`. */
+const between = (a: Point, b: Point, q: number): Point => ({
+  x: a.x + (b.x - a.x) * q,
+  y: a.y + (b.y - a.y) * q,
+});
 
 export interface MotionClock {
   readonly phase: BackdropPhase;
@@ -103,7 +109,7 @@ export const STILL_AT: Readonly<Record<BackdropPhase, number>> = {
 /** The scout walks this fast (px per second at scale 1) and sees this far (px at scale 1). */
 const SCOUT_SPEED = 18;
 const SIGHT = 64;
-/** A fight round lasts 2 s (DEC-32, as on the arena). */
+/** A fight round lasts 2 s (DEC-32, as on the map). */
 const ROUND = 2;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -895,11 +901,11 @@ function drawCaptures(
       stand(c, k, node, defender, look.guard.alpha * seen(defender, node), look.guard.share);
     }
     if (look.approach !== null) {
-      const p = walkPoint(start, gate, look.approach.share);
+      const p = between(start, gate, look.approach.share);
       unit(c, k, p, attacker, look.approach.alpha * seen(attacker, p));
     }
     if (look.walk !== null) {
-      const p = walkPoint(gate, node, look.walk.share);
+      const p = between(gate, node, look.walk.share);
       // Arrived in the city: it stands there (and on the plate), as the match shows it.
       if (look.walk.share >= 1) stand(c, k, p, attacker, look.walk.alpha * seen(attacker, p));
       else unit(c, k, p, attacker, look.walk.alpha * seen(attacker, p));

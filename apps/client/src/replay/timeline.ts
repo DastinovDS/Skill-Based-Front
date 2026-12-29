@@ -239,7 +239,7 @@ function snapshot(map: MapFile, frame: ReplayFrame): SnapshotMsg {
       // Fights (DEC-24): the viewer sees both sides, so every group of the fight is listed and
       // the enemy totals stay 0 (they are in the groups). The round data (shots, losses, the
       // bonus stock and the last round) is the ninth element of the record (#323); a record of
-      // an older file has none, so its arena is empty. The silent charges are not in the frames.
+      // an older file has none: its line-ups follow the groups alone. The silent charges are not in the frames.
       fights: (frame.f ?? []).map((record): FightView => {
         const [id, node, edge, point, attacker, start_tick, next_round_tick, groups] = record;
         const rounds = record[8];

@@ -45,8 +45,8 @@ export interface CoachGeometry {
   cell(node: number): readonly Point[] | null;
   /** Where the charges moving on the road between `a` and `b` (either way) are drawn this frame. */
   charges(a: number, b: number): readonly Point[];
-  /** The arenas of the fights drawn now, world units: a terrain's label keeps off them (P7). */
-  arenas(): readonly Box[];
+  /** The line-ups of the fights drawn now, world units: a terrain's label keeps off them (P7). */
+  fights(): readonly Box[];
 }
 
 /** One Compass mark: the glow, the rings and the points, each a baked sprite. */
@@ -336,17 +336,17 @@ export class CoachMarkView {
    */
   private drawTurns(marks: CoachMarks, map: CoachGeometry, nowMs: number, reduced: boolean): void {
     const turns = marks.turns ?? [];
-    const arenas = map.arenas();
+    const fights = map.fights();
     const key = [
       ...turns.map((t) => `${t.label}:${t.nodes.join('.')}`),
-      ...arenas.map((a) => `${halfUnit(a.x)},${halfUnit(a.y)},${halfUnit(a.w)}`),
+      ...fights.map((a) => `${halfUnit(a.x)},${halfUnit(a.y)},${halfUnit(a.w)}`),
     ].join('|');
     if (key !== this.turnKey) {
       this.turnKey = key;
       turns.forEach((turn, i) => {
         const label = this.turnLabel(i);
         label.text = turn.label.toUpperCase();
-        // Over the first of its places whose spot is clear of the arena of a fight (P7).
+        // Over the first of its places whose spot is clear of the line-up of a fight (P7).
         const spots = turn.nodes.flatMap((id) => {
           const node = this.map.nodes[id];
           if (node === undefined) return [];
@@ -366,7 +366,7 @@ export class CoachMarkView {
         const half = label.width / 2 + 4;
         const high = label.height + 4;
         const clear = (p: Point): boolean =>
-          !arenas.some(
+          !fights.some(
             (a) =>
               p.x + half > a.x && p.x - half < a.x + a.w && p.y + 4 > a.y && p.y - high < a.y + a.h,
           );

@@ -2,6 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import type { EventMsg, MapFile, NodeView, PlayerId, SnapshotMsg } from '../protocol.gen.ts';
 import { NO_RENDER_RULES, type BuildingRules } from './renderRules.ts';
 import { cityRadius, showsBarracks } from './cityLayout.ts';
+import type { Staged } from './lineStage.ts';
 import {
   BUILD_PAY,
   BUILD_WORK,
@@ -50,7 +51,7 @@ import {
 } from './foundationLayout.ts';
 import { FoundationView } from './foundationView.ts';
 import { RecruitLog, eventAge, recruitShow, type Recruit } from './recruitDrop.ts';
-import { CAPTION, captionScale, captionVisible } from './nameLayout.ts';
+import { CAPTION, captionKind, captionScale, captionVisible } from './nameLayout.ts';
 import type { MapLayers } from './layers.ts';
 import type { Point } from './camera.ts';
 import type { BakedSprite, SpriteCache } from './bake.ts';
@@ -286,9 +287,7 @@ export class CityView {
   /** Set after the first snapshot: a body that changes after it (a capture) cross-fades. */
   private warm = false;
   /** The bodies that were just replaced, fading out over the new ones (#508). */
-  private readonly fading: { sprite: Container; tween: EaseTween; hold: number }[] = [];
-  /** How long (ms) a captured city keeps its old body before it fades: the winner's walk (#856). */
-  private captureDelays: ReadonlyMap<number, number> = new Map();
+  private readonly fading: { sprite: Container; tween: EaseTween }[] = [];
   /** The buildings with a build, or with the finish or the stop of one: stepped every frame. */
   private readonly moving = new Set<BuildingSlot>();
   /** The own `build_paid` of the events (#872). */
@@ -405,6 +404,7 @@ export class CityView {
   warehouseRow(id: number): { x0: number; x1: number; y: number; half: number } | null {
     const state = this.states[id];
     if (state === null || state === undefined || state.warehouse === null) return null;
+    if (this.looks[id]?.fighting === true) return null;
     const count = state.warehouseCap ?? state.warehouse;
     if (count <= 0) return null;
     const first = this.warehouseSlot(id, 0);
@@ -412,14 +412,6 @@ export class CityView {
     if (first === null || last === null) return null;
     const half = storeSize(this.cameraScale) * captionScale(this.cameraScale);
     return { x0: first.x, x1: last.x, y: first.y, half };
-  }
-
-  /**
-   * Per node, how long (ms) a capture in the next snapshot keeps the old body before it fades, so that
-   * the city flips with the flood as the winner walks in (Walk in, #856); set before `update`.
-   */
-  setCaptureDelays(delays: ReadonlyMap<number, number>): void {
-    this.captureDelays = delays;
   }
 
   /** The radii of all cities (kept in step with the snapshots; read by other views). */
@@ -529,6 +521,8 @@ export class CityView {
     /** `recruit.rally_cost`, hundredths (#930); 0: no walk marks. */
     rallyCost = 0,
     clocks: PlaceClocks = NO_RENDER_RULES,
+    /** The places of the line-ups (#1077), also while the end of a fight is played out. */
+    lineUps: Pick<Staged, 'busy' | 'inside'> = NO_LINE_UPS,
   ): void {
     const garrison = new Map<number, number>();
     const occupied = new Set<number>();
@@ -549,15 +543,13 @@ export class CityView {
       )
         occupied.add(node.id);
     }
-    // A city with a fight in it: its production stands (DEC-25, item 9). Its units are drawn by the
-    // fight, not as a helmet in the city, so the city keeps its owner's disc.
-    const fighting = new Set<number>();
-    for (const fight of base.view.fights) {
-      if (fight.node !== null) {
-        fighting.add(fight.node);
-        occupied.delete(fight.node);
-      }
-    }
+    // A city with a fight in it: its production stands (DEC-25, item 9). Its units stand in the
+    // line-up, not as a helmet in the city, so the city keeps its owner's disc.
+    const paused = new Set(base.view.fights.flatMap((f) => (f.node === null ? [] : [f.node])));
+    const fighting = new Set([...paused, ...lineUps.busy]);
+    for (const id of fighting) occupied.delete(id);
+    // At the end of a fight a helmet walks in (or back in).
+    for (const id of lineUps.inside) occupied.add(id);
     const sizes = this.radii.join();
     if (this.tick < base.tick - 1) this.tick = base.tick;
     // A replay scrubbed or a reconnect: no build is seen to end or to stop, what was ending is over.
@@ -586,7 +578,7 @@ export class CityView {
           node,
           {
             garrison: garrison.get(node.id) ?? 0,
-            fighting: fighting.has(node.id),
+            paused: paused.has(node.id),
             occupied: occupied.has(node.id),
           },
           { unitTicks, buildings, queueMax, provinceWarehouse },
@@ -798,8 +790,40 @@ export class CityView {
   }
 
   /**
-   * The boxes the barracks on its foundation covers now, in world units: the arenas of fights keep
-   * clear of them (#1005).
+   * The name of the place `id` with the buildings at its ends (and the figure of its room over it), CSS
+   * px of the map at this zoom; `null`: nothing of it shows.
+   */
+  nameBox(id: number): Box | null {
+    const node = this.map.nodes[id];
+    if (node === undefined || !captionVisible(captionKind(node.kind), this.cameraScale))
+      return null;
+    const half = (this.named[id] ?? 1) > 0 ? (this.nameWidths[id] ?? 0) / 2 : 0;
+    let [left, right] = [-half, half];
+    const slots = this.buildings[id];
+    for (const kind of BUILDING_KINDS) {
+      const seat = this.seats[id]?.[kind];
+      const slot = slots?.[kind];
+      if (seat === undefined || slot === undefined) continue;
+      if (!slot.root.visible && slot.build === null) continue;
+      const size = slot.build === null ? BUILDING.size : BUILD_WORK.size;
+      if (seat.dir < 0) left = Math.min(left, seat.inner - size);
+      else right = Math.max(right, seat.inner + size);
+    }
+    if (left === right) return null;
+    const figure = this.places[id]?.figureBox() ?? null;
+    const top = this.captionPx(id);
+    const [x, y] = [node.x * this.cameraScale, node.y * this.cameraScale];
+    return {
+      x0: x + left,
+      y0: y + (figure === null ? top : Math.min(top, figure.y)),
+      x1: x + right,
+      y1: y + top + CAPTION.gapPx + 1.3 * CAPTION[captionKind(node.kind)].fontSize,
+    };
+  }
+
+  /**
+   * The boxes the barracks on its foundation covers now, in world units: the line-ups of fights keep
+   * clear of them (#1005, #1077).
    */
   pieceBoxes(): Box[] {
     const out: Box[] = [];
@@ -858,7 +882,7 @@ export class CityView {
 
   private stateOf(
     node: NodeView,
-    city: { garrison: number; fighting: boolean; occupied: boolean },
+    city: { garrison: number; paused: boolean; occupied: boolean },
     rules: {
       unitTicks: number | null;
       buildings: BuildingRules | null;
@@ -910,7 +934,7 @@ export class CityView {
       progress: node.recruit_progress ?? 0,
       unitTicks,
       waiting: node.recruit_waiting === true,
-      paused: city.fighting,
+      paused: city.paused,
       queueMax: recruits ? (rules.queueMax ?? 0) : 0,
       // An own city knows its warehouse capacity (the capacity of the node, DEC-22); a foreign one
       // shows only its charges.
@@ -987,7 +1011,7 @@ export class CityView {
     city.addChildAt(ghost, city.getChildIndex(body) + 1);
     const tween = new EaseTween(1, BODY_FADE_MS);
     tween.setTarget(0);
-    this.fading.push({ sprite: ghost, tween, hold: this.captureDelays.get(id) ?? 0 });
+    this.fading.push({ sprite: ghost, tween });
   }
 
   /**
@@ -1000,11 +1024,6 @@ export class CityView {
       if (item === undefined) continue;
       if (item.sprite.destroyed) {
         this.fading.splice(i, 1);
-        continue;
-      }
-      // A capture waits for its winner to walk in (#856): the old body holds, then fades with the flood.
-      if (item.hold > 0) {
-        item.hold -= dtMs;
         continue;
       }
       item.sprite.alpha = item.tween.step(dtMs);
@@ -1166,11 +1185,11 @@ export class CityView {
       slot.root.visible = shown && build === null;
       if (!shown) {
         slot.build = null;
-        // Only a capture stops a build: it goes with its city, once the winner has walked in (#856).
+        // Only a capture stops a build: it goes with its city.
         const stops = wasBuilding && captured && live;
         if (captured || slot.stopMs === null) this.settleSlot(slot);
         if (stops && slot.work !== null) {
-          slot.stopMs = reducedMotion() ? 0 : -(this.captureDelays.get(id) ?? 0);
+          slot.stopMs = 0;
           slot.work.root.visible = true;
           this.moving.add(slot);
         }
@@ -1263,7 +1282,7 @@ export class CityView {
     yard.addChildAt(ghost, yard.getChildIndex(slot.root) + 1);
     const tween = new EaseTween(1, BODY_FADE_MS);
     tween.setTarget(0);
-    this.fading.push({ sprite: ghost, tween, hold: this.captureDelays.get(id) ?? 0 });
+    this.fading.push({ sprite: ghost, tween });
   }
 
   /**
@@ -1397,7 +1416,6 @@ export class CityView {
   private stepStop(slot: BuildingSlot, dtMs: number): void {
     if (slot.stopMs === null) return;
     slot.stopMs += dtMs;
-    if (slot.stopMs < 0) return;
     const show = stopShow(slot.stopMs, reducedMotion());
     if (show === null) {
       slot.stopMs = null;
@@ -1495,7 +1513,10 @@ const NOMINAL_PLACE: PlaceLook = {
   ground: 0,
   over: null,
   hunger: null,
+  fighting: false,
 };
+
+const NO_LINE_UPS: Pick<Staged, 'busy' | 'inside'> = { busy: new Set(), inside: new Set() };
 
 /** The part of a body's key that names its owner and look, without the plate of units standing there. */
 function ownerPart(key: string): string {

@@ -1,7 +1,7 @@
 /**
  * The helmet of a unit (#784, variant Full of #775): a side view of a combat helmet, the own one with
  * a brim line ("Rim"), the opponent's with a cut-out at the ear ("Cut"), both with a chin strap. Pure
- * geometry, no PixiJS: the map (`render/bakedShapes.ts`), the arena, the particles and the icons of the
+ * geometry, no PixiJS: the map (`render/bakedShapes.ts`) and the icons of the
  * screens (`app/UnitMark.svelte`) draw from the same outlines.
  *
  * The outlines are drawn facing right in a box of 100 units. The own helmet faces right, the
@@ -293,7 +293,7 @@ export function clipBelow(polygon: readonly Point[], y: number): Point[] {
   return out;
 }
 
-/** Horizontal lines `pitch` apart across a closed outline (the hatching of a discharged chip). */
+/** Horizontal lines `pitch` apart across a closed outline (the lines of a spent helmet). */
 export function scanLines(polygon: readonly Point[], pitch: number): [Point, Point][] {
   const b = boundsOf(polygon);
   const lines: [Point, Point][] = [];

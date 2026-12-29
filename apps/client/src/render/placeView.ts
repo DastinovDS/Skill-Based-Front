@@ -206,8 +206,8 @@ export class PlaceView {
 
   private drawStore(look: PlaceLook): void {
     const { stock, room } = look;
-    this.store.visible = stock !== null && room > 0;
-    if (stock === null || room <= 0) return;
+    this.store.visible = stock !== null && room > 0 && !look.fighting;
+    if (stock === null || room <= 0 || look.fighting) return;
     const h = storeSize(this.zoom);
     const size = bakedSize(h);
     // With an empty store the hunger takes the charges of the units: nothing melts here.

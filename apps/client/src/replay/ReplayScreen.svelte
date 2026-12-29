@@ -70,7 +70,7 @@
       const sample = (await import('./siege.frames.json')).default;
       return parseReplay({ ...sample, colours: ['shell', 'violet'] });
     }
-    // `?replay=dev-fights`: a recording with fights (rounds, kills) for the fight arena (#323).
+    // `?replay=dev-fights`: a recording with fights (rounds, kills) for the line-ups (#323, #1077).
     if (import.meta.env.DEV && id === 'dev-fights') {
       return parseReplay((await import('./siege-fights.frames.json')).default);
     }

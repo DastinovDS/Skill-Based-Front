@@ -118,9 +118,11 @@ export class IntentView {
     /** The colours of the players by id (DEC-49); today's look by default. */
     private readonly colours: PlayerColours = sideColours(me),
   ) {
-    // Order arrows go under the tokens of the groups they belong to; ribbons of intents on top.
+    // The orders lie under every piece (#1077): an arrow or a ribbon never hides who walks along it.
     layers.layer.groups.addChildAt(this.lines, 0);
-    layers.layer.intents.addChild(this.ribbons, this.rings, this.flights, this.bonusLayer);
+    layers.layer.groups.addChildAt(this.ribbons, 1);
+    layers.layer.groups.addChildAt(this.rings, 2);
+    layers.layer.intents.addChild(this.flights, this.bonusLayer);
     usePieceFont([this.bonusStyle]);
     this.ownHatch.update(1, 1);
     this.enemyHatch.update(1, 1);

@@ -122,7 +122,7 @@
         focusNode: (node: number) => void;
         nodeAnchor: (node: number) => Anchor | null;
         groupAnchor: (group: string) => Anchor | null;
-        arenaBoxes: () => ScreenBox[];
+        fightBoxes: () => ScreenBox[];
       }
     | undefined = $state.raw();
   let insets: Insets = $state.raw(NO_INSETS);
@@ -496,7 +496,7 @@
         anchors={{
           node: (id: number) => canvas?.nodeAnchor(id) ?? null,
           group: (id: string) => canvas?.groupAnchor(id) ?? null,
-          arenas: () => canvas?.arenaBoxes() ?? [],
+          fights: () => canvas?.fightBoxes() ?? [],
         }}
       />
     {:else if coach.sealed}
@@ -511,7 +511,7 @@
       anchors={{
         node: (id: number) => canvas?.nodeAnchor(id) ?? null,
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
-        arenas: () => canvas?.arenaBoxes() ?? [],
+        fights: () => canvas?.fightBoxes() ?? [],
       }}
     />
   {/if}

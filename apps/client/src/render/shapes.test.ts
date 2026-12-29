@@ -18,20 +18,20 @@ describe('Token, the helmet as baked sprites', () => {
     body: Container;
     back: BakedSprite;
     level: BakedSprite;
-    outline: BakedSprite;
+    beads: BakedSprite;
     question: Text;
     label: Container;
   } => {
     const [body, question, label] = token.view.children;
-    const [back, level, outline] = (body?.children ?? []) as BakedSprite[];
-    if (body === undefined || back === undefined || level === undefined || outline === undefined) {
+    const [back, level, beads] = (body?.children ?? []) as BakedSprite[];
+    if (body === undefined || back === undefined || level === undefined || beads === undefined) {
       throw new Error('a token is made of sprites');
     }
     return {
       body,
       back,
       level,
-      outline,
+      beads,
       question: question as Text,
       label: label as Container,
     };
@@ -135,12 +135,18 @@ describe('Token, the helmet as baked sprites', () => {
     token.set({ owner: 1, counts: { units: 4, charged: 1 } });
     expect(parts().body.scale.x).toBe(-1);
     expect(parts().back.spec?.key).toContain('hel-back:enemy:');
-    expect(parts().outline.spec?.key).toContain(':solid');
+    expect(parts().back.spec?.key).toContain(':solid');
+    expect(parts().beads.visible).toBe(false);
+    // Units nobody has counted: a dome of beads and a question mark.
     token.set({ owner: 1, counts: null });
-    expect(parts().outline.spec?.key).toContain(':dashed');
+    expect(parts().back.spec?.key).toContain(':dashed');
+    expect(parts().beads.visible).toBe(true);
     expect(parts().question.visible).toBe(true);
     token.set({ owner: 0, counts: { units: 4, charged: 1 }, ghost: true });
-    expect(parts().outline.spec?.key).toContain(':dashed');
+    expect(parts().back.spec?.key).toContain(':dashed');
+    // Spent to the last charge: the Soft look (#1077, ui-style 84).
+    token.set({ owner: 0, counts: { units: 4, charged: 0 } });
+    expect(parts().back.spec?.key).toContain(':spent');
   });
 
   it('takes the size of the helmet from the number of units, and the casing only inside a city', () => {

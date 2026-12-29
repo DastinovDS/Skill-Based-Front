@@ -9,6 +9,7 @@ export interface PlaceUnits {
   readonly own: number;
   /** A helmet stands in the middle: units of either side, and no fight. */
   readonly helmet: boolean;
+  /** A line-up stands before it (#1077). */
   readonly fighting: boolean;
 }
 
@@ -59,16 +60,22 @@ export function placeLook(
   clocks: PlaceClocks,
 ): PlaceLook {
   const known = unitsOf(node, me, at);
+  const own = node.owner === me;
   return {
     kind: place.capital_of !== null ? 'capital' : place.kind === 'province' ? 'province' : 'city',
-    side: node.owner === null ? 'nobody' : node.owner === me ? 'own' : 'enemy',
+    side: node.owner === null ? 'nobody' : own ? 'own' : 'enemy',
     capacity: node.capacity,
     ...known,
     helmet: at.helmet,
     ...shown,
+    // The store of a foreign place is seen only while own units fight for it, and a fight hides it: the
+    // name does not make room for a row nobody sees.
+    stock: at.fighting && !own ? null : shown.stock,
+    fighting: at.fighting,
     vp: place.vp,
     ground: at.helmet ? (node.terrain_mark ?? 0) : 0,
     over: surplusOf(node, known.units, clocks),
-    hunger: node.starve_in === null ? null : share(node.starve_in, clocks.starveTicks),
+    hunger:
+      node.starve_in === null || at.fighting ? null : share(node.starve_in, clocks.starveTicks),
   };
 }

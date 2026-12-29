@@ -19,17 +19,7 @@ import {
 import { symbolScale, type Point } from './camera.ts';
 import { iconPoint, stackGroups, stackKey, type CityIcon } from './cityStacks.ts';
 import { nodeMarkerPoint } from './fogLayout.ts';
-import { fitReach, ringRadius } from './cityLayout.ts';
-import { reducedMotion } from './motion.ts';
-import {
-  WALK,
-  arrivalRoad,
-  gatePoint,
-  walkPoint,
-  walkShare,
-  walking,
-  type Walk,
-} from './walkLayout.ts';
+import { fitReach } from './cityLayout.ts';
 import { spreadApart, type SpreadItem } from './spread.ts';
 import { knownOfSeen } from './rangeLabel.ts';
 import type { SpriteCache } from './bake.ts';
@@ -65,6 +55,18 @@ export interface EnemyAnchors {
   /** The enemy figure on a road nearest to `to`; `undefined` if none is drawn there. */
   nearestOnEdge(edge: number, to: Point): Point | undefined;
 }
+
+/** The pieces the line-ups of the fights draw instead of this view (#1077). */
+export interface LinedUp {
+  /** The groups and the enemy figures, by id. */
+  readonly taken: ReadonlySet<string>;
+  /** The places in whose middle nobody stands but the line-up. */
+  readonly busy: ReadonlySet<number>;
+  /** Where the own groups of them are. */
+  readonly spots: ReadonlyMap<string, TokenSpot>;
+}
+
+const NONE_LINED: LinedUp = { taken: new Set(), busy: new Set(), spots: new Map() };
 
 interface PacketEntry extends Labelled {
   dot: Graphics;
@@ -116,16 +118,9 @@ export class EntityView implements EnemyAnchors {
   private ownIcons: ReadonlySet<number> = new Set();
   /** Enemy city markers that swell now (a hit): put back to their size on the next call of `punch`. */
   private punched: Token[] = [];
-  /**
-   * Walk in (#856): the road each side was last seen walking into each node by (`node:owner`), the
-   * attacker of each node fight of the snapshot, the owners of the nodes, the walks of the captures
-   * and the render tick.
-   */
-  private readonly arrivals = new Map<string, number>();
-  private attackers = new Map<number, PlayerId | null>();
-  private owners: (PlayerId | null)[] = [];
-  private walks: readonly Walk[] = [];
-  private tick = 0;
+  /** What the line-ups of the fights stand for now, and in the frame before (`setLineUps`). */
+  private lined: LinedUp = NONE_LINED;
+  private linedBefore: LinedUp = NONE_LINED;
 
   constructor(
     private readonly map: MapFile,
@@ -289,9 +284,14 @@ export class EntityView implements EnemyAnchors {
     this.numberOf = shareOf;
   }
 
-  /** The walks of the captures (`captureWalks`): the winner walks from the gate into the city. */
-  setWalks(walks: readonly Walk[]): void {
-    this.walks = walks;
+  /**
+   * What the line-ups of the fights draw in this frame, before `update` (whose frame leaves it out):
+   * a piece a line-up takes over is gone at once, one it gives back is there at once, so there are
+   * never two of them and never none.
+   */
+  setLineUps(lined: LinedUp): void {
+    this.linedBefore = this.lined;
+    this.lined = lined;
   }
 
   update(frame: RenderFrame): void {
@@ -305,9 +305,7 @@ export class EntityView implements EnemyAnchors {
       this.applyBase(frame.base);
     }
     this.stamp++;
-    this.tick = frame.tick;
-    this.noteArrivals(frame);
-    this.spots = this.updateGroups(frame.groups);
+    this.spots = new Map([...this.updateGroups(frame.groups), ...this.lined.spots]);
     this.placeEnemyNodes();
     this.figures.update(frame.enemies, frame.tick, this.tickHz, this.cameraScale, this.stamp);
     this.updatePackets(frame);
@@ -331,14 +329,7 @@ export class EntityView implements EnemyAnchors {
   // --- Snapshot-driven part -----------------------------------------------------------------
 
   private applyBase(base: SnapshotMsg): void {
-    const { nodes } = base.view;
-    this.owners = nodes.map((node) => node.owner);
-    this.attackers = new Map(
-      base.view.fights.flatMap((fight) =>
-        fight.node === null ? [] : [[fight.node, fight.attacker]],
-      ),
-    );
-    nodes.forEach((node) => {
+    base.view.nodes.forEach((node) => {
       this.setEnemyNode(node);
     });
   }
@@ -361,7 +352,8 @@ export class EntityView implements EnemyAnchors {
     const token = current ?? new Token(this.kit, this.labelResolution);
     if (current === null) parent.addChild(token.view);
     // Seen again after a gap (or for the first time): fade in; the very first frame is as it is.
-    if ((current === null || !current.view.visible) && this.warm) token.enter();
+    const back = node !== null && this.linedBefore.busy.has(node);
+    if ((current === null || !current.view.visible) && this.warm && !back) token.enter();
     const { counts, range } = knownOfSeen(seen);
     token.set({
       owner: this.enemy,
@@ -414,10 +406,7 @@ export class EntityView implements EnemyAnchors {
       const city = nodePoint(this.map, id);
       if (city === undefined) return;
       const marker = nodeMarkerPoint(this.map, id, token.side, this.radiusOf(id));
-      const half = (token.side * symbolScale(token.side, this.cameraScale)) / 2;
-      const at =
-        this.standAt(id, this.enemy, half, city, marker) ??
-        iconPoint(city, marker, false, this.ownIcons.has(id));
+      const at = iconPoint(city, marker, false, this.ownIcons.has(id));
       token.view.position.set(at.x, at.y);
       token.setNumber(this.numberAt(id, at, city));
     });
@@ -436,15 +425,15 @@ export class EntityView implements EnemyAnchors {
     const edgeSpots = new Map<string, TokenSpot>();
     const icons: CityIcon[] = [];
     const stacks = stackGroups(groups, this.me);
-    // An own icon holds the middle of its city unless it stands at a gate or walks in (#856).
-    const mine = new Set(
-      stacks
-        .filter((stack) => stack.owner === this.me && !this.offCentre(stack.node, this.me))
-        .map((s) => s.node),
-    );
+    // An own icon holds the middle of its city.
+    const mine = new Set(stacks.filter((s) => s.owner === this.me).map((s) => s.node));
     this.ownIcons = mine;
     for (const stack of stacks) {
-      const entry = this.groupEntry(stackKey(stack.node, stack.owner), stack.owner);
+      const entry = this.groupEntry(
+        stackKey(stack.node, stack.owner),
+        stack.owner,
+        this.linedBefore.busy.has(stack.node),
+      );
       entry.stamp = this.stamp;
       entry.token.set({
         owner: stack.owner,
@@ -460,10 +449,7 @@ export class EntityView implements EnemyAnchors {
           : nodeMarkerPoint(this.map, stack.node, entry.token.side, this.radiusOf(stack.node));
       const scale = symbolScale(entry.token.side, this.cameraScale);
       const at =
-        city === undefined
-          ? undefined
-          : (this.standAt(stack.node, stack.owner, (entry.token.side * scale) / 2, city, marker) ??
-            iconPoint(city, marker, own, mine.has(stack.node)));
+        city === undefined ? undefined : iconPoint(city, marker, own, mine.has(stack.node));
       entry.view.visible = at !== undefined;
       if (at === undefined) continue;
       entry.view.scale.set(scale);
@@ -488,7 +474,11 @@ export class EntityView implements EnemyAnchors {
     for (const item of groups) {
       if (item.location.kind === 'node') continue;
       const owner = item.owner ?? this.me;
-      const entry = this.groupEntry(item.group.id, owner);
+      const entry = this.groupEntry(
+        item.group.id,
+        owner,
+        this.linedBefore.taken.has(item.group.id),
+      );
       entry.stamp = this.stamp;
       entry.token.set({
         owner,
@@ -539,80 +529,10 @@ export class EntityView implements EnemyAnchors {
     return spots;
   }
 
-  // --- Walk in (#856) -----------------------------------------------------------------------
-
-  /** The road each side walks into each node by, as last seen: own groups and enemy figures on roads. */
-  private noteArrivals(frame: RenderFrame): void {
-    const into = (edge: number, towardB: boolean): number | undefined => {
-      const road = this.map.edges[edge];
-      return road === undefined ? undefined : towardB ? road.b : road.a;
-    };
-    for (const item of frame.groups) {
-      const location = item.location;
-      if (location.kind !== 'edge') continue;
-      const road = this.map.edges[location.edge];
-      const node = into(location.edge, road?.a === location.from_node);
-      if (node !== undefined)
-        this.arrivals.set(`${String(node)}:${String(item.owner ?? this.me)}`, location.edge);
-    }
-    for (const figure of frame.enemies) {
-      const node = into(figure.edge, figure.figure.toward_b);
-      if (node !== undefined)
-        this.arrivals.set(`${String(node)}:${String(this.enemy)}`, figure.edge);
-    }
-  }
-
-  /** The walk of a capture of `node` by `owner` under way (or waiting at the gate) now. */
-  private walkAt(node: number, owner: PlayerId): Walk | undefined {
-    return this.walks.find((w) => w.node === node && w.owner === owner && walking(w, this.tick));
-  }
-
-  /** Does the icon of `owner` stand off the middle of `node`: the attacker at its gate, or walking in? */
-  private offCentre(node: number, owner: PlayerId): boolean {
-    return this.attackers.get(node) === owner || this.walkAt(node, owner) !== undefined;
-  }
-
-  /**
-   * Where the icon of `owner` stands in `node` when it is not the usual place (#856): the attacker of a
-   * node fight at the gate of the road it came by, and the winner of a capture on its walk from that
-   * gate into the middle (`walkLayout.ts`); `null`: the usual place (`iconPoint`). `half`: half the
-   * token on screen, `marker`: the old side slot, the gate when no road is known.
-   */
-  private standAt(
-    node: number,
-    owner: PlayerId,
-    half: number,
-    city: Point,
-    marker: Point | undefined,
-  ): Point | null {
-    const walk = this.walkAt(node, owner);
-    if (this.attackers.get(node) !== owner && walk === undefined) return null;
-    const road = arrivalRoad(
-      this.map,
-      node,
-      owner,
-      this.arrivals.get(`${String(node)}:${String(owner)}`),
-      this.owners,
-    );
-    const gate =
-      (road === null
-        ? null
-        : gatePoint(this.map, node, road, ringRadius(this.radiusOf(node)), half)) ??
-      marker ??
-      city;
-    if (walk === undefined) return gate;
-    // With less motion the winner is in the city as the flood starts.
-    const q = reducedMotion()
-      ? this.tick >= walk.start + WALK.cross * walk.ticks
-        ? 1
-        : 0
-      : walkShare(walk, this.tick);
-    return walkPoint(gate, city, q);
-  }
-
   /**
    * A group token that left the snapshot fades out where it stood (an arrival into a city icon, a
-   * kill) instead of vanishing, and is destroyed once faded (#508).
+   * kill) instead of vanishing, and is destroyed once faded (#508); one that a line-up takes over
+   * goes at once.
    */
   private sweepGroups(): void {
     for (const [id, entry] of this.groups) {
@@ -620,15 +540,18 @@ export class EntityView implements EnemyAnchors {
         entry.token.revive();
         continue;
       }
-      entry.token.leave();
-      if (entry.token.gone) {
+      const { taken, busy } = this.lined;
+      const over = taken.has(id) || [...busy].some((node) => stackKey(node, entry.owner) === id);
+      if (!over) entry.token.leave();
+      if (over || entry.token.gone) {
         entry.view.destroy({ children: true });
         this.groups.delete(id);
       }
     }
   }
 
-  private groupEntry(id: string, owner: PlayerId): GroupEntry {
+  /** The token of `id`; `back`: it comes from a line-up, which showed it until now. */
+  private groupEntry(id: string, owner: PlayerId, back: boolean): GroupEntry {
     let entry = this.groups.get(id);
     if (entry === undefined) {
       const view = this.groupLayer.addChild(new Container({ label: `group-${id}` }));
@@ -643,7 +566,7 @@ export class EntityView implements EnemyAnchors {
       };
       this.groups.set(id, entry);
       // The first frame shows the scene as it is; later arrivals fade in.
-      if (this.warm) token.enter();
+      if (this.warm && !back) token.enter();
     }
     return entry;
   }

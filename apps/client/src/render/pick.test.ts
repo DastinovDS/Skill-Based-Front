@@ -200,3 +200,33 @@ describe('pickAt: the ghosts of the road pick of a fortification (P1, #707)', ()
     expect(pickAt(map, { x: 10_000, y: 10_050 }, { groups: NONE })).toBeNull();
   });
 });
+
+// #1077: a unit of a line-up stands for its group, above everything it is drawn over.
+describe('pickAt on a line-up', () => {
+  const node = map.nodes[0];
+  if (node === undefined) throw new Error('the map has no cities');
+  const fighters = [{ id: 'a', node: node.id, x: node.x + 40, y: node.y, half: 11 }];
+
+  it('picks the group of an own unit, and says in which city it fights', () => {
+    expect(pickAt(map, { x: node.x + 48, y: node.y - 6 }, { groups: NONE, fighters })).toEqual({
+      kind: 'group',
+      id: 'a',
+      node: node.id,
+    });
+  });
+
+  it('leaves the city itself to be picked', () => {
+    expect(pickAt(map, { x: node.x, y: node.y }, { groups: NONE, fighters })).toEqual({
+      kind: 'node',
+      id: node.id,
+    });
+  });
+
+  it('names no city for a fight on a road', () => {
+    const road = fighters.map((f) => ({ ...f, node: null }));
+    expect(pickAt(map, { x: node.x + 40, y: node.y }, { groups: NONE, fighters: road })).toEqual({
+      kind: 'group',
+      id: 'a',
+    });
+  });
+});

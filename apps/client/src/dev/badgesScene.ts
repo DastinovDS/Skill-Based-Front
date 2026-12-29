@@ -5,9 +5,9 @@
  * groups on mountains (Stonegate, up) and on plains (Watchpost, Meadowvale with a planned order
  * waiting: down, the plan has no badge on the map), a discharged one on plains (Ford: none), the
  * enemy seen exactly on mountains (West Shoulder, up) and on plains (Archway, down), the enemy seen
- * as a range on plains (Heart: none). In the arenas the badges are on the chips: in Forkway the
- * enemy attacks with a planned order (two chevrons up on two chips) an own plains defender (one
- * chip pinned with chevrons down, silent); in Bluff an own planned attack (two up) meets an enemy
+ * as a range on plains (Heart: none). In the fights they stand over the helmets
+ * of the line-ups: in Forkway the enemy attacks with a planned order (two bonus shots) an own plains
+ * defender; in Bluff an own planned attack (two up) meets an enemy
  * mountain defender (one up). Made here, not a fixture of the protocol.
  */
 import type {
@@ -85,7 +85,7 @@ export function badgesSnapshot(map: MapFile): SnapshotMsg {
       losses: [0, 0],
       // The enemy's planned order brought two bonus shots; the own plains defender has one silent.
       virtual_left: [0, 2],
-      mute: [1, 0],
+      mute: [0, 0],
       last_round: null,
       start_tick: T - 10,
       next_round_tick: T + 10,

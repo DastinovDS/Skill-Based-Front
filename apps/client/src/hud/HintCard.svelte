@@ -3,7 +3,6 @@
   import { t, tf, type MessageKey } from '../i18n/index.ts';
   import type { MapFile } from '../protocol.gen.ts';
   import type { MapAnchors } from '../render/anchors.ts';
-  import { ARENA_GAP_EDGE, ARENA_GAP_NODE, ARENA_REACH, PLATE } from '../render/fightFx.ts';
   import { reducedMotion } from '../render/motion.ts';
   import type { HintCoach } from '../tutorial/hintCoach.svelte.ts';
   import type { HintShow } from '../tutorial/hints.ts';
@@ -95,21 +94,10 @@
   }
 
   /**
-   * The arena of the fight a hint points at (H4): it floats over its place (`render/fightFx.ts`), a
-   * part of the place the card must not cover.
+   * What the card keeps clear of: every place and its name, the HUD, open menus (the line-ups of
+   * fights are kept clear harder, `placeCard`).
    */
-  function arenaRect(h: HintShow, target: Target | null): Rect | null {
-    if (h.id !== 'H4' || target === null || target.kind !== 'circle') return null;
-    const gap = h.road === null ? target.r + ARENA_GAP_NODE : ARENA_GAP_EDGE;
-    const x = target.x;
-    const y = target.y - gap;
-    const w = PLATE.halfWidth + 12;
-    const up = PLATE.halfHeight + ARENA_REACH + 12;
-    return [x - w, y - up, x + w, y + PLATE.halfHeight + 12];
-  }
-
-  /** What the card keeps clear of: every place and its name, the arena, the HUD, open menus. */
-  function obstacles(h: HintShow, target: Target | null): Rect[] {
+  function obstacles(target: Target | null): Rect[] {
     const out: Rect[] = [];
     for (const node of map.nodes) {
       const a = anchors.node(node.id);
@@ -119,8 +107,6 @@
       out.push([a.x - r - 26, a.y - r - 16, a.x + r + 26, a.y + r + 46]);
     }
     if (target !== null) out.push(targetRect(target));
-    const arena = arenaRect(h, target);
-    if (arena !== null) out.push(arena, arena);
     for (const el of document.querySelectorAll(
       '.radial svg, .hud .bar, [data-coach="alerts"] > *, .toasts > *',
     )) {
@@ -136,7 +122,7 @@
   }
 
   let placedFor = '';
-  let placedArenas = '';
+  let placedFights = '';
   let lastTarget: Target | null = null;
 
   function moved(a: Target | null, b: Target | null): boolean {
@@ -160,18 +146,18 @@
     // A notice that comes in under the card moves it.
     const notices = document.querySelectorAll('.toasts > *').length;
     const key = `${String(coach.seq)}:${String(notices)}:${String(size.h)}:${String(window.innerWidth)}x${String(window.innerHeight)}`;
-    // The card never covers the arena of a fight (review 5, P7): one that comes up under it moves
-    // it, once per change of the arenas.
-    const arenas = anchors.arenas?.() ?? [];
-    const arenaKey = arenas.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
+    // The card never covers the line-up of a fight (review 5, P7): one that comes up under it moves
+    // it, once per change of the line-ups.
+    const fights = anchors.fights?.() ?? [];
+    const fightKey = fights.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
     if (
       key !== placedFor ||
       moved(target, lastTarget) ||
       place === null ||
-      (arenaKey !== placedArenas && covers(place, size, arenas))
+      (fightKey !== placedFights && covers(place, size, fights))
     ) {
       placedFor = key;
-      placedArenas = arenaKey;
+      placedFights = fightKey;
       lastTarget = target;
       const top = document.querySelector('.hud .bar')?.getBoundingClientRect().bottom ?? 56;
       // The match ends above the legal footer.
@@ -190,7 +176,7 @@
       place =
         target === null
           ? { x: window.innerWidth - size.w - 24, y: top + 24 }
-          : placeCard(target, size, area, obstacles(h, target), arenas);
+          : placeCard(target, size, area, obstacles(target), fights);
     }
     leader = target === null ? null : leaderLine(target, place, size);
   }

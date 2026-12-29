@@ -8,8 +8,6 @@ import {
   bounceInfo,
   captureInfo,
   effectProgress,
-  numbersLook,
-  starPolygon,
 } from './effectsLayout.ts';
 
 const event = (kind: string, data: EventMsg['data'], tick = 10): EventMsg => ({
@@ -32,25 +30,7 @@ describe('effectProgress', () => {
   });
 });
 
-describe('effect looks', () => {
-  it('lets the numbers rise by 12 and fade at the end, but not rise with reduced motion', () => {
-    expect(numbersLook(0, false)).toEqual({ alpha: 1, rise: 0 });
-    expect(numbersLook(1, false).rise).toBe(12);
-    expect(numbersLook(0.5, false).alpha).toBe(1);
-    expect(numbersLook(0.95, false).alpha).toBeCloseTo(1 / 6);
-    expect(numbersLook(1, true).rise).toBe(0);
-    expect(numbersLook(0.5, true).alpha).toBe(1);
-  });
-});
-
 describe('geometry', () => {
-  it('makes a star with alternating radii', () => {
-    const star = starPolygon(10, 4, 4);
-    expect(star).toHaveLength(16);
-    expect(Math.hypot(star[0] ?? 0, star[1] ?? 0)).toBeCloseTo(10);
-    expect(Math.hypot(star[2] ?? 0, star[3] ?? 0)).toBeCloseTo(4);
-  });
-
   it('runs three chevrons from a bounced group towards home, fainter one by one (Chevrons home)', () => {
     const run = homeChevrons({ x: 100, y: 0 }, { x: 0, y: 0 }, 20, 0, 1000);
     expect(run).toHaveLength(BOUNCE_HOME.count);

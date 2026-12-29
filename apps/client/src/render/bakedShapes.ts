@@ -1,10 +1,8 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
-import type { BakeSpec } from './bake.ts';
-import { ARENA_BAR, CHIP, PLATE, lighten, type ChipState } from './fightFx.ts';
-import { circleBox, type Box } from './shading.ts';
+import type { BakeSpec, BakeTools } from './bake.ts';
+import { circleBox, lighten, type Box } from './shading.ts';
 import {
   ENEMY,
-  FEED,
   YOU,
   NEUTRAL_STROKE,
   BADGE,
@@ -167,10 +165,10 @@ export function stockColor(kind: CityKind, color: number = kindColor(kind)): num
 }
 
 // --- Helmets (#784, variant Full of #775) ------------------------------------------------------------
-// A helmet is three baked sprites: the back (shadow, dark casing, the light strap
-// and brim, the empty plate of the dome), the charge fill (the whole dome in the gradient of the
-// owner, shown from the bottom by a crop of its frame, `BakedSprite.cropBottom`) and the front (the
-// light edge of the dome). All face right; a view flips them for the opponent (`scale.x = -1`).
+// A helmet is baked sprites: the back (dark casing, strap and brim, the dome without a charge) and the
+// charge fill (the whole dome, shown from the bottom by a crop of its frame, `BakedSprite.cropBottom`),
+// or, with unknown numbers, the back and the beads of its edge. All face right; a view flips them for
+// the opponent (`scale.x = -1`).
 
 /** A polyline (the strap, the brim) into `g`, to be stroked. */
 function polyline(g: Graphics, points: readonly Point[]): Graphics {
@@ -191,27 +189,65 @@ function helmetBox(h: Helmet): Box {
   return { x: e.left, y: e.top, width: e.right - e.left, height: e.bottom - e.top };
 }
 
-/** The pitch of the hatch of a helmet `width` wide: finer on a small one, never under 1.4 units. */
-function helmetHatchPitch(width: number): number {
-  return Math.min(HELMET_ENGRAVED.hatch.pitch, Math.max(1.4, width * 0.075));
+/** The casing (`grow` over 0) or the colour of the parts under a dome, `k` times their weight. */
+function under(g: Graphics, h: Helmet, color: number, grow: number, tools: BakeTools, k = 1): void {
+  const lines = helmetLines(h.width);
+  for (const part of gear(h)) {
+    const w = (part === h.strap ? lines.strap : lines.band) * HELMET_ENGRAVED.gear * k;
+    polyline(g, part).stroke({
+      width: grow > 0 ? w + grow * 0.8 : tools.hair(w),
+      color,
+      cap: 'round',
+      join: 'round',
+    });
+  }
+}
+
+/** `share` of `color` in the dark plate. */
+export function shade(color: number, share: number): number {
+  const part = (shift: number): number => {
+    const [a, b] = [(DARK_PLATE >> shift) & 0xff, (color >> shift) & 0xff];
+    return Math.round(a + (b - a) * share) << shift;
+  };
+  return part(16) | part(8) | part(0);
 }
 
 /**
- * The back of a helmet `width` wide (Engraved, #847; mockup `helmet`): the dark casing round the
- * dome, the strap and the brim (thicker in a city, where it parts the icon from the city disc), the
- * dome on the dark plate hatched in the side's `color` (the part without a charge: the charge fill
- * covers the rest), the strap and the brim as ink lines. `dashed` (numbers unknown, a memory): the
- * dome on a see-through plate and a pale strap; its beaded outline is the front.
+ * The inside of a dome without a charge, Soft (#1077, ui-style 86): a faint ground in the side's
+ * colour under rules of it, the own ones level, the opponent's leaning, as their land is ruled.
+ */
+function spentDome(
+  g: Graphics,
+  h: Helmet,
+  kind: HelmetKind,
+  color: number,
+  tools: BakeTools,
+): void {
+  const S = HELMET_ENGRAVED.spent;
+  g.poly(flat(h.dome)).fill(shade(color, S.ground));
+  // A big helmet has the same rules a little further apart, not more of them.
+  const k = Math.max(1, h.width / CHIP_HELMET_WIDTH) ** 0.5;
+  for (const [a, b] of hatchAcross(h.dome, kind === 'own' ? 0 : -Math.PI / 4, S.pitch * k))
+    g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+  g.stroke({ width: tools.hair(S.width * k), color: shade(color, S.rule) });
+}
+
+/**
+ * The back of a helmet `width` wide (Engraved, #847; Soft, #1077): the dark casing round the dome, the
+ * strap and the brim (thicker in a city, where it parts the icon from the city disc), the dome without
+ * a charge (`spentDome`) in an outline of the side's `color`; the charge fill covers it from below. The
+ * strap and the brim are ink lines, or in the colour when no unit has a charge (`spent`): nothing on a
+ * spent helmet is ivory. `dashed` (numbers unknown, a memory): the dome on a see-through plate and a
+ * pale strap; its beaded outline is `helmetBeadsSpec`.
  */
 export function helmetBackSpec(
   kind: HelmetKind,
   width: number,
   color: number,
-  look: 'solid' | 'dashed',
+  look: 'solid' | 'spent' | 'dashed',
   inside: boolean,
 ): BakeSpec {
   const h = helmet(kind, width);
-  const lines = helmetLines(width);
   const E = HELMET_ENGRAVED;
   const casing = E.casing + (inside ? E.inside : 0);
   const dome = flat(h.dome);
@@ -220,8 +256,6 @@ export function helmetBackSpec(
     key: `hel-back:${kind}:${String(width)}:${String(color)}:${look}:${inside ? 'i' : ''}`,
     box: { x: box.x - 1, y: box.y - 1, width: box.width + 2, height: box.height + 2 },
     draw(into, tools) {
-      const lineWidth = (line: readonly Point[]): number =>
-        (line === h.strap ? lines.strap : lines.band) * E.gear;
       const g = graphics(into);
       if (look === 'dashed') {
         g.poly(dome).fill({ color: DARK_PLATE, alpha: E.unknownPlate });
@@ -235,30 +269,18 @@ export function helmetBackSpec(
         }
         return;
       }
-      for (const line of gear(h)) {
-        polyline(g, line).stroke({
-          width: lineWidth(line) + casing * 0.8,
-          color: CASING,
-          cap: 'round',
-          join: 'round',
-        });
-      }
+      under(g, h, CASING, casing, tools);
       g.poly(dome).stroke({ width: casing * 0.9, color: CASING, join: 'round' });
-      g.poly(dome).fill(DARK_PLATE);
-      for (const [a, b] of hatchAcross(h.dome, -Math.PI / 4, helmetHatchPitch(width)))
-        g.moveTo(a.x, a.y).lineTo(b.x, b.y);
-      g.stroke({ width: tools.hair(E.hatch.width), color });
-      for (const line of gear(h)) {
-        polyline(g, line).stroke({
-          width: tools.hair(lineWidth(line)),
-          color: INK,
-          cap: 'round',
-          join: 'round',
-        });
-      }
+      spentDome(g, h, kind, color, tools);
+      if (look === 'spent') under(g, h, color, 0, tools, E.spent.gear);
+      else under(g, h, INK, 0, tools);
+      g.poly(dome).stroke({ width: tools.hair(BIG_EDGE), color, join: 'round' });
     },
   };
 }
+
+/** The outline of the dome of a big helmet: a little heavier than that of a small one. */
+const BIG_EDGE = HELMET_ENGRAVED.spent.edge * 1.15;
 
 /** The box of the charge fill: the dome and a margin; its bottom is the bottom of the dome plus 1. */
 function helmetLevelBox(h: Helmet): Box {
@@ -271,51 +293,49 @@ function helmetLevelBox(h: Helmet): Box {
   };
 }
 
-/** The charge fill of a helmet: the whole dome solid in the side's colour (shown from the bottom up). */
+/**
+ * The charge fill of a helmet (shown from the bottom up): the whole dome solid in the side's colour. It
+ * brings its ink edge with it, cut at the level: the edge over it stays that of a dome without a charge.
+ */
 export function helmetLevelSpec(kind: HelmetKind, width: number, color: number): BakeSpec {
   const h = helmet(kind, width);
+  const box = helmetLevelBox(h);
+  const grow = 1.2;
   return {
     key: `hel-level:${kind}:${String(width)}:${String(color)}`,
-    box: helmetLevelBox(h),
-    draw(into) {
-      graphics(into).poly(flat(h.dome)).fill(color);
+    box: { ...box, x: box.x - grow, width: box.width + 2 * grow },
+    draw(into, tools) {
+      graphics(into)
+        .poly(flat(h.dome))
+        .fill(color)
+        .stroke({ width: tools.hair(BIG_EDGE), color: INK, join: 'round' });
     },
   };
 }
 
 /**
- * The ink edge of the dome, over the fill. `dashed` (numbers unknown, a memory): a row of pale beads
- * along the outline instead (a stippled contour, not a dash).
+ * The edge of a helmet whose numbers are unknown or a memory: a row of pale beads along the dome (a
+ * stippled contour, not a dash).
  */
-export function helmetFrontSpec(
-  kind: HelmetKind,
-  width: number,
-  color: number,
-  look: 'solid' | 'dashed',
-): BakeSpec {
+export function helmetBeadsSpec(kind: HelmetKind, width: number, color: number): BakeSpec {
   const h = helmet(kind, width);
-  const E = HELMET_ENGRAVED;
+  const { bead, pale } = HELMET_ENGRAVED;
   const box = helmetLevelBox(h);
   const grow = 2.2;
   return {
-    key: `hel-front:${kind}:${String(width)}:${String(color)}:${look}`,
+    key: `hel-beads:${kind}:${String(width)}:${String(color)}`,
     box: {
       x: box.x - grow,
       y: box.y - grow,
       width: box.width + 2 * grow,
       height: box.height + 2 * grow,
     },
-    draw(into, tools) {
+    draw(into) {
       const g = graphics(into);
-      if (look === 'dashed') {
-        const pale = lighten(color, E.pale);
-        const k = width / 40;
-        for (const p of beadsAlong(h.dome, Math.max(12, Math.round(E.bead.count * Math.min(1, k)))))
-          g.circle(p.x, p.y, Math.max(0.5, E.bead.radius * Math.min(1, k * 1.2)));
-        g.fill(pale);
-        return;
-      }
-      g.poly(flat(h.dome)).stroke({ width: tools.hair(E.edge), color: INK, join: 'round' });
+      const k = width / 40;
+      for (const p of beadsAlong(h.dome, Math.max(12, Math.round(bead.count * Math.min(1, k)))))
+        g.circle(p.x, p.y, Math.max(0.5, bead.radius * Math.min(1, k * 1.2)));
+      g.fill(lighten(color, pale));
     },
   };
 }
@@ -348,20 +368,22 @@ function beadsAlong(polygon: readonly Point[], n: number): Point[] {
   return out;
 }
 
-/** Width of a helmet chip of the arena (px): one pitch, so the chips touch and do not overlap. */
-export const CHIP_HELMET_WIDTH = CHIP.pitch;
+/** Width of the helmet of one unit in a line-up at scale 1, px. */
+export const CHIP_HELMET_WIDTH = 20;
 
 /**
- * A helmet chip of the arena, facing right (the opponent's is flipped where it is placed), Engraved
- * (#856; mockup `helmet` and `deadChip`): charged, the dome solid in the side's colour; discharged, the
- * dome on the dark plate hatched in the side's colour; both on a dark casing with the strap (and the
- * brim) and the dome's edge in ink. Killed: only the outline of the dome, stippled in ink.
+ * The helmet of one unit in the line-up of a fight, facing right (the opponent's is flipped where it is
+ * placed): charged, the dome solid in the side's colour behind an ink edge; spent, Soft (#1077): the
+ * dome of `spentDome` in an outline of that colour, heavier than the ink edge, since it is all that is
+ * left of the colour. Both on a dark casing.
  */
-export function helmetChipSpec(state: ChipState, enemy: boolean, color: number): BakeSpec {
+export function helmetChipSpec(
+  state: 'charged' | 'empty',
+  enemy: boolean,
+  color: number,
+): BakeSpec {
   const kind: HelmetKind = enemy ? 'enemy' : 'own';
-  const width = CHIP_HELMET_WIDTH;
-  const h = helmet(kind, width);
-  const lines = helmetLines(width);
+  const h = helmet(kind, CHIP_HELMET_WIDTH);
   const E = HELMET_ENGRAVED;
   const box = helmetBox(h);
   const dome = flat(h.dome);
@@ -376,136 +398,17 @@ export function helmetChipSpec(state: ChipState, enemy: boolean, color: number):
     },
     draw(into, tools) {
       const g = graphics(into);
-      if (state === 'killed') {
-        for (const p of beadsAlong(h.dome, CHIP_STIPPLE.count))
-          g.circle(p.x, p.y, CHIP_STIPPLE.radius);
-        g.fill({ color: INK, alpha: CHIP_STIPPLE.alpha });
-        return;
-      }
-      const lineWidth = (line: readonly Point[]): number =>
-        (line === h.strap ? lines.strap : lines.band) * E.gear;
-      for (const line of gear(h)) {
-        polyline(g, line).stroke({
-          width: lineWidth(line) + E.casing * 0.8,
-          color: CASING,
-          cap: 'round',
-          join: 'round',
-        });
-      }
+      under(g, h, CASING, E.casing, tools);
       g.poly(dome).stroke({ width: E.casing * 0.9, color: CASING, join: 'round' });
       if (state === 'charged') {
         g.poly(dome).fill(color);
-      } else {
-        g.poly(dome).fill(DARK_PLATE);
-        for (const [a, b] of hatchAcross(h.dome, -Math.PI / 4, helmetHatchPitch(width)))
-          g.moveTo(a.x, a.y).lineTo(b.x, b.y);
-        g.stroke({ width: tools.hair(E.hatch.width), color });
+        under(g, h, INK, 0, tools);
+        g.poly(dome).stroke({ width: tools.hair(E.edge), color: INK, join: 'round' });
+        return;
       }
-      for (const line of gear(h)) {
-        polyline(g, line).stroke({
-          width: tools.hair(lineWidth(line)),
-          color: INK,
-          cap: 'round',
-          join: 'round',
-        });
-      }
-      g.poly(dome).stroke({ width: tools.hair(E.edge), color: INK, join: 'round' });
-    },
-  };
-}
-
-/** The stippled outline of a dead chip (mockup `deadChip`): this many ink dots, this big, this faint. */
-const CHIP_STIPPLE = { count: 26, radius: 0.62, alpha: 0.55 } as const;
-
-// --- The arena of a fight (AR1 chips, drawn in screen px) --------------------------------------------
-
-/**
- * An engraved cartouche (#856; mockup `panel`): the dark plate, an ink rule round it, and unless `thin`
- * a second, fainter rule inside and the four corners notched out. No shadow, no light.
- */
-function cartouche(
-  g: Graphics,
-  body: Box,
-  look: {
-    readonly edge: number;
-    readonly edgeAlpha: number;
-    /** The inner rule: its inset, its alpha and the side of the corner notches; `null`: none. */
-    readonly inner: { readonly at: number; readonly alpha: number; readonly notch: number } | null;
-  },
-): void {
-  const { x, y, width: w, height: h } = body;
-  g.rect(x, y, w, h).fill({ color: DARK_PLATE, alpha: CARTOUCHE.fill });
-  g.rect(x + 0.5, y + 0.5, w - 1, h - 1).stroke({
-    width: look.edge,
-    color: INK,
-    alpha: look.edgeAlpha,
-    join: 'miter',
-  });
-  if (look.inner === null) return;
-  const i = look.inner.at;
-  g.rect(x + i, y + i, w - 2 * i, h - 2 * i).stroke({
-    width: CARTOUCHE.rule,
-    color: INK,
-    alpha: look.inner.alpha,
-    join: 'miter',
-  });
-  const n = look.inner.notch / 2;
-  for (const [cx, cy] of [
-    [x, y],
-    [x + w, y],
-    [x, y + h],
-    [x + w, y + h],
-  ] as const)
-    g.rect(cx - n, cy - n, 2 * n, 2 * n).fill(DARK_PLATE);
-}
-
-/** The weights of a cartouche (mockup `panel`, Engraved). */
-const CARTOUCHE = { fill: 0.93, rule: 0.8 } as const;
-
-/**
- * The plate of the arena, Engraved (#856; mockup `arenaV`): a cartouche with a double rule and notched
- * corners, a fine rule between the two halves, and the round bar's ruled line along the bottom with a
- * tick at every quarter (the part of the round passed and its burin point are drawn over it by the view).
- */
-export function arenaPlateSpec(): BakeSpec {
-  const { halfWidth: hw, halfHeight: hh } = PLATE;
-  const body: Box = { x: -hw, y: -hh, width: 2 * hw, height: 2 * hh };
-  return {
-    key: 'arena-plate',
-    box: { x: body.x - 2, y: body.y - 2, width: body.width + 4, height: body.height + 4 },
-    draw(into) {
-      const g = graphics(into);
-      cartouche(g, body, { edge: 1, edgeAlpha: 0.75, inner: { at: 3, alpha: 0.28, notch: 4 } });
-      g.moveTo(0.5, -hh + 9)
-        .lineTo(0.5, ARENA_BAR.y - 7)
-        .stroke({ width: 1, color: INK, alpha: 0.35 });
-      const { x, width, y } = ARENA_BAR;
-      g.moveTo(x, y + 0.5).lineTo(x + width, y + 0.5);
-      for (let j = 0; j <= 4; j++) {
-        const tx = Math.round(x + (width * j) / 4) + 0.5;
-        g.moveTo(tx, y - 2).lineTo(tx, y + 3);
-      }
-      g.stroke({ width: 1, color: INK, alpha: 0.5 });
-    },
-  };
-}
-
-/**
- * A row of the kill feed (#812), Engraved (#856; mockup `feedRowV`): a cartouche beside the node. The
- * winner's row has the heavy ink rule, a second rule inside and the notched corners; the other row a
- * thin faint rule (the weight tells it, not the hue). The origin is the middle of the row.
- */
-export function feedRowSpec(winner: boolean): BakeSpec {
-  const { halfWidth: hw, rowHeight: h } = FEED;
-  const body: Box = { x: -hw, y: -h / 2, width: 2 * hw, height: h };
-  return {
-    key: `feed-row:${winner ? 'win' : 'other'}`,
-    box: { x: body.x - 3, y: body.y - 3, width: body.width + 6, height: body.height + 6 },
-    draw(into) {
-      const g = graphics(into);
-      if (winner)
-        cartouche(g, body, { edge: 1.6, edgeAlpha: 1, inner: { at: 3.5, alpha: 1, notch: 5 } });
-      else cartouche(g, body, { edge: 1, edgeAlpha: 0.4, inner: null });
+      spentDome(g, h, kind, color, tools);
+      under(g, h, color, 0, tools, E.spent.gear);
+      g.poly(dome).stroke({ width: tools.hair(E.spent.edge), color, join: 'round' });
     },
   };
 }
@@ -583,7 +486,7 @@ function badgeTextStyle(size: number, color: number): TextStyle {
  * An advantage or disadvantage badge (#791, variant 8 "Chevrons" of #776, ui-style 32): up to
  * three chevrons tell the count by strokes (green up, red down), each with a dark outline under it
  * (3:1 on every terrain); above three one chevron and the number, "9+" above nine. The key is
- * bounded: direction, the count capped (`badgeCount`), the size (the map or a chip).
+ * bounded: direction, the count capped (`badgeCount`), the size (the map or a line-up).
  */
 export function chevronBadgeSpec(dir: BadgeDir, count: number, size: number): BakeSpec {
   const n = badgeCount(count);

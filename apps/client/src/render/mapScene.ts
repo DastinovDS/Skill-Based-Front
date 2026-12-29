@@ -31,7 +31,7 @@ import { OverlayView } from './overlayView.ts';
 import { UndoView } from './undoView.ts';
 import { nodePoint } from './layout.ts';
 import { pickAt } from './pick.ts';
-import { DEFAULT_ROUND_TICKS, DEFAULT_TICK_HZ } from './renderRules.ts';
+import { DEFAULT_TICK_HZ } from './renderRules.ts';
 import type { RenderSource } from './source.ts';
 import { SightView } from './sightView.ts';
 import { CoachMarkView } from './coachMarkView.ts';
@@ -47,18 +47,21 @@ import {
   type SignReasons,
 } from './mapSigns.ts';
 import { reducedMotion } from './motion.ts';
+import type { RenderFrame } from '../net/interpolate.ts';
 import type { Anchor, ScreenBox } from './anchors.ts';
-import { ARENA_REACH, PLATE } from './fightFx.ts';
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
-import type { EventMsg } from '../protocol.gen.ts';
 import { JUMP_STEP_S, playerColours, type ColourIds } from './style.ts';
-import { captureWalks, floodDelayMs, type Walk } from './walkLayout.ts';
+import { signBlocks, threatBlocks } from './lineBlocks.ts';
+import { landOf, type LandAt } from './lineLand.ts';
+import { LineStage } from './lineStage.ts';
+import { LineTeller } from './lineTeller.ts';
+import { LineView } from './lineView.ts';
 
 /** The casing round the compass points, world units. */
 const COMPASS_CASING = 2;
-/** The room a hint card keeps from the arena of a fight, px. */
-const ARENA_PAD = 12;
+/** The room a hint card keeps from the line-up of a fight, px. */
+const FIGHT_PAD = 12;
 /** Failed frames in a row before the player is told (a transient error is only skipped). */
 const FRAME_FAILURE_LIMIT = 3;
 
@@ -67,7 +70,7 @@ const DEFAULT_FRAME_MS = 1000 / 60;
 
 /**
  * The baked shapes of the map (`bake.ts`): in world units (cities, tokens: re-baked when the zoom
- * changes) and in screen px (the arenas of fights: the device pixel ratio only). They belong to the
+ * changes) and in screen px (the line-ups of fights: the device pixel ratio only). They belong to the
  * Application (`GameCanvas`), so a scene that replaces another finds the textures made already.
  */
 export interface SceneSprites {
@@ -125,7 +128,7 @@ export class MapScene {
   private readonly view: MapView;
   /** Baked shapes in world units (cities, tokens): re-baked when the zoom changes. */
   private readonly sprites: SpriteCache;
-  /** Baked shapes drawn in screen px (the arenas of fights, the buildings): the device pixel ratio only. */
+  /** Baked shapes drawn in screen px (the line-ups of fights, the buildings): the device pixel ratio only. */
   private readonly screenSprites: SpriteCache;
   /** Made by the scene itself (not handed in): freed with it. */
   private readonly ownedSprites: SceneSprites | null;
@@ -134,6 +137,11 @@ export class MapScene {
   private readonly entities: EntityView;
   private readonly intents: IntentView;
   private readonly effects: EffectsView;
+  /** The fights (#1077): what happens in them, what the rest of the map shows meanwhile, the drawing. */
+  private readonly teller: LineTeller;
+  private readonly stage: LineStage;
+  private readonly lines: LineView;
+  private land: LandAt | null = null;
   private readonly fog: FogView;
   private readonly overlay: OverlayView;
   /** The group order and the rally points on the map (DEC-48): the seal, the waits, the muster rings. */
@@ -166,15 +174,12 @@ export class MapScene {
   private targetsOf: { overlay: OverlayState; coach: CoachMarks | null } | null = null;
   private readonly controller: CameraController;
   private source: RenderSource | null;
-  private base: unknown = null;
+  /** The snapshot drawn: as it came, and as the map shows it (`LineStage`). */
+  private raw: RenderFrame['base'] | null = null;
+  private base: RenderFrame['base'] | null = null;
   /** The tick of the snapshot drawn: a capture floods only when the picture runs on from it. */
   private baseTick: number | null = null;
-  /** The walks of the captures among the events (Walk in, #856), made again when the events change. */
-  private walks: readonly Walk[] = [];
-  private walkEvents: readonly EventMsg[] | null = null;
-  private walkEventCount = -1;
   private destroyed = false;
-  private readonly me: PlayerId;
   private terrainOn = false;
   private readonly onsnapshot: ((tick: number) => void) | undefined;
   /** A frame that throws is skipped, not the end of the loop (CLI-03, #418). */
@@ -197,7 +202,6 @@ export class MapScene {
     this.nameFade = new SignFade(map.nodes.length);
     this.figureFade = new SignFade(map.nodes.length);
     const me = options.player ?? 0;
-    this.me = me;
     const colours = playerColours(me, options.colours);
     // Label resolution 1 is a placeholder: the controller reports the first camera right away.
     const hasBackground = options.backgroundUrl !== undefined && options.backgroundUrl !== null;
@@ -224,9 +228,30 @@ export class MapScene {
     this.intents = new IntentView(map, this.layers, me, radiusOf, colours);
     this.intents.setWarehouseSlots((node, index) => this.cities.warehouseSlot(node, index));
     this.forts = new FortView(map, this.layers, me, () => this.view.territoryEdges, colours);
-    this.effects = new EffectsView(map, this.layers, me, 1, radiusOf, this.screenSprites, colours);
-    // The arenas of fights keep clear of a barracks on its foundation (#1005).
-    this.effects.setPieces(() => this.cities.pieceBoxes());
+    this.effects = new EffectsView(map, this.layers, me, radiusOf, colours);
+    this.teller = new LineTeller(map, me);
+    this.stage = new LineStage(map, me);
+    this.lines = new LineView(
+      this.layers.layer.effects,
+      {
+        map,
+        me,
+        radiusOf,
+        blocks: (zoom, node) => [
+          ...signBlocks(map, zoom, node, this.cities),
+          ...threatBlocks(map, me, this.raw?.view.intents ?? [], radiusOf, zoom),
+        ],
+        land: (x, y) => {
+          this.land ??= landOf(this.view.cells, map.meta.width, map.meta.height);
+          return this.land(x, y);
+        },
+        figureBox: (node) => this.cities.figureBox(node),
+        numberShare: (node) => this.cities.numberShare(node),
+      },
+      this.screenSprites,
+      this.entities.kit,
+      colours,
+    );
     this.tolls = new TollView(
       this.layers.layer.tolls,
       map,
@@ -274,6 +299,7 @@ export class MapScene {
 
   setSource(source: RenderSource | null): void {
     this.source = source;
+    this.raw = null;
     this.base = null;
     this.baseTick = null;
   }
@@ -305,19 +331,12 @@ export class MapScene {
     return spot === undefined ? null : this.anchorAt(spot, (spot.side * spot.scale) / 2);
   }
 
-  /**
-   * The arenas of the fights drawn now on the page (CSS px): the plate and the badges over it. The
-   * arena keeps its size on screen (`PLATE`), so only its centre moves with the camera.
-   */
-  arenaBoxes(): ScreenBox[] {
-    return this.effects.arenaCentres().map((centre) => {
-      const { x, y } = this.anchorAt(centre, 0);
-      return [
-        x - PLATE.halfWidth - ARENA_PAD,
-        y - PLATE.halfHeight - ARENA_REACH - ARENA_PAD,
-        x + PLATE.halfWidth + ARENA_PAD,
-        y + PLATE.halfHeight + ARENA_PAD,
-      ] as const;
+  /** The line-ups of the fights drawn now on the page (CSS px). */
+  fightBoxes(): ScreenBox[] {
+    return this.lines.boxes(this.teller.stories, this.teller.now).map((b) => {
+      const from = this.anchorAt(b, 0);
+      const to = this.anchorAt({ x: b.x + b.w, y: b.y + b.h }, 0);
+      return [from.x - FIGHT_PAD, from.y - FIGHT_PAD, to.x + FIGHT_PAD, to.y + FIGHT_PAD] as const;
     });
   }
 
@@ -346,30 +365,6 @@ export class MapScene {
     this.controller.setInsets(insets);
   }
 
-  /** The walks of the captures (#856), made again only when the list of events changed. */
-  private readWalks(events: readonly EventMsg[], tickHz: number): void {
-    if (events === this.walkEvents && events.length === this.walkEventCount) return;
-    this.walkEvents = events;
-    this.walkEventCount = events.length;
-    this.walks = captureWalks(
-      events,
-      this.map,
-      this.me,
-      this.source?.rules.roundTicks ?? DEFAULT_ROUND_TICKS,
-      tickHz,
-    );
-  }
-
-  /** Per node, how long its flood waits for the walker: the captures that ended in `(from, to]`. */
-  private captureDelays(from: number | null, to: number, tickHz: number): Map<number, number> {
-    const delays = new Map<number, number>();
-    for (const walk of this.walks) {
-      if (walk.end > to || (from !== null && walk.end <= from)) continue;
-      delays.set(walk.node, floodDelayMs(walk, tickHz));
-    }
-    return delays;
-  }
-
   destroy(): void {
     this.destroyed = true;
     this.app.renderer.off('resize', this.onResize);
@@ -378,6 +373,7 @@ export class MapScene {
     this.fog.destroy();
     this.alerts.destroy();
     this.coach.destroy();
+    this.lines.destroy();
     this.effects.destroy();
     this.intents.destroy();
     this.entities.destroy();
@@ -430,8 +426,17 @@ export class MapScene {
     // Textures dropped a frame ago may go now (see `SpriteCache.endFrame`).
     this.sprites.endFrame();
     this.screenSprites.endFrame();
-    const frame = this.source?.frame();
-    if (frame === undefined || frame === null || this.source === null) return;
+    const drawn = this.source?.frame();
+    if (drawn === undefined || drawn === null || this.source === null) return;
+    const events = this.source.events();
+    const fresh = drawn.base !== this.raw;
+    this.raw = drawn.base;
+    this.teller.update(drawn, events);
+    const { stories, now } = this.teller;
+    // From here on the map shows a taken city as it was until its winner has walked in, and leaves the
+    // pieces in the fights to the line-ups.
+    const staged = this.stage.stage(drawn, stories, now);
+    const { frame } = staged;
     const overlay = this.interaction?.overlay() ?? EMPTY_OVERLAY;
     this.setTerrainMode(overlay.terrain);
     // The selected city shows the free slots of its queue; the marks that ask for a look pulse.
@@ -443,17 +448,13 @@ export class MapScene {
     this.cities.pulse(performance.now());
     this.cities.pulseFull(overlay.cityFull ?? null, performance.now());
     const rules = this.source.rules;
-    const tickHzNow = rules.tickHz;
-    this.readWalks(this.source.events(), tickHzNow);
     const announce = frame.base !== this.base;
     if (announce) {
       // The first snapshot shows the map as it is; later changes of owners flood (#819), unless the
       // picture jumped (a replay scrubbed back or far ahead, a reconnect): then they are drawn at once.
       const first = this.base === null;
       const step = this.baseTick === null ? 0 : frame.base.tick - this.baseTick;
-      // A capture whose winner walks in floods (and flips its city) as the walker crosses the ring.
-      const delays = this.captureDelays(this.baseTick, frame.base.tick, tickHzNow);
-      const flowing = step > 0 && step <= JUMP_STEP_S * rules.tickHz;
+      const flowing = step >= 0 && step <= JUMP_STEP_S * rules.tickHz;
       this.base = frame.base;
       this.baseTick = frame.base.tick;
       // A dev scene may show a capture under way (#819): the owners before it come first.
@@ -464,11 +465,7 @@ export class MapScene {
       this.view.setOwners(
         frame.base.view.nodes.map((node) => node.owner),
         (!first && flowing) || before !== undefined,
-        delays,
       );
-      this.cities.setCaptureDelays(delays);
-      // The walls of a captured node fall once its winner has walked in (#858).
-      this.forts.setCaptureDelays(delays);
       // The Ruled veil over the areas the snapshot hides (#842).
       this.view.setHidden(veilCities(frame.base.view.nodes));
       this.view.setRoads(frame.base.view.edges);
@@ -480,6 +477,7 @@ export class MapScene {
         rules.provinceWarehouse,
         rules.rallyCost,
         rules,
+        staged,
       );
       this.names.refresh();
     }
@@ -492,8 +490,8 @@ export class MapScene {
     const delays = rules.orderDelays;
     this.intents.setDelays(delays);
     this.intents.setTickHz(tickHz);
-    this.entities.setWalks(this.walks);
-    this.effects.setWalks(this.walks);
+    this.lines.update(stories, now, this.layers.world.scale.x, tickHz, reducedMotion());
+    this.entities.setLineUps({ ...staged, spots: this.lines.groupSpots() });
     this.entities.update(frame);
     this.entities.advance(this.frameMs);
     this.view.advance(this.frameMs);
@@ -502,7 +500,7 @@ export class MapScene {
     // A charge a build takes flies in from the warehouse or the group standing there (#872).
     const spots = this.entities.groupPoints();
     const standing = frame.base.view.groups;
-    this.cities.setPayments(this.source.events(), tickHz, (node) => {
+    this.cities.setPayments(events, tickHz, (node) => {
       for (const group of standing) {
         if (group.location.kind !== 'node' || group.location.node !== node) continue;
         const spot = spots.get(group.id);
@@ -511,7 +509,7 @@ export class MapScene {
       return null;
     });
     // A made unit leaves the barracks' foundation: into the city, or off to the rally point (#1005).
-    this.cities.setRecruits(this.source.events(), tickHz);
+    this.cities.setRecruits(events, tickHz);
     this.cities.advance(this.frameMs);
     // A tutorial card's marks (#1053): what the map draws round a place it rings (the threat of a
     // plan, the bonus counter over a target) stands clear of its Compass.
@@ -529,25 +527,25 @@ export class MapScene {
       this.overlay.setCompassReach(reach);
     }
     this.intents.update(frame, this.entities.groupPoints());
-    const punches = this.effects.update(
+    this.effects.update(
       frame,
-      this.source.events(),
+      events,
       this.entities.groupPoints(),
       tickHz,
-      rules.roundTicks,
-      this.entities,
       this.view.captures,
+      stories,
     );
-    // The toll of the road fortifications (#707), on both maps; its hits swell the tokens as a fight's do.
-    const tollPunches = this.tolls.update(
-      this.source.events(),
-      frame.tick,
-      this.entities.groupPoints(),
-      this.entities,
-      tickHz,
-      Math.max(1, 1 / this.layers.world.scale.x),
+    // The toll of the road fortifications (#707), on both maps; its hits swell the tokens.
+    this.entities.punch(
+      this.tolls.update(
+        events,
+        frame.tick,
+        this.entities.groupPoints(),
+        this.entities,
+        tickHz,
+        Math.max(1, 1 / this.layers.world.scale.x),
+      ),
     );
-    this.entities.punch([...punches, ...tollPunches]);
     this.fog.setTickHz(tickHz);
     this.fog.update(frame.base);
     this.overlay.setBox(this.box ?? overlay.box ?? null);
@@ -587,20 +585,11 @@ export class MapScene {
           ),
         cell: (node) => this.view.cells[node] ?? null,
         charges: (a, b) => this.entities.chargesOn(a, b),
-        arenas: () => {
-          // The arenas keep their size on screen: their boxes in world units at this zoom.
-          const k = 1 / this.layers.world.scale.x;
-          return this.effects.arenaCentres().map((c) => ({
-            x: c.x - PLATE.halfWidth * k,
-            y: c.y - (PLATE.halfHeight + ARENA_REACH) * k,
-            w: 2 * PLATE.halfWidth * k,
-            h: (2 * PLATE.halfHeight + ARENA_REACH) * k,
-          }));
-        },
+        fights: () => this.lines.boxes(stories, now),
       },
       performance.now(),
     );
-    if (announce) this.onsnapshot?.(frame.base.tick);
+    if (fresh) this.onsnapshot?.(frame.base.tick);
   };
 
   /**
@@ -671,6 +660,7 @@ export class MapScene {
         y: (at.y - world.position.y) / world.scale.y,
       },
       {
+        fighters: this.lines.fighters(),
         groups: this.entities.roadGroupPoints(),
         icons: this.entities.cityIcons(),
         cells: this.view.cells,
@@ -770,24 +760,17 @@ export class MapScene {
     this.forts.setLabelResolution(resolution);
     this.forts.setCameraScale(camera.scale);
     this.forts.setDeviceResolution(this.app.renderer.resolution);
-    // What is drawn at one unit a CSS px (the arenas of fights, the bonus of plans) needs the device pixel ratio only.
+    // What is drawn at one unit a CSS px (the line-ups of fights, the bonus of plans) needs the device pixel ratio only.
     const screen = labelResolution(1, this.app.renderer.resolution);
     this.names.setCameraScale(camera.scale);
     this.names.setLabelResolution(screen);
     this.screenSprites.setResolution(screen);
-    this.effects.setScreenResolution(screen);
+    this.lines.setScreenResolution(this.app.renderer.resolution);
+    this.lines.setLabelResolution(resolution);
     this.tolls.setScreenResolution(screen);
     this.tolls.setHairFloor(hairFloor(camera.scale, this.app.renderer.resolution));
     this.intents.setScreenResolution(screen);
     this.effects.setCameraScale(camera.scale);
-    // The canvas in the px of the world times the scale: the arenas of fights keep inside it.
-    const { width, height } = this.app.renderer.screen;
-    this.effects.setViewport({
-      left: camera.x * camera.scale - width / 2,
-      right: camera.x * camera.scale + width / 2,
-      top: camera.y * camera.scale - height / 2,
-      bottom: camera.y * camera.scale + height / 2,
-    });
     this.entities.setCameraScale(camera.scale);
     this.intents.setCameraScale(camera.scale);
     this.cities.setCameraScale(camera.scale);

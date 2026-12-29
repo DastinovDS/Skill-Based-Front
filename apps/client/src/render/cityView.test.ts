@@ -814,19 +814,6 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
       view.destroy();
     });
 
-    it('waits for the winner to walk in, like the city itself (#856)', () => {
-      setReducedMotion(false);
-      const { view, nodes } = make();
-      show(view, building(1, null));
-      view.setCaptureDelays(new Map([[own.id, 400]]));
-      show(view, lost(NOW + 1));
-      view.advance(390);
-      expect(work(nodes, own.id, 'barracks')?.alpha).toBe(1);
-      view.advance(310);
-      expect(work(nodes, own.id, 'barracks')?.alpha).toBeCloseTo(0.5, 5);
-      view.destroy();
-    });
-
     it('is gone at once after a jump of a replay, and when the city stays with its owner', () => {
       setReducedMotion(false);
       for (const next of [

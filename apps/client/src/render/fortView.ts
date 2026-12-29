@@ -178,7 +178,6 @@ export class FortView {
   private pick: FortPick | null = null;
   private pickKey = '';
   private fallen: Fall[] = [];
-  private delays: ReadonlyMap<number, number> = new Map();
   private clock = 0;
   private drewFalls = false;
 
@@ -216,14 +215,6 @@ export class FortView {
 
   setBuildTicks(ticks: number): void {
     this.buildTicks = ticks;
-  }
-
-  /**
-   * Per node, how long a capture waits for its winner to walk in (`floodDelayMs`, #856): the walls of
-   * a node that changed hands in the next snapshot fall after that long.
-   */
-  setCaptureDelays(delays: ReadonlyMap<number, number>): void {
-    this.delays = delays;
   }
 
   /** Where the toll of the wall of `node` on `edge` leaves it (its gate); `undefined`: not drawn now. */
@@ -668,7 +659,7 @@ export class FortView {
         placed: p,
         masonry: this.masonryOf(owner),
         color: this.colorOf(owner),
-        start: this.clock + (this.delays.get(node) ?? 0),
+        start: this.clock,
       });
     }
   }
@@ -681,17 +672,6 @@ export class FortView {
     for (const fall of this.fallen) {
       const { run, depth, gate, spec } = fall.placed;
       const age = this.clock - fall.start;
-      if (age < 0) {
-        // Still standing until the winner has walked in.
-        this.stroke(
-          g,
-          { run, depth, gates: [gate], from: 0, to: run.len, ends: [true, true] },
-          fall.masonry,
-          fall.color,
-          SOLID,
-        );
-        continue;
-      }
       const centre = nodePoint(this.map, spec.node) ?? { x: 0, y: 0 };
       const { parts } = wallParts(0, run.len, [gate]);
       for (const piece of fallPieces(run.len, age, s)) {

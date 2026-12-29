@@ -21,6 +21,9 @@ export type Speed = (typeof SPEEDS)[number];
 /** Fight marks live a few seconds, so a short tail of events before the position is enough. */
 const EVENT_TAIL = 64;
 
+/** How long the picture runs on after a match played to its end, ticks: the longest end of a fight. */
+const RUN_ON_TICKS = 40;
+
 export class ReplayPlayer implements RenderSource {
   readonly tickHz: number;
   /** The last tick of the match. */
@@ -38,6 +41,8 @@ export class ReplayPlayer implements RenderSource {
   #playing = false;
   #speed: Speed = 1;
   #lastAt = 0;
+  /** Ticks the picture has run on since the match was played to its end (`RenderFrame.over`); `null`: it was not. */
+  #over: number | null = null;
   #eventEnd = -1;
   #events: readonly EventMsg[] = [];
 
@@ -100,7 +105,10 @@ export class ReplayPlayer implements RenderSource {
 
   play(): void {
     if (this.#playing) return;
-    if (this.#position >= this.duration) this.#position = 0;
+    if (this.#position >= this.duration) {
+      this.#position = 0;
+      this.#over = null;
+    }
     this.#advance();
     this.#playing = true;
   }
@@ -123,6 +131,7 @@ export class ReplayPlayer implements RenderSource {
   /** Jump to a tick (clamped to the match). Keeps playing or staying paused. */
   seek(tick: number): void {
     this.#lastAt = this.#now();
+    this.#over = null;
     this.#position = Math.min(this.duration, Math.max(0, tick));
   }
 
@@ -139,6 +148,8 @@ export class ReplayPlayer implements RenderSource {
       ...frame,
       groups: frame.groups.map((g) => ({ ...g, owner: groupOwners.get(g.group.id) })),
       packets: frame.packets.map((p) => ({ ...p, owner: packetOwners.get(p.packet.id) })),
+      owners: groupOwners,
+      over: this.#over ?? 0,
     };
   }
 
@@ -164,7 +175,13 @@ export class ReplayPlayer implements RenderSource {
     if (this.#playing) {
       const ticks = ((now - this.#lastAt) / 1000) * this.tickHz * this.#speed;
       this.#position = Math.min(this.duration, this.#position + ticks);
-      if (this.#position >= this.duration) this.#playing = false;
+      if (this.#position >= this.duration) {
+        this.#playing = false;
+        this.#over = 0;
+      }
+    } else if (this.#over !== null) {
+      const ticks = ((now - this.#lastAt) / 1000) * this.tickHz;
+      this.#over = Math.min(RUN_ON_TICKS, this.#over + ticks);
     }
     this.#lastAt = now;
   }

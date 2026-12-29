@@ -3,7 +3,7 @@
  * with the own cities recruiting in every case the barracks' foundation has to handle. Stonegate,
  * the capital with its factory, three units queued; Watchpost, a small city with a built factory, two
  * queued; Forkway, its factory being built (two charges owed, the lozenges beside it) and a fight on
- * the road to Archway (the arena plate keeps clear of the foundation), one queued; Wood Hollow, no
+ * the road to Archway (the line-up keeps clear of the foundation), one queued; Wood Hollow, no
  * factory, two queued for the rally point at Firwood (one walk the CP pay, one they do not);
  * Watchhouse, a unit made 0.3 s ago dropping into the ring while the queue slides on; Ford, a unit
  * made with no room (the amber rim); Meadowvale may recruit but has no queue (select it: the free

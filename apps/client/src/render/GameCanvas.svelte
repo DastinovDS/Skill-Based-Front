@@ -81,9 +81,9 @@
     return scene?.groupAnchor(group) ?? null;
   }
 
-  /** The arenas of the fights on screen (client px): a hint card keeps clear of them. */
-  export function arenaBoxes(): ScreenBox[] {
-    return scene?.arenaBoxes() ?? [];
+  /** The line-ups of the fights on screen (client px): a hint card keeps clear of them. */
+  export function fightBoxes(): ScreenBox[] {
+    return scene?.fightBoxes() ?? [];
   }
 
   /** The screen margins the HUD covers: "fit map" keeps the map out of them. */

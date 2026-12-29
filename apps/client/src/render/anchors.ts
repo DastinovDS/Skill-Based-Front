@@ -25,14 +25,14 @@ export interface MapAnchors {
   /** The token of an own group; `null`: the group is gone or not drawn. */
   group(id: string): Anchor | null;
   /**
-   * The arenas of the fights drawn now, with the badges over their plate: a hint card never
-   * covers one (review 5, P7). Absent: none known.
+   * The line-ups of the fights drawn now (#1077): a hint card never covers one (review 5, P7).
+   * Absent: none known.
    */
-  arenas?(): readonly ScreenBox[];
+  fights?(): readonly ScreenBox[];
 }
 
 export const NO_ANCHORS: MapAnchors = {
   node: () => null,
   group: () => null,
-  arenas: () => [],
+  fights: () => [],
 };
