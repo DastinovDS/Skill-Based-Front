@@ -378,6 +378,8 @@ test('shot of the rally point menu, its pick and its clearing', async ({ page })
 for (const retreat of ['none', 'round'] as const) {
   test(`shot of the group menu in a fight, retreat ${retreat}`, async ({ page }) => {
     await page.goto(`/?scene=fights&menus&retreat=${retreat}`);
+    // A click before the first frame is lost: the renderer starts asynchronously.
+    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '400');
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
     await page.mouse.click(233, 420);
     await page.waitForTimeout(300);
