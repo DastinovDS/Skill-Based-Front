@@ -5,7 +5,7 @@ import type { MapFile, PlayerId } from '../protocol.gen.ts';
 import { CP_MARK } from '../theme/cpMark.ts';
 import { badgeScale } from './alertLayout.ts';
 import type { BakedSprite, SpriteCache } from './bake.ts';
-import { helmetBackSpec, helmetFrontSpec } from './bakedShapes.ts';
+import { helmetBackSpec } from './bakedShapes.ts';
 import type { Point } from './camera.ts';
 import { ringRadius } from './cityLayout.ts';
 import {
@@ -67,7 +67,7 @@ export class GroupOrderView {
   /** The tick each waiting member was first seen waiting: where its sand starts. */
   private readonly since = new Map<string, number>();
   /** The baked helmets on the discs of the muster rings (a pool, one per ring shown this frame). */
-  private readonly helmets: { root: Container; back: BakedSprite; front: BakedSprite }[] = [];
+  private readonly helmets: BakedSprite[] = [];
   private helmetsUsed = 0;
   private cameraScale = 1;
   private resolution = 1;
@@ -156,7 +156,7 @@ export class GroupOrderView {
     }
     for (let i = this.helmetsUsed; i < this.helmets.length; i++) {
       const mark = this.helmets[i];
-      if (mark !== undefined) mark.root.visible = false;
+      if (mark !== undefined) mark.visible = false;
     }
   }
 
@@ -342,19 +342,15 @@ export class GroupOrderView {
     const width = GROUP_ORDER.muster.helmet;
     let mark = this.helmets[this.helmetsUsed];
     if (mark === undefined) {
-      const root = this.root.addChild(new Container({ label: 'muster-helmet' }));
-      const back = root.addChild(this.sprites.sprite());
-      const front = root.addChild(this.sprites.sprite());
-      mark = { root, back, front };
+      mark = this.root.addChild(this.sprites.sprite());
       this.helmets.push(mark);
     }
     this.helmetsUsed++;
-    mark.back.set(helmetBackSpec('own', width, color, 'solid', false));
-    mark.front.set(helmetFrontSpec('own', width, color, 'solid'));
-    mark.root.visible = true;
-    mark.root.alpha = alpha;
-    mark.root.position.set(at.x, at.y);
-    mark.root.scale.set(s);
+    mark.set(helmetBackSpec('own', width, color, 'spent', false));
+    mark.visible = true;
+    mark.alpha = alpha;
+    mark.position.set(at.x, at.y);
+    mark.scale.set(s);
   }
 
   /** The cut chevron on the ring of `city`, pointing at `point` (the way its new units leave). */

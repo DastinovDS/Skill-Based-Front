@@ -35,6 +35,7 @@ const CITY: PlaceLook = {
   ground: 0,
   over: null,
   hunger: null,
+  fighting: false,
 };
 const province = { kind: 'province', radius: PROVINCE.radius, capacity: 3 } as const;
 const ZOOMS = [0.4, 1, 2.5];

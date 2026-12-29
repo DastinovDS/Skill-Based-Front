@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * The sign of a bonus in the HTML interface (#797): the green chevron up of the advantage badge
-   * (#791, ui-style 45) on its dark outline, the same shape as on the map and in the arena. A
+   * (#791, ui-style 45) on its dark outline, the same shape as on the map. A
    * hollow one (`hollow`) is a point still asked for: a light contour with a dark inside, so filled
    * and hollow differ by shape, not by colour alone (AGENTS.md 7.4). Decorative: the text beside it
    * says the number.

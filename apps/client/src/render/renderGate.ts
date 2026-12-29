@@ -75,6 +75,8 @@ export class FrameGate {
   #gate: RenderGate = null;
   #base: RenderFrame['base'] | null = null;
   #gatedBase: RenderFrame['base'] | null = null;
+  #next: RenderFrame['base'] | null = null;
+  #gatedNext: RenderFrame['base'] | null = null;
   #events: readonly EventMsg[] | null = null;
   #gatedEvents: readonly EventMsg[] = [];
 
@@ -86,6 +88,7 @@ export class FrameGate {
     if (gate === this.#gate) return;
     this.#gate = gate;
     this.#base = null;
+    this.#next = null;
     this.#events = null;
   }
 
@@ -97,9 +100,15 @@ export class FrameGate {
       this.#gatedBase = { ...frame.base, view: gateView(frame.base.view, gate) };
     }
     const base = this.#gatedBase ?? frame.base;
+    const next = frame.next ?? null;
+    if (next !== this.#next) {
+      this.#next = next;
+      this.#gatedNext = next === null ? null : { ...next, view: gateView(next.view, gate) };
+    }
     return {
       ...frame,
       base,
+      next: this.#gatedNext,
       packets: gate.has('supply') ? frame.packets : [],
     };
   }

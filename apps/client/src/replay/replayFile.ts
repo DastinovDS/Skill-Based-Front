@@ -198,8 +198,8 @@ type FrameFightRounds = [
 /**
  * `[id, node, edge, point, attacker, start, next_round, groups]` of a fight (DEC-24): `point` is
  * twice the meeting position from the end `a` of the edge (0..2000), `null` in a node. A record of
- * nine elements has the round data (#323) at the end; one of eight is from an older file (the
- * arena stays empty).
+ * nine elements has the round data (#323) at the end; one of eight is from an older file (its
+ * line-ups follow the numbers of the groups alone).
  */
 type FrameFight =
   | [number, number | null, number | null, number | null, PlayerId | null, number, number, number[]]

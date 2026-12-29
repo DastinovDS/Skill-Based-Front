@@ -239,19 +239,14 @@ describe('FortView: Set back, two masonries (#858)', () => {
     view.destroy();
   });
 
-  it('a captured node: its walls fall once the winner has walked in, then are gone', () => {
+  it('a captured node: its walls fall, then are gone', () => {
     const { view, falls, shapes } = build();
     view.update(withForts([own(true)]).view, TICK, null);
-    view.setCaptureDelays(new Map([[road.a, 300]]));
     const taken = withForts([]);
     const nodes = taken.view.nodes.map((n) => (n.id === road.a ? { ...n, owner: 1 as const } : n));
     view.update({ ...taken.view, nodes }, TICK + 1, null);
     expect(view.falling()).toBe(1);
-    // Standing until the walk-in is over, then breaking up.
-    view.advance(100);
-    const standing = shapes(falls);
-    expect(standing).toBeGreaterThan(0);
-    view.advance(500);
+    view.advance(WALL.fall.ms / 2);
     expect(shapes(falls)).toBeGreaterThan(0);
     view.advance(WALL.fall.ms);
     expect(view.falling()).toBe(0);

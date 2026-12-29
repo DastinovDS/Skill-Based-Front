@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  badgeCount,
-  badgeLabel,
-  chevronCount,
-  chevronStrokes,
-  stackBadges,
-} from './badgeLayout.ts';
+import { badgeCount, badgeLabel, chevronCount, chevronStrokes } from './badgeLayout.ts';
 import { chevronBadgeSpec } from './bakedShapes.ts';
 import { BADGE } from './style.ts';
 
@@ -25,28 +19,13 @@ describe('chevron badges (#791)', () => {
     expect(up?.[0]?.x).toBe(-(up?.[2]?.x ?? 0));
   });
 
-  it('bakes a bounded set of looks: 2 directions x 10 counts x 2 sizes', () => {
+  it('bakes a bounded set of looks: 2 directions x 10 counts of a size', () => {
     const keys = new Set<string>();
     for (const dir of ['up', 'down'] as const) {
       for (let n = 1; n <= 40; n++) {
-        for (const size of [BADGE.size, BADGE.chipSize]) {
-          keys.add(chevronBadgeSpec(dir, n, size).key);
-        }
+        keys.add(chevronBadgeSpec(dir, n, BADGE.size).key);
       }
     }
-    expect(keys.size).toBe(40);
-  });
-
-  it('stacks the badges of one corner downwards', () => {
-    const at = stackBadges(
-      { x: 5, y: -10 },
-      [
-        { dir: 'up', count: 1 },
-        { dir: 'down', count: 1 },
-      ],
-      10,
-    );
-    expect(at[0]).toEqual({ x: 5, y: -10 });
-    expect(at[1]?.y).toBeGreaterThan(-10);
+    expect(keys.size).toBe(20);
   });
 });

@@ -13,8 +13,9 @@
   import { parseEta, pinEta } from './etaPin.ts';
   import { parseUndo, pinUndo } from './undoPin.ts';
   import { pinGroup } from './groupPin.ts';
-  import { DEMO_SCENE, FIXTURE_SCENES, frozenSource, parseFlood } from './scenarios.ts';
+  import { DEMO_SCENE, FIXTURE_SCENES, parseFlood, sceneSource } from './scenarios.ts';
   import { rallyPlay } from './groupScene.ts';
+  import type { FilmPlay } from './films.ts';
   import { supplyPlay } from './flowScene.ts';
   import { OrderBook } from '../match/orderBook.ts';
   import { forwardKey } from '../match/keyEvents.ts';
@@ -50,6 +51,7 @@
   const mapParam = params.get('map');
   // `?at=<tick>` freezes a fixture scene at another render tick (also a fractional one): a round of a fight frame by frame.
   const atParam = Number(params.get('at'));
+  // A scene with a film (`fight_*`, #1077) is played up to `at`; the window event `dev-play` lets it go on.
   const at = params.has('at') && Number.isFinite(atParam) ? atParam : undefined;
   // `?eta=<from>,<to>,<ticks>[,<via>...]` pins the travel-time label of an order to a frozen scene (#432).
   const etaPinned = parseEta(params.get('eta'));
@@ -146,7 +148,7 @@
         focusNode: (node: number) => void;
         nodeAnchor: (node: number) => Anchor | null;
         groupAnchor: (group: string) => Anchor | null;
-        arenaBoxes: () => ScreenBox[];
+        fightBoxes: () => ScreenBox[];
       }
     | undefined = $state.raw();
 
@@ -170,7 +172,7 @@
     return coach;
   })();
   const fixture = $derived(fixtureScene(sceneId));
-  // A scene may give the players their colours (DEC-49): the map, the HUD and the arena follow.
+  // A scene may give the players their colours (DEC-49): the map and the HUD follow.
   const colours = $derived(fixture?.colours ?? null);
   // A scene may play other rules (#649): the HUD and the menus follow them.
   const sceneRules = $derived.by(() => {
@@ -200,12 +202,31 @@
         )
       : null,
   );
+  let filmOn = false;
+  $effect(() => {
+    const play = (): void => {
+      filmOn = true;
+    };
+    window.addEventListener('dev-play', play);
+    return () => {
+      window.removeEventListener('dev-play', play);
+    };
+  });
+  /** A film that goes on (`dev-play`) goes on in the HUD too. */
+  const filmPlay: FilmPlay = {
+    on: () => filmOn,
+    onsnapshot: (snapshot) => {
+      untrack(() => {
+        hud.onSnapshot(snapshot);
+      });
+    },
+  };
   const source = $derived.by(() => {
     const plain =
       match === null
         ? fixture === undefined
           ? null
-          : frozenSource(fixture, at, floodPinned)
+          : sceneSource(fixture, at, floodPinned, filmPlay)
         : match.session;
     const gated = plain === null || gate === null ? plain : new GatedSource(plain, gate);
     const hinter = hintCoach;
@@ -485,7 +506,7 @@
       anchors={{
         node: (id: number) => canvas?.nodeAnchor(id) ?? null,
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
-        arenas: () => canvas?.arenaBoxes() ?? [],
+        fights: () => canvas?.fightBoxes() ?? [],
       }}
     />
   {/if}

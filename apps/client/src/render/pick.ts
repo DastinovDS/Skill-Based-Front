@@ -25,6 +25,14 @@ export function segmentDistance(p: Point, a: Point, b: Point): number {
 
 /** What the map has drawn to pick from, besides the roads and the city circles of the map file. */
 export interface PickScene {
+  /** The own units in the line-ups of fights (#1077), world units: each stands for its group. */
+  readonly fighters?: readonly {
+    readonly id: string;
+    readonly node: number | null;
+    readonly x: number;
+    readonly y: number;
+    readonly half: number;
+  }[];
   /** Own groups on roads, by id. */
   readonly groups: ReadonlyMap<string, TokenSpot>;
   /** Icons of own units standing in cities. */
@@ -75,7 +83,7 @@ export function cellAt(
 }
 
 /**
- * What a click at `world` hits: an own group token on a road, or the icon of own units in a city
+ * What a click at `world` hits: an own unit in the line-up of a fight, an own group token on a road, or the icon of own units in a city
  * (the topmost, i.e. the last drawn), then the nearest city circle, then the nearest road, then
  * the area of a city (any other place inside its cell). `scale` is the camera scale (CSS px per
  * world unit): a unit token is hit within at least 28 px on screen, whatever the zoom (`hitHalf`).
@@ -85,6 +93,15 @@ export function pickAt(map: MapFile, world: Point, scene: PickScene, scale = 1):
   // While a road fortification is being placed, the ghost of a line is a target of its own.
   const fort = fortAt(scene.forts, world, scale);
   if (fort !== null) return { kind: 'edge', id: fort };
+  const fighter = scene.fighters?.find(
+    (f) => Math.abs(world.x - f.x) <= f.half && Math.abs(world.y - f.y) <= f.half,
+  );
+  if (fighter !== undefined)
+    return {
+      kind: 'group',
+      id: fighter.id,
+      ...(fighter.node === null ? {} : { node: fighter.node }),
+    };
   let group: string | null = null;
   for (const [id, at] of scene.groups) {
     const half = hitHalf(at.side, scale);

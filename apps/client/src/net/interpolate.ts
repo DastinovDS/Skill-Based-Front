@@ -52,6 +52,19 @@ export interface RenderFrame {
   packets: RenderPacket[];
   /** The enemy figures of the base snapshot, each at its place now. */
   enemies: RenderEnemy[];
+  /**
+   * The snapshot after `base`, if it is there already: what the events between the two have led to (the
+   * line-ups of the fights read it, #1077; a replay has two snapshots a second).
+   */
+  next?: SnapshotMsg | null;
+  /**
+   * How many ticks the picture has run on while no snapshot came (the match is over, a tutorial card
+   * holds it): what is still being played out (the end of a fight) goes on by `tick + over`. Never falls
+   * within one timeline.
+   */
+  over?: number;
+  /** Whose each group is, when the source shows both sides (the replay viewer). */
+  owners?: ReadonlyMap<string, PlayerId>;
 }
 
 const lerp = (from: number, to: number, alpha: number): number => from + (to - from) * alpha;
@@ -127,6 +140,7 @@ export function interpolateFrame(a: SnapshotMsg, b: SnapshotMsg | null, tick: nu
   return {
     tick: at,
     base: a,
+    next: b,
     groups: a.view.groups.map((group) => ({
       group,
       location: interpolateLocation(group.location, next.get(group.id)?.location ?? null, alpha),

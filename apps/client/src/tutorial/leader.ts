@@ -59,7 +59,7 @@ export function covers(
 
 /**
  * The best place for a plate `w` x `h` inside `area` (the part of the screen below the top bar),
- * near `target`, away from `obstacles`, and from the `hard` ones (the arena of a fight, review 5
+ * near `target`, away from `obstacles`, and from the `hard` ones (the line-up of a fight, review 5
  * P7) at nearly any distance.
  */
 export function placeCard(

@@ -1,5 +1,13 @@
-import { lighten } from './fightFx.ts';
 import { SHADE, SHADOW } from './style.ts';
+
+/** A colour moved `amount` (0..1) of the way to white. */
+export function lighten(color: number, amount: number): number {
+  const mix = (shift: number): number => {
+    const channel = (color >> shift) & 0xff;
+    return Math.round(channel + (255 - channel) * amount) & 0xff;
+  };
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}
 
 /** A colour moved `amount` (0..1) of the way to black. */
 export function darken(color: number, amount: number): number {

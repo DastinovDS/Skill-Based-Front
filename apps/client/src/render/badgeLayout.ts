@@ -1,21 +1,15 @@
 /**
  * The geometry of the advantage and disadvantage badges (#791, variant 8 "Chevrons" of #776,
  * ui-style 32): a count told by strokes, chevrons up (green) for an advantage, down (red) for a
- * disadvantage, on the chips of the arena (on the map the ground stands in a shield on the edge of its
- * place: `placeShapes.ts`). Pure functions, no PixiJS: what a badge says comes from the fight view
- * (`FightView.virtual_left`, `mute`); nothing here decides it (AGENTS.md 7.1).
+ * disadvantage, over the helmets of a line-up (`lineView.ts`; the ground of a place stands in a shield on
+ * its edge: `placeShapes.ts`). Pure functions, no PixiJS: what a badge says comes from the view and the
+ * events; nothing here decides it (AGENTS.md 7.1).
  */
 import type { Point } from './camera.ts';
 import { BADGE } from './style.ts';
 
-/** Up: an advantage (bonus shots); down: a disadvantage (a charge silenced or burned). */
+/** Up: an advantage (bonus shots); down: a disadvantage (a charge burned). */
 export type BadgeDir = 'up' | 'down';
-
-/** One badge: its direction and how many it counts (at least 1). */
-export interface BadgeMark {
-  readonly dir: BadgeDir;
-  readonly count: number;
-}
 
 /** The count a badge shows: 1 to `BADGE.maxCount`, and one more for every bigger count ("9+"). */
 export function badgeCount(count: number): number {
@@ -75,30 +69,6 @@ export function badgeBox(
   const halfH = size * 0.26 + ((n - 1) / 2) * size * 0.46 + pad;
   const label = badgeLabel(count) === '' ? 0 : size * 0.1 + labelWidth + 3;
   return { x: -halfW, y: -halfH, width: 2 * halfW + label, height: 2 * halfH };
-}
-
-/** The height of a badge without its outline: the step between two stacked badges. */
-function badgeHeight(size: number, count: number): number {
-  const n = chevronCount(count);
-  return size * (0.72 + 0.46 * (n - 1));
-}
-
-/**
- * Where the badges of one corner go: the first on `corner`, the next ones under it (an up badge
- * above a down one), `size` apart plus their heights. Returns the middle of each, in order.
- */
-export function stackBadges(corner: Point, marks: readonly BadgeMark[], size: number): Point[] {
-  const at: Point[] = [];
-  let y = corner.y;
-  marks.forEach((mark, i) => {
-    if (i > 0) {
-      const before = marks[i - 1];
-      const h0 = before === undefined ? 0 : badgeHeight(size, before.count);
-      y += (h0 + badgeHeight(size, mark.count)) / 2 + 1;
-    }
-    at.push({ x: corner.x, y });
-  });
-  return at;
 }
 
 /** The width of the number beside a chevron (as baked: `chevronBadgeSpec`). */

@@ -112,7 +112,7 @@ export function otherPlayer(player: PlayerId): PlayerId {
 // Territory: the Border band and the engraved border lines of `engraving.ts` (#842); no flat tint.
 
 // --- Shading BL1-1 "Restrained" (ui-style 26.3, #347) ------------------------------------------------
-// Objects (cities, group helmets, badges, arena plates and chips) are baked into textures once
+// Objects (cities, group helmets, badges) are baked into textures once
 // (`bake.ts`) with a vertical fill gradient (the top lightened, the bottom darkened), a soft shadow
 // a little below and, on an owned object, a light rim at the top. The shadow is made of a few
 // stacked outlines (no blur filter): its size and strength follow the mockup (`map-style-2.html`,
@@ -242,13 +242,12 @@ export const UNIT_MIN_HIT_PX = 28;
 export const UNIT_LABEL = { fill: PLATE_FILL, alpha: 0.92, padX: 4, height: 13, gap: 3 } as const;
 /**
  * The chevron badges (#791, ui-style 32): `size` is the side of the bonus chevron of a
- * plan in world units, `chipSize` of a mark on a chip of the arena in px. Up to `maxStrokes` chevrons tell the count by strokes; above it one chevron
+ * plan in world units. Up to `maxStrokes` chevrons tell the count by strokes; above it one chevron
  * and the number, up to `maxCount`, then "9+": the keys of the baked badges stay bounded
  * (2 directions x 10 counts x 2 sizes = 40).
  */
 export const BADGE = {
   size: 11,
-  chipSize: 9,
   maxStrokes: 3,
   maxCount: 9,
   /** The stroke of a chevron, a share of the size; the dark outline is this much wider (units). */
@@ -379,9 +378,10 @@ export const SIGN = {
 } as const;
 /**
  * The helmet (`helmet`, engraved): a dark casing (`casing`, thicker by `inside` in a city) under the
- * dome and the strap, the dome on the dark plate, hatched in the side's colour above the charge and
- * solid below it, the strap and the brim as ink lines `gear` of their width, the dome's ink `edge`.
- * The hatch runs at 45 degrees, `pitch` apart, `width` wide (mirrored with an enemy helmet).
+ * dome and the strap, the dome solid in the side's colour up to the charge behind an ink `edge`, the
+ * strap and the brim as ink lines `gear` of their width. Without a charge (`spent`, Soft, #1077): that
+ * share of the colour in the dark plate as the `ground`, rules of a larger share `width` wide and
+ * `pitch` apart at the width of a chip, the outline (`edge`) and the strap (`gear`) in the colour.
  * A helmet without numbers or a memory: the dome on a see-through plate, its outline `beads` of
  * `radius`, the strap pale (`pale` toward white).
  */
@@ -390,7 +390,7 @@ export const HELMET_ENGRAVED = {
   inside: 1.6,
   gear: 0.55,
   edge: 1.25,
-  hatch: { pitch: 3, width: 0.9 },
+  spent: { ground: 0.2, rule: 0.45, width: 1.4, pitch: 4, edge: 1.7, gear: 1.15 },
   bead: { count: 44, radius: 1.05 },
   pale: 0.3,
   unknownPlate: 0.85,
@@ -707,8 +707,6 @@ export const BONUS_MARK = {
 /** An order sent and not yet seen in a snapshot: dashed, see-through. */
 export const ORDER_GHOST_ALPHA = 0.85;
 // --- Fight, bounce, capture (9.9) ----------------------------------------------------------------
-/** The loss numbers rise this many world units while they stay (`fightFx.ts`: how long). */
-export const NUMBERS_RISE = 12;
 /**
  * The capture of a node: "Fitted" (#819, round 2 of the mockup city-capture.html, the owner's choice of
  * 2026-11-08), in the Engraved look (#856, mockup `in-game-style-r5.html`, `drawFloodFront`). The new
@@ -747,42 +745,15 @@ export const CAPTURE = {
 } as const;
 /**
  * How long the result screen waits after `match_end` when a capital was captured (#819): the render
- * delay of the snapshots (0.2 s), the flood (`CAPTURE.ms`) and 0.5 s on the settled frame. The
- * winner's walk to the ring (Walk in, #856) starts as before, but the result does not wait for it to
- * finish (the owner's call, #869: 1.7 s as before #857).
+ * delay of the snapshots (0.2 s), the end of the fight in a hurry (`CAPITAL_BEAT` in `lineStory.ts`, #1077)
+ * and the flood (`CAPTURE.ms`): the city has changed its colour before the result covers it.
  */
 export const CAPITAL_RESULT_DELAY_MS = 1700;
-export const LOSS_FONT_SIZE = 13;
 /**
- * The kill feed of a finished fight (#812, variant 9 of the mockup fight-bonus-and-outcome.html; Engraved,
- * #856, mockup `feedRowV`): two rows beside the node, own then the opponent's, each a cartouche with a chip
- * and the losses of the whole fight in EB Garamond; the winner's row has the heavy double rule and the
- * verdict glyph in ink, the other a thin faint rule (px at 100%).
- */
-export const FEED = {
-  halfWidth: 59,
-  rowHeight: 34,
-  rowGap: 4,
-  chipX: -39,
-  textX: -7,
-  glyphX: 39,
-  glyphScale: 1.35,
-  glyphLine: 1.4 / 1.35,
-  fontSize: 19,
-  /** The feed slides in from this far (px), in this share of its life. */
-  slide: 30,
-  slideShare: 0.08,
-} as const;
-
-// --- Fight effects on the map, E3 "Expressive" (ui-style 27.3, 29; #351) -----------------------------
-/**
- * How strong the fight effects are: "Stronger" (owner, 2026-10-21) is 1.6. The sparks, shards, the
- * size of flashes and rings and the length of rays and traces all follow it. The fallback "medium" is
- * 1.0: one change here, if the frame budget does not hold (AGENTS.md 12, ui-style 22).
+ * How strong the hit of a road fortification is (`tollLayout.ts`): "Stronger" (owner, 2026-10-21) is 1.6,
+ * "medium" 1.0.
  */
 export const FIGHT_FX_STRENGTH = 1.6;
-/** Distance between the two groups of a fight when their tokens do not tell it (world units, as it stands now). */
-export const FIGHT_GAP = 46;
 
 // --- Planned orders: the geometry of the ribbon (#431, #519; Engraved #851) --------------------------
 // A planned order is a ribbon from the start city to the target, the same shape for both sides: the
@@ -966,8 +937,11 @@ export const RIBBON_ENGRAVED = {
   casing: 4,
   plateAlpha: 0.9,
   own: { angle: 0, pitch: 2.6, width: 0.9, alpha: 0.85 * SOFT.hatch },
-  /** The enemy's at the angle of its Border band (`BORDER_BAND.enemyAngle`), so the two read alike. */
-  enemy: { angle: -45, pitch: 2.4, width: 1.1, alpha: SOFT.hatch },
+  /**
+   * The enemy's at the angle of its Border band (`BORDER_BAND.enemyAngle`), so the two read alike. The
+   * warning is bright (#1077): nearly the whole body in its colour under thin dark rules.
+   */
+  enemy: { angle: -45, pitch: 3, width: 2.35, alpha: 0.95 },
   outline: 1,
   inner: { share: 0.64, alpha: 0.7, width: 0.8 },
   front: { casing: 3, ink: 1.2, lozenge: 4.4 },

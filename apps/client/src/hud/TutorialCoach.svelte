@@ -149,7 +149,7 @@
   /**
    * What the card keeps clear of: every place and its name, the marks, the HUD, open menus, the
    * notices and room for the next one (a card without a pause stands while the game runs: IV.10,
-   * V.2, #1075; the arenas of fights are kept clear harder, `placeCard`).
+   * V.2, #1075; the line-ups of fights are kept clear harder, `placeCard`).
    */
   function obstacles(target: Target | null): Rect[] {
     const out: Rect[] = [];
@@ -176,7 +176,7 @@
   }
 
   let placedFor = '';
-  let placedArenas = '';
+  let placedFights = '';
   let lastTarget: Target | null = null;
 
   function moved(a: Target | null, b: Target | null): boolean {
@@ -211,25 +211,25 @@
     // A notice that comes in under the card moves it (#1075).
     const notices = document.querySelectorAll('.toasts > *').length;
     const key = `${String(view.seq)}:${String(slide)}:${String(notices)}:${String(size.h)}:${String(window.innerWidth)}x${String(window.innerHeight)}`;
-    // The card never covers the arena of a fight (review 5, P7): one that comes up under it moves it.
-    // (Once per change of the arenas: a card with no free spot is not placed again every frame.)
-    const arenas = anchors.arenas?.() ?? [];
-    const arenaKey = arenas.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
+    // The card never covers the line-up of a fight (review 5, P7): one that comes up under it moves it.
+    // (Once per change of the line-ups: a card with no free spot is not placed again every frame.)
+    const fights = anchors.fights?.() ?? [];
+    const fightKey = fights.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
     if (
       key !== placedFor ||
       moved(target, lastTarget) ||
       place === null ||
-      (arenaKey !== placedArenas && covers(place, size, arenas))
+      (fightKey !== placedFights && covers(place, size, fights))
     ) {
       placedFor = key;
-      placedArenas = arenaKey;
+      placedFights = fightKey;
       lastTarget = target;
       const top = document.querySelector('.hud .bar')?.getBoundingClientRect().bottom ?? 56;
       const area: Rect = [0, top + 8, window.innerWidth, window.innerHeight];
       place =
         target === null
           ? { x: window.innerWidth - size.w - 24, y: top + 24 }
-          : placeCard(target, size, area, obstacles(target), arenas);
+          : placeCard(target, size, area, obstacles(target), fights);
     }
     leader = target === null ? null : leaderLine(target, place, size);
   }

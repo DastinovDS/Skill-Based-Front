@@ -44,7 +44,8 @@ function setup() {
     const frame = interpolateFrame(snapshot, null, tick);
     view.update(frame, new Map());
   };
-  const [ribbons, rings, flights] = layers.layer.intents.children;
+  const [, ribbons, rings] = layers.layer.groups.children;
+  const [flights] = layers.layer.intents.children;
   return { layers, kit, view, draw, ribbons, rings, flights };
 }
 

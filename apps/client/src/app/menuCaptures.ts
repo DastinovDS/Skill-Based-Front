@@ -1,7 +1,7 @@
 /**
  * The captures behind the screens before a match (#866): a loop of captures of cities and
- * provinces on the menu map, drawn as the match draws a capture (#856, #857: the winner at the
- * gate, a short Parry fight, the walk in, the engraved front revealing the new owner's Border band,
+ * provinces on the menu map (#856, #857: the winner at the gate, a short Parry fight of one helmet a
+ * side, as the match draws a fight from far out, the walk in, the engraved front revealing the new owner's Border band,
  * the ring of the owner's colour and the flag). Decoration on a fixed script: nothing here is the
  * game.
  *
@@ -14,8 +14,13 @@
  */
 import { cityLight, floodLook, type CityLight, type FloodLook } from '../render/captureLayout.ts';
 import { FLAG_MS, flagLook } from '../render/effectsLayout.ts';
-import { WALK } from '../render/walkLayout.ts';
 import { DURATION, easeTravel } from '../theme/tokens.ts';
+
+/**
+ * The walk of the winner into the city: it leaves the gate (`gap` from the ring) this long (s) after
+ * the last shot landed, and the flood starts this share into it.
+ */
+export const WALK = { after: 0.1, cross: 0.42, gap: 12 } as const;
 
 /** `by` takes `node`; its group walks in from the neighbour `from`, which `by` holds then. */
 interface Capture {

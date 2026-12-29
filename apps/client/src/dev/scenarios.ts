@@ -63,6 +63,7 @@ import {
   fortsGeoSnapshot,
   fortsSnapshot,
 } from './fortsScene.ts';
+import { FilmSource, film, type Film, type FilmName, type FilmPlay } from './films.ts';
 import { terrainSnapshot } from './terrainScene.ts';
 
 /**
@@ -183,17 +184,10 @@ function overflowSnapshot(): SnapshotMsg {
  * The `snapshot_clash` fixture with four fights going on at once (ui-style 9.9, 27): charged,
  * discharged and dead units on both sides, a round where both sides shot (one with a bonus shot),
  * one where only a side did, one without round data (an old replay), more than eight chips on a
- * side ("+N"), the stock of bonus shots of both sides and a silent charge (plains, DEC-24 F2).
+ * side ("+N"), the stock of bonus shots of both sides.
  * Made here, not a fixture of the protocol.
- *
- * `moment` picks the tick the scene is frozen at, so that the tracers of the shots (#352) are seen in the
- * air, not only after the hit: `phases` (400) has each fight in the moment of its effects after the
- * hit; `kill` (395): a shot of the enemy about to kill a unit of the own group in city 3, an own bonus
- * shot half way to city 0, the shots on the road not yet fired; `flight` (398): the two shots on the
- * road (an own bonus shot against a real one) a moment before they meet, the own bonus shot about to
- * land in city 0, the kill in city 3 just landed.
  */
-function fightsSnapshot(moment: 'phases' | 'kill' | 'flight' = 'phases'): SnapshotMsg {
+function fightsSnapshot(): SnapshotMsg {
   const base = fixture('snapshot_clash');
   const [road] = base.view.fights;
   if (road === undefined) throw new Error('the clash fixture lists a fight');
@@ -213,12 +207,9 @@ function fightsSnapshot(moment: 'phases' | 'kill' | 'flight' = 'phases'): Snapsh
     losses,
     burned: [0, 0] as [number, number],
   });
-  // The rounds of the moments with a shot in the air: bonus shots (all of a side's shots virtual) where
-  // the tracers differ from the real ones.
-  const bonus = moment !== 'phases';
   return {
     ...base,
-    tick: { phases: 400, kill: 395, flight: 398 }[moment],
+    tick: 400,
     view: {
       ...base.view,
       fights: [
@@ -226,7 +217,7 @@ function fightsSnapshot(moment: 'phases' | 'kill' | 'flight' = 'phases'): Snapsh
           ...road,
           start_tick: 330,
           next_round_tick: 416,
-          last_round: bonus ? round(396, [1, 1], [1, 0]) : round(396, [3, 2], [1, 0]),
+          last_round: round(396, [3, 2], [1, 0]),
         },
         {
           ...road,
@@ -240,12 +231,10 @@ function fightsSnapshot(moment: 'phases' | 'kill' | 'flight' = 'phases'): Snapsh
           enemy_charged: 9,
           losses: [1, 0],
           virtual_left: [1, 2],
-          mute: [0, 1],
+          mute: [0, 0],
           start_tick: 330,
           next_round_tick: 413,
-          last_round: bonus
-            ? round(393, [1, 0], [1, 0], [0, 0])
-            : round(393, [2, 0], [0, 0], [0, 0]),
+          last_round: round(393, [2, 0], [0, 0], [0, 0]),
         },
         {
           ...road,
@@ -277,8 +266,8 @@ function fightsSnapshot(moment: 'phases' | 'kill' | 'flight' = 'phases'): Snapsh
           enemy_charged: 3,
           losses: [0, 0],
           virtual_left: [0, 1],
-          mute: [0, 1],
-          start_tick: moment === 'phases' ? 397 : 394,
+          mute: [0, 0],
+          start_tick: 397,
           next_round_tick: 401,
           last_round: null,
         },
@@ -316,200 +305,6 @@ function fightRoundEvents(snapshot: SnapshotMsg): EventMsg[] {
     return [event];
   });
 }
-
-/**
- * The burn of a plains defender (DEC-45, #1083) in two fights on the `siege` map at tick 400: in
- * city 0 the contact was 4 ticks ago and took a charge of the enemy defender (4 charged of 4),
- * nobody has shot yet; in city 1 the first round was 4 ticks ago, the charge burned a round before.
- */
-function fightsBurnSnapshot(): SnapshotMsg {
-  const base = fightsSnapshot();
-  const [, city0, , city1] = base.view.fights;
-  if (city0 === undefined || city1 === undefined) throw new Error('the fights scene lists four');
-  return {
-    ...base,
-    view: {
-      ...base.view,
-      fights: [
-        {
-          ...city0,
-          attacker: 0,
-          enemy_units: 4,
-          enemy_charged: 3,
-          losses: [0, 0],
-          virtual_left: [0, 0],
-          mute: [0, 0],
-          start_tick: 396,
-          next_round_tick: 416,
-          last_round: {
-            tick: 396,
-            shots: [0, 0],
-            virtual: [0, 0],
-            spent: [0, 0],
-            losses: [0, 0],
-            burned: [0, 1],
-          },
-        },
-        {
-          ...city1,
-          enemy_charged: 1,
-          mute: [0, 0],
-          start_tick: 376,
-          next_round_tick: 416,
-          last_round: {
-            tick: 396,
-            shots: [1, 1],
-            virtual: [0, 0],
-            spent: [1, 1],
-            losses: [0, 0],
-            burned: [0, 0],
-          },
-        },
-      ],
-    },
-  };
-}
-
-/**
- * Walk in and Parry (#856) on the `siege` map: an own group (3 units) attacks the enemy city 2 from
- * city 1 along road 1. `fight`: the fight going on at tick 400, its round just fired (the plains burned
- * a charge of the enemy defender, as in a recording from before #1083, then the own bonus shot hit): the own icon stands at the gate of road
- * 1, the defender in the middle. `captured`: the same round ended the fight with the capture of the
- * city; the own group walks from the gate into the middle once the shot has landed. The road is the
- * fallback of a reload (the own neighbour), as a frozen scene has no frames before it. `pair`: the
- * round of the fight is a pair that met (an own bonus shot against the defender's real one).
- */
-function walkSnapshot(captured: boolean, pair = false): SnapshotMsg {
-  const base = fixture('snapshot_clash');
-  const [road] = base.view.fights;
-  if (road === undefined) throw new Error('the clash fixture lists a fight');
-  const group = {
-    id: 'a1b2c3d4e5f60718',
-    units: 3,
-    charged: 1,
-    mode: 'attack' as const,
-    location: { kind: 'node' as const, node: 2 },
-    order: null,
-  };
-  return {
-    ...base,
-    tick: 400,
-    view: {
-      ...base.view,
-      nodes: base.view.nodes.map((node) =>
-        node.id !== 2
-          ? node
-          : {
-              ...node,
-              owner: captured ? 0 : 1,
-              detail: 'exact' as const,
-              seen: captured
-                ? null
-                : {
-                    tick: 400,
-                    level: 'exact' as const,
-                    enemy_modes: ['attack' as const],
-                    enemy_units: 1,
-                    enemy_charged: 0,
-                    enemy_range: null,
-                  },
-            },
-      ),
-      groups: [
-        ...base.view.groups.filter((g) => g.location.kind !== 'node' || g.location.node !== 2),
-        group,
-      ],
-      fights: captured
-        ? []
-        : [
-            {
-              ...road,
-              id: 'dev-walk-fight',
-              node: 2,
-              edge: null,
-              point: null,
-              attacker: 0,
-              groups: [group.id],
-              enemy_units: 1,
-              enemy_charged: 0,
-              losses: [0, 1],
-              virtual_left: [0, 0],
-              mute: [0, 0],
-              start_tick: 380,
-              next_round_tick: 420,
-              last_round: pair
-                ? {
-                    tick: 400,
-                    shots: [1, 1],
-                    virtual: [1, 0],
-                    spent: [0, 1],
-                    losses: [0, 0],
-                    burned: [0, 0],
-                  }
-                : {
-                    tick: 400,
-                    shots: [1, 0],
-                    virtual: [1, 0],
-                    spent: [0, 0],
-                    losses: [0, 1],
-                    burned: [0, 1],
-                  },
-            },
-          ],
-    },
-  };
-}
-
-/** The events of the walk scenes: the round at tick 400 and, with the capture, its end and the capture. */
-function walkEvents(captured: boolean, pair = false): EventMsg[] {
-  const at = { node: 2, edge: null, point: null };
-  const events: EventMsg[] = [
-    {
-      type: 'event',
-      tick: 400,
-      kind: 'fight_round',
-      data: {
-        fight: 'dev-walk-fight',
-        ...at,
-        shots_0: 1,
-        shots_1: pair ? 1 : 0,
-        virtual_0: 1,
-        virtual_1: 0,
-        spent_0: 0,
-        spent_1: pair ? 1 : 0,
-        losses_0: 0,
-        losses_1: pair ? 0 : 1,
-        burned_0: 0,
-        burned_1: pair ? 0 : 1,
-      },
-    },
-  ];
-  if (!captured) return events;
-  events.push(
-    {
-      type: 'event',
-      tick: 400,
-      kind: 'fight_ended',
-      data: {
-        fight: 'dev-walk-fight',
-        ...at,
-        attacker: 0,
-        start: 380,
-        winner: 0,
-        captured: true,
-        shots_0: 2,
-        shots_1: 0,
-        losses_0: 0,
-        losses_1: 2,
-      },
-    },
-    { type: 'event', tick: 400, kind: 'node_captured', data: { node: 2, player: 0 } },
-  );
-  return events;
-}
-
-/** The part of `siege` round city 2 the walk scenes look at (world units). */
-const WALK_VIEW = { x: 400, y: 40, width: 280, height: 190 };
 
 /**
  * What DEC-21 and DEC-33 show about enemies (#359), on the `diamond` map at tick 600: a city seen
@@ -713,7 +508,64 @@ export interface FixtureScene {
   pins?: ScenePins;
   /** The colours of the players by id (DEC-49); without them today's look (own Lapis, enemy Minium). */
   colours?: ColourIds;
+  /** The match the scene is a tick of (#1077): it is played up to that tick, then it stands. */
+  film?: () => Film;
 }
+
+/** A scene that plays the film `name` up to `tick` and stands there (`?at=`). */
+function filmScene(
+  id: string,
+  name: FilmName,
+  tick: number,
+  view: FixtureScene['view'],
+): FixtureScene {
+  return {
+    id,
+    map: 'ridge',
+    ...(view === undefined ? {} : { view }),
+    cityUpgrades: true,
+    film: () => film(name),
+    get rules() {
+      return film(name).rules;
+    },
+    get snapshot() {
+      return film(name).snapshot(tick);
+    },
+    get events() {
+      return film(name).events.filter((e) => e.tick <= tick);
+    },
+  };
+}
+
+/** The window of a film round (x, y): at zoom 1.7 as the mockup shows it near. */
+const near = (x: number, y: number, k = 1) => ({
+  x: x - 376 * k,
+  y: y - 212 * k,
+  width: 752 * k,
+  height: 424 * k,
+});
+
+/** The line-ups of a fight (#1077, ui-style 84 to 86): real fights, tick by tick (`films.ts`). */
+const FILM_SCENES: readonly FixtureScene[] = [
+  // An exchange on the plains: both have shot, their helmets are spent.
+  filmScene('fight_plains', 'plains', 2457, near(850, 900)),
+  // A planned attack: a bonus shot leaves its helmet full.
+  filmScene('fight_planned', 'planned', 2449, near(720, 330)),
+  // Two groups against one city, the second in as a reinforcement.
+  filmScene('fight_two', 'two', 2560, near(840, 880)),
+  // The own capital with ten units: more than one rank.
+  filmScene('fight_capital', 'capital', 2517, near(200, 560)),
+  // A meeting on a road and a fight in a province.
+  filmScene('fight_road', 'road', 2434, near(590, 710)),
+  // Three fights close together, near and from far out.
+  filmScene('fight_front', 'front', 2457, near(740, 350, 1.25)),
+  filmScene('fight_far', 'front', 2457, undefined),
+  // The ends: the survivors under one helmet, a city held, a bounce, no charge to capture.
+  filmScene('fight_won', 'plains', 2508, near(850, 900)),
+  filmScene('fight_held', 'held', 2512, near(510, 870)),
+  filmScene('fight_bounce', 'bounce', 2512, near(700, 1010)),
+  filmScene('fight_unpaid', 'unpaid', 2500, near(580, 250)),
+];
 
 export const FIXTURE_SCENES: readonly FixtureScene[] = [
   {
@@ -1006,48 +858,7 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
     events: fightRoundEvents(fightsSnapshot()),
     colours: ['shell', 'violet'],
   },
-  // The same four fights with their shots in the air (tracers, #352).
-  {
-    id: 'fights_kill',
-    map: 'siege',
-    snapshot: fightsSnapshot('kill'),
-    events: fightRoundEvents(fightsSnapshot('kill')),
-  },
-  {
-    id: 'fights_flight',
-    map: 'siege',
-    snapshot: fightsSnapshot('flight'),
-    events: fightRoundEvents(fightsSnapshot('flight')),
-  },
-  // The burn of a plains defender (DEC-45): just done in one fight, a round ago in the other.
-  {
-    id: 'fights_burn',
-    map: 'siege',
-    snapshot: fightsBurnSnapshot(),
-    events: fightRoundEvents(fightsBurnSnapshot()),
-  },
-  // Walk in and Parry (#856): a fight in city 2 with its attacker at the gate, and its capture.
-  {
-    id: 'walk_fight',
-    map: 'siege',
-    snapshot: walkSnapshot(false),
-    events: walkEvents(false),
-    view: WALK_VIEW,
-  },
-  {
-    id: 'walk_pair',
-    map: 'siege',
-    snapshot: walkSnapshot(false, true),
-    events: walkEvents(false, true),
-    view: WALK_VIEW,
-  },
-  {
-    id: 'walk_capture',
-    map: 'siege',
-    snapshot: walkSnapshot(true),
-    events: walkEvents(true),
-    view: WALK_VIEW,
-  },
+  ...FILM_SCENES,
   {
     id: 'snapshot_clash',
     map: 'siege',
@@ -1121,9 +932,21 @@ export const DEMO_SCENE = 'demo';
 
 /**
  * A frozen scene: the snapshot at its own tick, no animation, so screenshots are stable. `at` freezes the
- * rendering at another tick (`?at=397.5`; fractional too): the effects of the fights are functions of the
- * render tick, so a round can be looked at frame by frame (`mise run shots`, the shots of #352).
+ * rendering at another tick (`?at=397.5`; fractional too): the fights are functions of the
+ * render tick, so a round can be looked at frame by frame (`mise run shots`).
  */
+/** The source of a scene: its film played up to its tick (`play`: and on from there), or its one snapshot. */
+export function sceneSource(
+  scene: FixtureScene,
+  at?: number,
+  flood?: FloodPin,
+  play?: FilmPlay,
+): RenderSource {
+  return scene.film === undefined
+    ? frozenSource(scene, at, flood)
+    : new FilmSource(scene.film(), at ?? scene.snapshot.tick, play);
+}
+
 export function frozenSource(scene: FixtureScene, at?: number, flood?: FloodPin): RenderSource {
   // A capture under way (#819) is seen `flood.ms` after it: the flag of its event is that old too.
   const floodAt =

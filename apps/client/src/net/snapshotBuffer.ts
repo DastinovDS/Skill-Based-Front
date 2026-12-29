@@ -14,6 +14,9 @@
 import type { SnapshotMsg } from '../protocol.gen.ts';
 import { interpolateFrame, type RenderFrame } from './interpolate.ts';
 
+/** How long the picture runs on after the last snapshot, ticks: the longest end of a fight. */
+const RUN_ON_TICKS = 40;
+
 export interface SnapshotBufferOptions {
   /** How many ticks the render time stays behind the newest snapshot. Default 2. */
   delayTicks?: number;
@@ -40,6 +43,9 @@ export class SnapshotBuffer {
   #snapshots: SnapshotMsg[] = [];
   #renderTick = 0;
   #lastSampleAt = 0;
+  /** Ticks the picture has run on past a last snapshot (`RenderFrame.over`): in all, and in this wait. */
+  #over = 0;
+  #waited = 0;
 
   constructor(opts: SnapshotBufferOptions = {}) {
     this.#delayTicks = opts.delayTicks ?? 2;
@@ -77,6 +83,7 @@ export class SnapshotBuffer {
       this.#renderTick = snapshot.tick - this.#delayTicks;
       this.#lastSampleAt = this.#now();
     }
+    this.#waited = 0;
     this.#snapshots.push(snapshot);
     if (this.#snapshots.length > this.#capacity) this.#snapshots.shift();
     return 'added';
@@ -86,12 +93,15 @@ export class SnapshotBuffer {
   clear(): void {
     this.#snapshots = [];
     this.#finished = false;
+    this.#over = 0;
+    this.#waited = 0;
   }
 
   /**
    * The match is over (`match_end`): no snapshot will follow the last one, so the render time may
    * run on up to it instead of staying `delayTicks` behind (#819: the capture that ends a match is
-   * drawn before the result screen). Still no extrapolation past the last snapshot.
+   * drawn before the result screen). Still no extrapolation past the last snapshot: only `over` runs
+   * on, by which the end of a fight is played out (#1077).
    */
   finish(): void {
     this.#finished = true;
@@ -122,7 +132,13 @@ export class SnapshotBuffer {
     this.#renderTick += (now - this.#lastSampleAt) / this.#tickMs;
     this.#lastSampleAt = now;
     const earliest = newest - this.#delayTicks;
-    const latest = this.#finished || this.#held ? newest : Math.min(newest, earliest + 1);
+    const last = this.#finished || this.#held;
+    const latest = last ? newest : Math.min(newest, earliest + 1);
+    if (last && this.#renderTick > latest) {
+      const ran = Math.min(this.#renderTick - latest, RUN_ON_TICKS - this.#waited);
+      this.#waited += ran;
+      this.#over += ran;
+    }
     this.#renderTick = Math.min(latest, Math.max(earliest, this.#renderTick));
 
     // `a`: the newest snapshot not after the render time (the oldest one if none is);
@@ -130,6 +146,7 @@ export class SnapshotBuffer {
     let i = this.#snapshots.length - 1;
     while (i > 0 && (this.#snapshots[i] as SnapshotMsg).tick > this.#renderTick) i--;
     const a = this.#snapshots[i] as SnapshotMsg;
-    return interpolateFrame(a, this.#snapshots[i + 1] ?? null, this.#renderTick);
+    const frame = interpolateFrame(a, this.#snapshots[i + 1] ?? null, this.#renderTick);
+    return { ...frame, over: this.#over };
   }
 }

@@ -1,17 +1,8 @@
 import { Container, Graphics, GraphicsContext } from 'pixi.js';
 import type { EventMsg, MapFile, PlayerId } from '../protocol.gen.ts';
 import type { RenderFrame } from '../net/interpolate.ts';
-import { contactPoints, type Contacts } from './fightImpact.ts';
-import { fightPlace, placeKey, type FightPlace } from './fightFx.ts';
-import { LEAVER_STILL, leaversOf, type PlaceMemory } from './leaverLayout.ts';
-import { HitView, type Punch } from './hitView.ts';
-import { ParticleLayer } from './particles.ts';
 import { cityLight } from './captureLayout.ts';
 import type { Flood } from './mapView.ts';
-import { ParryView } from './parryView.ts';
-import { floodDelayMs, type Walk } from './walkLayout.ts';
-import type { EnemyAnchors } from './entityView.ts';
-import type { Point } from './camera.ts';
 import {
   bounceInfo,
   homeChevronShape,
@@ -23,15 +14,11 @@ import {
   type BounceInfo,
   type CaptureInfo,
 } from './effectsLayout.ts';
-import type { PieceBox, Rect } from './arenaLayout.ts';
-import type { BakedSprite, SpriteCache } from './bake.ts';
-import { helmetChipSpec } from './bakedShapes.ts';
-import { FightView } from './fightView.ts';
 import type { MapLayers } from './layers.ts';
+import type { Story } from './lineStory.ts';
 import { nodePoint, type TokenSpot } from './layout.ts';
 import { ringRadius } from './cityLayout.ts';
 import { reducedMotion } from './motion.ts';
-import { DEFAULT_ROUND_TICKS } from './renderRules.ts';
 import {
   BOUNCE_HOME,
   CAPTURE,
@@ -45,41 +32,23 @@ import {
 
 /** Flags of captures drawn at once. */
 const MAX_FLAGS = 4;
-/** A token this close to the place of a fight (world units) is a group of that fight: the token of a city, a marker beside it, a figure on its road. */
-const CONTACT_REACH = 80;
-const near = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= CONTACT_REACH;
-/** Places of fights whose contacts are remembered (a long match has many roads): past it the memory starts over. */
-const MAX_REMEMBERED_PLACES = 64;
 
 /**
- * Effects of events on the map (ui-style 9.9, U8): the animation of fights (`FightView`: arena,
- * losses, result; `ParryView`: the shots, #856), the amber chevrons running ahead of an own group
+ * Effects of events on the map (ui-style 9.9, U8): the amber chevrons running ahead of an own group
  * bounced home (Chevrons home, #851), and the ring and the flag of a captured city (#819; the new owner's
- * band floods the area in `MapView`), Engraved: no glow, every coloured line on a dark casing. With
- * "less motion" the shots and the ring are left out, the chevrons stand and the numbers do not rise. Events come from the server
- * (`fight_round`, `fight_ended`, `fight_group`, `node_captured`); nothing is guessed: the enemy's
- * bounces are not sent, so none is drawn.
+ * band floods the area in `MapView`), Engraved: no glow, every coloured line on a dark casing. The fights
+ * are `LineView`'s. With "less motion" the ring is left out and the chevrons stand. Events come from the
+ * server (`fight_group`, `node_captured`); nothing is guessed: the enemy's bounces are not sent, so
+ * none is drawn.
  *
  * `update` runs every frame with the render tick; the effects are a function of the tick, so a
  * paused or frozen scene shows them in the state of that tick. `destroy()` releases everything.
  */
 export class EffectsView {
   private readonly layer = new Container({ label: 'effects' });
-  private readonly fightView: FightView;
-  private readonly particles: ParticleLayer;
-  private readonly hits: HitView;
-  private readonly shots: ParryView;
   /** The ring leaving a captured city (#819, Engraved #856). */
   private readonly rings = new Graphics({ label: 'capture-rings' });
-  /** The walks of the captures (#856): the flag of a capture waits for its walker. */
-  private walks: readonly Walk[] = [];
   private ringsDrawn = false;
-  private resolution = 1;
-  /** Where the two sides of each fight stood the last time they were seen (the tokens): ended fights keep it. */
-  private readonly contacts = new Map<string, PlaceMemory & { readonly contacts: Contacts }>();
-  /** The faded helmets of sides that left a fight while its last shots are in the air (#811). */
-  private readonly leaverLayer = new Container({ label: 'fight-leavers', eventMode: 'none' });
-  private readonly leavers: BakedSprite[] = [];
   private cameraScale = 1;
   /** The chevrons of bounces going home (Chevrons home, #851). */
   private readonly arrows = new Graphics({ label: 'bounce-home' });
@@ -87,6 +56,8 @@ export class EffectsView {
   private readonly flags: Graphics[] = [];
   private readonly flagContext: readonly [GraphicsContext, GraphicsContext];
   private captures: CaptureInfo[] = [];
+  /** The captures whose winner had to walk in first (#1077): when the city changed hands on the picture. */
+  private readonly flips = new Map<string, number>();
   private bounces: BounceInfo[] = [];
   /** Where each bounced group goes home to (the node it left), found on its first frame on the road. */
   private readonly homeOf = new Map<string, number>();
@@ -98,53 +69,23 @@ export class EffectsView {
   constructor(
     private readonly map: MapFile,
     layers: MapLayers,
-    private readonly me: PlayerId,
-    labelResolution: number,
+    me: PlayerId,
     /** Radius of a city now (`CityView.radiusOf`). */
     private readonly radiusOf: (node: number) => number,
-    /** The baked shapes drawn in screen px (the plate and chips of the arenas). */
-    private readonly sprites: SpriteCache,
     /** The colours of the players by id (DEC-49); today's look by default. */
     private readonly colours: PlayerColours = sideColours(me),
   ) {
-    this.layer.addChild(this.rings, this.arrows, this.leaverLayer);
+    this.layer.addChild(this.rings, this.arrows);
     this.flagContext = [
       flagContext(ownerColor(this.colours, 0)),
       flagContext(ownerColor(this.colours, 1)),
     ];
     layers.layer.effects.addChild(this.layer);
-    // The shots lie under the arenas: a shot over a city does not hide the plate that floats above it.
-    this.shots = new ParryView(layers.layer.effects, me, sprites, colours);
-    const enemy: PlayerId = me === 0 ? 1 : 0;
-    this.particles = new ParticleLayer(layers.layer.effects, {
-      own: ownerColor(this.colours, me),
-      enemy: ownerColor(this.colours, enemy),
-    });
-    this.hits = new HitView(layers.layer.effects, map, me, radiusOf);
-    this.fightView = new FightView(map, layers, me, labelResolution, radiusOf, sprites, colours);
-    this.fightView.setContacts((place) => this.contactsAt(place));
   }
 
-  /** What stands beside the cities (#1005: the barracks on its foundation): the arenas keep clear of it. */
-  setPieces(piecesOf: () => readonly PieceBox[]): void {
-    this.fightView.setPieces(piecesOf);
-  }
-
-  /** Camera scale (CSS px per world unit): the arenas of fights keep their size on screen. */
+  /** Camera scale (CSS px per world unit): the marks keep their size on screen from far out. */
   setCameraScale(scale: number): void {
     if (scale > 0) this.cameraScale = scale;
-    this.fightView.setCameraScale(scale);
-  }
-
-  /** The canvas in scaled-world px: the arenas of fights keep inside it (#360). */
-  setViewport(rect: Rect | null): void {
-    this.fightView.setViewport(rect);
-  }
-
-  /** Text resolution for what is drawn at one unit a CSS px (the arenas of fights). */
-  setScreenResolution(resolution: number): void {
-    if (resolution > 0) this.resolution = resolution;
-    this.fightView.setScreenResolution(resolution);
   }
 
   update(
@@ -152,175 +93,22 @@ export class EffectsView {
     events: readonly EventMsg[],
     spots: ReadonlyMap<string, TokenSpot>,
     tickHz: number,
-    roundTicks: number = DEFAULT_ROUND_TICKS,
-    enemies: EnemyAnchors | null = null,
     /** The captures under way (`MapView.captures`): their light at the city. */
     floods: readonly Flood[] = [],
-  ): readonly Punch[] {
+    /** The fights being told (`LineTeller.stories`): the end of one may still be played out. */
+    stories: readonly Story[] = [],
+  ): void {
     this.readEvents(events);
-    const reduced = reducedMotion();
-    const live = this.trackContacts(frame, spots, enemies);
-    this.fightView.update(frame, events, roundTicks, reduced);
+    for (const story of stories)
+      if (story.flip !== null) this.flips.set(flipKey(story.node, story.endTick), story.flip);
     // Effects keep their size on the screen when the map is zoomed out; zoomed in they grow with it.
     const scale = Math.max(1, 1 / this.cameraScale);
-    this.particles.begin();
-    const punches = this.hits.update(
-      (particle) => {
-        this.particles.put(particle);
-      },
-      frame,
-      this.fightView.rounds(),
-      roundTicks,
-      (place) => this.contactsAt(place),
-      scale,
-    );
-    this.shots.update(
-      frame.tick,
-      this.fightView.rounds(),
-      roundTicks,
-      (place) => this.contactsAt(place),
-      scale,
-      1 / Math.max(1e-6, this.cameraScale * this.resolution),
-      reduced,
-    );
-    this.drawLeavers(frame.tick, roundTicks, live, spots, enemies);
-    this.particles.end();
     this.captureRings(floods, scale);
-    this.drawFlags(frame.tick, tickHz, scale);
-    this.drawBounces(frame, spots, tickHz, reduced);
-    return punches;
-  }
-
-  /** The walks of the captures (`captureWalks`): a flag waits for its walker to reach the city. */
-  setWalks(walks: readonly Walk[]): void {
-    this.walks = walks;
-  }
-
-  /** How many particles the last frame drew (tests, the dev tools). */
-  /** The centres of the fight arenas drawn now, world units (`FightView.arenaCentres`). */
-  arenaCentres(): readonly Point[] {
-    return this.fightView.arenaCentres();
-  }
-
-  particleCount(): { normal: number; additive: number } {
-    return this.particles.count();
-  }
-
-  /**
-   * Where the two sides of every fight in sight stand: the own token of a group in the fight, the
-   * enemy marker of the city or the figure nearest to the meeting point on the road. Remembered by place
-   * for the rounds of a fight that has just ended.
-   */
-  private trackContacts(
-    frame: RenderFrame,
-    spots: ReadonlyMap<string, TokenSpot>,
-    enemies: EnemyAnchors | null,
-  ): Set<string> {
-    const live = new Set<string>();
-    for (const fight of frame.base.view.fights) {
-      const place = fightPlace(this.map, fight.node, fight.edge, fight.point, this.radiusOf);
-      if (place === undefined) continue;
-      let own: Point | undefined;
-      for (const id of fight.groups) {
-        const spot = spots.get(id);
-        if (spot !== undefined && near(spot, place.at)) {
-          own = { x: spot.x, y: spot.y };
-          break;
-        }
-      }
-      let enemy: Point | undefined;
-      if (enemies !== null) {
-        enemy =
-          place.node !== null
-            ? enemies.nodePoint(place.node)
-            : place.edge === null
-              ? undefined
-              : enemies.nearestOnEdge(place.edge, place.at);
-        if (enemy !== undefined && !near(enemy, place.at)) enemy = undefined;
-      }
-      if (this.contacts.size > MAX_REMEMBERED_PLACES) this.contacts.clear();
-      const points = contactPoints(this.map, place, { own, enemy });
-      this.contacts.set(placeKey(place), {
-        contacts: points,
-        points,
-        seen: { own: own !== undefined, enemy: enemy !== undefined },
-      });
-      live.add(placeKey(place));
-    }
-    return live;
-  }
-
-  private contactsAt(place: FightPlace): Contacts {
-    return this.contacts.get(placeKey(place))?.contacts ?? contactPoints(this.map, place, {});
-  }
-
-  /**
-   * A side whose fight is over and whose token is gone (it died or it retreated) still has the last
-   * shots of its fight flying at it: its place keeps a faded helmet until they have landed (#811).
-   */
-  private drawLeavers(
-    tick: number,
-    roundTicks: number,
-    live: ReadonlySet<string>,
-    spots: ReadonlyMap<string, TokenSpot>,
-    enemies: EnemyAnchors | null,
-  ): void {
-    const standing = (side: 'own' | 'enemy', place: FightPlace, at: Point): boolean => {
-      const still = (p: Point | undefined): boolean =>
-        p !== undefined && Math.hypot(p.x - at.x, p.y - at.y) <= LEAVER_STILL;
-      if (side === 'own') {
-        for (const spot of spots.values()) if (still(spot)) return true;
-        return false;
-      }
-      // No anchors of the enemy: nothing says it left, so no ghost.
-      if (enemies === null) return true;
-      return still(
-        place.node !== null
-          ? enemies.nodePoint(place.node)
-          : place.edge === null
-            ? undefined
-            : enemies.nearestOnEdge(place.edge, at),
-      );
-    };
-    const ghosts = leaversOf(
-      this.fightView.rounds(),
-      tick,
-      roundTicks,
-      live,
-      (key) => this.contacts.get(key),
-      standing,
-    );
-    const k = 1.5 / this.cameraScale;
-    ghosts.forEach((ghost, i) => {
-      let sprite = this.leavers[i];
-      if (sprite === undefined) {
-        sprite = this.leaverLayer.addChild(this.sprites.sprite());
-        this.leavers.push(sprite);
-      }
-      const own = ghost.side === 'own';
-      sprite.set(
-        helmetChipSpec(
-          'charged',
-          !own,
-          ownerColor(this.colours, own ? this.me : this.me === 0 ? 1 : 0),
-        ),
-      );
-      sprite.position.set(ghost.at.x, ghost.at.y);
-      sprite.scale.set(own ? k : -k, k);
-      sprite.alpha = ghost.alpha;
-      sprite.visible = true;
-    });
-    for (let i = ghosts.length; i < this.leavers.length; i++) {
-      const sprite = this.leavers[i];
-      if (sprite !== undefined) sprite.visible = false;
-    }
+    this.drawFlags(frame.tick + (frame.over ?? 0), tickHz, scale);
+    this.drawBounces(frame, spots, tickHz, reducedMotion());
   }
 
   destroy(): void {
-    this.fightView.destroy();
-    this.hits.destroy();
-    this.shots.destroy();
-    this.particles.destroy();
     this.arrows.destroy();
     this.layer.destroy({ children: true });
     for (const context of this.flagContext) context.destroy();
@@ -338,6 +126,8 @@ export class EffectsView {
       const bounce = bounceInfo(event);
       if (bounce !== null) this.bounces.push(bounce);
     }
+    const known = new Set(this.captures.map((c) => flipKey(c.node, c.tick)));
+    for (const key of this.flips.keys()) if (!known.has(key)) this.flips.delete(key);
     // Forget the homes of bounces that left the event list.
     const live = new Set(this.bounces.map(bounceKey));
     for (const key of this.homeOf.keys()) {
@@ -376,13 +166,12 @@ export class EffectsView {
     }
   }
 
-  private drawFlags(tick: number, tickHz: number, scale: number): void {
+  private drawFlags(clock: number, tickHz: number, scale: number): void {
     let used = 0;
     for (const capture of this.captures) {
-      // A captured city whose winner walks in gets its flag with the flood, as the walker crosses the ring.
-      const walk = this.walks.find((w) => w.node === capture.node && w.end === capture.tick);
-      const wait = walk === undefined ? 0 : (floodDelayMs(walk, tickHz) * tickHz) / 1000;
-      const t = effectProgress(tick - capture.tick - wait, FLAG_MS, tickHz);
+      // A city that was fought for gets its flag as it changes hands on the picture.
+      const from = this.flips.get(flipKey(capture.node, capture.tick)) ?? capture.tick;
+      const t = effectProgress(clock - from, FLAG_MS, tickHz);
       if (t === null || used >= MAX_FLAGS) continue;
       const flag = this.flag(used++);
       // The foot of the pole just outside the ring, upper right (mockup `flagMark`, mirrored: the
@@ -473,6 +262,8 @@ export class EffectsView {
     }
   }
 }
+
+const flipKey = (node: number | null, tick: number): string => `${String(node)}@${String(tick)}`;
 
 function bounceKey(bounce: BounceInfo): string {
   return `${String(bounce.tick)}:${bounce.group}`;

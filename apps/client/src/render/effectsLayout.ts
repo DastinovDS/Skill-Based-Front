@@ -1,28 +1,19 @@
 /**
- * Timing and geometry of the fight, bounce and capture effects (ui-style 9.9, U8).
+ * Timing and geometry of the bounce and capture effects (ui-style 9.9, U8).
  *
  * Pure functions, no PixiJS and no DOM. Nothing here decides what happened: the effects come from
- * the `fight`, `fight_group` and `node_captured` events the server sent.
+ * the `fight_group` and `node_captured` events the server sent.
  */
 import type { EventMsg, MapFile, PlayerId } from '../protocol.gen.ts';
 import type { Point } from './camera.ts';
 import { nodePoint } from './layout.ts';
-import { BOUNCE_HOME, NUMBERS_RISE } from './style.ts';
+import { BOUNCE_HOME } from './style.ts';
 
 /** Progress 0..1 of an effect of `ms` milliseconds `age` ticks after its event; `null`: not now. */
 export function effectProgress(age: number, ms: number, tickHz: number): number | null {
   if (age < 0 || tickHz <= 0) return null;
   const t = (age * 1000) / (tickHz * ms);
   return t >= 1 ? null : t;
-}
-
-/** The loss numbers: still, then fading in the last third; they rise unless motion is reduced. */
-export function numbersLook(t: number, reduced: boolean): { alpha: number; rise: number } {
-  const fade = 0.7;
-  return {
-    alpha: t <= fade ? 1 : Math.max(0, 1 - (t - fade) / (1 - fade)),
-    rise: reduced ? 0 : NUMBERS_RISE * t,
-  };
 }
 
 /** How long the flag over a captured city stays (ui-style 29.1; the light of a capture comes first, #819). */
@@ -32,17 +23,6 @@ export const FLAG_MS = 1600;
 export function flagLook(t: number): { alpha: number } {
   const hold = 0.375;
   return { alpha: t <= hold ? 1 : Math.max(0, 1 - (t - hold) / (1 - hold)) };
-}
-
-/** Corners of a star with `points` tips, alternating `outer` and `inner` radius, as x, y, x, y... */
-export function starPolygon(outer: number, inner: number, points: number): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < points * 2; i++) {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = (i * Math.PI) / points - Math.PI / 2;
-    out.push(radius * Math.cos(angle), radius * Math.sin(angle));
-  }
-  return out;
 }
 
 export interface CaptureInfo {

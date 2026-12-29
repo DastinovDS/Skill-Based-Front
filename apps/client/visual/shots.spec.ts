@@ -280,8 +280,7 @@ test('shot of the split menu', async ({ page }) => {
   await page.screenshot({ path: join(OUT, 'split-gray.png') });
 });
 
-// A replay with fights (#323): the arena with the round data of the file (shots, losses, the
-// last round) in a fight of a node at ticks 385 (a round just fought) and 460 (a short fight).
+// A replay with fights (#323, #1077): the line-ups of a fight in a node after a seek to ticks 385 (a round just fought) and 460 (a short fight).
 // `replay-fights-<tick>.png`; the sample is `src/replay/siege-fights.frames.json`.
 for (const tick of ['385', '460']) {
   test(`shot of the replay viewer with a fight at tick ${tick}`, async ({ page }) => {
@@ -381,9 +380,10 @@ for (const retreat of ['none', 'round'] as const) {
     // A click before the first frame is lost: the renderer starts asynchronously.
     await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '400');
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
-    await page.mouse.click(233, 420);
+    // One of the own units in the line-up on the road stands for its group.
+    await page.mouse.click(365, 428);
     await page.waitForTimeout(300);
-    await page.mouse.click(233, 420);
+    await page.mouse.click(365, 428);
     await page.mouse.move(1000, 700);
     await expect(page.locator('[role="menu"]')).toBeVisible();
     await page.waitForTimeout(500);
@@ -1684,32 +1684,43 @@ test('shot of the Engraved pieces close up', async ({ page }) => {
   await page.locator('canvas').screenshot({ path: join(OUT, 'pieces-far.png') });
 });
 
-// Parry and Walk in (#856): the scenes `walk_fight` (a fight in a city: its attacker at the gate, the
-// plains burning a charge of the defender, then a bonus shot hitting) and `walk_capture` (the same round
-// ended the fight with the capture: the winner walks from the gate into the city once its shot has
-// landed), frozen at a run of render ticks (`?at=`). `parry-<tick>.png` and `walk-<tick>.png`, the map
-// alone; `parry-pair-<tick>.png`: the scene `walk_pair` (the round a pair that met: a bonus shot
-// against a real one).
-const MOMENTS = [
-  ...[400.5, 401.5, 402.5, 403.5, 404.5, 406].map((at) => ({
-    scene: 'walk_fight',
-    name: 'parry',
-    at,
-  })),
-  ...[402, 406.5, 408, 409.5, 411, 413].map((at) => ({ scene: 'walk_capture', name: 'walk', at })),
-  ...[401, 402, 403, 404.5, 406, 408].map((at) => ({ scene: 'walk_pair', name: 'parry-pair', at })),
+// The motion of a fight (#1077, motion.md section 7): the films of the scenes `fight_*` go on from a tick
+// under a clock the test holds, so everything that moves stands where it is that long after it:
+// `strip-<name>-<ticks>.png`, the map round the fight alone. The contact, one exchange (a cancelled pair, then
+// a shot that kills), each ending; `-still`: with less motion.
+const STRIPS = [
+  { name: 'contact', scene: 'fight_plains', from: 2433, ticks: [0, 1, 2, 4, 7, 10, 14] },
+  { name: 'exchange', scene: 'fight_plains', from: 2448, ticks: [0, 4, 6, 8, 10, 13, 18] },
+  { name: 'taken', scene: 'fight_won', from: 2493, ticks: [4, 7, 10, 13, 15, 19, 21, 24, 32] },
+  { name: 'held', scene: 'fight_held', from: 2499, ticks: [2, 5, 8, 11, 14, 17, 22] },
+  { name: 'bounce', scene: 'fight_bounce', from: 2499, ticks: [2, 5, 8, 11, 14, 17, 22] },
+  { name: 'unpaid', scene: 'fight_unpaid', from: 2478, ticks: [6, 11, 15, 18, 22, 25, 30] },
+  { name: 'taken-still', scene: 'fight_won', from: 2493, ticks: [4, 10, 15, 24], still: true },
 ] as const;
-for (const shot of MOMENTS) {
-  test(`shot of ${shot.name} at tick ${String(shot.at)}`, async ({ page }) => {
-    await page.goto(`/?scene=${shot.scene}&at=${String(shot.at)}`);
-    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', String(shot.at));
-    await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
+for (const strip of STRIPS) {
+  test(`strip of a fight: ${strip.name}`, async ({ page }) => {
+    if ('still' in strip) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    await page.goto(`/?scene=${strip.scene}&at=${String(strip.from)}`);
+    const canvas = page.locator('.game-canvas');
+    await expect(canvas).toHaveAttribute('data-tick', String(strip.from));
+    await expect(canvas).not.toHaveAttribute('data-background', 'pending');
     await page.addStyleTag({ content: '.hud { display: none !important; }' });
     await page.mouse.move(5, 5);
     await page.waitForTimeout(400);
-    await page
-      .locator('canvas')
-      .screenshot({ path: join(OUT, `${shot.name}-${String(shot.at)}.png`) });
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await page.locator('body').dispatchEvent('dev-play');
+    await page.clock.runFor(20);
+    let at = 0;
+    for (const tick of strip.ticks) {
+      if (tick > at) await page.clock.runFor((tick - at) * 100);
+      at = tick;
+      const clip = { x: 340, y: 200, width: 600, height: 400 };
+      await page.screenshot({
+        path: join(OUT, `strip-${strip.name}-${String(tick).padStart(2, '0')}.png`),
+        clip,
+      });
+    }
   });
 }
 

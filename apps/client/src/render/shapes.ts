@@ -1,6 +1,6 @@
 import { Container, Graphics, GraphicsContext, Text, TextStyle } from 'pixi.js';
 import type { BakedSprite, SpriteCache } from './bake.ts';
-import { helmetBackSpec, helmetFrontSpec, helmetLevelSpec } from './bakedShapes.ts';
+import { helmetBackSpec, helmetBeadsSpec, helmetLevelSpec } from './bakedShapes.ts';
 import type { PlayerId } from '../protocol.gen.ts';
 import type { Point } from './camera.ts';
 import { reducedMotion } from './motion.ts';
@@ -178,7 +178,7 @@ export class Token {
   private readonly level: BakedSprite;
   /** The shown height share of the fill: eases toward the one the snapshot gives (#508). */
   private readonly fill = new EaseTween(0);
-  private readonly outline: BakedSprite;
+  private readonly beads: BakedSprite;
   private readonly question: Text;
   private readonly label = new Container({ visible: false });
   private readonly pill = new Graphics();
@@ -201,12 +201,13 @@ export class Token {
     private readonly kit: EntityKit,
     resolution: number,
   ) {
-    // The shapes are baked sprites (U1, #347): the back (shadow, casing, strap, plate), the charge
-    // fill (a crop of the full dome), the light edge of the dome.
+    // The shapes are baked sprites (U1, #347): the back (casing, strap, the dome without a charge), the
+    // charge fill (a crop of the full dome), the beads of a dome with unknown numbers.
     this.back = kit.sprites.sprite();
     this.level = kit.sprites.sprite();
     this.level.visible = false;
-    this.outline = kit.sprites.sprite();
+    this.beads = kit.sprites.sprite();
+    this.beads.visible = false;
     this.question = new Text({
       text: '?',
       style: kit.questionStyle,
@@ -216,7 +217,7 @@ export class Token {
     });
     this.count = new Text({ text: '', style: kit.textStyle, anchor: 0.5, resolution });
     this.label.addChild(this.pill, this.count);
-    this.body.addChild(this.back, this.level, this.outline);
+    this.body.addChild(this.back, this.level, this.beads);
     this.view.addChild(this.body, this.question, this.label);
   }
 
@@ -419,10 +420,13 @@ export class Token {
     const reach = helmetExtent(h);
     this.extent = { top: reach.top, bottom: reach.bottom };
     const { counts } = spec;
-    this.back.set(helmetBackSpec(kind, width, color, dashed ? 'dashed' : 'solid', inside));
+    const spent = counts !== null && counts.units > 0 && counts.charged === 0;
+    const look = dashed ? 'dashed' : spent ? 'spent' : 'solid';
+    this.back.set(helmetBackSpec(kind, width, color, look, inside));
     if (counts !== null) this.level.set(helmetLevelSpec(kind, width, color));
     this.level.position.set(0, 0);
-    this.outline.set(helmetFrontSpec(kind, width, color, dashed ? 'dashed' : 'solid'));
+    this.beads.visible = dashed;
+    if (dashed) this.beads.set(helmetBeadsSpec(kind, width, color));
     const middle = { x: h.middle.x * facing, y: h.middle.y };
     this.question.visible = counts === null && (spec.range ?? null) === null;
     this.question.position.set(middle.x, middle.y);

@@ -33,12 +33,12 @@ describe('the Leader card', () => {
     expect(box.to.y).toBe(51);
   });
 
-  it('keeps off the arena of a fight even where that costs room near the target (P7)', () => {
+  it('keeps off the line-up of a fight even where that costs room near the target (P7)', () => {
     const target = { kind: 'circle' as const, x: 640, y: 400, r: 30 };
-    // The arena floats over the place and fills the band above it.
-    const arena: Rect = [300, 200, 980, 360];
-    const at = placeCard(target, size, area, [[584, 344, 696, 456]], [arena]);
-    expect(covers(at, size, [arena])).toBe(false);
-    expect(covers({ x: 320, y: 250 }, size, [arena])).toBe(true);
+    // It stands over the place and fills the band above it.
+    const fight: Rect = [300, 200, 980, 360];
+    const at = placeCard(target, size, area, [[584, 344, 696, 456]], [fight]);
+    expect(covers(at, size, [fight])).toBe(false);
+    expect(covers({ x: 320, y: 250 }, size, [fight])).toBe(true);
   });
 });

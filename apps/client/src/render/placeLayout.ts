@@ -47,6 +47,8 @@ export interface PlaceLook {
   readonly over: Surplus | null;
   /** Cut off: the share of the time left until the next charge goes; `null`: fed. */
   readonly hunger: number | null;
+  /** A fight stands before it: the store does not show, its room under the city stays. */
+  readonly fighting: boolean;
 }
 
 /** A length that is `at1` px at the normal zoom, grows with the camera and is never under `least`. */

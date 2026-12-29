@@ -4,7 +4,6 @@ import type { Point } from './camera.ts';
 import type { EnemyAnchors } from './entityView.ts';
 import { borderPoint } from './fogLayout.ts';
 import type { LineMark } from './fortView.ts';
-import type { Punch } from './hitView.ts';
 import type { TokenSpot } from './layout.ts';
 import { reducedMotion } from './motion.ts';
 import { pieceFamily, usePieceFont } from './pieceFont.ts';
@@ -54,6 +53,12 @@ interface Tag {
   readonly frame: Graphics;
   readonly text: Text;
   width: number;
+}
+
+/** A token that swells for a moment (`EntityView.punch`): the one that stands at `at`. */
+export interface Punch {
+  readonly at: Point;
+  readonly scale: number;
 }
 
 /**

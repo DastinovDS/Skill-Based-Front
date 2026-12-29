@@ -6,7 +6,7 @@
  * `TOLL_MS` after the event; with "less motion" only the tag stays, still.
  *
  * Pure functions, no PixiJS and no DOM. Everything is a function of the age of the event in ticks,
- * so a paused or frozen scene shows a toll in the state of its tick (like the fights, `parryLayout.ts`).
+ * so a paused or frozen scene shows a toll in the state of its tick (like the fights, `lineStory.ts`).
  * Nothing here decides anything: the numbers and the places come from the events and the snapshot.
  */
 import type { EventMsg, PlayerId } from '../protocol.gen.ts';
