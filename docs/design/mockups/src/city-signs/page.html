@@ -22,7 +22,7 @@ button{appearance:none;border:1px solid var(--line);background:var(--panel);colo
 button:hover:not(:disabled){border-color:var(--rule);color:var(--ink)}
 button[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
 button:disabled{opacity:.45;cursor:default}
-#sets button,#looks button{padding:7px 12px;font-size:14px}
+#looks button{padding:7px 12px;font-size:14px}
 button:focus-visible,input:focus-visible,#view:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 main{padding:0 16px 14px;flex:1;display:flex;flex-direction:column}
 #host{position:relative;background:#0b0a08;overflow:hidden;width:min(1280px,100%);flex:1;min-height:420px;max-height:800px}
@@ -37,17 +37,16 @@ main{padding:0 16px 14px;flex:1;display:flex;flex-direction:column}
 </head>
 <body>
 <header>
-  <div class="bar"><h1>What stands at a city</h1><div class="group" id="sets" role="group" aria-label="Arrangement"></div></div>
-  <div class="bar"><div class="group" id="looks" role="group" aria-label="Ring and store"><span aria-hidden="true">Ring and store</span></div></div>
+  <div class="bar"><h1>What stands at a city</h1><div class="group" id="looks" role="group" aria-label="Look"></div></div>
   <div class="bar">
     <div class="group" id="moments" role="group" aria-label="Place"></div>
     <div class="group" id="zooms" role="group" aria-label="Zoom"><span aria-hidden="true">Zoom</span></div>
+    <div class="group" id="settings" role="group" aria-label="Settings"><span aria-hidden="true">Settings</span></div>
     <button id="more" type="button" aria-expanded="false" aria-controls="extra">More</button>
   </div>
   <div id="extra" hidden>
-    <div class="bar"><div class="group" id="signs" role="group" aria-label="Always shown"><span aria-hidden="true">Always shown</span></div></div>
     <div class="bar">
-      <div class="group" id="ways" role="group" aria-label="The rest appears"><span aria-hidden="true">The rest appears</span></div>
+      <div class="group" id="does" role="group" aria-label="The player does"><span aria-hidden="true">The player does</span></div>
       <div class="group" id="flags" role="group" aria-label="View"></div>
       <div class="group" id="colours" role="group" aria-label="Player colour"><span aria-hidden="true">Colour</span></div>
     </div>

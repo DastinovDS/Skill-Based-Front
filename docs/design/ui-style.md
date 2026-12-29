@@ -3263,7 +3263,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 | Signal | Decision | What comes next |
 |---|---|---|
 | 1 to 3, the screen edge | form В: the city itself, pressed to the edge | a mockup of the pictures and what each means |
-| 15, overfull city | form А: the extra places as a second row outside the capacity ring; the last one melts over 3 s; hollow during the 5 safe seconds after a capture | a detailed mockup |
+| 15, overfull city | form А: the extra places as a second row outside the capacity ring; the last one melts over 3 s; hollow during the 5 safe seconds after a capture | section 93 (#1107): without the ring the extra places stand outside the edge of the city; he decides on it |
 | 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | a detailed mockup; he wants to see the melting in the real look first |
 | 20, bounce | no sign: the chevrons running home go | none |
 | 12, result of a fight | no sign of its own for now (the winners walk in, the land changes colour, the losers leave): the plates with losses go | the mockup with the fallen is section 91 (#1110), he decides on it |
@@ -3326,7 +3326,9 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 
 No DEC, protocol or simulation change.
 
-## 90. What stands at a city (#1107) **[awaiting the owner's decision]**
+## 90. What stands at a city (#1107) **[round 1; round 2 is section 93]**
+
+> **The owner, 2026-12-29:** the arrangements `Core`, `Quiet` and `Bare` and the layer on `V` are refused, everything stays on the map. In the looks with figures the ring goes (section 93). The page now shows round 2; the page of round 1 is in the history (`b28483e`), its frames stay.
 
 Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/img/city-signs/`](mockups/img/city-signs/), sources: [`mockups/src/city-signs/`](mockups/src/city-signs/)). The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87 and without the signals of section 88. `Today` is the client as it is. The inventory of the signs, the measurements and the readings are in #1107.
 
@@ -3436,3 +3438,45 @@ Three blind automated readers with four stills each (2, 5 and an earlier 1 with 
 **Recommendation: 1 Neatline.** It is drawn with the weights of the game and still reaches 83 to 101 % of the old signal at the far zoom in grey. If it is still too much, 4 Swelled line is the quieter one.
 
 **Open:** the outline. No DEC, protocol or simulation change.
+
+## 93. A city without the capacity ring (#1107, round 2) **[awaiting the owner's decision]**
+
+> **The owner, 2026-12-29, on round 1:** "Maybe it makes sense to remove the radial capacity indicators in the variants with figures? As it is, my information is simply duplicated and the interface gets overloaded."
+
+Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/img/city-signs-2/`](mockups/img/city-signs-2/), sources: [`mockups/src/city-signs/`](mockups/src/city-signs/)); it replaces the page of round 1. Everything stays on the map at all times: `Core`, `Quiet`, `Bare` and the layer on `V` are refused. Numbers, readings and cost: #1107.
+
+**The looks** ([busy front](mockups/img/city-signs-2/looks.jpg), [whole map](mockups/img/city-signs-2/map.jpg)). Three without a ring, with `Today` and two of round 1 beside them.
+
+| Look | Units and capacity | Accepted looks it touches |
+|---|---|---|
+| Today | a number on the helmet, a ring of places | |
+| E Count, ring (round 1) | the helmet, the ring and `5/8`: the units three times | none |
+| C Bar (round 1) | the helmet and a bar of places | none |
+| **G Foot (recommended)** | `5/8` at the foot of the city, once | **the helmet of a group that stands in a place loses its number**; on the road and in a fight it keeps it |
+| F Slash (runner-up) | the helmet says `5`, the edge goes on with `/8` | none |
+| H Room | the helmet says `5`, beside an open helmet `3`: how many still fit | none |
+
+**The edge of a place** takes over from the ring and keeps a least size on the screen. Own: one firm ivory line. The opponent's: two thin ones. Nobody's: one thin grey one. A province is smaller, with a thinner line and a grey name. The capital has a star on its edge. The strokes for a selection and for where a group can go run round the edge as they ran round the ring ([states](mockups/img/city-signs-2/states.jpg)).
+
+**What is written where.** An empty own city says `0/6`. A foreign or nobody's city says `/8`, never that places are free; with a known count `5/8`, with a range `1-2/3`. A province without units says nothing: every province holds 3. A recruit that arrives changes the figure at the moment it drops in.
+
+**An overfull city** ([warnings](mockups/img/city-signs-2/warnings.jpg), [the melting](mockups/img/city-signs-2/melting.jpg)). **This changes the owner's choice for signal 15** (section 88, form А): there is no ring any more for a second row to stand outside of. The extra places stay as amber blocks outside the edge at the left, one per unit too many, and the figure turns amber: `12/10`. The last block still empties over the 3 seconds before a unit is lost, and the blocks are hollow in the 5 safe seconds after a capture. Hunger to come (signal 18, form А) is unchanged: the charge that goes next is amber and melts, a broken link beside it.
+
+**Shapes changed where the readings showed a mix-up.** The accepted lozenge of the points was taken for a charge: the points stand in a **laurel**. The terrain chevrons on the helmet were taken for losses: they stand in a small **shield** on the edge. The `!` triangle was an alarm nobody could name: the `!` stands **inside the first empty charge** of the store, which is the thing that is missing.
+
+**No points on a capital (decided by the owner, 2026-12-29, "for now").** The map said `1` where the rules pay 3 (`capital_multiplier`). Nothing stands there now, on the own and on the enemy capital, in every look. The credit does not change, so the numbers on the map no longer add up to the gain in the top bar.
+
+**Two settings**, section Display of the settings and the settings in a match, both on by default ([all four](mockups/img/city-signs-2/settings.jpg)):
+
+- **`City names`**: the names of cities and provinces. Off, the buildings close up under the city. The name still shows for the place under the pointer, the selected one, and a place that an alert or a toast speaks of, as long as it speaks. In the tutorial the names are always on (proposal): its goals call places by name.
+- **`City capacity`** (proposal): off, the figures go, in G the helmet gets its number back and the store moves up to the edge. The place under the pointer, the selected one and an overfull city still show it.
+
+**Movement** (as in [`motion.md`](motion.md), section 8):
+
+> a setting is switched, or the pointer reaches or leaves a place whose sign is off; next frame; the name or the figure fades in place, the buildings close up; 160 ms `settle`; none; stays while it is due; one per place, all at once with the setting; cut by the opposite change, from where it is; less motion: at once; alpha and position only, no redraw
+
+> an overfull city is about to lose a unit; with the snapshot that says so; the last amber block empties from the top down; 3 s, linear, it is a clock; none; the block goes with the unit; one per city; cut when the unit leaves or there is room; less motion: the same, it is a clock and nothing leaves its place; one shape redrawn per city
+
+**Checked:** the grounds of the four pool maps at three zooms, own, foreign, nobody's and in fog, in grey, six colours, the recruit stack, a build with its hammer, the line-up of a fight. At the far zoom the edge of an own place keeps 4.7 : 1 against its ground (the ring today: 3.9). Weak spot: the thin edge of nobody's city falls to 2.0 on the brightest grounds; its own dark casing (6.5) carries it there.
+
+No DEC, protocol or simulation change.

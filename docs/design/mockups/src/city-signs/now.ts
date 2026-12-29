@@ -9,6 +9,8 @@ export const here: {
   drawn: Map<number, Drawn>;
   /** The places as the snapshot has them, for the measurements. */
   places: Map<number, Place>;
-  /** How far the ring steps out at the present zoom, css px, by node. */
+  /** How far the edge steps out at the present zoom, css px, by node. */
   steps: Map<number, number>;
-} = { today: true, look: 'now', drawn: new Map(), places: new Map(), steps: new Map() };
+  /** Places with a stroke round them now (selected, a target): their signs lie over it. */
+  marked: ReadonlySet<number>;
+} = { today: true, look: 'now', drawn: new Map(), places: new Map(), steps: new Map(), marked: new Set() };

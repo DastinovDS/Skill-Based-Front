@@ -25,7 +25,7 @@ const { svelte } = await load('@sveltejs/vite-plugin-svelte/src/index.js');
 const { build } = await load('vite/dist/node/index.js');
 
 /** The client's views that the mockups replace; `real:<name>` inside them is the client's own file. */
-const SWAPPED = ['fightView', 'nameView', 'intentView', 'entityView', 'shapes', 'bakedShapes', 'alertView', 'cityView', 'flowView', 'fogView'];
+const SWAPPED = ['fightView', 'nameView', 'intentView', 'entityView', 'shapes', 'bakedShapes', 'alertView', 'cityView', 'flowView', 'overlayView'];
 const swap = {
   name: 'swap-views',
   enforce: 'pre',

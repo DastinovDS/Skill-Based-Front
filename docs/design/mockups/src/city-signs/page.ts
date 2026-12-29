@@ -1,4 +1,4 @@
-/** The page of the mockup: one large view of the client's renderer; the arrangements, the looks and the signs as buttons. */
+/** The page of the mockup: one large view of the client's renderer; the looks and the two settings as buttons. */
 import { setReducedMotion } from '@client/render/motion.ts';
 import type { GeoFile } from '@client/map/geography.ts';
 import type { MapFile, PlayerColour } from '@client/protocol.gen.ts';
@@ -14,21 +14,26 @@ import { footprint } from '../recruit-at-city/stackView.ts';
 import { gate, Timeline } from '../recruit-at-city/timeline.ts';
 import { here } from './now.ts';
 import { marksNow, type PlaceId } from './places.ts';
-import { ARRANGEMENTS, SIGNS, signs, type ArrangementId, type Level, type SignId, type Way } from './signs.ts';
+import { SETTINGS, signs } from './signs.ts';
 import { MOMENTS, type Moment } from './states.ts';
 
-type SetId = 'today' | ArrangementId;
 const LOOKS: readonly { id: PlaceId; name: string; text: string }[] = [
-  { id: 'now', name: 'As today', text: 'The ring and the store as they are.' },
-  { id: 'A', name: 'A Firm', text: 'The same cells and charges with a least size, on a dark ground of their own.' },
-  { id: 'B', name: 'B Boxes', text: 'Compartments: what is there lies in them in the player’s colour.' },
-  { id: 'C', name: 'C Bar', text: 'The ring is only a wall; the room is a straight bar of cells under the city.' },
-  { id: 'D', name: 'D Figures', text: 'The room left and the store are written.' },
-  { id: 'E', name: 'E Count', text: 'As A, and the units of the places there are written beside the ring.' },
+  { id: 'now', name: 'Today', text: 'The client as it is.' },
+  { id: 'E', name: 'E Count, ring', text: 'Round 1: the places round the city, and the same in figures beside them.' },
+  { id: 'C', name: 'C Bar', text: 'Round 1: no figures, the places are a straight bar under the city.' },
+  { id: 'G', name: 'G Foot', text: 'The whole count stands at the foot of the city, the helmet above it has no number.' },
+  { id: 'F', name: 'F Slash', text: 'The helmet says how many stand there, the edge goes on with how many it holds.' },
+  { id: 'H', name: 'H Room', text: 'Only the room left is written, beside an open helmet.' },
 ];
+/** What the player does now: the strokes the client draws round a place for it. */
+const DOES = [
+  { id: 'none', name: 'Nothing' },
+  { id: 'selected', name: 'City selected' },
+  { id: 'targets', name: 'Where a group can go' },
+] as const;
+type DoesId = (typeof DOES)[number]['id'];
 /** `fit`: the whole map of the client at 1280 x 800. */
 const ZOOMS: Readonly<Record<string, number>> = { near: 1.7, normal: 1, fit: 0.6 };
-const KEY = 'v';
 
 interface MapData {
   readonly map: MapFile;
@@ -44,14 +49,11 @@ interface Reel {
 }
 
 const state = {
-  set: 'core' as SetId,
-  look: 'E' as PlaceId,
+  look: 'G' as PlaceId,
   m: 'busy',
   z: 'normal',
   c: 'lapis' as PlayerColour,
-  way: 'moment' as Way,
-  /** The signs the reader turned round against the arrangement. */
-  turned: new Set<SignId>(),
+  does: 'none' as DoesId,
   t: 0,
   grey: false,
   still: false,
@@ -71,14 +73,41 @@ let onMap = Object.keys(data.maps)[0] as string;
 const stage = new Stage(pageData(onMap));
 const inner = stage as unknown as { data: PageData; interaction(): MapInteraction };
 const quiet = inner.interaction().overlay();
-// The client's own marks of the selected place and of the one under the pointer.
+/** The places a group in the city in the middle of the moment could go to: the ones two roads away need a split. */
+let targets: { readonly of: string; readonly reach: number[]; readonly split: number[] } = { of: '', reach: [], split: [] };
+function targetsNow(): typeof targets {
+  const m = moment();
+  if (targets.of === m.id) return targets;
+  const { nodes, edges } = (data.maps[mapOf(m)] as MapData).map;
+  const from = [...nodes].sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]?.id ?? 0;
+  const next = (ids: readonly number[]): number[] => edges.flatMap((e) => (ids.includes(e.a) ? [e.b] : ids.includes(e.b) ? [e.a] : []));
+  const near = [...new Set(next([from]))];
+  const far = [...new Set(next(near))].filter((id) => id !== from && !near.includes(id));
+  targets = { of: m.id, reach: near, split: far };
+  return targets;
+}
+// The client's own strokes and light: the selected place, the one under the pointer, the ones in reach.
+let shown = { key: '', value: quiet };
 inner.interaction = () =>
   ({
-    overlay: () => ({
-      ...quiet,
-      selection: signs.selected === null ? null : { kind: 'node', id: signs.selected },
-      hover: null,
-    }),
+    overlay: () => {
+      const key = `${state.does}:${state.m}:${String(signs.selected)}:${String(signs.hover)}`;
+      if (key !== shown.key) {
+        const { reach, split } = state.does === 'targets' ? targetsNow() : { reach: [], split: [] };
+        shown = {
+          key,
+          value: {
+            ...quiet,
+            reach,
+            split,
+            selection: signs.selected === null ? null : { kind: 'node', id: signs.selected },
+            hover: signs.hover === null ? null : { node: signs.hover, group: null },
+          },
+        };
+        here.marked = new Set([...reach, ...split, ...(signs.selected === null ? [] : [signs.selected])]);
+      }
+      return shown.value;
+    },
     click: () => undefined,
     hover: () => undefined,
   }) as unknown as MapInteraction;
@@ -90,7 +119,7 @@ let busy: Promise<void> = Promise.resolve();
 
 const moment = (): Moment => MOMENTS.find((m) => m.id === state.m) ?? (MOMENTS[0] as Moment);
 const reel = (): Reel => reels[moment().film] as Reel;
-const today = (): boolean => state.set === 'today';
+const today = (): boolean => state.look === 'now';
 const zoomNow = (): number => ZOOMS[state.z] as number;
 
 const canvas = document.createElement('canvas').getContext('2d');
@@ -100,22 +129,19 @@ const nameSize: NameSize = (text) => {
   return { width: canvas.measureText(text).width + CAPTION.strokePx, height: 18 };
 };
 
-/** The level of a sign: the arrangement's, or turned round by the reader. */
-function levelOf(id: SignId): Level {
-  const levels = ARRANGEMENTS.find((a) => a.id === state.set)?.levels;
-  const own = levels?.[id] ?? 'always';
-  if (!state.turned.has(id)) return own;
-  return own === 'always' ? 'moment' : 'always';
-}
-
 /** Hands the choice to the views; nothing is built again. */
 function hand(): void {
   here.today = today();
-  here.look = today() ? 'now' : state.look;
+  here.look = state.look;
   signs.active = !today();
-  signs.way = state.way;
   signs.still = state.still;
-  for (const { id } of SIGNS) signs.levels[id] = levelOf(id);
+}
+
+/** The city in the middle of the moment. */
+function middle(): number | null {
+  const m = moment();
+  const { nodes } = (data.maps[mapOf(m)] as MapData).map;
+  return [...nodes].filter((n) => n.kind !== 'province').sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))[0]?.id ?? null;
 }
 
 // --- The state in the address ------------------------------------------------------------------------
@@ -125,24 +151,25 @@ function read(): void {
   const m = MOMENTS.find((x) => x.id === q.get('at'));
   const z = q.get('zoom');
   const t = q.get('t');
-  state.set = q.get('set') === 'today' ? 'today' : (ARRANGEMENTS.find((x) => x.id === q.get('set'))?.id ?? 'core');
-  state.look = LOOKS.find((x) => x.id === q.get('look'))?.id ?? 'E';
+  state.look = LOOKS.find((x) => x.id === q.get('look'))?.id ?? 'G';
   state.c = PLAYER_COLOUR_IDS.find((x) => x === q.get('colour')) ?? 'lapis';
-  state.way = q.get('way') === 'key' ? 'key' : 'moment';
-  state.turned = new Set(SIGNS.map((s) => s.id).filter((id) => (q.get('turned') ?? '').split(',').includes(id)));
+  state.does = DOES.find((x) => x.id === q.get('does'))?.id ?? 'none';
+  for (const { id } of SETTINGS) signs.on[id] = !(q.get('off') ?? '').split(',').includes(id);
   if (m !== undefined) state.m = m.id;
   state.z = z !== null && z in ZOOMS ? z : state.m === 'map' ? 'fit' : 'normal';
   state.t = t !== null && t !== '' && Number.isFinite(Number(t)) ? Number(t) : moment().still;
-  signs.selected = q.has('selected') ? Number(q.get('selected')) : null;
+  signs.selected = q.has('selected') ? Number(q.get('selected')) : state.does === 'selected' ? middle() : null;
+  signs.hover = q.has('hover') ? Number(q.get('hover')) : null;
   for (const [flag] of FLAGS) state[flag] = q.has(flag);
-  state.more = q.has('more') || state.grey || state.still || state.turned.size > 0 || state.way === 'key';
+  state.more = q.has('more') || state.grey || state.still || state.does !== 'none';
 }
 
 function write(): void {
-  const q = [`set=${state.set}`, `look=${state.look}`, `at=${state.m}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
+  const q = [`look=${state.look}`, `at=${state.m}`, `zoom=${state.z}`, `t=${String(Math.round(stage.tick))}`];
   if (state.c !== 'lapis') q.push(`colour=${state.c}`);
-  if (state.way === 'key') q.push('way=key');
-  if (state.turned.size > 0) q.push(`turned=${[...state.turned].join(',')}`);
+  if (state.does !== 'none') q.push(`does=${state.does}`);
+  const off = SETTINGS.filter((x) => !signs.on[x.id]).map((x) => x.id);
+  if (off.length > 0) q.push(`off=${off.join(',')}`);
   if (signs.selected !== null) q.push(`selected=${String(signs.selected)}`);
   for (const [flag] of FLAGS) if (state[flag]) q.push(flag);
   if (state.more) q.push('more');
@@ -191,7 +218,7 @@ async function load(t: number): Promise<void> {
     onMap = name;
   }
   hand();
-  signs.setMap(map);
+  signs.setMap(map.nodes.length);
   now.v = today() ? 'T0' : 'A';
   look.colours = [state.c, CONTRAST_COLOUR[state.c]];
   now.map = map;
@@ -209,23 +236,24 @@ function mark(): void {
   const press = (attr: string, value: string): void => {
     for (const b of document.querySelectorAll(`[data-${attr}]`)) b.setAttribute('aria-pressed', String(b.getAttribute(`data-${attr}`) === value));
   };
-  press('set', state.set);
-  press('look', today() ? 'now' : state.look);
+  press('look', state.look);
   press('at', state.m);
   press('zoom', state.z);
   press('colour', state.c);
-  press('way', state.way);
-  for (const { id } of SIGNS) document.querySelector(`[data-sign="${id}"]`)?.setAttribute('aria-pressed', String(today() || levelOf(id) === 'always'));
-  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-look],[data-sign],[data-way]')) b.disabled = today();
+  press('does', state.does);
+  for (const { id } of SETTINGS) {
+    const b = document.querySelector<HTMLButtonElement>(`[data-setting="${id}"]`);
+    b?.setAttribute('aria-pressed', String(today() || signs.on[id]));
+    if (b !== null) b.disabled = today();
+  }
   for (const [flag] of FLAGS) document.querySelector(`[data-flag="${flag}"]`)?.setAttribute('aria-pressed', String(state[flag]));
   $('more').setAttribute('aria-expanded', String(state.more));
   $('extra').hidden = !state.more;
   $('play').textContent = playing ? 'Pause' : 'Play';
-  const set = ARRANGEMENTS.find((x) => x.id === state.set);
-  const how = state.way === 'key' ? `Hold ${KEY.toUpperCase()} for the rest.` : 'Point at a city for the rest.';
-  $('cap').textContent = today() ? 'The client as it is.' : `${set?.text ?? ''} ${SIGNS.some((s) => levelOf(s.id) !== 'always') ? how : ''}`.trim();
+  const now = LOOKS.find((x) => x.id === state.look);
+  $('cap').textContent = `${now?.text ?? ''}${today() || SETTINGS.every((x) => signs.on[x.id]) ? '' : ' Point at a city for what is off.'}`;
   document.documentElement.classList.toggle('grey', state.grey);
-  $('view').setAttribute('aria-label', `${moment().name}, ${set?.name ?? 'Today'}. The arrow keys go from place to place, Enter selects.`);
+  $('view').setAttribute('aria-label', `${moment().name}, ${now?.name ?? ''}. The arrow keys go from place to place, Enter selects.`);
   const scrub = $<HTMLInputElement>('scrub');
   scrub.min = String(moment().from);
   scrub.max = String(moment().to);
@@ -268,27 +296,26 @@ const keep = (): void => {
 };
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-for (const s of [{ id: 'today' as SetId, name: 'Today' }, ...ARRANGEMENTS])
-  button(s.name, 'set', s.id, 'sets', () => {
-    keep();
-    const other = today() !== (s.id === 'today');
-    state.set = s.id;
-    state.turned.clear();
-    if (other) update();
-    else turn();
-  });
 for (const l of LOOKS)
   button(l.name, 'look', l.id, 'looks', () => {
+    keep();
+    const before = today();
     state.look = l.id;
-    turn();
+    if (before !== today()) update();
+    else turn();
   }, l.text);
+for (const x of SETTINGS)
+  button(x.name, 'setting', x.id, 'settings', () => {
+    signs.on[x.id] = !signs.on[x.id];
+    turn();
+  });
 for (const m of MOMENTS)
   button(m.name, 'at', m.id, 'moments', () => {
     const wide = m.id === 'map' || state.m === 'map';
     state.m = m.id;
     state.t = m.still;
     if (wide) state.z = m.id === 'map' ? 'fit' : 'normal';
-    signs.selected = null;
+    signs.selected = state.does === 'selected' ? middle() : null;
     update();
   });
 for (const z of Object.keys(ZOOMS))
@@ -304,15 +331,10 @@ for (const z of Object.keys(ZOOMS))
     mark();
     write();
   });
-for (const s of SIGNS)
-  button(s.name, 'sign', s.id, 'signs', () => {
-    if (state.turned.has(s.id)) state.turned.delete(s.id);
-    else state.turned.add(s.id);
-    turn();
-  }, `Held back, it shows when: ${s.moment}`);
-for (const [way, name] of [['moment', 'When it matters, or on hover'], ['key', `While ${KEY.toUpperCase()} is held`]] as const)
-  button(name, 'way', way, 'ways', () => {
-    state.way = way;
+for (const d of DOES)
+  button(d.name, 'does', d.id, 'does', () => {
+    state.does = d.id;
+    signs.selected = d.id === 'selected' ? middle() : null;
     turn();
   });
 for (const [flag, label] of FLAGS)
@@ -406,17 +428,6 @@ $('view').addEventListener('keydown', (e) => {
   e.preventDefault();
   awake = 1500;
   write();
-});
-const held = (down: boolean) => (e: KeyboardEvent) => {
-  if (e.key.toLowerCase() !== KEY || e.ctrlKey || e.metaKey || e.altKey) return;
-  signs.key = down;
-  awake = 1500;
-};
-window.addEventListener('keydown', held(true));
-window.addEventListener('keyup', held(false));
-window.addEventListener('blur', () => {
-  signs.key = false;
-  awake = 1500;
 });
 
 let last = 0;
