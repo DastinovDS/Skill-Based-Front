@@ -381,9 +381,9 @@ for (const retreat of ['none', 'round'] as const) {
     await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '400');
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
     // One of the own units in the line-up on the road stands for its group.
-    await page.mouse.click(365, 428);
+    await page.mouse.click(363, 466);
     await page.waitForTimeout(300);
-    await page.mouse.click(365, 428);
+    await page.mouse.click(363, 466);
     await page.mouse.move(1000, 700);
     await expect(page.locator('[role="menu"]')).toBeVisible();
     await page.waitForTimeout(500);
