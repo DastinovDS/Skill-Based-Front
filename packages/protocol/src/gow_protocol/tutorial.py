@@ -33,10 +33,9 @@ CHAPTER_IDS: Final = (
     "attack",
     "defence",
     "group-orders",
-    "rally-points",
     "supply-distribution",
 )
-"""The chapters in the order of the chapter select: the main road I to V, then Advanced I to III."""
+"""The chapters in the order of the chapter select: the main road I to V, then Advanced I and II."""
 
 type ChapterId = Literal[
     "units",
@@ -45,7 +44,6 @@ type ChapterId = Literal[
     "attack",
     "defence",
     "group-orders",
-    "rally-points",
     "supply-distribution",
 ]
 

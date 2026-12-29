@@ -2,7 +2,13 @@
   import { t, tf } from '../i18n/index.ts';
   import LapisButton from '../theme/LapisButton.svelte';
   import StoneOverlay from '../theme/StoneOverlay.svelte';
-  import { DEFAULT_KEYS, KEY_ACTIONS, keyLabel, type KeyAction } from './keyBindings.ts';
+  import {
+    DEFAULT_KEYS,
+    KEY_ACTIONS,
+    keyLabel,
+    UNLISTED_ACTIONS,
+    type KeyAction,
+  } from './keyBindings.ts';
   import { keyBindings as pageBindings, type KeyBindingsState } from './keyBindingsState.svelte.ts';
   import { FIXED_KEYS } from './settingsKeys.ts';
 
@@ -26,6 +32,10 @@
   let taken: string | null = null;
 
   const name = (action: KeyAction): string => t(`keys.action.${action}`);
+  const listed = KEY_ACTIONS.filter((action) => !UNLISTED_ACTIONS.has(action));
+  /** A swap is told only when the viewer can see the other action. */
+  const told = (other: KeyAction | null): other is KeyAction =>
+    other !== null && !UNLISTED_ACTIONS.has(other);
 
   function start(action: KeyAction): void {
     if (capturing === action) return;
@@ -60,7 +70,7 @@
     capturing = null;
     taken = event.code;
     const key = bindings.label(action);
-    if (result.kind === 'bound' && result.swapped !== null) {
+    if (result.kind === 'bound' && told(result.swapped)) {
       message = tf('keys.swapped', {
         action: name(action),
         key,
@@ -82,7 +92,7 @@
     const result = bindings.reset(action);
     const key = bindings.label(action);
     message =
-      result.kind === 'bound' && result.swapped !== null
+      result.kind === 'bound' && told(result.swapped)
         ? tf('keys.swapped', {
             action: name(action),
             key,
@@ -107,7 +117,7 @@
   <p class="dlg-p hint">{t('keys.hint')}</p>
 
   <ul class="binds">
-    {#each KEY_ACTIONS as action (action)}
+    {#each listed as action (action)}
       {@const label = bindings.label(action)}
       {@const changed = bindings.keys[action] !== DEFAULT_KEYS[action]}
       <li>

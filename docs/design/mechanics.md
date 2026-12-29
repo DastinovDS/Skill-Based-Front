@@ -397,7 +397,7 @@ Implementation: #242 (`SIM_VERSION` 7, `PROTOCOL_VERSION` 11). The details that 
   give. It names nothing hidden, as the path of a reachable node. No rule changes (`SIM_VERSION` unchanged).
 - The auto-merge event `groups_merged` carries the node (`node`), like a manual merge, only to the owner.
 - A recruit that is given an order to move on the same tick has already left the node and does not merge.
-- One command for several groups (a rally to an own node at half price, a synchronized arrival elsewhere) and a recruit rally point: DEC-48 (#896, section 5), [accepted] (owner, 2026-11-09 and 2026-11-10).
+- One command for several groups (a rally to an own node at half price, a synchronized arrival elsewhere) and a recruit rally point (switched off in the played ruleset since #1099): DEC-48 (#896, section 5), [accepted] (owner, 2026-11-09 and 2026-11-10).
 
 Alternatives (not chosen):
 - **A front fight** (for later, at the owner's word): in a fight each side takes part with no more units than the capacity of the node of the fight; the rest wait. The stack limit is then not needed, a big group simply does not realize its strength.
@@ -1586,7 +1586,7 @@ The simulation, the protocol and the bots are implemented (#904, `SIM_VERSION` 4
 
 **Owner decision of 2026-11-11 (#940, #941) [accepted]:** (10) **a planned group order splits nothing.** In a planned attack (item F) a member too big for every path to `dest` (DEC-20, item D) is dropped with `STACK_LIMIT` for that member only, as before owner decision (9); the other members go as usual; a command without a valid member is rejected as a whole with the first member's code (as row S6). Ordinary group orders (an ordinary attack and a rally) keep the automatic split of owner decision (9) unchanged (rows S5, S14, S15, R8). Reason (owner): a planned order must never be given to a node the group cannot reach without a split; the client stops offering the split for the planned order of a single group (a single planned `Move` already answers `STACK_LIMIT`, DEC-20, D2). Rows P10 (changed) and P11 (new). Implemented in #941 (`SIM_VERSION` 52, `PROTOCOL_VERSION` 52: the description of the `ack` member only).
 
-**Owner decision of 2026-12-29 [accepted], not in the ruleset yet (#1099):** (11) **the recruit rally point leaves the game for now** ("useless in 1v1"): `recruit.rally_point = false` in the main ruleset. The code stays behind the flag, for a mode with many players. Group orders (items A to F) do not change. Until #1099 is done, `mvp-7` and `test-short` still have the point on, and items H and J below describe what the game does.
+**Owner decision of 2026-12-29 [accepted] (#1099):** (11) **the recruit rally point leaves the game for now** ("useless in 1v1"): `recruit.rally_point = false` in the main ruleset. The code stays behind the flag, for a mode with many players. Group orders (items A to F) do not change. Since #1099 `mvp-7` and `test-short` have the point off (no `SIM_VERSION` change: only a ruleset value; `PROTOCOL_VERSION` 58: the tutorial chapter `rally-points` is gone).
 
 **A. The owner's decisions [accepted]** (2026-11-09)
 
@@ -1663,7 +1663,7 @@ Reading of item A2 **[accepted]** (it follows from the owner's numbers): the rou
 
 **H. The recruit rally point [accepted]** (item A5)
 
-To be switched off in the played ruleset (owner 2026-12-29, decision (11), #1099; not in the ruleset yet). The rule below stays for a ruleset with the flag on.
+Switched off in the played ruleset (owner 2026-12-29, decision (11), #1099). The rule below stays for a ruleset with the flag on.
 
 1. **The flag:** `recruit.rally_point` (optional, `false` when absent and left out of `ruleset_hash()` at `false`, like `combat.retreat`, DEC-40). Under `false` the command gives `INVALID_ARGUMENT` (owner decision (8)) and no recruit walks. The walk price is the key `recruit.rally_cost` (item J).
 2. **The command** `SetRallyPoint(node, target)`: the own city `node` sends its new units to the own node `target`; `target = None` clears it. Checks in order: `node` not found or hidden (`NOT_FOUND_OR_HIDDEN`), not own (`NOT_OWNER`), a province (`NOT_CITY`), no barracks (`NO_BARRACKS`); `target` not found (`NOT_FOUND_OR_HIDDEN`), not own (`NOT_OWNER`), equal to `node` (`INVALID_ARGUMENT`); clearing a city without a point or setting the same point again (`NO_CHANGE`). No path is required at setting time: the point is persistent.
@@ -1685,7 +1685,7 @@ To be switched off in the played ruleset (owner 2026-12-29, decision (11), #1099
 
 - An optional section `[group_order]`: absent means `GroupMove` gives `INVALID_ARGUMENT` (owner decision (8)) and the section is left out of `ruleset_hash()`, so every older ruleset keeps its hash and golden replays. Keys: `max_groups = 16` (the protocol bound of the list), `rally_pct = 50` (the price of item A2 in percent of `orders.cost.move`; the attack price has no key, it is the move price per group).
 - `recruit.rally_point = false` (optional, item H1) and `recruit.rally_cost = 50` (hundredths of CP per walking unit, `0..orders.cost.move`; read only when `rally_point = true`; both left out of `ruleset_hash()` at `rally_point = false`).
-- Values: both on in the main ruleset `mvp-7` (the playtested ruleset; the flags let the owner switch either off) and in its 60-second E2E copy `test-short` (the client PR of #896), off in every other ruleset. `mvp-7`'s hash changes, the old hash stays in `rulesets/archive/` (and so does `test-short`'s). Alternative: a separate test ruleset `mvp-7-group` with both on.
+- Values (since #1099 the rally point is off everywhere, decision (11); the group order stays): both on in the main ruleset `mvp-7` (the playtested ruleset; the flags let the owner switch either off) and in its 60-second E2E copy `test-short` (the client PR of #896), off in every other ruleset. `mvp-7`'s hash changes, the old hash stays in `rulesets/archive/` (and so does `test-short`'s). Alternative: a separate test ruleset `mvp-7-group` with both on.
 
 **K. The client [accepted]** (keys: item A6; the rest and the look: the owner, 2026-11-10)
 

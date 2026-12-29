@@ -10,7 +10,7 @@ document, ``NULL``: nothing done yet). Two writers, so a client cannot claim a c
 Plain functions over a session, no I/O of their own: callable from a thread.
 """
 
-from typing import Final, Literal
+from typing import Any, Final, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError
 from sqlalchemy.orm import Session
@@ -18,8 +18,8 @@ from sqlalchemy.orm import Session
 from gow_protocol.tutorial import CHAPTER_IDS, ChapterId
 from gow_server.models import Player
 
-type HintId = Literal["H1", "H2", "H3", "H4", "H5"]
-HINT_IDS: Final[tuple[HintId, ...]] = ("H1", "H2", "H3", "H4", "H5")
+type HintId = Literal["H1", "H2", "H3", "H4"]
+HINT_IDS: Final[tuple[HintId, ...]] = ("H1", "H2", "H3", "H4")
 """The hints of the first match (section 5)."""
 
 MATCH_ID: Final = r"^[0-9]{1,18}$"
@@ -64,13 +64,27 @@ def _known_hints(hints: list[HintId]) -> list[HintId]:
     return [h for h in HINT_IDS if h in hints]
 
 
+def _without_unknown_ids(document: dict[str, Any]) -> dict[str, Any]:
+    """``document`` without the chapter and hint ids that no longer exist (the rest is kept)."""
+    out = dict(document)
+    for key, known in (("done", CHAPTER_IDS), ("hints", HINT_IDS)):
+        values: object = out.get(key)
+        if isinstance(values, list):
+            out[key] = [v for v in cast("list[object]", values) if v in known]
+    return out
+
+
 def read(player: Player) -> TutorialProgress:
-    """The progress of ``player``; a missing or unreadable document is the empty progress."""
+    """The progress of ``player``; a missing or unreadable document is the empty progress.
+
+    A chapter or a hint that was removed from the game is left out, so the rest of what the player
+    has done survives (#1099).
+    """
     if player.tutorial is None:
         return TutorialProgress()
     try:
-        return TutorialProgress.model_validate(player.tutorial)
-    except ValidationError:  # a chapter that no longer exists: never block the player
+        return TutorialProgress.model_validate(_without_unknown_ids(player.tutorial))
+    except ValidationError:  # never block the player
         return TutorialProgress()
 
 

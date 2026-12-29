@@ -2684,7 +2684,7 @@ The two account pages of the Lapis round 2 mockup (`out-of-game-style-r2.html`, 
 
 ## 68. The group order and the recruit rally point (DEC-48, #896) **[implemented]**
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the rally point is switched off (DEC-48, item H; #1099); the group order stays.
+> **Changed by the owner, 2026-12-29 (section 88):** the rally point is switched off (DEC-48, item H; #1099), so nothing of it below is shown in a match of the played ruleset; the group order stays.
 
 The owner's choice from mockup round 1 [`mockups/group-order.html`](mockups/group-order.html) (mechanics.md, DEC-48, item K8), drawn in the Engraved language; every number comes from the server (`ack.members`, `OrderView.group_order`, `depart_tick`, `arrive_tick`, `NodeView.rally_point`), the price before the click is the `ruleset_public` arithmetic of item A2.
 
@@ -2716,7 +2716,7 @@ The owner's choice of 2026-11-10 from mockup rounds 1 and 2 of #919 (`mockups/ou
 
 ## 70. The rally walk price and the VP credit: W10 and P1 (#930, #928 items 7 and 10) **[accepted]** (owner 2026-11-10) **[implemented]**
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the rally point is switched off (#1099), so no walk price or walk mark is drawn.
+> **Changed by the owner, 2026-12-29 (section 88):** the rally point is switched off (#1099), so no walk price or walk mark is drawn.
 
 The owner's choice of 2026-11-10 from mockup round 1 of #930 (`mockups/in-match-cp-vp.html`): item 7 is **W10 "Plan, due, pay"**, item 10 is **P1 "Ruled rail"** with both sides' gains and the roll at the credit. The four open questions took their defaults: every queued walker is earmarked; the own server event `rally_walk_paid` marks the charge (#934); both sides' gains are shown; the credit timing comes from `ruleset_public.victory.vp_period_ticks`.
 
@@ -2856,7 +2856,7 @@ The style-fit list, the variants dropped before the page, the table with estimat
 
 ## 77. The tutorial round: hint card, goal mark, chapter screens, match hints (#806) **[accepted: Leader, Compass, Sheet, Seal, Charter, Leader; owner 2026-11-13]**
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** hint H5 and the chapter "Rally points" leave with the rally point (#1099).
+> **Changed by the owner, 2026-12-29 (section 88):** hint H5 and the chapter "Rally points" leave with the rally point (#1099).
 >
 > **The result and the chapter select, form А on every screen (owner, 2026-12-29; #1104, not in the client yet):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals. The finished look: section 95.
 
@@ -2896,8 +2896,8 @@ ringed with their words as labels; with "Less motion" that last state at once).
 - **Chapter select: Charter** (round 5, section 77.1; it replaces the Road). The client's top bar (the brand is the
   way back to the main menu) over a stone sheet of seals: the main rule I to V ends in an ivory arrow at the first
   match's seal (the enemy star in a minium rim, larger than the chapters', open at any time); the Advanced rule drops
-  from it after V and branches to three seals ("Advanced"). A seal is the result screen's seal with the chapter's menu
-  icon (`hud/icons.ts`; Advanced III takes the road sign) and numeral: an empty dashed seat with a lock while closed, a
+  from it after V and branches to two seals ("Advanced"). A seal is the result screen's seal with the chapter's menu
+  icon (`hud/icons.ts`; Advanced II takes the road sign) and numeral: an empty dashed seat with a lock while closed, a
   dark seal while open, the Compass on the next one, pressed in ivory with the check lozenge when done; the chosen one
   carries the plinth's way marker. Under the seals the detail: eyebrow, name, one line, Start (Replay, Play, Play again;
   "Locked" for a closed one), "First match" (a secondary button with the star) and "Rules".

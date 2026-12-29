@@ -9,7 +9,6 @@
  * - H4, strike together: an own group joins a fight that already had a round (`groups` of the
  *   fight grows while `last_round` is set and later than the contact: the plains take their charge
  *   in the tick of contact, DEC-45, which is no round of shots).
- * - H5, rally point: the third own `recruited` in a city without `rally_point`.
  *
  * Whether a hint was shown, the hints are off or an Advanced chapter is done is the coach's
  * question (`hintCoach.svelte.ts`).
@@ -19,8 +18,6 @@ import type { HintId } from './progress.ts';
 
 /** H1 shows this many seconds into the match. */
 export const BIGGER_MAP_AFTER_S = 5;
-/** H5 shows at this own recruit in a city without a rally point. */
-export const RALLY_AFTER_RECRUITS = 3;
 
 /** A hint ready to show: what it says and where it points. */
 export interface HintShow {
@@ -35,7 +32,7 @@ export interface HintShow {
   readonly hud: 'stance' | 'cp' | null;
 }
 
-const ORDER: readonly HintId[] = ['H1', 'H2', 'H3', 'H4', 'H5'];
+const ORDER: readonly HintId[] = ['H1', 'H2', 'H3', 'H4'];
 
 function show(id: HintId, at: Partial<Omit<HintShow, 'id'>>): HintShow {
   return { id, variant: null, node: null, road: null, hud: null, ...at };
@@ -52,7 +49,6 @@ export class HintWatcher {
   #view: View | null = null;
   /** The fights of the previous snapshot: their own groups. */
   #fights = new Map<string, ReadonlySet<string>>();
-  #recruits = 0;
 
   constructor(map: MapFile, me: PlayerId, tickHz: number) {
     this.#map = map;
@@ -91,13 +87,6 @@ export class HintWatcher {
       this.#fire(show('H3', { variant: 'charges', hud: 'stance' }));
     } else if (msg.kind === 'cp_burned') {
       this.#fire(show('H3', { variant: 'cp', hud: 'cp' }));
-    } else if (msg.kind === 'recruited') {
-      const node = msg.data['node'];
-      if (typeof node !== 'number') return;
-      // A city with a rally point sends its recruits on by themselves: they do not count.
-      if (this.#view?.nodes[node]?.rally_point != null) return;
-      this.#recruits += 1;
-      if (this.#recruits >= RALLY_AFTER_RECRUITS) this.#fire(show('H5', { node }));
     }
   }
 

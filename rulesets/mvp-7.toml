@@ -12,8 +12,9 @@
 #   100 -> 50 and every period of [stances.cp_period_ticks] halved (economy 200 -> 100, balance 100 -> 50, war 80 ->
 #   40), so a player with 0.5 CP no longer waits for a whole quantum to pay a 1 CP order. The capital and factory
 #   periods, the CP cap and every price are unchanged;
-# - the group order and the recruit rally point (DEC-48, #896; owner decision 2026-11-10): the section [group_order]
-#   at the end (GroupMove, ReleasePlan disabled) and recruit.rally_point = true with recruit.rally_cost = 50.
+# - the group order (DEC-48, #896; owner decision 2026-11-10): the section [group_order] at the end (GroupMove,
+#   ReleasePlan disabled). The recruit rally point of DEC-48 is off (no recruit.rally_point key, #1099; owner
+#   decision 2026-12-29);
 # - no leaf shift lever (DEC-50, #929; owner decision 2026-11-10, #928 item 8), edited in place: supply.leaf_shift =
 #   false, the level of the supply flow stays at the front leaves and SetLeafShift is rejected (INVALID_ARGUMENT).
 # - the own capital always sees the enemy on its land (DEC-51, #1103; owner decision 2026-12-29): vision.capital_land
@@ -189,12 +190,9 @@ leaf_shift = false # DEC-50: no SetLeafShift, the shift is always 0 (absent: tru
 unit_ticks = 30 # 3 s per unit
 queue_max = 3 # units in a city's queue, including the current one; otherwise QUEUE_FULL is rejected
 refund_started_pct = 50 # refund for a cancelled unit in production: half
-# DEC-48, item H (#896): SetRallyPoint(node, target) sends the new units of an own city with a barracks to the own
-# node target, each alone along its fastest own path (setting and clearing the point are free). A unit pays
-# rally_cost when it leaves the city, in the tick after it appears; with fewer CP it gets no order and merges with
-# the city's group (event rally_walk_no_cp to its owner). A captured point is cleared (rally_point_cleared).
-rally_point = true
-rally_cost = 50 # 0.5 CP per walking unit, hundredths (0..orders.cost.move)
+# DEC-48, item H: the recruit rally point (SetRallyPoint) is switched off (#1099, owner decision 2026-12-29:
+# of no use in 1v1): recruit.rally_point is false, its value when the key is absent (left out like every key at
+# its default), so SetRallyPoint is rejected (INVALID_ARGUMENT). The rule stays behind the flag.
 
 [victory]
 # Victory condition (DEC-03, #9; mechanics.md, section 11).

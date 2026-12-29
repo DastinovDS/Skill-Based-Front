@@ -686,7 +686,6 @@ export interface components {
       | 'attack'
       | 'defence'
       | 'group-orders'
-      | 'rally-points'
       | 'supply-distribution';
     /**
      * CityUpgradesPublic
@@ -966,7 +965,7 @@ export interface components {
       detail?: components['schemas']['ValidationError'][];
     };
     /** @enum {string} */
-    HintId: 'H1' | 'H2' | 'H3' | 'H4' | 'H5';
+    HintId: 'H1' | 'H2' | 'H3' | 'H4';
     /** InviteOut */
     InviteOut: {
       /** Code */

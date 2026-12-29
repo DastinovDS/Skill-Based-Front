@@ -657,36 +657,6 @@ def test_group_orders_plays_at_the_documented_ticks() -> None:
     assert p.end is not None and p.end.tick == 247 and p.end.winner == 0  # the goal waits for A1.5
 
 
-def test_rally_points_plays_at_the_documented_ticks() -> None:
-    def student(p: Play) -> None:
-        cp = p.view().me.cp
-        if p.beat == "1" and p.runner.paused:
-            target = p.ids["Fernhold"]
-            p.order(wire.SetRallyPointCmd(node=p.ids["Highhold"], target=target))
-        elif p.beat == "2" and p.runner.paused:
-            p.order(wire.RecruitCmd(node=p.ids["Highhold"]))
-        elif p.beat == "2" and p.once("second"):
-            p.order(wire.RecruitCmd(node=p.ids["Highhold"]))
-            p.deny(wire.RecruitCmd(node=p.ids["Highhold"]))  # two at most
-        if p.tick in (1, 2, 3, 32, 62):
-            assert cp == {1: 300, 2: 200, 3: 100, 32: 50, 62: 0}[p.tick]
-
-    allowed = {
-        "1": only(("set_rally_point", "Highhold", "Fernhold")),
-        "2": only(("recruit", "Highhold")),
-        "3": only(("recruit", "Highhold")),
-    }
-    p = Play("rally-points", allowed, free=stance)
-    p.play(student)
-    assert p.beats == [(0, "1"), (1, "2"), (32, "3")]
-    assert [e.tick for e in p.seen("recruited", player=0)] == [31, 61]
-    assert [e.tick for e in p.seen("rally_walk_paid", player=0)] == [32, 62]
-    fernhold = p.ids["Fernhold"]
-    assert [e.tick for e in p.seen("groups_merged", node=fernhold)] == [191, 221]
-    assert p.size("Fernhold") == (3, 3)
-    assert p.end is not None and p.end.tick == 222 and p.end.winner == 0
-
-
 def test_supply_distribution_plays_at_the_documented_ticks() -> None:
     def student(p: Play) -> None:
         continues(p, "1", "2", "3", "5")

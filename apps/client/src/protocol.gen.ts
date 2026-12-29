@@ -99,14 +99,7 @@ export type OrderKind = 'rally' | 'attack';
  */
 export type EndReason = 'capital_captured' | 'timer' | 'forfeit' | 'disconnect' | 'double_defeat';
 export type ChapterId =
-  | 'units'
-  | 'economy'
-  | 'building'
-  | 'attack'
-  | 'defence'
-  | 'group-orders'
-  | 'rally-points'
-  | 'supply-distribution';
+  'units' | 'economy' | 'building' | 'attack' | 'defence' | 'group-orders' | 'supply-distribution';
 export type Terrain = 'plains' | 'forest' | 'mountains';
 /**
  * Kind of a node (DEC-22, item 1; DEC-23, item 1): its capacity is ``capacity.by_kind``.
@@ -1989,7 +1982,7 @@ export interface Goal {
   all: [Trigger, ...Trigger[]];
 }
 
-export const PROTOCOL_VERSION = 57;
+export const PROTOCOL_VERSION = 58;
 export const CLOSE_PROTOCOL_VERSION = 4001;
 export const CLOSE_REPLACED = 4009;
 export const CLOSE_NO_MATCH = 4004;

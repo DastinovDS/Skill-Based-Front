@@ -71,7 +71,7 @@ describe('RulesScreen', () => {
       'Fights and planned orders',
       'Winning',
       'Terrain and forts',
-      'Group orders and rally points',
+      'Group orders',
       'Capacity and attrition',
       'Bigger maps are faster',
       'Also',
@@ -89,7 +89,7 @@ describe('RulesScreen', () => {
     expect(section(target, 'Terrain and forts')).toContain(
       `takes 1${nb}charge for every 3${nb}units, rounded up`,
     );
-    expect(section(target, 'Group orders and rally points')).toContain(`0.5${nb}CP a walk`);
+    expect(section(target, 'Group orders')).toContain(`0.5${nb}CP a walk`);
   });
 
   it('leaves out what the ruleset does not have', async () => {
@@ -102,7 +102,7 @@ describe('RulesScreen', () => {
       }),
     );
     expect(section(target, 'Fights and planned orders')).not.toContain('No retreat');
-    expect(target.textContent).not.toContain('Group orders and rally points');
+    expect(target.textContent).not.toContain('Group orders');
   });
 
   it('says when the rules cannot be read, and tries again', async () => {

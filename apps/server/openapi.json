@@ -1398,7 +1398,6 @@
           "attack",
           "defence",
           "group-orders",
-          "rally-points",
           "supply-distribution"
         ]
       },
@@ -2038,8 +2037,7 @@
           "H1",
           "H2",
           "H3",
-          "H4",
-          "H5"
+          "H4"
         ]
       },
       "InviteOut": {
@@ -3200,7 +3198,7 @@
               "$ref": "#/components/schemas/HintId"
             },
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 4,
             "title": "Hints"
           },
           "hints_off": {

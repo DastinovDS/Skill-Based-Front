@@ -62,7 +62,9 @@ describe('KeysDialog (#966)', () => {
 
   it('lists every rebindable action with its key and the fixed keys', () => {
     render();
-    expect(document.querySelectorAll('button.cap')).toHaveLength(14);
+    expect(document.querySelectorAll('button.cap')).toHaveLength(13);
+    // The rally point is off in the played ruleset (#1099): its key is not offered.
+    expect(document.body.textContent).not.toContain('Rally point');
     expect(cap('Recruit').textContent.trim()).toBe('R');
     expect(cap('Mark a problem').textContent.trim()).toBe('F8');
     expect(cap('Go to the alert').textContent.trim()).toBe('Space');
@@ -84,6 +86,15 @@ describe('KeysDialog (#966)', () => {
     expect(cap('Recruit').textContent.trim()).toBe('X');
     expect(cap('Cancel, undo').textContent.trim()).toBe('R');
     expect(status()).toBe('Recruit is on X now; Cancel, undo moved to R.');
+  });
+
+  it('takes the key of an unlisted action without naming it', () => {
+    const { bindings } = render();
+    cap('Recruit').click();
+    flushSync();
+    press(cap('Recruit'), 'KeyP');
+    expect(bindings.keys).toEqual({ ...DEFAULT_KEYS, recruit: 'KeyP', rally: 'KeyR' });
+    expect(status()).toBe('Recruit is on P now.');
   });
 
   it('Esc cancels the capture and does not close the dialog', () => {

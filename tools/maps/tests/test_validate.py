@@ -317,7 +317,7 @@ TUTORIAL_MAPS = sorted((REPO / "maps" / "tutorial").glob("*.json"))
 
 def test_tutorial_maps_pass_the_structural_checks(capsys: pytest.CaptureFixture[str]) -> None:
     files = [str(p) for p in TUTORIAL_MAPS]
-    assert len(files) == 8
+    assert len(files) == 7
     ruleset = str(ROOT_RULESETS / "mvp-7.toml")
     assert main(["validate", "--checks", "tutorial", "--ruleset", ruleset, *files]) == 0
     # built for one lesson each, they fail the design checks of a played map by design

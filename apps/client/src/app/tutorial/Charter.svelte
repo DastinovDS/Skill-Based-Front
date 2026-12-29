@@ -54,7 +54,7 @@
   let failure = $state<MessageKey | null>(null);
 
   const isAdvanced = (seat: CharterSeat): boolean =>
-    seat === 'group-orders' || seat === 'rally-points' || seat === 'supply-distribution';
+    seat === 'group-orders' || seat === 'supply-distribution';
   const nameOf = (seat: CharterSeat): string =>
     seat === 'match' ? t('tutorial.match.name') : chapterName({ id: seat });
   const eyebrowOf = (seat: CharterSeat): string =>
@@ -135,7 +135,7 @@
   const dMain = `M${String(ix - 92)} ${String(iy)}L${String(mx)} ${String(my)}`;
   const dSide =
     `M${String(fx)} ${String(fy)}L${String(fx)} ${String(SIDE_Y)}M${String(SEAT['group-orders'][0])} ${String(SIDE_Y)}L${String(SEAT['supply-distribution'][0])} ${String(SIDE_Y)}` +
-    (['group-orders', 'rally-points', 'supply-distribution'] as const)
+    (['group-orders', 'supply-distribution'] as const)
       .map(
         (seat) =>
           `M${String(SEAT[seat][0])} ${String(SIDE_Y)}L${String(SEAT[seat][0])} ${String(SEAT[seat][1])}`,

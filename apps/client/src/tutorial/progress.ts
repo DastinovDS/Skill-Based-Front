@@ -7,9 +7,9 @@ import type { TutorialFlagsWire, TutorialProgressWire } from '../api/http.ts';
 import type { ChapterId } from '../protocol.gen.ts';
 import { ADVANCED_CHAPTERS, isChapterId, MAIN_CHAPTERS } from './chapters.ts';
 
-/** The hints of the first match (section 5): H1 to H5. */
-export type HintId = 'H1' | 'H2' | 'H3' | 'H4' | 'H5';
-export const HINT_IDS: readonly HintId[] = ['H1', 'H2', 'H3', 'H4', 'H5'];
+/** The hints of the first match (section 5): H1 to H4. */
+export type HintId = 'H1' | 'H2' | 'H3' | 'H4';
+export const HINT_IDS: readonly HintId[] = ['H1', 'H2', 'H3', 'H4'];
 
 export interface TutorialProgress {
   readonly v: 1;

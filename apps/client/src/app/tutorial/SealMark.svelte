@@ -2,7 +2,7 @@
   import { t } from '../../i18n/index.ts';
 
   interface Props {
-    /** The chapter numeral (I to V, or I to III on the Advanced road). */
+    /** The chapter numeral (I to V, or I and II on the Advanced road). */
     n: string;
     /** An Advanced chapter: "ADV" over the numeral. */
     advanced?: boolean;

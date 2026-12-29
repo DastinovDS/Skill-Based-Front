@@ -153,7 +153,6 @@ export const HINT_SHOTS: readonly { name: string; scene: string; tick: number; h
   { name: 'H3', scene: 'artery', tick: 2400, hint: 'H3' },
   { name: 'H3cp', scene: 'artery', tick: 2400, hint: 'H3cp' },
   { name: 'H4', scene: 'artery', tick: 2400, hint: 'H4,4' },
-  { name: 'H5', scene: 'artery', tick: 2400, hint: 'H5,6' },
 ];
 
 /**

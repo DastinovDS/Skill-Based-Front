@@ -489,8 +489,10 @@ def test_an_absent_key_means_off_and_is_not_hashed() -> None:
     section = data["vision"]
     assert isinstance(section, dict) and "capital_land" not in section
     assert parse_ruleset(data) == OFF
-    # The hash mvp-7 had before the key (rulesets/archive/), so older replays keep their rules.
-    archived = [p for p in (RULESETS / "archive").glob("*.toml") if p.stem == ruleset_hash(OFF)]
+    # The hash mvp-7 had before the key (rulesets/archive/), so older replays keep their rules. It
+    # still had the rally point then (switched off later, #1099).
+    then = replace(OFF, recruit=replace(OFF.recruit, rally_point=True, rally_cost=50))
+    archived = [p for p in (RULESETS / "archive").glob("*.toml") if p.stem == ruleset_hash(then)]
     assert len(archived) == 1 and ruleset_hash(ON) != ruleset_hash(OFF)
 
 

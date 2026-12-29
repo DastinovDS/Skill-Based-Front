@@ -2,10 +2,11 @@
 row and the maps. The chapters themselves, played to their goals: ``test_tutorial_chapters.py``."""
 
 import asyncio
+import json
 import shutil
 import sqlite3
 from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -456,6 +457,26 @@ def test_progress_flags_are_saved_and_two_players_do_not_share(settings: Setting
     # Survives a restart of the server (the progress is in the database).
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/me/tutorial", headers=first).json() == saved
+
+
+def test_progress_keeps_the_rest_when_a_chapter_or_hint_is_gone(settings: Settings) -> None:
+    stored = {
+        "done": ["units", "rally-points", "group-orders"],
+        "offer_off": True,
+        "first_match": True,
+        "first_match_id": "12",
+        "hints": ["H1", "H5", "H3"],
+        "hints_off": False,
+    }
+    kept = {**stored, "done": ["units", "group-orders"], "hints": ["H1", "H3"]}
+    with TestClient(create_app(settings)) as client:
+        headers = _guest(client, "pupil")
+        with closing(sqlite3.connect(settings.database_url.removeprefix("sqlite:///"))) as db, db:
+            db.execute("UPDATE players SET tutorial = ?", (json.dumps(stored),))
+        assert client.get("/api/me/tutorial", headers=headers).json() == kept
+        flags = {key: value for key, value in kept.items() if key != "done"}
+        put = client.put("/api/me/tutorial", json=flags, headers=headers)
+        assert put.json() == kept
 
 
 @pytest.mark.parametrize(

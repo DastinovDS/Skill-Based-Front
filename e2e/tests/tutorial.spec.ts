@@ -279,7 +279,7 @@ test('the rules from the chapter select, and the first match with its hints acro
   await player.close();
 });
 
-test('the cards that answer an order show nothing while the army walks (P2: A1.3, A2.3, IV.9)', async ({
+test('the cards that answer an order show nothing while the army walks (P2: A1.3, IV.9)', async ({
   browser,
   baseURL,
 }) => {
@@ -294,14 +294,6 @@ test('the cards that answer an order show nothing while the army walks (P2: A1.3
 
   const mapOf = async (name: string): Promise<MapFile> =>
     (await (await page.request.get(`/api/maps/${name}`)).json()) as MapFile;
-  const leave = async (): Promise<void> => {
-    await page.getByRole('button', { name: 'Exit', exact: true }).click();
-    await page
-      .getByRole('alertdialog', { name: 'Leave the chapter?' })
-      .getByRole('button', { name: 'Leave the chapter' })
-      .click();
-    await expect(page.getByRole('radio', { name: /Chapter I:/ })).toBeVisible({ timeout: 30_000 });
-  };
   const node = (map: MapFile, name: string): number => {
     const found = map.nodes.find((n) => n.name === name);
     if (found === undefined) throw new Error(name);
@@ -331,25 +323,6 @@ test('the cards that answer an order show nothing while the army walks (P2: A1.3
   await expect(seal).toBeVisible({ timeout: 30_000 });
   await seal.getByRole('button', { name: 'All chapters' }).click();
   await expect(page.getByRole('radio', { name: /Chapter I:/ })).toBeVisible({ timeout: 30_000 });
-
-  // A2.3: the rally point and the recruits are given, the card "walking" is not shown.
-  await page.getByRole('button', { name: 'How to play' }).click();
-  await page.getByRole('radio', { name: /Rally points/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  const rally = await mapOf('tut-rally');
-  await card(page, 'rally point');
-  await player.clickNode(rally, node(rally, 'Highhold'));
-  await page.keyboard.press('KeyP');
-  await player.clickNode(rally, node(rally, 'Fernhold'));
-  await card(page, 'to recruit two');
-  await player.clickNode(rally, node(rally, 'Highhold'));
-  await page.keyboard.press('KeyR');
-  await page.keyboard.press('KeyR');
-  await page.waitForTimeout(4500);
-  await expect(plate.filter({ hasText: 'is walking to Fernhold' })).toHaveCount(0);
-  await shot(page, '15-a2-walking', 0);
-  await leave();
 
   // IV.9: the head-on attack bounces (IV.5), the planned order is given, the card "gathers its
   // bonus" is not shown.

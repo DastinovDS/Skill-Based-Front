@@ -15,11 +15,12 @@ merges, stances, cancellations while waiting and on an edge, recruit cancellatio
 and factories paid in charges, the leaf shift in range and out of it, road fortifications with a
 wrong road and a second one on the same road now and then, unknown ids, group orders (attacks,
 planned ones, rallies) and the recruit rally point of DEC-48), so the replays go through every
-command path and many rejections (a group order and a rally point are rejected outside
-``mvp-7``, the leaf shift in ``mvp-7`` and ``test-short``, DEC-50). The games cover the kept
-rulesets (#894): ``mvp-5``, ``mvp-6``, ``mvp-7`` (map tempo on the pool map ``narrows``, where the
-multiplier is 76, and every factory follows the stance of its owner, DEC-47) and ``test-short``
-with a forfeit.
+command path and many rejections (a group order is rejected outside ``mvp-7`` and ``test-short``,
+the leaf shift in those two, DEC-50; the rally point is off in every kept ruleset since #1099, so a
+new generation covers only its rejection, and ``test_dec48.py`` covers the rule). The games cover
+the kept rulesets (#894): ``mvp-5``, ``mvp-6``, ``mvp-7`` (map tempo on the pool map ``narrows``,
+where the multiplier is 76, and every factory follows the stance of its owner, DEC-47) and
+``test-short`` with a forfeit.
 """
 
 import argparse

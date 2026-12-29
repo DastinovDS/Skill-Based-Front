@@ -137,24 +137,6 @@ describe('the triggers of the first-match hints', () => {
     watcher.onSnapshot(at(31, (view) => (view.fights = [onRoad(['g1', 'g2'])])));
     expect(watcher.ready()).toMatchObject([{ id: 'H4', node: null, road: [edge?.a, edge?.b] }]);
   });
-
-  it('H5: the third own recruit in a city without a rally point', () => {
-    const watcher = new HintWatcher(MAP, 0, TICK_HZ);
-    watcher.onSnapshot(
-      at(10, (view) => {
-        (view.nodes[6] as { rally_point: number | null }).rally_point = 9;
-      }),
-    );
-    const recruited = (node: number, player = 0) =>
-      event('recruited', { player, node, group: `r${String(node)}` });
-    watcher.onEvent(recruited(0));
-    watcher.onEvent(recruited(6)); // its recruits walk to the rally point: not counted
-    watcher.onEvent(recruited(21, 1));
-    watcher.onEvent(recruited(9));
-    expect(ids(watcher)).toEqual([]);
-    watcher.onEvent(recruited(0));
-    expect(watcher.ready()).toMatchObject([{ id: 'H5', node: 0 }]);
-  });
 });
 
 /** A clock the test moves by hand. */
@@ -267,30 +249,18 @@ describe('the hint coach', () => {
     expect(coach.current).toBeNull();
   });
 
-  it('H4 and H5 never show once their Advanced chapter is done', () => {
-    const recruits = (coach: HintCoach): void => {
-      for (let i = 0; i < 3; i += 1) {
-        coach.onMessage(event('recruited', { player: 0, node: 0, group: `r${String(i)}` }));
-      }
-    };
+  it('H4 never shows once its Advanced chapter is done', () => {
     const grow = (coach: HintCoach): void => {
       coach.onMessage(at(100, (view) => (view.fights = [fight(['g1'], true)])));
       coach.onMessage(at(101, (view) => (view.fights = [fight(['g1', 'g2'], true)])));
     };
-    const taught = coachWith(
-      memoryProgress({ hints: ['H1'], done: ['group-orders', 'rally-points'] }),
-    );
+    const taught = coachWith(memoryProgress({ hints: ['H1'], done: ['group-orders'] }));
     grow(taught.coach);
-    recruits(taught.coach);
     expect(taught.coach.current).toBeNull();
 
     const fresh = coachWith(memoryProgress({ hints: ['H1'] }));
     grow(fresh.coach);
     expect(fresh.coach.current?.id).toBe('H4');
-    fresh.coach.close();
-    fresh.advance(HINT_GAP_MS);
-    recruits(fresh.coach);
-    expect(fresh.coach.current?.id).toBe('H5');
   });
 
   it('the map rings the place of a hint, wide for capacity and fights', () => {

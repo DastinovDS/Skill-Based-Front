@@ -1,7 +1,7 @@
 {
   "id": "supply-distribution",
   "road": "advanced",
-  "number": 3,
+  "number": 2,
   "map": "tut-flow",
   "ui": ["terrainMode", "cp", "notices", "supply", "warehouse", "buildings", "factories", "recruit", "stance",
          "planned", "vp", "terrainMarks", "alerts", "fort"],
