@@ -3263,10 +3263,10 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 | Signal | Decision | What comes next |
 |---|---|---|
 | 1 to 3, the screen edge | form В: the city itself, pressed to the edge | the mockup of the pictures and what each means is section 94, he decides on it |
-| 15, overfull city | form А: the extra places as a second row outside the capacity ring; the last one melts over 3 s; hollow during the 5 safe seconds after a capture | section 93 (#1107): without the ring the extra places stand outside the edge of the city; he decides on it |
+| 15, overfull city | **amber blocks outside the edge of the city**, one per unit too many, and an amber `12/10`; the last block empties over 3 s; hollow during the 5 safe seconds after a capture (replaces form А, the second row outside the ring: there is no ring any more) | accepted 2026-12-29, section 93 (#1107); built with #1107 |
 | 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | a detailed mockup; he wants to see the melting in the real look first |
 | 20, bounce | no sign: the chevrons running home go | none |
-| 12, result of a fight | no sign of its own for now (the winners walk in, the land changes colour, the losers leave): the plates with losses go | the mockup with the fallen is section 91 (#1110), he decides on it |
+| 12, result of a fight | the plates with losses go; the fallen show the losses, look **C Struck** | accepted 2026-12-29, section 91 (#1110); built with #1077 |
 
 The detailed mockups of 1 to 3, 15 and 18 come after the one of the city.
 
@@ -3278,9 +3278,9 @@ The detailed mockups of 1 to 3, 15 and 18 come after the one of the city.
 
 **A full city (29, owner, 2026-12-29; #1106, not in the client yet).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. The swelling capacity ring goes. The server says that the city is full (`AGENTS.md` 7.1).
 
-## 89. The own capital in danger (#1089) **[form and variation C Seal chosen, the owner, 2026-12-29; the outline is redone in section 92; no client code yet]**
+## 89. The own capital in danger (#1089) **[accepted: the form and variation C Seal, the owner, 2026-12-29; the outline is 3 Rays, section 92; no client code yet]**
 
-> **The owner, 2026-12-29:** variation **C Seal**, but he does not like how the outline looks. Section 92 is the second round, on the outline. The text and the table below are round 1.
+> **The owner, 2026-12-29:** variation **C Seal**, but he does not like how the outline looks. Section 92 is the second round, on the outline, where he chose **3 Rays**. The text and the table below are round 1.
 
 Frames: [`mockups/img/capital-danger/`](mockups/img/capital-danger/). The page [`mockups/capital-danger.html`](mockups/capital-danger.html) shows round 2 now (section 92); of round 1 it keeps the outline with the seal, `Round 1`. The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87.
 
@@ -3363,16 +3363,20 @@ As today: 3 of 20.
 
 No DEC, protocol or simulation change.
 
-## 91. The fallen after a fight (#1110) **[awaiting the owner's decision]**
+## 91. The fallen after a fight (#1110) **[accepted: C Struck, the owner, 2026-12-29; no client code yet]**
+
+> **The owner, 2026-12-29:** "I like variant C best" (the recommendation was A). Row 12 of section 88 follows from it.
+
+**What is built.** One dim upright helmet with a small ivory cross per unit lost, where it was hit; nothing until the fight is decided; it eases in from 0.5 s after the last shot (350 ms `settle`), lies until 5 s after the last shot and fades out over 300 ms, or goes at once when a new fight starts in the place. Less motion: it appears and leaves without movement. **In the code:** an ink cross on a dark lozenge already marks a move refused for CP on its arrow (`render/overlayView.ts`, `drawCross`); the two signs must not be mixed up (the cross of the fallen stays small and on the helmet, with no lozenge and no arrow). The code goes with the line-up fight (#1077).
 
 Page: [`mockups/fallen.html`](mockups/fallen.html) (frames: [`mockups/img/fallen/`](mockups/img/fallen/), sources: [`mockups/src/fallen/`](mockups/src/fallen/)). The line-up of sections 85 and 86 on fights recorded with `mvp-7`. The result of a fight has no sign of its own for now (section 88, row 12); the owner wants to see variants with the dead units. The table, the readings and the movements are in #1110.
 
 | Variant | A fallen unit | How long |
 |---|---|---|
 | Without | breaks up and is gone (section 85) | 0.4 s |
-| **A Tipped (recommended)** | its helmet knocked over where it was hit, flat colour | until 5 s after the fight, fades in 0.3 s |
+| A Tipped (recommended) | its helmet knocked over where it was hit, flat colour | until 5 s after the fight, fades in 0.3 s |
 | B Print | a thin print of the helmet in the ground | pales over 9 s after the fight |
-| C Struck | a dim upright helmet with a small cross, only once the fight is decided | 5 s, fades in 0.3 s |
+| **C Struck (chosen)** | a dim upright helmet with a small cross, only once the fight is decided | 5 s, fades in 0.3 s |
 | D Row | knocked-over helmets, each side's in a level row beside its line | as A |
 
 ([variants](mockups/img/fallen/variants.jpg), [hard cases of A](mockups/img/fallen/hard-cases.jpg), [movements](mockups/img/fallen/motion.jpg))
@@ -3383,7 +3387,7 @@ Page: [`mockups/fallen.html`](mockups/fallen.html) (frames: [`mockups/img/fallen
 
 No DEC, protocol or simulation change.
 
-## 92. The outline of the capital in danger (#1089, round 2) **[awaiting the owner's decision]**
+## 92. The outline of the capital in danger (#1089, round 2) **[accepted: 3 Rays, the owner, 2026-12-29; no client code yet]**
 
 > **The owner, 2026-12-29, on round 1:** "What I do not like is that it is too thick and coarse, it does not fit the style of the game."
 
@@ -3437,9 +3441,11 @@ Three blind automated readers with four stills each (2, 5 and an earlier 1 with 
 
 **Recommendation: 1 Neatline.** It is drawn with the weights of the game and still reaches 83 to 101 % of the old signal at the far zoom in grey. If it is still too much, 4 Swelled line is the quieter one.
 
-**Open:** the outline. No DEC, protocol or simulation change.
+**Decision (owner, 2026-12-29): 3 Rays [accepted]** (Neatline was recommended). It stays with variation C Seal (section 89) and the movements above. **Known weakness, to check in the code at the far zoom and in grey:** it is the weakest signal far out (75 % coming, 60 % fighting), and its ticks blur the gaps that tell coming from fighting; the alert strip says it in words. No DEC, protocol or simulation change.
 
-## 93. A city without the capacity ring (#1107, round 2) **[awaiting the owner's decision]**
+## 93. A city without the capacity ring (#1107, round 2) **[accepted: G Foot, the owner, 2026-12-29; `City capacity` off by default; no client code yet]**
+
+> **The owner, 2026-12-29:** "I like the new look of the chevrons and victory points, they can definitely stay." The rest looks good to him: **G Foot**, the amber blocks of an overfull city with `12/10`, the `!` in the first empty charge, no points on a capital. The capacity figure hidden "feels very pleasant": he wants it hidden by default.
 
 > **The owner, 2026-12-29, on round 1:** "Maybe it makes sense to remove the radial capacity indicators in the variants with figures? As it is, my information is simply duplicated and the interface gets overloaded."
 
@@ -3466,10 +3472,18 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 
 **No points on a capital (decided by the owner, 2026-12-29, "for now").** The map said `1` where the rules pay 3 (`capital_multiplier`). Nothing stands there now, on the own and on the enemy capital, in every look. The credit does not change, so the numbers on the map no longer add up to the gain in the top bar.
 
-**Two settings**, section Display of the settings and the settings in a match, both on by default ([all four](mockups/img/city-signs-2/settings.jpg)):
+**Two settings**, section Display of the settings and the settings in a match ([all four](mockups/img/city-signs-2/settings.jpg)): **`City names` on by default, `City capacity` off by default [accepted]** (owner, 2026-12-29; the mockup page opens with both on).
 
 - **`City names`**: the names of cities and provinces. Off, the buildings close up under the city. The name still shows for the place under the pointer, the selected one, and a place that an alert or a toast speaks of, as long as it speaks. In the tutorial the names are always on (proposal): its goals call places by name.
-- **`City capacity`** (proposal): off, the figures go, in G the helmet gets its number back and the store moves up to the edge. The place under the pointer, the selected one and an overfull city still show it.
+- **`City capacity`**, off (the default): no figure at the foot, the helmet carries the number of units, the store moves up to the edge. Players complained that the room left is not read at once, and a phone has no hover, so the figure shows by itself **[accepted]**:
+  - (a) while an own group is selected, at the places it can go to;
+  - (b) always at a full and at an overfull city;
+  - and, as before, at the place under the pointer and at the selected one.
+  A foreign city in fog shows its capacity in the same cases only. A figure that shows follows the look above (`5/8`, `/8`), and the helmet of that place then has no number.
+
+**Where (a) comes from.** The `reach` answer the client already gets (DEC-20, #762): `nodes` and `split`, the two sets the map rings today; for groups selected together, all their answers. The client works out nothing. Checked in the code: `reach_query` goes out when a standing own group is selected and is refreshed while it stays so (`match/orderController.ts`, `#syncReach`, `#syncPickReach`); the answer leaves out the node the group stands in, and it is empty for a group on a road, so a marching group brings no figures. "Full" is the two numbers of the figure being equal (`units` at or above `capacity`), known units only: a range or a presence is not full. It is not `recruit_full` of #1106, which also counts the queue.
+
+**Earlier looks that name the ring** (sections 72, 85, 87): read "the edge of the city" from now on (the capture charge of a fight runs into it, a recruit stack stands off it, a made unit changes the figure or the helmet's number instead of one cell).
 
 **Movement** (as in [`motion.md`](motion.md), section 8):
 
@@ -3547,7 +3561,9 @@ One side of the screen has one sign. The most urgent city lies on top: a fight, 
 
 No DEC, protocol or simulation change.
 
-## 95. The chapter result and the chapter select (#1104) **[awaiting the owner's decision]**
+## 95. The chapter result and the chapter select (#1104) **[accepted: Slab, the owner, 2026-12-29; no client code yet]**
+
+> **The owner, 2026-12-29:** **Slab**, and the rest as the page opens: the play sign on open seals, `Opens after ...` in the panel of a locked chapter.
 
 Form А of both screens (`tutorial.md`, section 1, "Round 7") in the finished look: the Seal and the Charter of section 77.
 
@@ -3611,11 +3627,8 @@ A locked chapter says what opens it (`Opens after Defence.`) where the others sa
 
 **Read by six blind automated readers** who saw only stills, three of them after changes the ones before had asked for. What the big button starts was right every time, in all three variations. The next chapter was found by all on the large form; on a phone some saw only the opened row. The weakest point of the schematic, the open Advanced seals after V, stayed the weakest: with only a lit stone, and then with a wide rim, readers were unsure (2 on a scale of 5). With the play sign in the corner the one reader who saw it said 4.
 
-**Recommendation: Slab**, with everything as the page opens.
-
-**For the owner to decide:**
-- Slab, or one of the other two.
-- The play sign in the corner of an open seal. It is a picture and not a caption, but it is new since the schematic. Without it the open Advanced seals are guessed.
-- `Opens after ...` in the chapter's own line, not under the seals. Without it only the road says it, and a phone has no road to the Advanced chapters.
+**Decided (owner, 2026-12-29) [accepted]:** Slab, with everything as the page opens:
+- the play sign in the corner of an open seal;
+- `Opens after ...` in the panel of a locked chapter, not under the seals.
 
 No DEC, protocol, server or simulation change.
