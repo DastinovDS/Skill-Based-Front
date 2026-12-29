@@ -1,7 +1,6 @@
 /**
  * Today's arcs at the edge of the screen (`hud/EdgeAlerts.svelte`, `match/threats.ts`), driven by the tick
- * of the film instead of the clock. `Today`: for every own city. In the variations the capital has its own
- * sign, and the arcs of the other cities stand still while it beats.
+ * of the film instead of the clock: for every own city, the capital too.
  */
 import { arcPath, arcRadius, arrowPoints, centreOf, offscreenAngle, type Point } from '@client/hud/edgeLayout.ts';
 import { incomingNodes, threatOfEvent, type ThreatKind } from '@client/match/threats.ts';
@@ -27,14 +26,18 @@ export class Arcs {
     }
   }
 
-  draw(film: Film, tick: number, view: { left: number; top: number; right: number; bottom: number }, place: (node: number) => Point, without: number | null, still: boolean): void {
+  clear(): void {
+    for (const { group } of this.pool) group.setAttribute('visibility', 'hidden');
+  }
+
+  draw(film: Film, tick: number, view: { left: number; top: number; right: number; bottom: number }, place: (node: number) => Point, still: boolean): void {
     const i = Math.min(film.snaps.length - 1, Math.max(0, Math.floor(tick)));
     const snap = film.snaps[i];
     if (snap === undefined) return;
     const worst = new Map<number, { kind: ThreatKind; left: number | null }>();
     const add = (node: number, kind: ThreatKind, left: number | null): void => {
       const known = worst.get(node);
-      if (node !== without && (known === undefined || RANK[kind] < RANK[known.kind])) worst.set(node, { kind, left });
+      if (known === undefined || RANK[kind] < RANK[known.kind]) worst.set(node, { kind, left });
     };
     for (const e of film.events) {
       const age = film.start + tick - e.tick;
