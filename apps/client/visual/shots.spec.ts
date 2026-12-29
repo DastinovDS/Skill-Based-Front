@@ -128,7 +128,7 @@ test('shot of the replay viewer with buildings', async ({ page }) => {
 
 // The finish of a build in the replay (#972, V12): both barracks of the dev sample are done at tick
 // 169 (the replay shows the builds of both players). A seek from tick 160 to 170 is a build that ends
-// between two frames: the ring and the four corner ticks round the new icons. `build-done.png` the
+// between two frames: the flash and the four corner ticks round the new icons. `build-done.png` the
 // moment after, `build-done-far.png` zoomed out, `build-done-late.png` 3.5 s on (the ticks are gone).
 test('shot of a barracks just finished in the replay', async ({ page }) => {
   test.setTimeout(120_000);

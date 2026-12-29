@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildingSeats,
+  chargeRow,
   chooseEnds,
-  owedRow,
   standAt,
   type CityName,
   type Ends,
@@ -126,23 +126,67 @@ describe('buildingSeats and standAt: the seat of each building of a city', () =>
   });
 });
 
-describe('owedRow: the charges a build owes', () => {
-  it('runs outward from the building, one lozenge a charge', () => {
-    const seats = buildingSeats(80, 'split');
-    const row = owedRow(seats.barracks, 3);
-    expect(row).toHaveLength(3);
-    expect(row.map((p) => p.x)).toEqual([...row.map((p) => p.x)].sort((a, b) => b - a));
-    // Clear of the building at work beside it.
-    const work = standAt('barracks', seats.barracks, 25).x - (9 * 25) / 26;
-    expect(row[0]?.x).toBeLessThan(work - 4);
-    expect(owedRow(seats.factory, 0)).toEqual([]);
+describe('chargeRow: the owed charges over the roof (ui-style 82, C "Hammer")', () => {
+  /** The prices of mvp-7. */
+  const costs = { barracks: 3, factory: 4 };
+  /** A store row `reach` px to each side; `level` with the charges, or higher up the map (near zoom). */
+  const store = (reach: number, level = true): { reach: number; foot: number } => ({
+    reach,
+    foot: level ? 4 : -40,
+  });
+  /** Half a lozenge with its casing, px across its corners. */
+  const half = ((6 + 2.6) * Math.SQRT2) / 2;
+  const span = (row: readonly { x: number }[]): [number, number] => {
+    const xs = row.map((p) => p.x);
+    return [Math.min(...xs) - half, Math.max(...xs) + half];
+  };
+
+  it('hangs one lozenge a charge over the middle of the building, clear of its roof', () => {
+    const seats = buildingSeats(120, 'split');
+    for (const kind of ['barracks', 'factory'] as const) {
+      const row = chargeRow(kind, seats, costs, store(14));
+      const at = standAt(kind, seats[kind], 25);
+      expect(row).toHaveLength(costs[kind]);
+      const [x0, x1] = span(row);
+      expect((x0 + x1) / 2).toBeCloseTo(at.x, 6);
+      // The flag of the barracks ends 12.6 units over the middle, the chimney of the factory 10.
+      const roof = at.y - ((kind === 'barracks' ? 12.6 : 10) * 25) / 26;
+      const middle = row[Math.floor((costs[kind] - 1) / 2)];
+      expect((middle?.y ?? 0) + 6 / Math.SQRT2).toBeLessThan(roof);
+      // In payment order, left to right.
+      expect(row.map((p) => p.x)).toEqual([...row.map((p) => p.x)].sort((a, b) => a - b));
+    }
+    expect(chargeRow('factory', seats, { barracks: 3, factory: 0 }, store(14))).toEqual([]);
   });
 
-  it('keeps two builds at one end apart: beyond both buildings, one row over the other', () => {
-    const seats = buildingSeats(80, 'left');
-    const outer = standAt('factory', seats.factory, 25).x - (10 * 25) / 26;
-    const [b, f] = [owedRow(seats.barracks, 3), owedRow(seats.factory, 4)];
-    for (const p of [...b, ...f]) expect(p.x).toBeLessThan(outer - 4);
-    expect((f[0]?.y ?? 0) - (b[0]?.y ?? 0)).toBe(12);
+  it('moves outward, never over the name, where the store row of the city is wide', () => {
+    const seats = buildingSeats(40, 'split');
+    const near = span(chargeRow('barracks', seats, costs, store(28, false)));
+    const free = span(chargeRow('barracks', seats, costs, store(0)));
+    expect(near[1]).toBeLessThan(free[1]);
+    expect(near[1]).toBeGreaterThanOrEqual(free[1] - 11);
+  });
+
+  it('never lies on the store row at its level, even by a city without a name', () => {
+    for (const width of [0, 14, 28, 60])
+      for (const reach of [7, 12, 16, 24]) {
+        const seats = buildingSeats(width, 'split');
+        const b = span(chargeRow('barracks', seats, costs, store(reach)));
+        const f = span(chargeRow('factory', seats, costs, store(reach)));
+        expect(b[1], `${String(width)} ${String(reach)}`).toBeLessThan(-reach);
+        expect(f[0], `${String(width)} ${String(reach)}`).toBeGreaterThan(reach);
+      }
+  });
+
+  it('never shares a mark between two builds of one city', () => {
+    for (const width of [0, 20, 60, 120])
+      for (const reach of [0, 7, 15, 30])
+        for (const ends of ['split', 'left', 'right'] as const) {
+          const seats = buildingSeats(width, ends);
+          const b = span(chargeRow('barracks', seats, costs, store(reach)));
+          const f = span(chargeRow('factory', seats, costs, store(reach)));
+          const gap = b[0] < f[0] ? f[0] - b[1] : b[0] - f[1];
+          expect(gap, `${String(width)} ${ends} ${String(reach)}`).toBeGreaterThan(0);
+        }
   });
 });

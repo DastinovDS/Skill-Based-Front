@@ -42,7 +42,7 @@ import { ARENA_REACH, PLATE } from './fightFx.ts';
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
 import type { EventMsg } from '../protocol.gen.ts';
-import { VP_BADGE_LIFT, playerColours, type ColourIds } from './style.ts';
+import { JUMP_STEP_S, VP_BADGE_LIFT, playerColours, type ColourIds } from './style.ts';
 import { captureWalks, floodDelayMs, type Walk } from './walkLayout.ts';
 
 /** The casing round the compass points, world units. */
@@ -54,8 +54,6 @@ const FRAME_FAILURE_LIMIT = 3;
 
 /** Frame time assumed when the ticker gives none (60 FPS), ms. */
 const DEFAULT_FRAME_MS = 1000 / 60;
-/** A snapshot further on than this (seconds) from the last one drawn is a jump: its captures do not flood. */
-const FLOOD_MAX_STEP_S = 2;
 
 /**
  * The baked shapes of the map (`bake.ts`): in world units (cities, tokens: re-baked when the zoom
@@ -435,7 +433,7 @@ export class MapScene {
       const step = this.baseTick === null ? 0 : frame.base.tick - this.baseTick;
       // A capture whose winner walks in floods (and flips its city) as the walker crosses the ring.
       const delays = this.captureDelays(this.baseTick, frame.base.tick, tickHzNow);
-      const flowing = step > 0 && step <= FLOOD_MAX_STEP_S * rules.tickHz;
+      const flowing = step > 0 && step <= JUMP_STEP_S * rules.tickHz;
       this.base = frame.base;
       this.baseTick = frame.base.tick;
       // A dev scene may show a capture under way (#819): the owners before it come first.
@@ -485,7 +483,7 @@ export class MapScene {
     this.entities.update(frame);
     this.entities.advance(this.frameMs);
     this.view.advance(this.frameMs);
-    // A build's time fills its icon by the render tick (#847, #954).
+    // A build's hammer strikes by the render tick (#1078).
     this.cities.setTick(frame.tick);
     // A charge a build takes flies in from the warehouse or the group standing there (#872).
     const spots = this.entities.groupPoints();

@@ -35,6 +35,7 @@ import {
   ECONOMY_VIEW,
   buildPayEvents,
   buildPaySnapshot,
+  buildWorkSnapshot,
   economySnapshot,
 } from './economyScene.ts';
 import { FIGURES_VIEW, figuresSnapshot } from './figuresScene.ts';
@@ -860,12 +861,23 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
   },
   {
     // The payment of two builds in motion (#872), close up: Forkway's factory takes charges (one pops
-    // on its row of owed charges, one flies from the warehouse, one from the group), Watchhouse's barracks is
-    // paid in full and its lozenges run into the icon.
+    // over its roof, one flies from the warehouse, one from the group), Watchhouse's barracks is
+    // paid in full and its lozenges run into the building.
     id: 'build_pay',
     map: 'artery',
     snapshot: buildPaySnapshot(bundledMap('artery')),
     events: buildPayEvents(),
+    view: BUILD_PAY_VIEW,
+    cityUpgrades: true,
+    rules: DEV_RULES_V2,
+  },
+  {
+    // Builds at work (#1078): the hammer at Forkway's factory and Watchhouse's barracks, the other
+    // building of each city waiting for its charges.
+    id: 'build_work',
+    map: 'artery',
+    snapshot: buildWorkSnapshot(bundledMap('artery')),
+    events: [],
     view: BUILD_PAY_VIEW,
     cityUpgrades: true,
     rules: DEV_RULES_V2,

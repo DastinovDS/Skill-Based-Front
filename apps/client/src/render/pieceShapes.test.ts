@@ -3,15 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { BakeSpec } from './bake.ts';
 import {
   chordsAt,
-  doneRingSpec,
   foundationAlertSpec,
   foundationSpec,
   buildingSpec,
-  iconBackSpec,
-  iconFillSpec,
-  iconFrontSpec,
-  iconHeadSpec,
-  iconSpan,
   owedSpec,
   socketFillSpec,
   socketGlowSpec,
@@ -69,25 +63,14 @@ describe('chordsAt: the rules across a solid', () => {
 });
 
 describe('the icons of the barracks and the factory on the map (#954)', () => {
-  it('spans the solid of each icon: its fill rises from the bottom', () => {
-    expect(iconSpan('barracks')).toEqual({ top: -8.5, bottom: 9 });
-    expect(iconSpan('factory')).toEqual({ top: -10, bottom: 9 });
-  });
-
-  it('has one look per kind, colour and side of a building that stands, and per state of a build', () => {
+  it('has one look per kind, colour and side', () => {
     const keys = new Set<string>();
     for (const kind of ['barracks', 'factory'] as const) {
       for (const enemy of [false, true]) {
         for (const color of [0x86a6ea, 0xe5785e]) keys.add(buildingSpec(kind, color, enemy).key);
       }
-      for (const look of ['plan', 'rising'] as const) {
-        keys.add(iconBackSpec(kind, look).key);
-        keys.add(iconFrontSpec(kind, look).key);
-      }
-      keys.add(iconFillSpec(kind, 0x86a6ea).key);
-      keys.add(iconHeadSpec(kind).key);
     }
-    expect(keys.size).toBe(2 * (4 + 4 + 1 + 1));
+    expect(keys.size).toBe(8);
   });
 
   it('tells the sides apart by shape: the opponent has an inner contour, the own none', () => {
@@ -103,22 +86,9 @@ describe('the icons of the barracks and the factory on the map (#954)', () => {
     expect(buildingSpec('barracks', 0x86a6ea, false).box.width).toBeCloseTo((32 * 20) / 26, 9);
   });
 
-  it('draws the outline of a build: a casing, then the ink line; a plan has a dotted one', () => {
-    expect(drawn(iconFrontSpec('factory', 'rising'))['stroke']).toBe(2);
-    expect(drawn(iconFrontSpec('factory', 'plan'))['stroke']).toBe(2);
-  });
-
-  it('bakes the fill over the whole solid and the head line across it', () => {
-    const fill = iconFillSpec('barracks', 0x86a6ea);
-    expect(fill.box.y).toBe(-8.5);
-    expect(fill.box.height).toBeCloseTo(17.5);
-    expect(iconHeadSpec('barracks').box.width).toBeGreaterThan(18);
-  });
-
-  it('bakes one owed or paid charge and the ring of a finished build', () => {
+  it('bakes one owed or paid charge', () => {
     expect(owedSpec(true, 0x86a6ea, 1.7).key).not.toBe(owedSpec(false, 0x86a6ea, 1.7).key);
     expect(drawn(owedSpec(false, 0x86a6ea, 1.7))['fill']).toBe(2);
-    expect(doneRingSpec(10).box.width).toBeGreaterThan(20);
   });
 });
 

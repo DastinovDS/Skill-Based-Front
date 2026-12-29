@@ -335,9 +335,6 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
     last_round: null,
   } as unknown as SnapshotMsg['view']['fights'][number];
 
-  const sprite = (nodes: Container, id: number, label: string): BakedSprite => {
-    return yard(nodes, id).children.find((c) => c.label === label) as BakedSprite;
-  };
   const make = (): { view: CityView; nodes: Container } => {
     const layers = createLayers();
     return {
@@ -348,15 +345,25 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
 
   const tower = (nodes: Container, id: number, kind: string): Container =>
     yard(nodes, id).children.find((c) => c.label === `building-${kind}`) as Container;
-  /** The row of owed charges by a building (#954): the lozenges shown, and how many of them are paid. */
+  /** A build at work (#1078): its container in the yard, `null` when nothing of it is shown. */
+  const work = (nodes: Container, id: number, kind: string): Container | null =>
+    yard(nodes, id).children.find((c) => c.label === `build-${kind}` && c.visible) ?? null;
+  const part = (root: Container | null, label: string): Container | undefined =>
+    root?.children.find((c) => c.label === label);
+  /** The charges over the roof of a build: the lozenges shown, and how many of them are paid. */
   const owedRow = (nodes: Container, id: number, kind: string): { shown: number; paid: number } => {
-    const row = yard(nodes, id).children.find((c) => c.label === `owed-${kind}`) as Container;
-    const marks = row.visible ? (row.children.filter((c) => c.visible) as BakedSprite[]) : [];
+    const row = part(work(nodes, id, kind), 'charges');
+    const marks = row?.visible ? (row.children.filter((c) => c.visible) as BakedSprite[]) : [];
     return {
       shown: marks.length,
       paid: marks.filter((m) => (m.spec?.key ?? '').startsWith('owed:paid')).length,
     };
   };
+  /** The looks the building of a build shows now, from the ground up. */
+  const houseOf = (nodes: Container, id: number, kind: string): string[] =>
+    (part(work(nodes, id, kind), 'house')?.children ?? [])
+      .filter((c) => c.visible)
+      .map((c) => ((c as BakedSprite).spec?.key ?? '').split(':')[0] ?? '');
 
   /** The barracks' foundation of a city (#1005, D2): `null` when it is not on the map. */
   const foundation = (nodes: Container, id: number): Container | null => {
@@ -600,95 +607,126 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
     view.destroy();
   });
 
-  it('builds the barracks as a plan with a row of owed charges, then the icon fills', () => {
-    const { view, nodes } = make();
-    const upgrades = { ...UPGRADES, barracks: { ticks: 100, charges: 3 } };
-    view.update(
-      withCity({ has_barracks: false, building: { kind: 'barracks', done_tick: null, owed: 2 } }),
-      rules.unitTicks,
-      upgrades,
-      rules.queueMax,
-    );
-    const root = tower(nodes, own.id, 'barracks');
-    expect(root.visible).toBe(true);
-    expect((root.children[0] as BakedSprite).spec?.key).toContain(':plan');
-    // Three charges, one paid: three lozenges beside the icon, one of them solid.
-    expect(owedRow(nodes, own.id, 'barracks')).toEqual({ shown: 3, paid: 1 });
-    // Paid in full: the time runs from `done_tick`, the icon fills from its base, the row is gone.
-    view.update(
-      withCity({
-        has_barracks: false,
-        building: { kind: 'barracks', done_tick: NOW + 50, owed: 0 },
-      }),
-      rules.unitTicks,
-      upgrades,
-      rules.queueMax,
-    );
-    view.setTick(NOW);
-    view.advance(16);
-    expect((root.children[0] as BakedSprite).spec?.key).toContain(':rising');
-    expect((root.children[1] as BakedSprite).visible).toBe(true);
-    expect(owedRow(nodes, own.id, 'barracks').shown).toBe(0);
-    view.destroy();
+  /** The snapshot at `tick` with the barracks of the own city under way: `owed`, `done_tick`. */
+  const building = (owed: number, done: number | null, tick = NOW): SnapshotMsg => ({
+    ...withCity({
+      has_barracks: false,
+      building: { kind: 'barracks', done_tick: done, owed },
+    }),
+    tick,
   });
+  const BUILDS: BuildingRules = {
+    barracks: { ticks: 100, charges: 3 },
+    factory: { ticks: 100, charges: 4 },
+  };
+  const show = (view: CityView, snapshot: SnapshotMsg): void => {
+    view.update(snapshot, rules.unitTicks, BUILDS, rules.queueMax);
+  };
+  /** One frame at the render tick `tick`. */
+  const frame = (view: CityView, tick: number, ms = 16): void => {
+    view.setTick(tick);
+    view.advance(ms);
+  };
 
-  it('opens a ring from the icon when the build is done', () => {
+  it('shows the owed charges over a dark building, then the hammer over the wall (#1078)', () => {
     setReducedMotion(false);
     const { view, nodes } = make();
-    const upgrades = { ...UPGRADES, barracks: { ticks: 100, charges: 3 } };
-    view.update(
-      withCity({
-        has_barracks: false,
-        building: { kind: 'barracks', done_tick: NOW + 5, owed: 0 },
-      }),
-      rules.unitTicks,
-      upgrades,
-      rules.queueMax,
-    );
-    view.update(withCity({ has_barracks: true, building: null }), rules.unitTicks, upgrades);
-    const ring = sprite(nodes, own.id, 'building-ring-barracks');
-    expect(ring.visible).toBe(true);
-    view.advance(200);
-    expect(ring.alpha).toBeLessThan(1);
-    view.advance(2000);
-    expect(ring.visible).toBe(false);
-    expect((tower(nodes, own.id, 'barracks').children[0] as BakedSprite).spec?.key).toContain(
-      'building:barracks:',
-    );
+    show(view, building(2, null));
+    frame(view, NOW);
+    // The building that stands is not there yet.
+    expect(tower(nodes, own.id, 'barracks').visible).toBe(false);
+    // Three charges, one paid: three lozenges over the roof, one solid, a dot in the next one due.
+    expect(owedRow(nodes, own.id, 'barracks')).toEqual({ shown: 3, paid: 1 });
+    expect(part(work(nodes, own.id, 'barracks'), 'due')?.visible).toBe(true);
+    expect(part(work(nodes, own.id, 'barracks'), 'hammer')?.visible).toBe(false);
+    expect(houseOf(nodes, own.id, 'barracks')).toEqual(['build-waiting']);
+    // Paid in full, half of the time gone: the hammer, the wall and its ivory line, no charges.
+    show(view, building(0, NOW + 50));
+    frame(view, NOW);
+    expect(owedRow(nodes, own.id, 'barracks').shown).toBe(0);
+    expect(part(work(nodes, own.id, 'barracks'), 'hammer')?.visible).toBe(true);
+    expect(houseOf(nodes, own.id, 'barracks')).toEqual([
+      'build-rising',
+      'build-wall',
+      'build-wall',
+      'build-front',
+    ]);
     view.destroy();
   });
 
-  describe('the finish of a build (#972, V12)', () => {
-    const finish = (): {
-      view: CityView;
-      ticks: Container | undefined;
-      root: Container;
-      grown: number;
-    } => {
+  it('follows the match clock: a page opened in the middle of a build, a pause, a replay', () => {
+    setReducedMotion(false);
+    const hammer = (nodes: Container): number =>
+      part(work(nodes, own.id, 'barracks'), 'hammer')?.rotation ?? Number.NaN;
+    const [late, whole] = [make(), make()];
+    show(whole.view, building(0, NOW + 100));
+    for (let t = NOW; t <= NOW + 44; t++) frame(whole.view, t);
+    show(late.view, building(0, NOW + 100, NOW + 44));
+    frame(late.view, NOW + 44);
+    expect(hammer(late.nodes)).toBe(hammer(whole.nodes));
+    // Raised (the head of a barracks' hammer is on the right of the hand, so the angle is negative).
+    expect(hammer(late.nodes)).toBeLessThan(-0.1);
+    // Real time without match time moves nothing.
+    const held = hammer(late.nodes);
+    frame(late.view, NOW + 44, 5000);
+    expect(hammer(late.nodes)).toBe(held);
+    frame(late.view, NOW + 50);
+    expect(hammer(late.nodes)).toBeCloseTo(-0.02, 9);
+    late.view.destroy();
+    whole.view.destroy();
+  });
+
+  it('holds the hammer raised under less motion, and every state still differs', () => {
+    setReducedMotion(true);
+    const { view, nodes } = make();
+    show(view, building(0, NOW + 60));
+    frame(view, NOW);
+    const hammer = part(work(nodes, own.id, 'barracks'), 'hammer');
+    const angle = hammer?.rotation;
+    expect(part(work(nodes, own.id, 'barracks'), 'sparks')?.visible).toBe(false);
+    frame(view, NOW + 4);
+    expect(hammer?.rotation).toBe(angle);
+    view.destroy();
+  });
+
+  it('shows two builds of one city, each with its own charges', () => {
+    const { view, nodes } = make();
+    show(
+      view,
+      withCity({
+        has_barracks: false,
+        building: { kind: 'barracks', done_tick: null, owed: 3 },
+        factory: false,
+        factory_build: { done_tick: null, owed: 1 },
+      }),
+    );
+    expect(owedRow(nodes, own.id, 'barracks')).toEqual({ shown: 3, paid: 0 });
+    expect(owedRow(nodes, own.id, 'factory')).toEqual({ shown: 4, paid: 3 });
+    view.destroy();
+  });
+
+  describe('the finish of a build (#972, #1078)', () => {
+    const finish = (step = 1) => {
       const { view, nodes } = make();
-      const upgrades = { ...UPGRADES, barracks: { ticks: 100, charges: 3 } };
-      view.update(
-        withCity({
-          has_barracks: false,
-          building: { kind: 'barracks', done_tick: NOW + 5, owed: 0 },
-        }),
-        rules.unitTicks,
-        upgrades,
-        rules.queueMax,
-      );
-      const root = tower(nodes, own.id, 'barracks');
-      const grown = root.scale.x;
-      view.update(withCity({ has_barracks: true, building: null }), rules.unitTicks, upgrades);
+      show(view, building(0, NOW + 1));
+      frame(view, NOW);
+      show(view, { ...withCity({ has_barracks: true, building: null }), tick: NOW + step });
       const ticks = yard(nodes, own.id).children.find((c) => c.label === 'building-ticks-barracks');
-      return { view, ticks, root, grown };
+      const root = tower(nodes, own.id, 'barracks');
+      return { view, nodes, ticks, root };
     };
 
-    it('draws the icon 25 px while it is built (1.25 times 20), at its size when done', () => {
+    it('stands the building at 25 px under the flash and the burst, then at 20 px alone', () => {
       setReducedMotion(false);
-      const { view, root, grown } = finish();
-      // A build is drawn on the 26-unit box of the menu's icon, a building at its 20 px.
-      expect(grown * 26).toBeCloseTo(25, 5);
+      const { view, nodes, root } = finish();
+      expect(root.visible).toBe(true);
+      expect(root.scale.x * 20).toBeCloseTo(25, 5);
+      expect(part(work(nodes, own.id, 'barracks'), 'burst')?.visible).toBe(true);
+      expect(part(work(nodes, own.id, 'barracks'), 'hammer')?.visible).toBe(false);
+      view.advance(500);
       expect(root.scale.x).toBe(1);
+      expect(work(nodes, own.id, 'barracks')).toBeNull();
+      expect((root.children[0] as BakedSprite).spec?.key).toContain('building:barracks:');
       view.destroy();
     });
 
@@ -703,23 +741,129 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
       view.destroy();
     });
 
-    it('keeps the ticks under less motion, still (and no ring)', () => {
-      setReducedMotion(true);
-      const { view, ticks, root } = finish();
+    it('goes on when something else of the city changes', () => {
+      setReducedMotion(false);
+      const { view, ticks } = finish();
+      view.advance(1000);
+      show(view, {
+        ...withCity({ has_barracks: true, building: null, warehouse: 0 }),
+        tick: NOW + 11,
+      });
       expect(ticks?.visible).toBe(true);
-      expect(root.parent?.children.find((c) => c.label === 'building-ring-barracks')?.visible).toBe(
-        false,
-      );
+      view.advance(2400);
+      expect(ticks?.visible).toBe(false);
+      view.destroy();
+    });
+
+    it('keeps the ticks under less motion, still, with no flash and no burst', () => {
+      setReducedMotion(true);
+      const { view, nodes, ticks, root } = finish();
+      expect(ticks?.visible).toBe(true);
+      expect(root.scale.x).toBe(1);
+      expect(work(nodes, own.id, 'barracks')).toBeNull();
       view.advance(2900);
       expect(ticks?.visible).toBe(true);
       view.advance(600);
       expect(ticks?.visible).toBe(false);
+      view.destroy();
+    });
+
+    it('plays nothing after a jump of a replay: the building stands', () => {
       setReducedMotion(false);
+      const { view, nodes, ticks, root } = finish(400);
+      expect(root.visible).toBe(true);
+      expect(root.scale.x).toBe(1);
+      expect(ticks?.visible).toBe(false);
+      expect(work(nodes, own.id, 'barracks')).toBeNull();
       view.destroy();
     });
   });
 
-  it('flies a paid charge into the row, pops it, then runs the lozenges into the icon (#872)', () => {
+  describe('a build a capture stops (#1078)', () => {
+    const lost = (tick: number): SnapshotMsg => ({
+      ...withCity({ owner: 1, has_barracks: null, building: null, warehouse: null }),
+      tick,
+    });
+
+    it('loses its colour, sinks and fades in 0.6 s', () => {
+      setReducedMotion(false);
+      const { view, nodes } = make();
+      show(view, building(1, null));
+      frame(view, NOW);
+      show(view, lost(NOW + 1));
+      view.advance(300);
+      const root = work(nodes, own.id, 'barracks');
+      expect(root?.alpha).toBeCloseTo(0.5, 5);
+      expect(root?.y).toBeGreaterThan(0);
+      const charges = part(root, 'charges')?.children as BakedSprite[];
+      expect(charges[0]?.spec?.key).toContain(String(0x8d8676));
+      // Another change of the city does not cut it short.
+      show(view, { ...lost(NOW + 2), view: { ...lost(NOW + 2).view, groups: [] } });
+      expect(work(nodes, own.id, 'barracks')).not.toBeNull();
+      view.advance(301);
+      expect(work(nodes, own.id, 'barracks')).toBeNull();
+      view.destroy();
+    });
+
+    it('waits for the winner to walk in, like the city itself (#856)', () => {
+      setReducedMotion(false);
+      const { view, nodes } = make();
+      show(view, building(1, null));
+      view.setCaptureDelays(new Map([[own.id, 400]]));
+      show(view, lost(NOW + 1));
+      view.advance(390);
+      expect(work(nodes, own.id, 'barracks')?.alpha).toBe(1);
+      view.advance(310);
+      expect(work(nodes, own.id, 'barracks')?.alpha).toBeCloseTo(0.5, 5);
+      view.destroy();
+    });
+
+    it('is gone at once after a jump of a replay, and when the city stays with its owner', () => {
+      setReducedMotion(false);
+      for (const next of [
+        lost(NOW - 50),
+        lost(NOW + 400),
+        withCity({ has_barracks: false, building: null }),
+      ]) {
+        const { view, nodes } = make();
+        show(view, building(1, null));
+        show(view, next);
+        expect(work(nodes, own.id, 'barracks')).toBeNull();
+        view.destroy();
+      }
+    });
+  });
+
+  it("shows nothing of an opponent's build before it stands, then inks it in over 0.4 s (DEC-31)", () => {
+    setReducedMotion(false);
+    const { view, nodes } = make();
+    const seen = (has: boolean, tick: number): SnapshotMsg => {
+      const s = withBarracks(base, foreign.id, has);
+      return { ...s, tick };
+    };
+    const enemy = (s: SnapshotMsg): SnapshotMsg => ({
+      ...s,
+      view: {
+        ...s.view,
+        nodes: s.view.nodes.map((n) => (n.id === foreign.id ? { ...n, owner: 1 } : n)),
+      },
+    });
+    show(view, enemy(seen(false, NOW)));
+    expect(tower(nodes, foreign.id, 'barracks').visible).toBe(false);
+    expect(work(nodes, foreign.id, 'barracks')).toBeNull();
+    show(view, enemy(seen(true, NOW + 1)));
+    const root = tower(nodes, foreign.id, 'barracks');
+    expect(root.alpha).toBe(0);
+    view.advance(200);
+    expect(root.alpha).toBeGreaterThan(0);
+    expect(root.alpha).toBeLessThan(1);
+    view.advance(200);
+    expect(root.alpha).toBe(1);
+    expect(work(nodes, foreign.id, 'barracks')).toBeNull();
+    view.destroy();
+  });
+
+  it('flies a paid charge to the roof, pops it, then runs the lozenges into the building (#872)', () => {
     setReducedMotion(false);
     const layers = createLayers();
     const view = new CityView(map, layers, 0, 1, testSprites(), testSprites());
@@ -729,8 +873,8 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
       (
         layers.layer.effects.children.find((c) => c.label === 'build-pay') as Container
       ).children.filter((c) => c.visible) as BakedSprite[];
-    const loose = (): Container =>
-      yard(nodes, ownId).children.find((c) => c.label === 'pay-barracks') as Container;
+    const shown = (label: string): Container | undefined =>
+      part(work(nodes, ownId, 'barracks'), label);
     const paid = (tick: number, warehouse: number, units: number, owed: number) => ({
       type: 'event' as const,
       tick,
@@ -745,16 +889,16 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
       rules.queueMax,
     );
     const events = [paid(NOW, 1, 0, 1)];
-    const frame = (tick: number): void => {
+    const play = (tick: number): void => {
       view.setTick(tick);
       view.setPayments(events, 10, () => null);
       view.advance(16);
     };
-    frame(NOW + 2);
+    play(NOW + 2);
     expect(flights()).toHaveLength(1);
     // In the air its lozenge is still owed: one of three shown paid.
     expect(owedRow(nodes, own.id, 'barracks')).toEqual({ shown: 3, paid: 1 });
-    frame(NOW + 5.5);
+    play(NOW + 5.5);
     expect(flights()).toHaveLength(0);
     expect(owedRow(nodes, own.id, 'barracks')).toEqual({ shown: 3, paid: 2 });
     // Paid in full by the group standing there: the last flight lands, the lozenges run in.
@@ -771,21 +915,19 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
       rules.queueMax,
     );
     events.push(paid(NOW + 10, 0, 1, 0));
-    frame(NOW + 12);
+    play(NOW + 12);
     expect(flights()).toHaveLength(1);
-    expect((tower(nodes, own.id, 'barracks').children[0] as BakedSprite).spec?.key).toContain(
-      ':plan',
-    );
-    frame(NOW + 16);
+    // In the air it is not paid yet: no hammer.
+    expect(shown('hammer')?.visible).toBe(false);
+    play(NOW + 16);
     expect(flights()).toHaveLength(0);
-    expect(loose().visible).toBe(true);
-    // Paid in full: the row gives way to the lozenges that run into the icon.
-    expect(owedRow(nodes, own.id, 'barracks').shown).toBe(0);
-    expect((tower(nodes, own.id, 'barracks').children[0] as BakedSprite).spec?.key).toContain(
-      ':rising',
-    );
-    frame(NOW + 40);
-    expect(loose().visible).toBe(false);
+    // Landed: the charges run into the building as the hammer comes.
+    expect(shown('charges')?.visible).toBe(true);
+    expect(shown('charges')?.alpha).toBeLessThan(1);
+    expect(shown('hammer')?.alpha).toBeCloseTo(1 - (shown('charges')?.alpha ?? 0), 9);
+    play(NOW + 40);
+    expect(shown('charges')?.visible).toBe(false);
+    expect(shown('hammer')?.alpha).toBe(1);
     view.destroy();
   });
 

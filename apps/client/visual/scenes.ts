@@ -38,6 +38,7 @@ export const SCENES: readonly {
   { id: 'terrain', tick: 2400, keys: ['KeyT'] },
   { id: 'economy', tick: 2400 },
   { id: 'build_pay', tick: 2400 },
+  { id: 'build_work', tick: 2400 },
   { id: 'flow', tick: 2400 },
   { id: 'stances', tick: 2400 },
   { id: 'forts', tick: 2400 },

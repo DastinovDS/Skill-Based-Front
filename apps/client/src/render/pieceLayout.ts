@@ -37,7 +37,7 @@ export interface BuildProgress {
   readonly paid: number;
   /** 0..1 of the build time from the full payment; 0 while charges are owed. */
   readonly time: number;
-  /** All the charges are paid: the time runs (the icon fills). */
+  /** All the charges are paid: the time runs (the hammer strikes). */
   readonly running: boolean;
 }
 

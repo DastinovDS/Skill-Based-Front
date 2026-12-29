@@ -7,7 +7,6 @@ import { foundationOrigin, foundationSize } from './foundationLayout.ts';
 import { lozengeRow } from './pieceLayout.ts';
 import {
   BADGE_DOWN,
-  BUILD_PAY,
   BUILDING,
   CASING,
   DARK_PLATE,
@@ -28,7 +27,7 @@ import { scanLines } from '../units/helmet.ts';
 // hatching on the dark plate, every coloured mark on a dark casing. Mockups: in-game-style-r5.html,
 // city-buildings-r2.html.
 
-const graphics = (into: Container): Graphics => into.addChild(new Graphics());
+export const graphics = (into: Container): Graphics => into.addChild(new Graphics());
 
 /** A turned square (a lozenge) of `side` across its flats, round (`x`, `y`). */
 function lozengePath(g: Graphics, x: number, y: number, side: number): Graphics {
@@ -129,40 +128,12 @@ export function chordsAt(polygon: readonly Point[], ys: readonly number[]): [Poi
   return out;
 }
 
-/** The icon's 26-unit box with room for its casing and the flag of the barracks, round its origin. */
-const ICON_REACH = 16;
-const ICON_BOX = { x: -ICON_REACH, y: -ICON_REACH, width: 2 * ICON_REACH, height: 2 * ICON_REACH };
+/** Half the icon's 26-unit box with room for its casing and the flag of the barracks. */
+export const ICON_REACH = 16;
 
-const solidOf = (kind: BuildingKind): Point[] => solidCorners(CUT_SOLIDS[kind] ?? '');
+export const solidOf = (kind: BuildingKind): Point[] => solidCorners(CUT_SOLIDS[kind] ?? '');
 
-/** The top and the bottom of an icon's solid (its fill rises from the bottom). */
-export function iconSpan(kind: BuildingKind): { top: number; bottom: number } {
-  const b = cornerBounds(solidOf(kind));
-  return { top: b.y, bottom: b.y + b.height };
-}
-
-/**
- * A build as it is drawn: a `plan` while it owes charges, `rising` while its time runs (the dark
- * ground its fill rises over).
- */
-export type IconLook = 'plan' | 'rising';
-
-const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
-
-/** Strokes the "Cut" outline of an icon (`CUT_ICONS`): every subpath, closed or open. */
-function strokeOutline(
-  g: Graphics,
-  kind: BuildingKind,
-  width: number,
-  color: number,
-  alpha = 1,
-): void {
-  for (const { points, closed } of parseCut(CUT_ICONS[kind])) {
-    points.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
-    if (closed) g.closePath();
-  }
-  g.stroke({ width, color, alpha, cap: 'square', join: 'miter' });
-}
+export const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
 
 /** The inner contour of an opponent's building, as the second ring of its city (`CUT_SOLIDS` moved in). */
 const INNER: Readonly<Record<BuildingKind, string>> = {
@@ -172,6 +143,49 @@ const INNER: Readonly<Record<BuildingKind, string>> = {
 
 /** The pennant of the barracks (`CUT_ICONS`), its own closed shape in the owner's colour. */
 const PENNANT = [0, -12.6, 4.5, -11, 0, -9.4];
+
+/** The pole of the barracks' flag. */
+function pole(g: Graphics, kind: BuildingKind, width: number, color: number, alpha: number): void {
+  g.moveTo(0, cornerBounds(solidOf(kind)).y)
+    .lineTo(0, PENNANT[1] ?? 0)
+    .stroke({ width, color, alpha, cap: 'butt' });
+}
+
+/** The dark casing under a building: round its solid, its pole and its pennant. */
+export function drawCasing(g: Graphics, kind: BuildingKind): void {
+  const { body } = BUILDING;
+  const dark = { color: CASING, alpha: body.casingAlpha };
+  g.poly(flat(solidOf(kind))).stroke({ width: body.casing, ...dark, join: 'miter' });
+  if (kind !== 'barracks') return;
+  const wide = body.casing * body.flag.casing;
+  pole(g, kind, body.flag.pole + wide, CASING, body.casingAlpha);
+  g.poly(PENNANT)
+    .fill(dark)
+    .stroke({ width: wide, ...dark, join: 'round' });
+}
+
+/** The openings of a building: the subpaths of its icon that are neither its solid nor the flag. */
+export function drawOpenings(
+  g: Graphics,
+  kind: BuildingKind,
+  line: { width: number; color: number; alpha: number },
+): void {
+  const { y } = cornerBounds(solidOf(kind));
+  for (const { points, closed } of parseCut(CUT_ICONS[kind])) {
+    if (closed || points.some((p) => p.y < y)) continue;
+    points.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+  }
+  g.stroke({ ...line, cap: 'butt', join: 'miter' });
+}
+
+/** The ink edge of a building, `width` wide, and the barracks' flag, its pennant filled with `pennant`. */
+export function drawEdge(g: Graphics, kind: BuildingKind, width: number, pennant: number): void {
+  const { flag } = BUILDING.body;
+  g.poly(flat(solidOf(kind))).stroke({ width, color: INK, join: 'miter' });
+  if (kind !== 'barracks') return;
+  pole(g, kind, flag.pole, INK, 1);
+  g.poly(PENNANT).fill(pennant).stroke({ width: flag.line, color: INK, join: 'round' });
+}
 
 /**
  * A building that stands (C "Title", #1065): the menu's icon in the helmet's material. The side's
@@ -193,21 +207,7 @@ export function buildingSpec(kind: BuildingKind, color: number, enemy: boolean):
       const bounds = cornerBounds(solid);
       const g = graphics(into);
       g.scale.set(k);
-      const flag = kind === 'barracks';
-      const pole = (width: number, ink: number, alpha: number): void => {
-        g.moveTo(0, bounds.y)
-          .lineTo(0, PENNANT[1] ?? 0)
-          .stroke({ width, color: ink, alpha, cap: 'butt' });
-      };
-      const dark = { color: CASING, alpha: body.casingAlpha };
-      g.poly(flat(solid)).stroke({ width: body.casing, ...dark, join: 'miter' });
-      if (flag) {
-        const wide = body.casing * body.flag.casing;
-        pole(body.flag.pole + wide, CASING, body.casingAlpha);
-        g.poly(PENNANT)
-          .fill(dark)
-          .stroke({ width: wide, ...dark, join: 'round' });
-      }
+      drawCasing(g, kind);
       g.poly(flat(solid)).fill(color);
       if (enemy) {
         for (const [a, b] of hatchAcross(solid, -Math.PI / 4, body.enemy.pitch))
@@ -221,12 +221,7 @@ export function buildingSpec(kind: BuildingKind, color: number, enemy: boolean):
         for (const [a, b] of chordsAt(solid, ys)) g.moveTo(a.x, a.y).lineTo(b.x, b.y);
         g.stroke({ width, color: CASING, alpha });
       }
-      // The openings: the subpaths of the icon that are neither its solid nor the flag.
-      for (const { points, closed } of parseCut(CUT_ICONS[kind])) {
-        if (closed || points.some((p) => p.y < bounds.y)) continue;
-        points.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
-      }
-      g.stroke({ ...body.opening, color: CASING, cap: 'butt', join: 'miter' });
+      drawOpenings(g, kind, { ...body.opening, color: CASING });
       if (enemy) {
         const { width, alpha } = body.inner;
         g.poly(flat(solidCorners(INNER[kind]))).stroke({
@@ -236,108 +231,7 @@ export function buildingSpec(kind: BuildingKind, color: number, enemy: boolean):
           join: 'miter',
         });
       }
-      g.poly(flat(solid)).stroke({ width: body.edge, color: INK, join: 'miter' });
-      if (flag) {
-        pole(body.flag.pole, INK, 1);
-        g.poly(PENNANT).fill(color).stroke({ width: body.flag.line, color: INK, join: 'round' });
-      }
-    },
-  };
-}
-
-/** The dark ground of a build (the menu's art on a 26-unit box centred on its origin). */
-export function iconBackSpec(kind: BuildingKind, look: IconLook): BakeSpec {
-  return {
-    key: `icon-back:${kind}:${look}`,
-    box: ICON_BOX,
-    draw(into) {
-      graphics(into)
-        .poly(flat(solidOf(kind)))
-        .fill({ color: DARK_PLATE, alpha: look === 'plan' ? BUILDING.plan.plateAlpha : 1 });
-    },
-  };
-}
-
-/**
- * The fill of an icon with its build time: the whole solid in the side's `color` with faint bed
- * joints (one per rule), shown from the bottom by a crop (`BakedSprite.cropBottom`), so it rises
- * continuously.
- */
-export function iconFillSpec(kind: BuildingKind, color: number): BakeSpec {
-  const solid = solidOf(kind);
-  const { top, bottom } = iconSpan(kind);
-  const bounds = cornerBounds(solid);
-  return {
-    key: `icon-fill:${kind}:${String(color)}`,
-    box: { x: bounds.x - 1, y: top, width: bounds.width + 2, height: bottom - top },
-    draw(into, tools) {
-      const g = graphics(into);
-      g.poly(flat(solid)).fill(color);
-      const ys: number[] = [];
-      for (let y = bottom - BUILDING.rule; y > top + 0.4; y -= BUILDING.rule) ys.push(y);
-      const joints = graphics(into);
-      for (const [a, b] of chordsAt(solid, ys)) joints.moveTo(a.x, a.y).lineTo(b.x, b.y);
-      joints.stroke({
-        width: tools.hair(BUILDING.joint.width),
-        color: CASING,
-        alpha: BUILDING.joint.alpha,
-      });
-    },
-  };
-}
-
-/** The ivory head line of an icon's fill: a line across the solid (placed at the level of the fill). */
-export function iconHeadSpec(kind: BuildingKind): BakeSpec {
-  const bounds = cornerBounds(solidOf(kind));
-  const x0 = bounds.x;
-  const x1 = bounds.x + bounds.width;
-  return {
-    key: `icon-head:${kind}`,
-    box: { x: x0 - 1, y: -1.5, width: x1 - x0 + 2, height: 3 },
-    draw(into, tools) {
-      graphics(into)
-        .moveTo(x0 - 0.5, 0)
-        .lineTo(x1 + 0.5, 0)
-        .stroke({ width: tools.hair(BUILDING.head.width), color: ENGRAVED.ink, cap: 'butt' });
-    },
-  };
-}
-
-/**
- * The front of a build: the dark casing and the ink line over it, square ends (as `CutIcon.svelte`
- * draws them); a build that still owes charges is a plan, its outline dotted on a lighter casing.
- */
-export function iconFrontSpec(kind: BuildingKind, look: IconLook): BakeSpec {
-  return {
-    key: `icon-front:${kind}:${look}`,
-    box: ICON_BOX,
-    draw(into, tools) {
-      const g = graphics(into);
-      if (look === 'plan') {
-        strokeOutline(g, kind, BUILDING.casing, CASING, BUILDING.plan.casingAlpha);
-        const { dash, line, lineAlpha } = BUILDING.plan;
-        const dotted = graphics(into);
-        for (const { points, closed } of parseCut(CUT_ICONS[kind])) {
-          const first = points[0];
-          const loop = closed && first !== undefined ? [...points, first] : points;
-          for (let i = 0; i + 1 < loop.length; i++) {
-            const a = loop[i];
-            const b = loop[i + 1];
-            if (a === undefined || b === undefined) continue;
-            const length = Math.hypot(b.x - a.x, b.y - a.y);
-            for (let d = 0; d < length; d += 2 * dash) {
-              const e = Math.min(length, d + dash);
-              dotted
-                .moveTo(a.x + ((b.x - a.x) * d) / length, a.y + ((b.y - a.y) * d) / length)
-                .lineTo(a.x + ((b.x - a.x) * e) / length, a.y + ((b.y - a.y) * e) / length);
-            }
-          }
-        }
-        dotted.stroke({ width: tools.hair(line), color: INK, alpha: lineAlpha, cap: 'butt' });
-        return;
-      }
-      strokeOutline(g, kind, BUILDING.casing, CASING, BUILDING.casingAlpha);
-      strokeOutline(g, kind, tools.hair(BUILDING.ink), INK);
+      drawEdge(g, kind, body.edge, color);
     },
   };
 }
@@ -345,8 +239,7 @@ export function iconFrontSpec(kind: BuildingKind, look: IconLook): BakeSpec {
 // --- The charges of a build ----------------------------------------------------------------------------
 
 /**
- * One paid charge alone (#872): the lozenge that flies into a build, pops on the row by the icon and
- * runs into it, at `k` of its warehouse size (the view scales the sprite down from there).
+ * One paid charge alone (#872): the lozenge that flies into a build, at `k` of its warehouse size (the view scales the sprite down from there).
  */
 export function chargeSpec(color: number, k: number): BakeSpec {
   const h = (LOZENGE.casing * k * Math.SQRT2) / 2 + 1;
@@ -367,20 +260,6 @@ export function owedSpec(on: boolean, color: number, k: number): BakeSpec {
     box: { x: -h, y: -h, width: 2 * h, height: 2 * h },
     draw(into, tools) {
       drawLozenge(graphics(into), tools, { x: 0, y: 0 }, on, color, k);
-    },
-  };
-}
-
-/** The ring that opens from an icon just built (57k): an ink circle on a casing, faded by the view. */
-export function doneRingSpec(radius: number): BakeSpec {
-  const reach = radius + BUILD_PAY.done.casing;
-  return {
-    key: `done-ring:${String(radius)}`,
-    box: { x: -reach, y: -reach, width: 2 * reach, height: 2 * reach },
-    draw(into, tools) {
-      const g = graphics(into);
-      g.circle(0, 0, radius).stroke({ width: BUILD_PAY.done.casing, color: CASING });
-      g.circle(0, 0, radius).stroke({ width: tools.hair(BUILD_PAY.done.width), color: INK });
     },
   };
 }
