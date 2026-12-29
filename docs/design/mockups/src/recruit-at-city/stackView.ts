@@ -20,7 +20,7 @@ import { look as fightLook } from '../fight-line-up/look.ts';
 import { FIGHT, fightSizeAt, gapAt, sizeAt, stepAt, type Stand } from './looks.ts';
 import { now } from './now.ts';
 import { HALF, mixColor, Pen, RIM } from './pen.ts';
-import { lightAt, lightOf, parts, PARTS, WHITE } from './parts.ts';
+import { lightAt, parts, PARTS, WHITE } from './parts.ts';
 import { CAPACITY, ringOf, type Box, type Footprint, type Seat } from './seats.ts';
 import type { StackNow } from './timeline.ts';
 
@@ -233,7 +233,7 @@ export class StackView {
       return;
     }
     p.blank(x, y, w, tone, alpha, mix(DOTS.queue, DOTS.frontHalt, small));
-    parts(p, x, y, w, s.p, tone, lightOf(this.color), alpha, small, still);
+    parts(p, x, y, w, s.p, tone, alpha, small, still);
   }
 
   /** Two strokes: nothing is made now. They stand at the end away from the attack, beside the city at the outer end. */
@@ -290,7 +290,7 @@ export class StackView {
     p.spent(x, y, w, this.color, alpha);
     // The shell is in its place now: its light goes out on the first steps.
     p.whole(x, y, w, this.color, alpha);
-    p.line(RIM, x, y, w, helmetLines(w).edge, lightOf(this.color), alpha * lightAt(1 + (t - m.t) / 10));
+    p.line(RIM, x, y, w, helmetLines(w).edge, WHITE, alpha * lightAt(1 + (t - m.t) / 10));
   }
 
   /** Where an own group is on its road at a film tick, css px of the map. */
