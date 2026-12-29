@@ -102,7 +102,7 @@ from gow_sim.systems.capacity import (
 from gow_sim.systems.economy import factory_period
 from gow_sim.systems.flow import next_dispatch_tick
 from gow_sim.systems.movement import reachable, reachable_paths
-from gow_sim.systems.recruit import recruit_waiting
+from gow_sim.systems.recruit import recruit_full, recruit_waiting
 from gow_sim.systems.supply import is_city, packet_dest_tick, packet_path
 from gow_sim.systems.victory import vp_per_period
 from gow_sim.systems.vision import (
@@ -287,6 +287,10 @@ class NodeView:
     rally_point: int | None = None
     """DEC-48, item I2: own city only, the own node its new units walk to (``SetRallyPoint``);
     ``None`` without one and for every other node."""
+    recruit_full: bool | None = None
+    """Own city only: ``Recruit`` would give ``CITY_FULL`` (DEC-25, items 7 and 12): the standing
+    own units plus the queue reach the capacity. ``None`` for provinces, the enemy's and neutral
+    nodes."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -822,6 +826,7 @@ def project(
                 flow_pocket=flow.pocket if flow is not None else None,
                 terrain_mark=_terrain_mark(state, rules, player, n, level, standing, fight_nodes),
                 rally_point=node.rally_point if own_city else None,
+                recruit_full=recruit_full(state, rules, player, n) if own_city else None,
             )
         )
 
@@ -1102,6 +1107,7 @@ def view_to_canonical(view: PlayerView) -> dict[str, object]:
                 "flow_pocket": n.flow_pocket,
                 "terrain_mark": n.terrain_mark,
                 "rally_point": n.rally_point,
+                "recruit_full": n.recruit_full,
             }
             for n in view.nodes
         ],

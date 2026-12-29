@@ -873,6 +873,11 @@ export interface NodeView {
    * and for every other node.
    */
   rally_point: number | null;
+  /**
+   * Own city only: ``Recruit`` would give ``CITY_FULL``, the standing own units plus the queue
+   * reach the capacity (DEC-25, items 7 and 12). ``None`` for every other node.
+   */
+  recruit_full: boolean | null;
 }
 /**
  * What the player sees, or last saw, of one node or half of an edge
@@ -1982,7 +1987,7 @@ export interface Goal {
   all: [Trigger, ...Trigger[]];
 }
 
-export const PROTOCOL_VERSION = 58;
+export const PROTOCOL_VERSION = 59;
 export const CLOSE_PROTOCOL_VERSION = 4001;
 export const CLOSE_REPLACED = 4009;
 export const CLOSE_NO_MATCH = 4004;

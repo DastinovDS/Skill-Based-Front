@@ -72,6 +72,12 @@ def free_capacity(state: GameState, rules: Ruleset, player: int, node: int) -> i
     return city_capacity(state, rules, node) - standing_units(state, node, player)
 
 
+def recruit_full(state: GameState, rules: Ruleset, player: int, node: int) -> bool:
+    """No room for one more unit in the queue (DEC-25, item 7): the standing units of ``player``
+    plus the queue reach the capacity. ``Recruit`` gives ``CITY_FULL``; the owner's view says so."""
+    return free_capacity(state, rules, player, node) - state.nodes[node].recruit_queue <= 0
+
+
 def recruit_waiting(state: GameState, rules: Ruleset, node: int) -> bool:
     """The first unit of the queue is ready and waits for a place (or for the fight to end)."""
     n = state.nodes[node]
