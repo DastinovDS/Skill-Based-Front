@@ -2858,7 +2858,7 @@ The style-fit list, the variants dropped before the page, the table with estimat
 
 > **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** hint H5 and the chapter "Rally points" leave with the rally point (#1099).
 >
-> **The result and the chapter select, form А on every screen (owner, 2026-12-29; #1104, not in the client yet):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals.
+> **The result and the chapter select, form А on every screen (owner, 2026-12-29; #1104, not in the client yet):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals. The finished look: section 95.
 
 The look of the playable tutorial (`docs/design/tutorial.md`: the five main chapters, the first match and the Advanced
 side road, owner 2026-11-13). Mockup [`mockups/tutorial.html`](mockups/tutorial.html), round 2: the chosen variants
@@ -3546,3 +3546,76 @@ One side of the screen has one sign. The most urgent city lies on top: a fight, 
 - Proposals: only cities get a sign, provinces do not (today's arcs cover both); an ordinary order of the enemy gives none, only a planned one; "taken" stays 6 s.
 
 No DEC, protocol or simulation change.
+
+## 95. The chapter result and the chapter select (#1104) **[awaiting the owner's decision]**
+
+Form А of both screens (`tutorial.md`, section 1, "Round 7") in the finished look: the Seal and the Charter of section 77.
+
+Page: [`mockups/chapter-screens.html`](mockups/chapter-screens.html) (frames: [`mockups/img/chapter-screens/`](mockups/img/chapter-screens/), sources: [`mockups/src/chapter-screens/`](mockups/src/chapter-screens/)). The screens run at their real size with the client's components, styles, texts and maps; every seal and button works.
+
+**The states of a seal, without captions** ([frames](mockups/img/chapter-screens/states.jpg)):
+
+| State | The seal | The mark in its corner |
+|---|---|---|
+| done | filled with ivory | a tick |
+| open | a wide ivory rim, a lit stone inside | a play sign |
+| next | the same, with the Compass round it | a play sign |
+| locked | a dark hole, a dashed rim, a dim name | a lock |
+| chosen | stands on the raised slab, its name is bold | (its own) |
+
+The road is a whole line as far as the player may go and a dashed one beyond. The Advanced road leaves after V and goes over the top: under the seals it ran into the slab of `First match` and was read as coming from it.
+
+**What `Start` starts.** The chosen seal and the chapter below are one slab in one frame, so the button hangs on its seal. The Compass stays on the next chapter and stands back (thin, no glow) while another one is chosen. The way marker of the plinth goes. A done chapter has `Play again` as the secondary button: ivory is only for the way forward.
+
+| Variation ([frames](mockups/img/chapter-screens/ties.jpg)) | For | Against |
+|---|---|---|
+| **Slab (recommended)** | one shape says it, also in grey; no extra words | the frame moves with every choice |
+| Two plates | the simplest frame, as in the schematic | the seal and the chapter are tied only by the same colour |
+| Named button | `Start chapter II` says it in words; it can be added to the slab | one more place that repeats the number |
+
+**Sizes** ([phone](mockups/img/chapter-screens/phone.jpg)). The window decides the form:
+
+| Form | When | What it is |
+|---|---|---|
+| Road | from 980 wide and 552 high (without the legal line, in px of the interface scale) | the sheet, scaled as one drawing up to 1.4 |
+| List beside the chapter | lower, and wider than high: a phone held sideways, a large interface scale | the list at the left, the chosen row joined to the chapter |
+| List | the rest: phones, a tablet upright | the chosen chapter opens in place: map, goals, `Start`; the page scrolls to it |
+
+A window under 700 px and the list beside the chapter have a bar of their own: back, `Tutorial`, `Rules`. The sentence about the chapter is left out on a phone. Map crops never leave the map and cut no place; only the places the goals name are ringed (chapter V: Flatford; Advanced II: Ashwood). A name at the foot of a card goes over its place.
+
+A locked chapter says what opens it (`Opens after Defence.`) where the others say how long they are.
+
+**The result** ([frames](mockups/img/chapter-screens/result.jpg)): the window of today, the seal in ivory as on the chapter select, `Next chapter` and `All chapters`, below them a small `Play again`. After V the primary is `First match` with its star. On a phone the buttons are stacked. While the match is made the button says `Starting…`; when it cannot be made, the line of the client's errors stands in the window. The entry popup keeps its look, its button begins chapter I.
+
+**New strings:** `Next chapter`; `A full match, with all you have learned.` (for `Play it whenever you like.`, no longer true); accessible names `Start {name}`, `Play again: {name}`, `Start {name}, locked. Opens after {before}.`, `Main menu`.
+
+**Movements** (as in [`motion.md`](motion.md), section 8; [strip](mockups/img/chapter-screens/motion.jpg)):
+
+> another chapter is chosen; a click, a tap or an arrow key; the slab goes from its place on the screen to the new seal (between the road and the Advanced seals one arm goes in while the other comes out); 450 ms `travel`; the words and the map fade in, 220 ms `settle`; stays; once; cut by the next choice, from where it is; less motion: at once; one path of 12 points
+
+> a chapter opens in the list; a tap on a row; the slab goes from the tapped row to its place, the other rows give way under it; 320 ms `settle`; the words and the map fade in, 220 ms; stays; once; cut by the next tap; less motion: at once; transform only
+
+> a chapter was just done; the chapter select comes after its result; ivory is pressed on its seal, 3 % under and back; 320 ms `settle` after 300 ms; the tick; stays; once; cut by leaving; less motion: at once; transform and opacity
+
+> the next one opens; the press is over; the road to it is drawn; 450 ms `travel`; the lock goes, 160 ms, and the lit stone rises, 320 ms `settle`; stays; once, after V `First match` first, the Advanced seals 120 and 180 ms later; cut by leaving; less motion: at once; stroke-dashoffset, transform
+
+> the Compass calls; it is on the chosen seal; one slow turn, 9 s `travel`; the glow breathes 4 times, 1.2 s; none; then it rests; once per visit; cut by another choice; less motion: none
+
+> the seal of the result; the window is there; the same press; 320 ms `settle` after 400 ms; none; stays; once; cut by a button; less motion: at once
+
+`Start` works from the first moment: the slab already stands at the next chapter while its seal opens.
+
+**Keyboard and screen reader.** The road is one radio group: arrows, `Home` and `End` choose, `Tab` goes to `Start`, then to `Rules`. The list is a row of buttons with `aria-expanded`, the arrows work there too. The focus comes in on the chosen seal, in the result on the primary; `Esc` there is `All chapters`. The names say the state ("Chapter V: Defence, Locked. Opens after Attack and fight."). A locked `Start` can be focused and is `aria-disabled`; a press shakes its lock by 2 px.
+
+**Checked:** every chapter at nine sizes and three interface scales, for a new player and with all done (272 cases, `measure.mjs`): `Start` always in view, nothing over anything, no name cut, every target 44 px or more (the client's top bar is as it was). `crops.py`: no place of a chapter's map cut on any card. Contrast: dim text 6.0 or more, the rim of an open seal 13.7 on the sheet, the red star 3.4 or more. Density 1 and 2, grey, less motion.
+
+**Read by six blind automated readers** who saw only stills, three of them after changes the ones before had asked for. What the big button starts was right every time, in all three variations. The next chapter was found by all on the large form; on a phone some saw only the opened row. The weakest point of the schematic, the open Advanced seals after V, stayed the weakest: with only a lit stone, and then with a wide rim, readers were unsure (2 on a scale of 5). With the play sign in the corner the one reader who saw it said 4.
+
+**Recommendation: Slab**, with everything as the page opens.
+
+**For the owner to decide:**
+- Slab, or one of the other two.
+- The play sign in the corner of an open seal. It is a picture and not a caption, but it is new since the schematic. Without it the open Advanced seals are guessed.
+- `Opens after ...` in the chapter's own line, not under the seals. Without it only the road says it, and a phone has no road to the Advanced chapters.
+
+No DEC, protocol, server or simulation change.

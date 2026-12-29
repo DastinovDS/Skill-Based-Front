@@ -1,0 +1,110 @@
+<script lang="ts">
+  // `app/tutorial/ChapterMap.svelte` with a card of any size, a crop that stays on the map, and Narrows.
+  import type { ChapterId, MapFile } from '@client/protocol.gen.ts';
+  import { starPoints } from '@client/app/menuScene.ts';
+  import { chapterGround, chapterMap, chapterOf } from '@client/tutorial/chapters.ts';
+  import type { CharterSeat } from '@client/tutorial/progress.ts';
+  import narrows from '../../../../../maps/narrows.json';
+  import narrowsGround from '../../../../../maps/narrows.bg.webp?url';
+  import { CROPS, fitBox } from './crops.ts';
+
+  interface Props { seat: CharterSeat; dim?: boolean }
+  let { seat, dim = false }: Props = $props();
+
+  let width = $state(400);
+  let height = $state(286);
+  const match = $derived(seat === 'match');
+  const map = $derived(match ? (narrows as unknown as MapFile) : chapterMap(chapterOf(seat as ChapterId)));
+  const ground = $derived(match ? narrowsGround : chapterGround(chapterOf(seat as ChapterId)));
+  const crop = $derived(CROPS[seat] ?? { box: [0, 0, map.meta.width, map.meta.height] as const, goals: [] });
+  const box = $derived(fitBox(crop.box, width / Math.max(1, height), map.meta.width, map.meta.height));
+  const k = $derived(box.w / Math.max(1, width));
+  const nodes = $derived(
+    map.nodes.map((n) => ({
+      id: n.id, x: n.x, y: n.y, name: n.name,
+      capital: n.capital_of !== null,
+      city: n.kind !== 'province',
+      goal: crop.goals.includes(n.name),
+      side: n.start_owner === 0 ? 'you' : n.start_owner === 1 ? 'enemy' : 'neutral',
+    })),
+  );
+  const byId = $derived(new Map(nodes.map((n) => [n.id, n])));
+  // Narrows shows its shape, not its places: smaller marks, no names.
+  const small = $derived(match ? 0.62 : 1);
+  const radius = (n: { capital: boolean; city: boolean }): number => (n.capital ? 11 : n.city ? 8.5 : 5) * k * small;
+  const loz = (x: number, y: number, r: number): string =>
+    `M${String(x)} ${String(y - r)}L${String(x + r)} ${String(y)}L${String(x)} ${String(y + r)}L${String(x - r)} ${String(y)}Z`;
+</script>
+
+<div class="mapcard" class:dim bind:clientWidth={width} bind:clientHeight={height}>
+  <svg viewBox="{box.x} {box.y} {box.w} {box.h}" preserveAspectRatio="none" style:--k={k} aria-hidden="true" focusable="false">
+    {#if ground !== null}
+      <image href={ground} width={map.meta.width} height={map.meta.height} preserveAspectRatio="none" />
+    {/if}
+    <rect x={box.x} y={box.y} width={box.w} height={box.h} class="shade" />
+    {#each map.edges as edge (edge.id)}
+      {@const a = byId.get(edge.a)}
+      {@const b = byId.get(edge.b)}
+      {#if a !== undefined && b !== undefined}
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} class="casing" />
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} class="road" />
+      {/if}
+    {/each}
+    {#each nodes as node (node.id)}
+      {@const r = radius(node)}
+      {#if !match}<circle cx={node.x} cy={node.y} r={r + 6 * k} class="cap-ring" />{/if}
+      {#if node.city}
+        <circle cx={node.x} cy={node.y} r={r + 2.5 * k} class="cut" />
+        <circle cx={node.x} cy={node.y} {r} class="city {node.side}" />
+        {#if node.capital}<polygon points={starPoints(node.x, node.y, r * 0.66, 5, 0.45)} class="star" />{/if}
+      {:else}
+        <circle cx={node.x} cy={node.y} {r} class="prov {node.side}" />
+      {/if}
+      {#if !match && node.x > box.x && node.x < box.x + box.w && node.y > box.y && node.y < box.y + box.h}
+        {@const low = node.y + r + (node.goal ? 27 : 19) * k > box.y + box.h}
+        {@const half = node.name.length * 3.4 * k * (node.goal ? 1.14 : 1) + 6 * k}
+        <!-- A name stays on the card: it slides in from its sides and goes over a place at its foot. -->
+        <text x={Math.min(Math.max(node.x, box.x + half), box.x + box.w - half)} y={low ? node.y - r - (node.goal ? 17 : 11) * k : node.y + r + (node.goal ? 22 : 15) * k} class="name" class:goal={node.goal}>{node.name}</text>
+      {/if}
+    {/each}
+    {#each nodes.filter((n) => n.goal) as goal (goal.id)}
+      {@const r = radius(goal) + 8 * k}
+      <circle cx={goal.x} cy={goal.y} {r} class="ring-case" />
+      <circle cx={goal.x} cy={goal.y} {r} class="ring" />
+      <path d={loz(goal.x, goal.y - r, 4 * k)} class="ring-mark" />
+    {/each}
+  </svg>
+</div>
+
+<style>
+  .mapcard { position: relative; width: 100%; height: 100%; overflow: hidden; background: #100e0b; }
+  .mapcard::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 0 1px var(--line), inset 0 0 0 4px rgb(16 14 11 / 70%), inset 0 0 0 5px rgb(214 200 172 / 14%);
+  }
+  svg { display: block; width: 100%; height: 100%; }
+  .dim svg { filter: grayscale(1) brightness(0.62); }
+  .shade { fill: var(--plate); opacity: 0.18; }
+  .casing { stroke: var(--casing); stroke-opacity: 0.8; stroke-width: calc(3.4px * var(--k)); stroke-linecap: round; }
+  .road { stroke: var(--ink); stroke-opacity: 0.62; stroke-width: calc(1.1px * var(--k)); stroke-linecap: round; }
+  .cut { fill: var(--cut); fill-opacity: 0.85; }
+  .city { fill: var(--neutral-fill); stroke: var(--neutral); stroke-width: calc(1.2px * var(--k)); }
+  .city.you { fill: var(--own); stroke: var(--ink); }
+  .city.enemy { fill: var(--enemy); stroke: var(--ink); }
+  .star { fill: var(--casing); }
+  .prov { fill: var(--plate); stroke: var(--neutral); stroke-width: calc(1.8px * var(--k)); }
+  .prov.you { stroke: var(--own); }
+  .prov.enemy { stroke: var(--enemy); }
+  .cap-ring {
+    fill: none; stroke: var(--ink); stroke-opacity: 0.4; stroke-width: calc(1.6px * var(--k));
+    stroke-dasharray: calc(3px * var(--k)) calc(1.4px * var(--k));
+  }
+  .name {
+    fill: var(--ink-soft); font-family: system-ui, sans-serif; font-size: calc(10.5px * var(--k)); font-weight: 650; text-anchor: middle;
+    paint-order: stroke; stroke: var(--casing); stroke-width: calc(3px * var(--k)); stroke-linejoin: round;
+  }
+  .name.goal { fill: #fff8e9; font-size: calc(12px * var(--k)); font-weight: 700; }
+  .ring-case { fill: none; stroke: var(--casing); stroke-width: calc(4px * var(--k)); }
+  .ring { fill: none; stroke: var(--ink); stroke-width: calc(1.7px * var(--k)); }
+  .ring-mark { fill: var(--ink); stroke: var(--casing); stroke-width: calc(1px * var(--k)); }
+</style>
