@@ -471,6 +471,8 @@ A stripe is 2 units, the gap is 1.7. The state of a road reads without color (by
 
 ### 9.4 Cities and capacity
 
+> **Replaced (#1107, section 93):** the capacity ring is gone, a place has an edge, and the room is a figure at its foot (`5/8`). The points stand in a laurel, none on a capital.
+
 - **Size by capacity class:** radius 11 at capacity up to 2, 14 at 3-4, 17 at 5-6, 20 at 7+ (round 3: cities smaller, it was 13, 17, 21, 25). A **province** has its own radius whatever its capacity (C1, below): 9, and 13 since #949 (section 72, A6).
 - **The capacity ring** at the distance radius + 7: as many segments as the capacity, thickness 4 with
   a dark backing 7. For own cities there are as many white segments as there are units in the city; for enemy and
@@ -834,7 +836,7 @@ in any stance gives another +12 charges/min".
 
 ## 12. The starvation warning
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the grey ring and the seconds of the grace are removed. The ring of an overfull city becomes a second row of places outside the capacity ring, and the ring of hunger to come a melting charge with a broken link (form А of each, a detailed mockup first).
+> **Replaced (#1107, section 93):** the rings, the grey one of the grace and the pills with seconds are gone. A unit too many is an amber block outside the edge, the last one melts over the 3 seconds, all are hollow in the grace. Hunger to come: the charge that goes next melts, a broken link beside it. Point 3, the line in the alert strip, stays.
 
 The rule (mechanics.md, section 9; SIM-07): as long as there are more of the owner's units standing in a city than its capacity,
 `Node.over_ticks` grows; on the `capacity.attrition_ticks`-th tick in a row (30 ticks, 3 s) one
@@ -2494,6 +2496,8 @@ Checks: a script renders every screen state in every layout under edges II and I
 
 ## 57. In-game style, round 5: builds, the reveal and charges (#829) **[awaiting the owner's decision]**
 
+> **Replaced (#1107, section 93):** the capacity ring, the lozenge of the points and the chevrons on the helmet. A place has an edge; the points stand in a laurel, the chevrons in a shield, both on the edge.
+
 The last refinements before implementation. Mockup: [`mockups/in-game-style-r5.html`](mockups/in-game-style-r5.html) (rounds 1 to 4 are unchanged). Frames: [`mockups/img/in-game-style-r5/`](mockups/img/in-game-style-r5/). The page opens on **Combined**: every locked pick with my round 5 picks, in the scenes of round 4 (whole map, front, capture, Supply view, cities building and recruiting, a city menu, hover cards revealing, the group menu). Compare in Combined sets round 4 as drawn against round 5. Controls as in round 4: compare, grayscale, reduced motion, Slow ×5, a scrubber, map zoom and a frame camera in the address.
 
 **Locked after round 4** (the owner): forts Set back, two masonries; city highlight Fine rings; everything locked in round 4's Combined view.
@@ -2753,6 +2757,8 @@ Owner feedback of 2026-11-11, client only.
 
 ## Client notes of the in-match UI audit of 2026-11-15 (#1069) **[implemented]**
 
+> **Replaced (#1107, section 93):** the lozenge of the points (`VP_LOZENGE_FLOOR`) is a laurel, with a least size of its own (`SIGN.laurel`).
+
 Small edits the owner approved straight into code (the audit's list "Small edits"); no new look.
 
 - **Fog labels and the VP lozenge (item 4).** The place names live at the bottom of the `groups` layer, above the haze and under the groups, so a name in the fog is not dimmed by the veil (it keeps the 4.5:1 of 14.2 against the ground). The VP lozenge keeps at least 13 px across on screen (`VP_LOZENGE_FLOOR`, grown up to 1.7x its world size; its number follows by quarter octaves); at a fit view of a wide window it was 8 px.
@@ -2765,6 +2771,8 @@ Small edits the owner approved straight into code (the audit's list "Small edits
 
 ## 72. Node piece: helmet size with readable capacity, inner selection cues (#949) **[accepted]**
 
+> **Replaced (#1107, section 93):** where this section says capacity ring or cells, read the edge of the place. The helmet still keeps inside it, and the ticks of a selection stay.
+
 The owner's feedback of 2026-11-11 (#940): the helmet fitted inside the capacity ring by #943 may be too small, and the selection outline blends with the dark plate. Mockup round 1: [`mockups/node-piece.html`](mockups/node-piece.html) (frames: [`mockups/img/node-piece/`](mockups/img/node-piece/)). Two combinable topics on the client's own pieces, grounds and plates: **A** the helmet at its size before #943 with the cells still readable (A0 today, A1 before #943, A2 Ring steps out, A3 Bezel, A4 Cells under, A5 Count tab, A6 Larger province, A7 Horseshoe) and **B** the selection by cues inside the piece, each with its own hover (B0 today's outline, B1 Ivory edge, B2 Inner rule, B3 Cross-hatch, B4 Lit tablet, B5 Inner pulse, B6 Corner ticks, B7 Ivory plate, B8 Lift); the Shift seals of DEC-48 stay. The table of variants, the estimates and the recommendation (A2 with B1) are in the issue. Client only: no DEC, protocol or simulation change.
 
 **Owner's decision, 2026-11-11: A6 "Larger province" with B6 "Corner ticks"** (the other variants stay listed above, none of them chosen, and are not built).
@@ -2775,6 +2783,8 @@ The owner's feedback of 2026-11-11 (#940): the helmet fitted inside the capacity
 - Shots: `corner-*` (`provinces`, `group_select`) and `screen-province-*` of `mise run shots`.
 
 ## 73. City buildings: the factory and the barracks, and the terrain chevrons of a standing group (#954) **[accepted]** (topic C: C2; topic T: P2 "Free side", owner 2026-11-11)
+
+> **Replaced (#1107, section 93):** topic C, C2 (the chevrons on the shoulder of the helmet) and the tick cut under the lozenge of the points. The chevrons stand in a small shield on the edge of the place.
 
 The owner's feedback of 2026-11-11 (#940): the look of the factories and the barracks at cities does not fit the style; and, added to the same round, the terrain chevrons of a group standing in a node stand too far out since #943. Mockup round 1 (broad): [`mockups/city-buildings.html`](mockups/city-buildings.html) (frames: [`mockups/img/city-buildings/`](mockups/img/city-buildings/)). Two combinable topics on the client's own pieces, grounds and plates, every building state on one page (none, barracks, factory, both, paying with the #872 motion, rising, just built, captured, an enemy's under DEC-31), node sizes from a province to the capital, the Engraved six, near, normal and far zoom:
 
@@ -2826,6 +2836,8 @@ The owner's feedback of 2026-11-11 (#940): the build of a barracks or a factory 
 - **Replays**: the replay viewer has no toasts (as for every other event); its view carries the builds of both players, so the ticks and the ring play for the one whose build ends (a seek over the finish plays it once), like the ring did before.
 
 ## 76. The recruit queue at a city and the match clock (#1005) **[the clock: T3 "Cartouche"; recruiting: D2 "Foundation", owner 2026-11-12]** **[implemented]**
+
+> **Replaced (#1107, section 93):** a unit that is made drops to the foot of the city and changes the figure or the number of the helmet, not a cell of the ring.
 
 The owner's feedback of 2026-11-12: the recruit display at a city does not look good; the match clock could be styled more interestingly. Mockup round 1 (broad): [`mockups/recruit-timer.html`](mockups/recruit-timer.html) (frames: [`mockups/img/recruit-timer/`](mockups/img/recruit-timer/)), one large view per element and one row of variant buttons (the controls rule of section 23).
 
@@ -3285,12 +3297,10 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 | Signal | Decision | What comes next |
 |---|---|---|
 | 1 to 3, the screen edge | form В: the city itself, pressed to the edge, as the tab of section 94; cities close together make a pile | accepted 2026-12-29, section 94; the code is in #1100 |
-| 15, overfull city | **amber blocks outside the edge of the city**, one per unit too many, and an amber `12/10`; the last block empties over 3 s; hollow during the 5 safe seconds after a capture (replaces form А, the second row outside the ring: there is no ring any more) | accepted 2026-12-29, section 93 (#1107); built with #1107 |
-| 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | a detailed mockup; he wants to see the melting in the real look first |
+| 15, overfull city | **amber blocks outside the edge of the city**, one per unit too many, and an amber `12/10`; the last block empties over 3 s; hollow during the 5 safe seconds after a capture (replaces form А, the second row outside the ring: there is no ring any more) | accepted 2026-12-29, section 93 (#1107); in the client since #1107 |
+| 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | in the client since #1107 (section 93) |
 | 20, bounce | no sign: the chevrons running home go | none |
 | 12, result of a fight | the plates with losses go; the fallen show the losses, look **C Struck** | accepted 2026-12-29, section 91 (#1110); built with #1077 |
-
-The detailed mockup of 18 comes after the one of the city.
 
 **Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
 
@@ -3465,7 +3475,7 @@ Three blind automated readers with four stills each (2, 5 and an earlier 1 with 
 
 **Decision (owner, 2026-12-29): 3 Rays [accepted]** (Neatline was recommended). It stays with variation C Seal (section 89) and the movements above. **Known weakness, to check in the code at the far zoom and in grey:** it is the weakest signal far out (75 % coming, 60 % fighting), and its ticks blur the gaps that tell coming from fighting; the alert strip says it in words. No DEC, protocol or simulation change.
 
-## 93. A city without the capacity ring (#1107, round 2) **[accepted: G Foot, the owner, 2026-12-29; `City capacity` off by default; no client code yet]**
+## 93. A city without the capacity ring (#1107, round 2) **[accepted: G Foot, the owner, 2026-12-29; `City capacity` off by default]** **[implemented, #1107]**
 
 > **The owner, 2026-12-29:** "I like the new look of the chevrons and victory points, they can definitely stay." The rest looks good to him: **G Foot**, the amber blocks of an overfull city with `12/10`, the `!` in the first empty charge, no points on a capital. The capacity figure hidden "feels very pleasant": he wants it hidden by default.
 
@@ -3514,6 +3524,20 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 > an overfull city is about to lose a unit; with the snapshot that says so; the last amber block empties from the top down; 3 s, linear, it is a clock; none; the block goes with the unit; one per city; cut when the unit leaves or there is room; less motion: the same, it is a clock and nothing leaves its place; one shape redrawn per city
 
 **Checked:** the grounds of the four pool maps at three zooms, own, foreign, nobody's and in fog, in grey, six colours, the recruit stack, a build with its hammer, the line-up of a fight. At the far zoom the edge of an own place keeps 4.7 : 1 against its ground (the ring today: 3.9). Weak spot: the thin edge of nobody's city falls to 2.0 on the brightest grounds; its own dark casing (6.5) carries it there.
+
+**In the client (#1107).** `render/placeLayout.ts` (where everything stands), `placeShapes.ts` (the pictures), `placeLook.ts` (what a place says), `placeView.ts` (one place), `mapSigns.ts` (what shows, and the fades). What the code settles:
+
+- **Layers.** The signs and the names lie over the helmets and the strokes of a selection. In fog they lie under the veil.
+- **The own place of a selected group** shows no figure, because the answer leaves it out; its helmet keeps the number. It shows when the place is full, or when another selected group can go there.
+- **Own units in a place of the opponent or of nobody** are a known count: `2/8`.
+- **A figure without a count** (`/8`, `1-2/3`) leaves the helmet what it says.
+- **Units too many without a countdown** (the grace, a fight): amber figure, hollow blocks.
+- **Far zoom.** The signs on the edge stand off the number of the helmet, and the blocks keep clear of the figure.
+- **The menu of a city** covers the figure, so it stands at the foot of the menu's hole. The menu of a group shows it only at a full place.
+- **The tutorial.** Names are always on and `City capacity` is not used; the figure still shows by itself. The Compass lies under the figure and the name. Chapter IV says what the capital earns, from `vp_gain`.
+- **The strokes of a target** (the ticks, the dashed ring of a split) stay open at the foot, so they never cross the name of a place without a figure.
+- **A refused recruit** swells the edge, as it swelled the ring, until #1106.
+- **Textures.** Figures and laurels are baked at density 2 on every screen, so small digits stay sharp; one per text and colour.
 
 No DEC, protocol or simulation change.
 
