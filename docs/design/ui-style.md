@@ -3262,19 +3262,19 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 | Signal | Decision | What comes next |
 |---|---|---|
-| 1 to 3, the screen edge | form В: the city itself, pressed to the edge | the mockup of the pictures and what each means is section 94, he decides on it |
+| 1 to 3, the screen edge | form В: the city itself, pressed to the edge, as the tab of section 94; cities close together make a pile | accepted 2026-12-29, section 94; the code is in #1100 |
 | 15, overfull city | **amber blocks outside the edge of the city**, one per unit too many, and an amber `12/10`; the last block empties over 3 s; hollow during the 5 safe seconds after a capture (replaces form А, the second row outside the ring: there is no ring any more) | accepted 2026-12-29, section 93 (#1107); built with #1107 |
 | 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | a detailed mockup; he wants to see the melting in the real look first |
 | 20, bounce | no sign: the chevrons running home go | none |
 | 12, result of a fight | the plates with losses go; the fallen show the losses, look **C Struck** | accepted 2026-12-29, section 91 (#1110); built with #1077 |
 
-The detailed mockups of 1 to 3, 15 and 18 come after the one of the city.
+The detailed mockup of 18 comes after the one of the city.
 
 **Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
 
 **"Too big for the road" (28, owner, 2026-12-29).** The tooltip and the dashed ring go. A short tip stays only where a planned order is refused for that reason.
 
-**A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge, several fights on one side become one sign with a number (the form В of the schematic shows one city and the number; how several places look is decided on its mockup).
+**A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge there is no number: each city has its own sign, and cities close together make a pile (section 94).
 
 **A full city (29, owner, 2026-12-29; #1106, not in the client yet).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. The swelling capacity ring goes. The server says that the city is full (`AGENTS.md` 7.1).
 
@@ -3495,9 +3495,9 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 
 No DEC, protocol or simulation change.
 
-## 94. The signs at the screen edge: what each picture means (#1100) **[form 2 Tab chosen by the owner 2026-12-29; the pile awaits his look]**
+## 94. The signs at the screen edge: what each picture means (#1100) **[accepted: 2 Tab and the pile of round 2, the owner, 2026-12-29; no client code yet]**
 
-Signals 1 to 3 of section 88. The owner chose form В, the city itself pressed to the edge, and asked for the sign with its meaning. Round 1 (#1116) showed five forms.
+Signals 1 to 3 of section 88. The owner chose form В, the city itself pressed to the edge, and asked for the sign with its meaning. Round 1 (#1116) showed five forms; he accepted the signs of round 2 (#1121) as the page shows them. #1100 has what is to be built.
 
 **His answers (2026-12-29):**
 
@@ -3569,12 +3569,16 @@ Placing and drawing three piles takes 0.1 ms. Each sign takes a click or a tap i
 
 **What round 1 found, still true:** the picture says what happens and the rim only repeats it, because a broken and a whole rim are told apart only side by side. "Taken" has the enemy's colour, not red, which is one of six player colours. The enemy's helmet alone was read as "the enemy is there"; the flag was the only picture read as taking the city. The band of the capital takes at most half of its side. The alert strip (6) with a city such as `Cordon` was read as an action, "red cordons something off".
 
-**For the owner to look at:**
+**Accepted (owner, 2026-12-29), as the page shows it:**
 
-- The pile: the 56 px, the small pictures on the edges behind.
-- A fourth sign on a side where no other is near, instead of a hard limit of three.
-- Beside the strip and the capital's band a sign can stand far from its place. Closer would mean to let it lie over them.
-- Still proposals: only cities get a sign, provinces do not (today's arcs cover both); an ordinary order of the enemy gives none, only a planned one; "taken" stays 6 s.
+- Form **2 Tab**, the flag for "taken", no picture of its own for an empty city.
+- Signs only for cities: provinces get none (today's arcs cover both).
+- A pile only of cities whose signs would lie on each other: 56 px, they part at 72 px.
+- The small pictures on the tabs behind.
+- Three signs on a side, with a rare fourth where no other sign is near, not a hard limit of three.
+- As the page shows them too: only a planned order of the enemy gives a sign, an ordinary one none; "taken" stays 6 s.
+
+**Known and left to check in the code:** beside the alert strip or the capital's band a sign can stand up to 294 px (phone: 405 px) from its place, and about 12 % of the signs cover a part of a city or a name in view.
 
 No DEC, protocol or simulation change.
 
