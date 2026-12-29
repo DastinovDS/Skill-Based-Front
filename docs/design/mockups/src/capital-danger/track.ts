@@ -132,7 +132,7 @@ export function clipRing(ring: Ring, cam: Camera, r: Rect): { ring: Span[]; fram
   return { ring: spans, frame, full: false };
 }
 
-function holds(pts: readonly Point[], p: Point): boolean {
+export function holds(pts: readonly Point[], p: Point): boolean {
   let on = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [a, b] = [pts[i] as Point, pts[j] as Point];
@@ -141,20 +141,7 @@ function holds(pts: readonly Point[], p: Point): boolean {
   return on;
 }
 
-/**
- * The dashes between marks: `marks` sorted along a line `length` long, each keeps `clear` free on both
- * sides. The dashes of a stretch come out even, so it begins and ends with a whole one. `gap` 0: unbroken.
- */
-export function dashes(marks: readonly number[], length: number, clear: number, dash: number, gap: number): Span[] {
-  const out: Span[] = [];
-  marks.forEach((m, i) => {
-    const a = m + clear;
-    const b = (i + 1 < marks.length ? (marks[i + 1] as number) : (marks[0] as number) + length) - clear;
-    out.push(...evenly(a, b, dash, gap));
-  });
-  return out;
-}
-
+/** The dashes of a stretch, even, so it begins and ends with a whole one; `gap` 0: unbroken. */
 export function evenly(a: number, b: number, dash: number, gap: number): Span[] {
   if (b - a < 2) return [];
   if (gap < 0.5) return [[a, b]];

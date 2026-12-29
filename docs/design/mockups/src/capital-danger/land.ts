@@ -11,7 +11,7 @@ import type { CellEdge } from '@client/render/regionLayout.ts';
 import { insidePolygon } from '@client/render/territory.ts';
 
 /** The grid of the distances, world units. */
-const STEP = 4;
+const STEP = 2;
 
 /** A closed line with the way along it. */
 export interface Ring {
@@ -39,17 +39,11 @@ const areaOf = (pts: readonly Point[]): number => {
   return sum / 2;
 };
 
-function holds(ring: Ring, p: Point): boolean {
-  let inside = false;
-  ring.pts.forEach((a, i) => {
-    const b = ring.pts[(i + 1) % ring.pts.length] as Point;
-    if (a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) * (b.x - a.x)) / (b.y - a.y)) inside = !inside;
-  });
-  return inside;
-}
-
 /** The angle between two ways. */
 const turnOf = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+/** Whether a seal there would touch the name of the city and its icons, under the city. */
+const onName = (x: number, y: number): boolean => Math.abs(x) < 95 && y > 28 && y < 82;
 
 export class Land {
   readonly box: { x0: number; y0: number; x1: number; y1: number };
@@ -57,7 +51,7 @@ export class Land {
   private readonly w: number;
   private readonly h: number;
   private readonly rings = new Map<number, readonly Ring[]>();
-  private readonly places = new Map<boolean, readonly Point[]>();
+  private readonly places = new Map<string, readonly Point[]>();
 
   constructor(
     cell: readonly Point[],
@@ -145,44 +139,28 @@ export class Land {
   }
 
   /**
-   * Where one large mark stands on the line, the best place first: above the city, away from its roads,
-   * where the fights are; `level`: where the line runs level, for a word. The same for the whole match.
+   * Where the seal stands on the outline, the best place first: above the city, off its roads, and far off the
+   * ways the enemy comes by, where the line-ups stand. The same as long as the enemy comes by the same ways.
    */
-  spots(inset: number, level: boolean): readonly Point[] {
-    const known = this.places.get(level);
+  spots(inset: number, busy: readonly number[]): readonly Point[] {
+    const key = `${String(inset)}|${busy.map((w) => w.toFixed(2)).join()}`;
+    const known = this.places.get(key);
     if (known !== undefined) return known;
     const ring = this.line(inset)[0];
     if (ring === undefined) return [];
+    const { city } = this;
+    /** How far off the nearest of these ways a place is, on their side of the city. */
+    const off = (ways: readonly number[], way: number, far: number): number => Math.min(999, ...ways.map((w) => (turnOf(way, w) < Math.PI / 2 ? Math.sin(turnOf(way, w)) * far : 999)));
     const all = Array.from({ length: 160 }, (_, i) => {
-      const s = (i * ring.length) / 160;
-      const { at } = ringPoint(ring, s);
-      // How much of the breadth of a word (92) the line gives here: little on a slope and in a tip.
-      const flat = Math.abs(ringPoint(ring, s + 46).at.x - ringPoint(ring, s - 46).at.x) / 92;
-      const way = Math.atan2(at.y - this.city.y, at.x - this.city.x);
-      // Off every road by the breadth of a line-up.
-      const off = Math.min(...this.roads.map((r) => (turnOf(way, r) < Math.PI / 2 ? Math.sin(turnOf(way, r)) * Math.hypot(at.x - this.city.x, at.y - this.city.y) : 999)));
-      const cost = turnOf(way, -Math.PI / 2) * 0.6 + Math.max(0, 1 - off / (level ? 120 : 85)) * 3 + (level ? (1 - flat) * 3 : 0);
-      if (!level) return { at, cost };
-      const put = this.inwards(ring, at);
-      // Not on the city, its marks and its name.
-      const [x, y] = [put.at.x - this.city.x, put.at.y - this.city.y];
-      const onCity = Math.abs(x) < 46 + 62 && y > -58 && y < 66;
-      return { at: put.at, cost: cost + put.moved / 30 + (onCity ? 8 : 0) };
+      const { at } = ringPoint(ring, (i * ring.length) / 160);
+      const way = Math.atan2(at.y - city.y, at.x - city.x);
+      const far = Math.hypot(at.x - city.x, at.y - city.y);
+      const cost = turnOf(way, -Math.PI / 2) * 0.6 + Math.max(0, 1 - off(this.roads, way, far) / 45) * 2 + Math.max(0, 1 - off(busy, way, far) / 130) * 9 + Math.max(0, 1 - far / 75) * 6 + (onName(at.x - city.x, at.y - city.y) ? 6 : 0);
+      return { at, cost };
     });
     const out = all.sort((a, b) => a.cost - b.cost).map((x) => x.at);
-    this.places.set(level, out);
+    this.places.set(key, out);
     return out;
-  }
-
-  /** A word moves in from a sloping line until its plate (92 by 22) is inside it, clear of the border. */
-  private inwards(ring: Ring, at: Point): { at: Point; moved: number } {
-    const [dx, dy] = [this.city.x - at.x, this.city.y - at.y];
-    const far = Math.hypot(dx, dy) || 1;
-    for (let d = 0; d <= 44; d += 2) {
-      const p = { x: at.x + (dx / far) * d, y: at.y + (dy / far) * d };
-      if ([-46, 46].every((x) => [-6, 6].every((y) => holds(ring, { x: p.x + x, y: p.y + y })))) return { at: p, moved: d };
-    }
-    return { at, moved: 90 };
   }
 
   /** The stairs of the grid go; the ring starts straight above the city, so the marks stand alike everywhere. */
@@ -243,21 +221,4 @@ export function nearestOn(ring: Ring, p: Point): number {
     if (d < best.d) best = { d, s: (ring.along[i] as number) + k * Math.hypot(dx, dy) };
   });
   return best.s;
-}
-
-/** Where the roads of the city cross a ring. */
-export function crossings(ring: Ring, city: Point, roads: readonly number[]): number[] {
-  const out: number[] = [];
-  ring.pts.forEach((a, i) => {
-    const b = ring.pts[(i + 1) % ring.pts.length] as Point;
-    for (const r of roads) {
-      const n = { x: -Math.sin(r), y: Math.cos(r) };
-      const [da, db] = [(a.x - city.x) * n.x + (a.y - city.y) * n.y, (b.x - city.x) * n.x + (b.y - city.y) * n.y];
-      if (da > 0 === db > 0) continue;
-      const k = da / (da - db);
-      const p = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
-      if ((p.x - city.x) * Math.cos(r) + (p.y - city.y) * Math.sin(r) > 0) out.push((ring.along[i] as number) + k * Math.hypot(b.x - a.x, b.y - a.y));
-    }
-  });
-  return out;
 }

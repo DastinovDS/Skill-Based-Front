@@ -3278,11 +3278,11 @@ The detailed mockups of 1 to 3, 15 and 18 come after the one of the city.
 
 **A full city (29, owner, 2026-12-29; #1106, not in the client yet).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. The swelling capacity ring goes. The server says that the city is full (`AGENTS.md` 7.1).
 
-## 89. The own capital in danger (#1089) **[form and variation C Seal chosen, the owner, 2026-12-29; the outline is not final; no client code yet]**
+## 89. The own capital in danger (#1089) **[form and variation C Seal chosen, the owner, 2026-12-29; the outline is redone in section 92; no client code yet]**
 
-> **The owner, 2026-12-29:** variation **C Seal**, but he does not like how the outline looks. A second round on the outline follows; C is not final until then. The text and the table below are round 1.
+> **The owner, 2026-12-29:** variation **C Seal**, but he does not like how the outline looks. Section 92 is the second round, on the outline. The text and the table below are round 1.
 
-Page: [`mockups/capital-danger.html`](mockups/capital-danger.html) (frames: [`mockups/img/capital-danger/`](mockups/img/capital-danger/), sources: [`mockups/src/capital-danger/`](mockups/src/capital-danger/)). The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87. `Today` is the client as it is.
+Frames: [`mockups/img/capital-danger/`](mockups/img/capital-danger/). The page [`mockups/capital-danger.html`](mockups/capital-danger.html) shows round 2 now (section 92); of round 1 it keeps the outline with the seal, `Round 1`. The client's renderer over recorded `mvp-7` games, with the looks of sections 85 to 87.
 
 **The form (owner).** The land of the capital is the sign: an amber frame in it, and a long band along the screen edge on the side of a capital out of view. Broken and hollow: they are coming. Solid: they are fighting. It beats as long as the danger lasts, under a planned order for as long as the order stands (owner, 2026-12-29), and goes out at once, without an "all clear". The ring, the star, the word alone and the frame of the window were dropped.
 
@@ -3322,7 +3322,7 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 
 **Checked.** The lands of both capitals on the four pool maps and on eight generated maps ([frame](mockups/img/capital-danger/lands.jpg)), the six player colours, grey, three zooms. Amber on the casing and on the plate: contrast at least 9.5. Seven automated readers who did not know the answer, each with four stills of one variation: in view all named the city and called it the capital; what broken and solid mean they worked out only by comparing two stills, at the screen edge hardly at all, so the alert strip has to say it in words. One took the word at the edge for the name of the city beside it; the plate has pointed outwards since, and the next reader read it right.
 
-**Then open:** the variation (answered above: C, the outline to be redone). An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
+**Then open:** the variation (answered above: C, the outline is section 92). An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
 
 No DEC, protocol or simulation change.
 
@@ -3380,3 +3380,59 @@ Page: [`mockups/fallen.html`](mockups/fallen.html) (frames: [`mockups/img/fallen
 **What the readings say.** Without the fallen nobody could name a loss a second later; with any variant the readers could, and nobody took a fallen unit for a living one. The fallen do not tell the winner: a beaten attacker beside the fallen defenders of a held city was read as the winner.
 
 No DEC, protocol or simulation change.
+
+## 92. The outline of the capital in danger (#1089, round 2) **[awaiting the owner's decision]**
+
+> **The owner, 2026-12-29, on round 1:** "What I do not like is that it is too thick and coarse, it does not fit the style of the game."
+
+Page: [`mockups/capital-danger.html`](mockups/capital-danger.html) (frames: [`mockups/img/capital-outline/`](mockups/img/capital-outline/), sources: [`mockups/src/capital-danger/`](mockups/src/capital-danger/)). What the sign means, where it runs and when it shows stay as in section 89.
+
+**What was wrong.** The game draws a heavy thing out of many fine lines: a border is a rule of 1.1 px with a hatch of 0.85 px, a wall two rules of 2.2 px, an order a hatched body. Round 1 was one flat amber surface of 7 px, 11 px at the screen edge, with nothing drawn inside it. It was the only such surface on the map, so it looked like a strip of the interface laid over an engraving.
+
+**The rule for all new outlines:** the breadth comes from the pattern, never from a broad line. Five that differ in kind, each with coming, fighting, the seal, the band at the edge and the pulse ([outlines](mockups/img/capital-outline/outlines.jpg), [close, beside the game's lines](mockups/img/capital-outline/weights.jpg), [beside the enemy, grey, far zoom](mockups/img/capital-outline/states.jpg)):
+
+| Outline | Coming | Fighting | For | Against |
+|---|---|---|---|---|
+| Round 1 | hollow dashes | a flat bar and a thin line | the loudest | the owner's words above |
+| **1 Neatline (recommended)** | pieces of one full rule and two fine ones | the same, unbroken, the full rule a little fuller | the frame of an atlas sheet; the strongest signal of the five by measure, near and far; both judges had it in their first two | beside a border in grey its fine rules run along the border's own |
+| 2 Hatch | a rule with slanted strokes | the strokes crossed, closed by a second rule | the border's own material; coming and fighting differ in texture too, not only in gaps | far out the mesh closes to a grey strip; one judge saw a fence |
+| 3 Rays | a rule with short strokes into the land | long and short strokes | period hachures, the lightest | both judges saw a ruler; the ticks blur the gaps; the weakest far out |
+| 4 Swelled line (runner-up) | single cuts, thick in the middle | one line that swells and thins, a fine rule inside | the closest to the hand of the map: both judges put it first in style | quieter than 1 when coming, far out |
+| 5 Cord | short lengths of two strands | one whole cord with filled eyes | unlike any other line of the game | read as a chain or a fence by the blind reader and both judges |
+
+Tried and dropped: a double rule with lozenges between (broken and whole looked alike, and it read as a road) and the whole land ruled with lines (lost in the hatch of the terrain).
+
+**Widths**, css px, measured on frames at the normal zoom:
+
+| | Thickest amber line: coming, fighting | At the screen edge: coming, fighting | Breadth of the pattern on the map, coming, fighting | Change of light at the far zoom in grey, round 1 = 100 %: coming, fighting |
+|---|---|---|---|---|
+| Round 1 | 2.0, **7.0** | 2.8, **11.0** | 7.0, 11.0 | 100 %, 100 % |
+| 1 Neatline | 2.5, 3.0; the fine rules 1.3 | 3.0, 3.5 | 11.2, 11.5 | 101 %, 83 % |
+| 2 Hatch | 1.5, 1.8 | 2.0, 2.0 | 8.8, 8.8 | 69 %, 60 % |
+| 3 Rays | 1.5, 1.8 | 2.0, 2.0 | 6.5, 11.2 | 75 %, 60 % |
+| 4 Swelled line | 3.2, 3.8 at its thickest | 4.5, 4.5 | 3.2, 8.2 | 74 %, 70 % |
+| 5 Cord | 1.5, 2.0 | 1.8, 2.5 | 8.5, 8.5 | 85 %, 62 % |
+
+The game's own lines for comparison (from the code): border rule 1.1, hatch 0.85 in a band 13 deep, wall 2.2 (4.8 with its casing), road lane 2 (5.6 with its band), rim of a hovered area 2.5, body of an order 3.8, hatched by 0.9.
+
+**How a fine outline is noticed without getting thicker.** Every line has a dark casing of 1.1 px on each side, so amber always stands beside black (contrast at least 7.3 over snow, 8.8 over the other grounds). Between the lines lies a light shade, at the screen edge a dark plate. The widths are screen px, so nothing thins out at the far zoom. The seal and the pulse do the rest: the pulse spreads the lines by a fifth and lightens them.
+
+**The seal** is finer too: the disc with a ring of 1.6 px (2 at the edge), broken when they come, whole in a fight. It now takes a free place: above the city, away from its roads and its name, and far from every way the enemy comes by. In 12 recorded fights at two zooms no helmet touched it (the nearest: 24 px). When a new way comes too near, it shrinks away and grows at another place.
+
+**Beside an ordinary city.** At the screen edge an ordinary city will be the city itself pressed to the edge (section 88). The page has a stand-in for it, a disc of 30 px with an amber ring; the real one is drawn in #1100. The capital stays louder: a disc of 44 px with the star, in a band of 380 px. All three blind readers told the two apart and named the capital the more urgent.
+
+**Movements** ([strip](mockups/img/capital-outline/motion.jpg)); coming, going and their lengths are as in section 89:
+
+> the danger goes on; the outline and the seal; the inner lines move inwards by a fifth of the breadth and all lighten; a sine, 1.8 s coming, 1.1 s fighting; none; none; endless while the danger lasts; cut by the end; less motion: none
+
+> coming becomes fighting; first snapshot with the fight; the gaps close, the ring of the seal closes; 320 ms `settle`; none; stays; once per fight; cut by the end; less motion: at once
+
+> the enemy comes by a new way, close to the seal; first snapshot with it; the seal shrinks away at the old place, then grows at the new one; 160 ms, then 320 ms `settle`; none; stays; once per new way; cut by the end; less motion: at once
+
+**Checked.** The lands of both capitals on 12 maps ([frame](mockups/img/capital-outline/lands.jpg)), the six player colours, grey, three zooms, the land partly in view, density 1 and 2, less motion. Drawing 1 costs 0.4 ms a frame on the map and 0.2 ms at the edge (95 %: 0.5 and 0.4 ms), 4 the most, 1.2 ms (95 %: 2.4 ms); round 1 took 0.2 ms.
+
+Three blind automated readers with four stills each (2, 5 and an earlier 1 with a lighter full rule): all named the city, called it the capital by the star, and read broken as coming and solid as fighting in view. At the screen edge they told broken from solid only by comparing stills, as in round 1, so the alert strip still has to say it in words. Two automated judges of style ranked the six without names; what they criticised in 1 (three equal rules) and in 4 (too light in a fight) was changed afterwards and not judged again.
+
+**Recommendation: 1 Neatline.** It is drawn with the weights of the game and still reaches 83 to 101 % of the old signal at the far zoom in grey. If it is still too much, 4 Swelled line is the quieter one.
+
+**Open:** the outline. No DEC, protocol or simulation change.

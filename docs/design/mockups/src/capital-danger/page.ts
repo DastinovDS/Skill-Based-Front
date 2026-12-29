@@ -12,17 +12,22 @@ import { now } from '../recruit-at-city/now.ts';
 import { findSeats, type NameSize } from '../recruit-at-city/seats.ts';
 import { footprint } from '../recruit-at-city/stackView.ts';
 import { gate, Timeline } from '../recruit-at-city/timeline.ts';
+import { lineViews } from '../fight-line-up/views/fightView.ts';
 import { Arcs } from './arcs.ts';
 import { cap, screenNow, type SignId } from './cap.ts';
 import { Danger } from './danger.ts';
+import { EdgeCities } from './edgeCities.ts';
 import { Land } from './land.ts';
 import { MOMENTS, OTHERS, STORY, type Moment } from './states.ts';
 
 const VARIANTS: readonly { id: SignId; name: string }[] = [
   { id: 'T0', name: 'Today' },
-  { id: 'A', name: 'A Stars' },
-  { id: 'B', name: 'B Title' },
-  { id: 'C', name: 'C Seal' },
+  { id: 'R1', name: 'Round 1' },
+  { id: '1', name: '1 Neatline' },
+  { id: '2', name: '2 Hatch' },
+  { id: '3', name: '3 Rays' },
+  { id: '4', name: '4 Swelled line' },
+  { id: '5', name: '5 Cord' },
 ];
 /** `fit`: the whole map of the client at 1280 x 800. */
 const ZOOMS: Readonly<Record<string, number>> = { near: 1.7, normal: 1, fit: 0.6 };
@@ -41,7 +46,7 @@ interface Reel {
   readonly danger: Danger;
 }
 
-const state = { v: 'B' as SignId, m: 'in', z: 'normal', c: 'lapis' as PlayerColour, t: 0, grey: false, still: false, slow: false, more: false };
+const state = { v: '1' as SignId, m: 'in', z: 'normal', c: 'lapis' as PlayerColour, t: 0, grey: false, still: false, slow: false, more: false };
 type Flag = 'grey' | 'still';
 const FLAGS: readonly [Flag, string][] = [
   ['grey', 'Grey'],
@@ -55,6 +60,7 @@ const pageData = (name: string): PageData => ({ ...(data.maps[name] as MapData),
 const stage = new Stage(pageData('ridge'));
 const inner = stage as unknown as { data: PageData };
 const arcs = new Arcs(document.querySelector<SVGSVGElement>('#arcs') as SVGSVGElement);
+const cities = new EdgeCities(document.querySelector<SVGSVGElement>('#arcs') as SVGSVGElement);
 const reels: Record<string, Reel> = {};
 const lands: Record<string, { node: number; land: Land }> = {};
 let onMap = 'ridge';
@@ -155,15 +161,18 @@ async function load(t: number): Promise<void> {
   await stage.jump(t);
 }
 
-/** Today's arcs of the cities out of view, over the map. */
+/** The other cities out of view: today's arcs, or the city at the edge that comes instead of them. */
 function drawArcs(): void {
   const { map } = data.maps[mapOf(moment())] as MapData;
   const { width, height } = stage.app.screen;
-  const mine = state.v !== 'T0';
-  const at = cap.danger?.at(stage.tick).stage;
-  const beats = mine && (at === 'coming' || at === 'fight');
   const place = (n: number): { x: number; y: number } => stage.place(map.nodes[n]?.x ?? 0, map.nodes[n]?.y ?? 0);
-  arcs.draw(reel().raw, stage.tick, { left: 0, top: cap.top, right: width, bottom: height }, place, mine ? cap.node : null, beats || state.still);
+  if (state.v === 'T0') {
+    cities.clear();
+    arcs.draw(reel().raw, stage.tick, { left: 0, top: cap.top, right: width, bottom: height }, place, state.still);
+    return;
+  }
+  arcs.clear();
+  cities.draw(reel().raw, stage.tick, { x0: 0, y0: cap.top, x1: width, y1: height }, place);
 }
 
 function mark(): void {
@@ -362,6 +371,7 @@ Object.assign(globalThis, {
     cap,
     data,
     landOn,
+    lineViews,
     MOMENTS,
     idle: () => busy,
     update,

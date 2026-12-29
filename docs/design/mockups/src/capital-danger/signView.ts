@@ -1,20 +1,21 @@
 /**
- * Draws the sign of the own capital in danger: a line all along the inside of its land, which goes on
- * along the edge of the screen where the land runs out of view, and a longer, heavier stretch of that edge
- * with the mark of the capital once the city itself is out of view. A pure function of the film's tick, the
- * camera and the stage. On the map it lies under the roads, the cities, the pieces and the names; the
- * stretch at the edge lies over everything.
+ * Draws the sign of the own capital in danger: an outline all along the inside of its land, which goes on
+ * along the edge of the screen where the land runs out of view, and a longer stretch of that edge once the
+ * city itself is out of view, with the seal of the capital in it. The outlines are in `motifs.ts`; the band
+ * of round 1 is here. A pure function of the film's tick, the camera and the stage. On the map it lies under
+ * the roads, the cities, the pieces and the names; the stretch at the edge lies over everything.
  */
-import { Container, Graphics, Text } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import type { Point } from '@client/render/camera.ts';
 import type { MapLayers } from '@client/render/layers.ts';
 import { CASING, DARK_PLATE, INK, WARN } from '@client/render/style.ts';
 import { easeSettle } from '@client/theme/tokens.ts';
 import { cap, type SignId } from './cap.ts';
 import type { Stage } from './danger.ts';
-import { crossings, nearestOn, type Ring } from './land.ts';
-import { CASE, EDGE, INSET, LINE, PLATE, PULSE, SEAL, TIMES, WALL } from './looks.ts';
-import { clipRing, dashes, evenly, exitOf, onRect, rectTrack, ringTrack, within, type Camera, type Rect, type Span, type Track } from './track.ts';
+import { nearestOn, type Ring } from './land.ts';
+import { CUT, EDGE, INSET, OUTLINE, PULSE, ROUND1, SEAL, TIMES } from './looks.ts';
+import { MOTIFS, type Ink, type Path } from './motifs.ts';
+import { clipRing, evenly, exitOf, holds, onRect, rectTrack, ringTrack, within, type Camera, type Rect, type Span, type Track } from './track.ts';
 
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, q: number): number => a + (b - a) * q;
@@ -25,47 +26,37 @@ const blend = (a: number, b: number, q: number): number =>
 interface Pose {
   /** How much of it is there. */
   readonly there: number;
-  /** 0: broken and hollow, 1: whole and solid. */
+  /** 0: broken, 1: whole. */
   readonly solid: number;
-  /** The beat, 0..1. */
-  readonly beat: number;
+  /** The beat 0..1, `lag` parts of a period later. */
+  readonly beat: (lag: number) => number;
 }
-
 type Look = Exclude<SignId, 'T0'>;
-interface Brush {
-  readonly color: number;
-  readonly pose: Pose;
-  readonly res: number;
-  /** Where the mark at the edge breaks the band: its place and half the opening. */
-  readonly hole?: readonly [number, number] | null;
-}
-/** The measures of the band now, css px. */
-interface Weight {
-  readonly width: number;
-  readonly dash: number;
-  readonly gap: number;
-  readonly mark: number;
-}
 
 const loud = (s: Stage): boolean => s === 'coming' || s === 'fight';
+const rest = (): number => 0;
 
 /** The pose at tick `t` (ten a second): every movement is a function of its age. */
 function poseAt(t: number, still: boolean): Pose | null {
-  if (cap.forced !== null) return { there: 1, solid: cap.forced === 'fight' ? 1 : 0, beat: 0 };
+  if (cap.forced !== null) return { there: 1, solid: cap.forced === 'fight' ? 1 : 0, beat: rest };
   const now = cap.danger?.at(t);
   if (now === undefined) return null;
   const age = (t - now.since) * 100;
   if (now.stage === 'calm') {
     if (!loud(now.before) || age >= TIMES.out || still) return null;
-    return { there: 1 - age / TIMES.out, solid: now.before === 'fight' ? 1 : 0, beat: 0 };
+    return { there: 1 - age / TIMES.out, solid: now.before === 'fight' ? 1 : 0, beat: rest };
   }
   const grown = still ? 1 : easeSettle(clamp(age / TIMES.in));
   const solid = now.stage === 'fight' ? (loud(now.before) ? grown : 1) : now.before === 'fight' ? 1 - grown : 0;
   const wave = (ms: number, period: number): number => 0.5 - 0.5 * Math.cos((2 * Math.PI * ms) / period);
-  let beat = wave(age, PULSE[now.stage]);
-  // The beat before runs out while the new one begins.
-  if (loud(now.before) && grown < 1) beat = mix(wave((t - now.beforeSince) * 100, PULSE[now.before as 'coming' | 'fight']), beat, grown);
-  return { there: loud(now.before) ? 1 : grown, solid, beat: still ? 0 : beat };
+  const beat = (lag: number): number => {
+    const own = wave(age + lag * PULSE[now.stage as 'coming' | 'fight'], PULSE[now.stage as 'coming' | 'fight']);
+    if (!loud(now.before) || grown >= 1) return own;
+    // The beat before runs out while the new one begins.
+    const period = PULSE[now.before as 'coming' | 'fight'];
+    return mix(wave((t - now.beforeSince) * 100 + lag * period, period), own, grown);
+  };
+  return { there: loud(now.before) ? 1 : grown, solid, beat: still ? rest : beat };
 }
 
 /** A sign grows and shrinks less than the map does. */
@@ -77,16 +68,13 @@ export class SignView {
   private readonly over = new Container({ label: 'capital-edge' });
   private readonly g = new Graphics();
   private readonly e = new Graphics();
-  private readonly words: readonly Text[];
 
   constructor(
     private readonly layers: MapLayers,
     private readonly own: number,
   ) {
-    const word = (): Text => new Text({ text: 'CAPITAL', style: { fontFamily: 'EB Garamond', fontWeight: '700', fontSize: 17, letterSpacing: 2.2, fill: 0xffffff }, visible: false, anchor: 0.5 });
-    this.words = [word(), word()];
-    this.under.addChild(this.g, this.words[0] as Text);
-    this.over.addChild(this.e, this.words[1] as Text);
+    this.under.addChild(this.g);
+    this.over.addChild(this.e);
     layers.layer.territory.addChild(this.under);
   }
 
@@ -99,10 +87,10 @@ export class SignView {
     const t0 = performance.now();
     this.g.clear();
     this.e.clear();
-    for (const w of this.words) w.visible = false;
     const pose = cap.v === 'T0' || cap.land === null ? null : poseAt(t, cap.still);
     this.under.visible = this.over.visible = pose !== null;
     cap.ms = 0;
+    cap.seal = cap.band = null;
     if (pose === null || cap.land === null || cap.v === 'T0') return;
     const { world } = this.layers;
     if (this.over.parent === null) world.parent?.addChild(this.over);
@@ -112,98 +100,108 @@ export class SignView {
     this.under.position.set(-cam.x / cam.zoom, -cam.y / cam.zoom);
     this.under.alpha = this.over.alpha = pose.there;
     const view: Rect = { x0: 0, y0: cap.top, x1: screen.w, y1: screen.h };
-    this.draw(cap.v, pose, cam, view, res);
+    this.draw(cap.v, t, pose, cam, view, res);
     cap.ms = performance.now() - t0;
   }
 
-  private draw(v: Look, pose: Pose, cam: Camera, view: Rect, res: number): void {
+  private draw(v: Look, t: number, pose: Pose, cam: Camera, view: Rect, res: number): void {
     const land = cap.land;
     if (land === null) return;
     const k = grownBy(cam.zoom);
-    const brush = { color: blend(WARN, 0xffffff, 0.22 * pose.beat), pose, res };
-    const swell = PULSE.swell * pose.beat;
-    const base = LINE.map;
-    const w: Weight = { width: base.width * k + swell, dash: base.dash * k, gap: gapOf(base.gap * k, pose), mark: base.mark * k + swell * 0.4 };
-    const seal = SEAL.map * k + swell * 0.5;
+    const beat = pose.beat(0);
+    const depth = v === 'R1' ? ROUND1.map.width * k + ROUND1.swell * beat : 0;
+    const size = SEAL.map * k + beat * 1.2;
     const city = { x: cam.x + land.city.x * cam.zoom, y: cam.y + land.city.y * cam.zoom };
     const rim = (d: number): Rect => ({ x0: view.x0 + d, y0: view.y0 + d, x1: view.x1 - d, y1: view.y1 - d });
     const far = clamp(Math.max(view.x0 - city.x, city.x - view.x1, view.y0 - city.y, city.y - view.y1) / EDGE.takeover);
-    // The outer side of the band stays where it is, the beat swells inwards.
-    const depth = w.width / 2;
-    const r = rim(EDGE.air + depth);
+    const color = blend(WARN, 0xffffff, 0.28 * beat);
+    const inset = INSET + depth / 2 / cam.zoom;
+    const r = rim(EDGE.air + depth / 2);
+    // One seal at a time: with the city out of view it stands at the edge.
+    const seat = far > 0 ? null : this.seat(t, cam, view, size);
+    const clear = size + (v === 'R1' ? 5 : 4);
 
-    for (const ring of pose.solid === 0 ? [] : land.line(INSET + (w.width + 3.4) / cam.zoom)) {
-      const clip = clipRing(ring, cam, rim(EDGE.air + w.width + 3.4));
-      this.rule(this.g, ringTrack(ring, cam), clip.full ? [[0, ring.length * cam.zoom]] : clip.ring, brush);
-      if (far === 0) this.rule(this.g, rectTrack(rim(EDGE.air + w.width + 3.4)), clip.frame, brush);
-    }
-    for (const ring of land.line(INSET + depth / cam.zoom)) {
+    land.line(inset).forEach((ring, i) => {
+      // The line `off` px further in, and what of it is on the screen.
+      const beside = (off: number): { line: Ring; clip: ReturnType<typeof clipRing> } => {
+        // The land may fall into two parts further in: the line beside this one is the longest.
+        const line = land.line(inset + off / cam.zoom).reduce<Ring | null>((x, y) => (x === null || y.length > x.length ? y : x), null) ?? ring;
+        return { line, clip: clipRing(line, cam, rim(EDGE.air + depth / 2 + off)) };
+      };
+      const outer = ring.pts.map((p) => ({ x: cam.x + p.x * cam.zoom, y: cam.y + p.y * cam.zoom }));
       const clip = clipRing(ring, cam, r);
       const track = ringTrack(ring, cam);
-      const seen = clip.full ? null : clip.ring;
-      const cross = crossings(ring, land.city, land.roads).map((s) => s * cam.zoom);
-      // One mark at a time: with the city out of view it stands at the edge.
-      const spot = v === 'C' && far === 0 ? this.spot(cam, view, 2 * seal, 2 * seal, false) : null;
-      const marks = v === 'C' ? (spot === null ? [] : [nearestOn(ring, spot.world) * cam.zoom]) : v === 'A' ? starsOn(ring, cam, cross) : [];
-      this.lay(this.g, v, track, [0, track.length], marks, seen, w, v === 'C' ? seal : w.mark, brush, true);
-      if (v === 'B' && far === 0) {
-        const [pw, ph] = [PLATE.w * k, PLATE.h * k];
-        const at = this.spot(cam, view, pw, ph, true)?.at;
-        if (at !== undefined) this.plate(this.g, this.words[0] as Text, at, k, brush);
-      }
-      if (far > 0) continue;
-      // The city is in view, a side of its land is not: the line closes along the edge of the screen.
-      const frame = rectTrack(r);
-      const lone = marks.length > 0 && !marks.some((s) => shown(s, seen, track.length));
-      for (const [a, b] of clip.frame) this.lay(this.g, v, frame, [a, b], (v === 'A' || v === 'C') && lone && b - a > 120 ? [(a + b) / 2] : [], null, w, v === 'C' ? seal : w.mark, brush, false);
+      const mark = seat === null || i > 0 ? null : nearestOn(ring, seat.world) * cam.zoom;
+      const runs: Span[] = [mark === null ? [0, track.length] : [mark + clear, mark + track.length - clear]];
+      const cut = (what: readonly Span[]): Span[] => (clip.full ? [...what] : within(what, clip.ring, track.length));
+      const ink: Ink = { color, solid: pose.solid, beat: pose.beat, res, k, edge: 0, ends: null, inside: (p) => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1, full: () => 1, cut };
+      const round = ringPath(ring, cam, beside);
+      this.lay(this.g, v, round, runs, ink, depth);
+      if (v === 'R1' && pose.solid > 0) this.second(this.g, round.inner(depth / 2 + 3.4).track, clip.full ? [[0, track.length]] : clip.ring, ink);
+      if (far > 0) return;
+      // The city is in view, a side of its land is not: the outline closes along the edge of the screen.
+      const path = rectPath(r, (off) => beside(off).clip.frame);
+      for (const [a, b] of clip.frame) this.lay(this.g, v, path, [[a, b]], { ...ink, inside: (p) => holds(outer, p), cut: (what) => [...what] }, depth);
+    });
+    if (seat !== null) {
+      const s = size * seat.there;
+      if (seat.there > 0.02) this.seal(this.g, seat.at, s, { ...pose, color, res });
+      cap.seal = { ...seat.at, r: s, edge: false };
     }
-    if (far > 0) this.edge(v, cam, view, city, far, swell, brush);
+    if (far > 0) this.edge(v, cam, view, city, far, color, pose, res);
   }
 
   /** The stretch at the edge of the screen on the side of the capital, once the city is out of view. */
-  private edge(v: Look, cam: Camera, view: Rect, city: Point, far: number, swell: number, brush: Brush): void {
-    const { pose } = brush;
-    const [near, full] = [LINE.map, LINE.edge];
-    const width = mix(near.width, full.width, far) + swell;
-    const w: Weight = { width, dash: full.dash, gap: gapOf(full.gap, pose), mark: full.mark + swell * 0.4 };
-    const d = EDGE.air + width / 2;
+  private edge(v: Look, cam: Camera, view: Rect, city: Point, far: number, color: number, pose: Pose, res: number): void {
+    const beat = pose.beat(0);
+    const width = v === 'R1' ? mix(ROUND1.map.width, ROUND1.edge.width, far) + ROUND1.swell * beat : 0;
+    const d = v === 'R1' ? EDGE.air + width / 2 : 5;
     const r: Rect = { x0: view.x0 + d, y0: view.y0 + d, x1: view.x1 - d, y1: view.y1 - d };
-    const track = rectTrack(r);
-    const size = v === 'C' ? SEAL.edge + swell * 0.5 : w.mark;
-    const tip = width / 2 + 4 + PLATE.tip;
-    const pad = size + EDGE.air + 3;
-    // Where the mark stands for a place on the edge, and how far it reaches from there.
-    const [hw, hh] = v === 'B' ? [(PLATE.w * PLATE.edge) / 2, (PLATE.h * PLATE.edge) / 2] : [size, size];
-    const seat = (p: Point): Point =>
-      v === 'B' ? { x: clamp(p.x, r.x0 + hw + tip, r.x1 - hw - tip), y: clamp(p.y, r.y0 + hh + tip, r.y1 - hh - tip) } : { x: clamp(p.x, view.x0 + pad, view.x1 - pad), y: clamp(p.y, view.y0 + pad, view.y1 - pad) };
-    const out = this.beside(exitOf(r, city), r, cam, seat, hw + 4, hh + 4);
+    const path = rectPath(r);
+    const size = mix(SEAL.map + 2, SEAL.edge, far) + beat * 1.6;
+    const pad = size + 6;
+    const seat = (p: Point): Point => ({ x: clamp(p.x, view.x0 + pad, view.x1 - pad), y: clamp(p.y, view.y0 + pad, view.y1 - pad) });
+    const out = this.beside(exitOf(r, city), r, cam, seat, size + 4, size + 4);
     const at = seat(out);
     const u = onRect(r, out);
     const half = EDGE.half * mix(0.5, 1, far);
     let [a, b] = [u - half, u + half];
     // What of the land is still on the screen closes along the edge: one stretch, not two.
+    const base: Ink = { color, solid: pose.solid, beat: pose.beat, res, k: 1, edge: far, ends: null, inside: () => true, full: () => 1, cut: (what) => [...what] };
     for (const ring of cap.land?.line(INSET + width / 2 / cam.zoom) ?? [])
       for (const [c, e] of clipRing(ring, cam, r).frame) {
-        const turn = [-track.length, 0, track.length].find((x) => c + x < b && e + x > a);
-        if (turn === undefined) this.lay(this.e, v, track, [c, e], [], null, w, 0, brush, false);
+        const turn = [-path.length, 0, path.length].find((x) => c + x < b && e + x > a);
+        if (turn === undefined) this.lay(this.e, v, path, [[c, e]], { ...base, edge: 0 }, width);
         else [a, b] = [Math.min(a, c + turn), Math.max(b, e + turn)];
       }
-    const marks = v === 'A' || v === 'C' ? [u] : [];
-    this.lay(this.e, v, track, [a, b], [], null, w, 0, { ...brush, hole: marks.length === 0 ? null : [u, size + 5] }, false, u);
-    if (pose.solid > 0) {
-      const i = d + width / 2 + 4.5;
-      const inner: Rect = { x0: view.x0 + i, y0: view.y0 + i, x1: view.x1 - i, y1: view.y1 - i };
-      const shift = onRect(inner, { x: clamp(out.x, inner.x0, inner.x1), y: clamp(out.y, inner.y0, inner.y1) }) - u;
-      const cut = v === 'B' ? 0 : size + 9;
-      this.rule(this.e, rectTrack(inner), cut === 0 ? [[a + shift, b + shift]] : [[a + shift, u + shift - cut], [u + shift + cut, b + shift]], brush);
+    // Full for most of its length, then it runs out like a swelled line.
+    const full = (s: number): number => Math.sin((Math.PI / 2) * clamp(Math.min(s - a, b - s) / EDGE.runOut));
+    const hole = size + 5;
+    if (v !== 'R1') this.ground(path, path.corners, a, b, full, far, OUTLINE.edge.depth + 4 + beat);
+    // Both arms start whole at the seal.
+    this.lay(this.e, v, path, [[a, u - hole], [u + hole, b]], { ...base, full, ends: [a, b] }, width);
+    if (v === 'R1' && pose.solid > 0) {
+      const { track, to } = path.inner(width / 2 + 4.5);
+      this.second(this.e, track, [[to(a), to(u) - size - 9], [to(u) + size + 9, to(b)]], base);
     }
-    if (v === 'A') this.star(this.e, at, size, brush);
-    if (v === 'C') this.seal(this.e, at, size, brush);
-    if (v === 'B') {
-      // Its tip stands on the band and points out: the word names what lies there, not the city beside it.
-      const way = out.x <= r.x0 ? { x: -1, y: 0 } : out.x >= r.x1 ? { x: 1, y: 0 } : { x: 0, y: out.y <= r.y0 ? -1 : 1 };
-      this.plate(this.e, this.words[1] as Text, at, PLATE.edge, brush, way);
-    }
+    this.seal(this.e, at, size, { ...pose, color, res });
+    cap.seal = { ...at, r: size, edge: true };
+    const pts = path.part(a, b);
+    cap.band = { x0: Math.min(at.x - size, ...pts.map((p) => p.x)), y0: Math.min(at.y - size, ...pts.map((p) => p.y)), x1: Math.max(at.x + size, ...pts.map((p) => p.x)), y1: Math.max(at.y + size, ...pts.map((p) => p.y)) };
+  }
+
+  /** The dark ground of the stretch at the edge, as deep as the frame of the interface, running out to its ends. */
+  private ground(path: Path, corners: readonly number[], a: number, b: number, full: (s: number) => number, far: number, depth: number): void {
+    const n = Math.max(8, Math.round((b - a) / 8));
+    const all = Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+    const row = [...all, ...corners.filter((c) => c > a && c < b)].sort((x, y) => x - y);
+    const inner = row.map((s) => {
+      const { track, to } = path.inner(-5 + (depth + 5) * full(s));
+      return track.point(to(s)).at;
+    });
+    const outer = path.inner(-5);
+    const rim = row.map((s) => outer.track.point(outer.to(s)).at);
+    this.e.poly([...rim, ...inner.reverse()]).fill({ color: DARK_PLATE, alpha: CUT.edgeBed * far });
   }
 
   /** The place on the edge nearest to `out`, up to 80 px along it, where the mark covers no city and no name. */
@@ -229,33 +227,21 @@ export class SignView {
     return out;
   }
 
-  /**
-   * The sign along the stretch `span` of a track with its marks, cut to `seen`. The dashes come out even
-   * between the marks; `from`: where they start from both ways when there is no mark (the edge).
-   */
-  private lay(g: Graphics, v: Look, track: Track, span: Span, marks: readonly number[], seen: readonly Span[] | null, w: Weight, size: number, brush: Brush, closed: boolean, from?: number): void {
-    const cut = (what: Span[]): Span[] => (seen === null ? what : within(what, seen, track.length));
-    const clear = size + 5;
-    let parts: Span[];
-    if (from !== undefined) {
-      const c = brush.hole?.[1] ?? w.gap / 2;
-      parts = [...evenly(span[0], from - c, w.dash, w.gap), ...evenly(from + c, span[1], w.dash, w.gap)];
-    } else if (marks.length === 0) parts = closed ? evenly(span[0], span[1] - w.gap, w.dash, w.gap) : evenly(span[0], span[1], w.dash, w.gap);
-    else if (closed) parts = dashes(marks, track.length, clear, w.dash, w.gap);
-    else parts = [...evenly(span[0], (marks[0] as number) - clear, w.dash, w.gap), ...evenly((marks[0] as number) + clear, span[1], w.dash, w.gap)];
-    this.band(g, track, cut(parts), w.width, brush);
-    for (const s of marks) {
-      if (!shown(s, seen, track.length)) continue;
-      const { at } = track.point(s);
-      if (v === 'C') this.seal(g, at, size, brush);
-      else this.star(g, at, size, brush);
+  /** The outline along the stretches of a path. */
+  private lay(g: Graphics, v: Look, path: Path, runs: readonly Span[], ink: Ink, width: number): void {
+    const real = runs.filter(([a, b]) => b - a > 8);
+    if (v !== 'R1') {
+      MOTIFS[v](g, path, real, ink);
+      return;
     }
+    const { dash, gap } = { dash: mix(ROUND1.map.dash * ink.k, ROUND1.edge.dash, ink.edge), gap: mix(ROUND1.map.gap * ink.k, ROUND1.edge.gap, ink.edge) };
+    this.band(g, path, ink.cut(real.flatMap(([a, b]) => evenly(a, b, dash, gap * (1 - ink.solid)))), width, ink);
   }
 
-  /** The band along stretches of a track: a dark casing, the amber, hollow where it is broken. */
-  private band(g: Graphics, track: Track, all: readonly Span[], width: number, { color, pose }: Brush): void {
+  /** Round 1: a band with a dark casing, hollow where it is broken. */
+  private band(g: Graphics, track: Track, all: readonly Span[], width: number, { color, solid }: Ink): void {
     // The rest of a dash cut by the screen is no dash: too short to be hollow.
-    const spans = pose.solid < 1 ? all.filter(([a, b]) => b - a > width + 8) : all;
+    const spans = solid < 1 ? all.filter(([a, b]) => b - a > width + 8) : all;
     const trace = (grow: number): Graphics => {
       for (const [a, b] of spans) {
         if (b - a + 2 * grow < 1) continue;
@@ -263,98 +249,114 @@ export class SignView {
       }
       return g;
     };
-    trace(CASE).stroke({ width: width + 2 * CASE, color: CASING, alpha: 0.9, join: 'round' });
+    trace(ROUND1.case).stroke({ width: width + 2 * ROUND1.case, color: CASING, alpha: 0.9, join: 'round' });
     trace(0).stroke({ width, color, join: 'round' });
-    const wall = Math.max(WALL, width / 4);
-    if (pose.solid < 1) trace(-wall).stroke({ width: Math.max(0, width - 2 * wall), color: DARK_PLATE, alpha: 1 - pose.solid, join: 'round' });
+    const wall = Math.max(ROUND1.wall, width / 4);
+    if (solid < 1) trace(-wall).stroke({ width: Math.max(0, width - 2 * wall), color: DARK_PLATE, alpha: 1 - solid, join: 'round' });
   }
 
-  /** The second, thin line a fight adds inside the band: the double frame of the interface. */
-  private rule(g: Graphics, track: Track, spans: readonly Span[], { color, pose, res }: Brush): void {
+  /** Round 1: the second, thin line a fight adds inside the band. */
+  private second(g: Graphics, track: Track, spans: readonly Span[], { color, solid, res }: Ink): void {
     const trace = (): Graphics => {
       for (const [a, b] of spans) if (b - a > 2) track.part(a, b).forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
       return g;
     };
-    trace().stroke({ width: 3, color: CASING, alpha: 0.55 * pose.solid, join: 'round' });
-    trace().stroke({ width: Math.max(1.2, 1 / res), color, alpha: 0.9 * pose.solid, join: 'round' });
+    trace().stroke({ width: 3, color: CASING, alpha: 0.55 * solid, join: 'round' });
+    trace().stroke({ width: Math.max(1.2, 1 / res), color, alpha: 0.9 * solid, join: 'round' });
   }
 
-  /** The first of the places for one large mark that is wholly on the screen, `w` by `h` css px. */
-  private spot(cam: Camera, view: Rect, w: number, h: number, level: boolean): { world: Point; at: Point } | null {
-    for (const world of cap.land?.spots(INSET + 3, level) ?? []) {
-      const at = { x: cam.x + world.x * cam.zoom, y: cam.y + world.y * cam.zoom };
-      const pad = 14;
-      if (at.x > view.x0 + w / 2 + pad && at.x < view.x1 - w / 2 - pad && at.y > view.y0 + h / 2 + pad && at.y < view.y1 - h / 2 - pad) return { world, at };
+  /** Where the seal stands at tick `t`: the first free place of the land wholly on the screen, off the roads the enemy comes by. */
+  private seat(t: number, cam: Camera, view: Rect, size: number): { world: Point; at: Point; there: number } | null {
+    const { land, danger } = cap;
+    if (land === null) return null;
+    const { ways, since, before } = danger === null ? { ways: [], since: -100, before: null } : danger.waysAt(t);
+    const place = (busy: readonly number[]): { world: Point; at: Point } | null => {
+      for (const world of land.spots(INSET + 5, busy)) {
+        const at = { x: cam.x + world.x * cam.zoom, y: cam.y + world.y * cam.zoom };
+        const pad = size + 14;
+        if (at.x > view.x0 + pad && at.x < view.x1 - pad && at.y > view.y0 + pad && at.y < view.y1 - pad) return { world, at };
+      }
+      return null;
+    };
+    const now = place(ways);
+    const age = (t - since) * 100;
+    const old = before === null || cap.still || age >= TIMES.out + TIMES.in ? null : place(before);
+    if (now === null || old === null || (old.world.x === now.world.x && old.world.y === now.world.y)) return now === null ? null : { ...now, there: 1 };
+    // It moves out of the way of a fight: gone at the one place, then there at the other.
+    return age < TIMES.out ? { ...old, there: 1 - age / TIMES.out } : { ...now, there: easeSettle((age - TIMES.out) / TIMES.in) };
+  }
+
+  /** The capital as it stands on the map when nobody is in it: the disc in the own colour with the star, in a fine
+   * ring that is broken or whole like the outline. */
+  private seal(g: Graphics, { x, y }: Point, size: number, { color, solid, res }: { color: number; solid: number; res: number }): void {
+    if (size < 1) return;
+    const line = cap.v === 'R1' ? mix(1.8, 3.4, solid) : Math.max(1.3 / res, size > 18 ? 2 : 1.6);
+    g.circle(x, y, size + 3.2).fill({ color: CASING, alpha: 0.92 });
+    if (cap.v === 'R1') g.circle(x, y, size).stroke({ width: line, color });
+    else {
+      const [n, open] = [6, 0.3 * (1 - solid)];
+      for (let i = 0; i < n; i++) {
+        const a = ((i + open / 2) * 2 * Math.PI) / n - Math.PI / 2;
+        const b = ((i + 1 - open / 2) * 2 * Math.PI) / n - Math.PI / 2;
+        g.moveTo(x + Math.cos(a) * size, y + Math.sin(a) * size).arc(x, y, size, a, b);
+      }
+      g.stroke({ width: line, color });
     }
-    return null;
-  }
-
-  /** The star of a capital: hollow while they come, solid in a fight. */
-  private star(g: Graphics, at: Point, size: number, { color, pose, res }: Brush): void {
-    const shape = (r: number): Graphics => g.star(at.x, at.y + size * 0.06, 5, r, r * 0.45, -Math.PI / 2);
-    const line = Math.max(1.4, size * 0.14);
-    shape(size).fill({ color: CASING, alpha: 0.9 }).stroke({ width: 2 * CASE + line, color: CASING, alpha: 0.9, join: 'round' });
-    shape(size).fill(blend(DARK_PLATE, color, pose.solid));
-    shape(size).stroke({ width: Math.max(line, 1 / res), color, join: 'miter' });
-  }
-
-  /** The capital as it stands on the map when nobody is in it: the disc in the own colour with the star. */
-  private seal(g: Graphics, { x, y }: Point, size: number, { color, pose, res }: Brush): void {
-    g.circle(x, y, size + CASE + 1.6).fill({ color: CASING, alpha: 0.92 });
-    g.circle(x, y, size).stroke({ width: mix(1.8, 3.4, pose.solid), color });
     const r = size * 0.76;
     g.circle(x, y, r).fill(this.own);
     g.star(x, y + r * 0.04, 5, r * 0.74, r * 0.33, -Math.PI / 2)
       .fill(DARK_PLATE)
       .stroke({ width: Math.max(1, 1 / res), color: INK, join: 'miter' });
   }
-
-  /** The word on its plate; `way`: with a tip on that side. */
-  private plate(g: Graphics, word: Text, at: Point, k: number, { color, pose, res }: Brush, way?: Point): void {
-    const [w, h] = [(PLATE.w * k) / 2, (PLATE.h * k) / 2];
-    const shape = (): Graphics => {
-      const tip = way === undefined ? null : { x: at.x + way.x * (w + PLATE.tip), y: at.y + way.y * (h + PLATE.tip) };
-      const at4 = [
-        { x: at.x - w, y: at.y - h },
-        { x: at.x + w, y: at.y - h },
-        { x: at.x + w, y: at.y + h },
-        { x: at.x - w, y: at.y + h },
-      ];
-      // The side after corner i: top, right, bottom, left; an upright tip is no broader than the plate is high.
-      const side = way === undefined ? -1 : way.y < 0 ? 0 : way.x > 0 ? 1 : way.y > 0 ? 2 : 3;
-      const foot = way?.x === 0 ? [{ x: tip?.x ?? 0, y: at.y + way.y * h }] : [];
-      const points = at4.flatMap((p, i) => {
-        if (i !== side || tip === null) return [p];
-        const [f] = foot;
-        return f === undefined ? [p, tip] : [p, { x: f.x - (side === 0 ? h : -h), y: f.y }, tip, { x: f.x + (side === 0 ? h : -h), y: f.y }];
-      });
-      return g.poly(points);
-    };
-    shape().fill({ color: CASING, alpha: 0.92 }).stroke({ width: 4.8, color: CASING, alpha: 0.92, join: 'miter' });
-    shape().fill(blend(DARK_PLATE, color, pose.solid));
-    shape().stroke({ width: 1.6, color, alignment: 1 });
-    word.visible = true;
-    word.position.set(at.x + 1.1 * k, at.y - 0.5);
-    word.scale.set(k);
-    word.resolution = Math.ceil(res * 2);
-    word.tint = pose.solid > 0.5 ? DARK_PLATE : color;
-  }
 }
 
-const gapOf = (gap: number, pose: Pose): number => gap * (1 - pose.solid);
-
-const shown = (s: number, seen: readonly Span[] | null, length: number): boolean =>
-  seen === null || seen.some(([a, b]) => [s - length, s, s + length].some((x) => x > a + 4 && x < b - 4));
-
-/** The stars of the ring: the same places of the map at every camera, twice as many close by, none on a road. */
-function starsOn(ring: Ring, cam: Camera, cross: readonly number[]): number[] {
-  const length = ring.length * cam.zoom;
-  const base = Math.max(3, Math.round(ring.length / 190));
-  const n = base * 2 ** Math.max(0, Math.round(Math.log2(length / base / 190)));
-  const free = 24;
-  return Array.from({ length: n }, (_, i) => {
-    const s = (i * length) / n;
-    const near = cross.flatMap((c) => [c - length, c, c + length]).find((c) => Math.abs(c - s) < free);
-    return near === undefined ? s : s < near ? near - free : near + free;
-  }).sort((a, b) => a - b);
+/** The outline round the land as a path. */
+function ringPath(ring: Ring, cam: Camera, beside: (off: number) => { line: Ring; clip: ReturnType<typeof clipRing> }): Path {
+  const from = ringTrack(ring, cam);
+  return {
+    ...from,
+    inner: (off) => {
+      const { line, clip } = beside(off);
+      const track = ringTrack(line, cam);
+      const to = (s: number): number => {
+        const { at } = from.point(s);
+        return nearestOn(line, { x: (at.x - cam.x) / cam.zoom, y: (at.y - cam.y) / cam.zoom }) * cam.zoom;
+      };
+      return {
+        track,
+        // A whole turn stays a whole turn.
+        to: (s) => (Math.abs(s - from.length) < 0.01 ? to(0) + track.length : to(s)),
+        cut: (what) => (clip.full ? what : within(what, clip.ring, track.length)),
+      };
+    },
+  };
 }
+
+/** The frame of the screen as a path; `land`: the stretches of the frame `off` px further in that lie in the land. */
+function rectPath(r: Rect, land?: (off: number) => readonly Span[]): Path & { corners: readonly number[] } {
+  const track = rectTrack(r);
+  const [w, h] = [r.x1 - r.x0, r.y1 - r.y0];
+  return {
+    ...track,
+    corners: [-2 * w - 2 * h, 0, 2 * w + 2 * h].flatMap((t) => [t, t + w, t + w + h, t + 2 * w + h]),
+    inner: (off) => {
+      const i: Rect = { x0: r.x0 + off, y0: r.y0 + off, x1: r.x1 - off, y1: r.y1 - off };
+      const inside = rectTrack(i);
+      return {
+        track: inside,
+        cut: (what) => (land === undefined ? what : within(what, land(off), inside.length)),
+        // Side by side, so it may run past the corner where the frame begins.
+        to: (s) => {
+          const turn = Math.floor(s / track.length);
+          const { at } = track.point(s);
+          return turn * inside.length + onRect(i, off < 0 ? push(r, i, at) : { x: clamp(at.x, i.x0, i.x1), y: clamp(at.y, i.y0, i.y1) });
+        },
+      };
+    },
+  };
+}
+/** A place on `r` moved out to `i` round it; a corner goes to the corner. */
+const push = (r: Rect, i: Rect, p: Point): Point => ({
+  x: p.x <= r.x0 + 0.01 ? i.x0 : p.x >= r.x1 - 0.01 ? i.x1 : p.x,
+  y: p.y <= r.y0 + 0.01 ? i.y0 : p.y >= r.y1 - 0.01 ? i.y1 : p.y,
+});
