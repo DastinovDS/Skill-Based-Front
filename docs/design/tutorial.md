@@ -957,6 +957,13 @@ wanted, its place is the chapter select's detail of a finished chapter (read on 
 
 ## 5. The hints of the first match
 
+**Decided 2026-12-29 [accepted], not implemented yet (#1092).** A hint shows at the first case in **any match**, not
+only in the first match (tutorial chapters show none). Each still shows once per account, never pauses, and "Turn off
+hints" stays. #1092 adds four hints (leaving a fight, what a planned order hides, a cut-off city starving, the first
+recruit without charges) and one line on hover on three signs: the warehouse diamonds, the terrain chevron and the
+warning of an enemy planned order. Hovering a city still shows nothing. The rest of this section is what the game does
+today.
+
 The first match is a normal bot match: `@easy` (`gow_server.botmatch`), `narrows` (29 nodes, Q1), unrated, one pause,
 the full HUD, no locks. The client turns on the hints for it only (Q2); each shows **once** (kept in the account's progress, 7.8),
 when its trigger fires. A hint never pauses the match and never covers its place; it goes away by itself after 12 s or
@@ -984,6 +991,12 @@ starvation mark).
 ---
 
 ## 6. The rules reference
+
+**Decided 2026-12-29 [accepted], not implemented yet (#1096).** The reference shrinks from 13 sections to **5**:
+supply; the order of a fight; terrain and forts; the numbers (with one line each for winning and for bigger maps being
+faster); rare cases. 200 to 250 words in all, out of a match as today. It is shortened only after the hints and hover
+lines of #1092 are in the game. None of the eight open rules of #1092 goes into it, and it gets no `Esc` line (`?`
+lists it in a match). The rest of this section is what the game does today.
 
 The How to play page (`app/HowToScreen.svelte`, `howto/HowToPlay.svelte`, the economy v1 text and the generated combat
 examples) is replaced by one short page, "Rules", reachable from Charter. Sections, one or two lines each. It keeps only
@@ -1638,8 +1651,9 @@ The defaults are in force until the owner changes them.
 
 - **Q1.** The first match on `narrows` (29 nodes, the smallest pool map)? **Default: yes.** Alternative: a generated
   small map.
-- **Q2.** Hints only in the first match? **Default: yes.** Alternative: until each hint was shown once, with a "Show
-  hints" setting.
+- ~~**Q2.** Hints only in the first match? **Default: yes.**~~ **Settled 2026-12-29 [accepted], not implemented yet
+  (#1092):** a hint shows at the first case in any match, once per account (section 5). Until #1092 the game shows hints
+  in the first match only.
 - **Q3 (changed in round 5).** Who gets the entry popup? **Default: every player who has played no match and has no
   tutorial progress**, a guest or an account, at each entry until a chapter is done, the first match played or "Don't
   show again" ticked. Alternative: guests only (round 1's forced entry), or once only (no repeat after "Not now").
