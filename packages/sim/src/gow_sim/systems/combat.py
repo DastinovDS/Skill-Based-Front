@@ -28,7 +28,8 @@ reads the ``group_arrived`` events of the tick from ``state.events``. In one tic
 4. **Fights**, in id order (they share no group, so the order changes nothing): a round in the
    ticks ``start + k * round_ticks`` (item B), then the groups whose withdrawal was ordered leave
    (item E3), then the end (item B5, G): a side without groups, or no side able to shoot after a
-   round or at contact.
+   round or at contact. A fight that goes on after its contact tick burns the charges the plains
+   take in that tick (DEC-45).
 
 At the end of a fight (item G): a node goes to the attacker if no defender stands in it (a caught
 group on an edge does not hold it, DEC-37), otherwise
@@ -41,12 +42,14 @@ stands, the winner goes on ``combat.regroup_ticks`` after the end (item G4). A b
 Bonuses (item F): the active bonus of a planned order (``systems.orders.active_bonuses``)
 enters the virtual shots of its side when the group joins the fight and burns with the fight. The
 terrain of the node counts only for a defender that has a charged unit at contact: mountains add
-virtual shots, plains burn that many charges of the defender at the start of the first round
-(``terrain.defense_mod``, DEC-45); until then they do not shoot.
+virtual shots, plains burn that many charges of the defender in the tick of contact
+(``terrain.defense_mod``, DEC-45), after the check whether anybody can shoot, which already counts
+without them: a fight that ends at that check burns nothing.
 
 Events: ``fight_started``, ``fight_round``, ``fight_ended`` (both players, every field: the
 shots of both sides with the virtual ones apart, the spent charges and the losses; DEC-24 items
-I1, I2 as revised with DEC-29; also the burned charges, DEC-45),
+I1, I2 as revised with DEC-29; the burn of DEC-45 is a ``fight_round`` in the tick of contact with
+the burned charges and no shots),
 ``fight_group`` (the owner of the group: at the end of the fight and when the group withdraws),
 ``node_captured``. The latest round stays in ``Fight.last_round``
 for the view; the virtual shots still left (``Fight.virtual``) stay hidden.
@@ -102,8 +105,8 @@ class Fighter:
 class Side:
     """One side of a round; ``groups`` in ascending id order (ties by id inside a player).
 
-    ``virtual``: virtual shots left (bonuses, mountains); ``mute``: real charges still to burn
-    by the terrain at the start of the first round (plains, DEC-45): they do not shoot.
+    ``virtual``: virtual shots left (bonuses, mountains); ``mute``: real charges the terrain is
+    about to burn (plains, DEC-45), above 0 only in the tick of contact: they do not shoot.
     """
 
     groups: list[Fighter]
@@ -178,14 +181,12 @@ def _take_charge(side: Side) -> None:
 
 
 def burn(sides: tuple[Side, Side]) -> tuple[int, int]:
-    """The start of the first round (DEC-45): the charges of ``Side.mute`` are gone, as many as
-    the side has, and nothing is silent any more. The shots of
-    the round are counted after it. A side alone in the fight burns nothing: there is no round."""
+    """The burn at contact (DEC-45): the charges of ``Side.mute`` are gone, as many as the side
+    has, and every charge left shoots."""
     burned = [0, 0]
     for p in PLAYERS:
         side = sides[p]
-        if sides[1 - p].groups:
-            burned[p] = min(side.mute, sum(g.charged for g in side.groups))
+        burned[p] = min(side.mute, sum(g.charged for g in side.groups))
         for _ in range(burned[p]):
             _take_charge(side)
         side.mute = 0
@@ -639,7 +640,8 @@ def _sides(state: GameState, fight: Fight) -> tuple[Side, Side]:
 
 
 def _run(state: GameState, rules: Ruleset, fight: Fight) -> list[Event]:
-    """The round of this tick (if it is one), the withdrawals after it, and the end."""
+    """The round of this tick (if it is one), the withdrawals after it, and the end; the burn of
+    a fight that goes on after its contact tick (DEC-45)."""
     events: list[Event] = []
     tick = state.tick
     checked = tick == fight.start  # at contact (item B5) or after a round
@@ -653,13 +655,23 @@ def _run(state: GameState, rules: Ruleset, fight: Fight) -> list[Event]:
     stuck = checked and not any(can_fire(sides[p], sides[1 - p]) for p in PLAYERS)
     if not (alive[0] and alive[1]) or stuck:
         events.extend(_end(state, rules, fight))
+    elif any(fight.mute):  # set in this tick, at contact
+        events.append(_burn(state, fight, sides))
     return events
+
+
+def _burn(state: GameState, fight: Fight, sides: tuple[Side, Side]) -> Event:
+    """The terrain takes its charges (DEC-45): told as a round of the contact tick without shots."""
+    burned = burn(sides)
+    fight.mute = (0, 0)
+    for side in sides:
+        for f in side.groups:
+            state.groups[f.id].charged = f.charged
+    return _told(state, fight, RoundResult((0, 0), (0, 0), (0, 0), (0, 0)), burned)
 
 
 def _round(state: GameState, rules: Ruleset, fight: Fight) -> Event:
     sides = _sides(state, fight)
-    burned = burn(sides)
-    fight.mute = (0, 0)
     result = play_round(sides, rules.combat.shots_per_round)
     for p in PLAYERS:
         for f in sides[p].groups:
@@ -670,6 +682,11 @@ def _round(state: GameState, rules: Ruleset, fight: Fight) -> Event:
     fight.virtual = (sides[0].virtual, sides[1].virtual)
     fight.shots = (fight.shots[0] + result.shots[0], fight.shots[1] + result.shots[1])
     fight.losses = (fight.losses[0] + result.losses[0], fight.losses[1] + result.losses[1])
+    return _told(state, fight, result, (0, 0))
+
+
+def _told(state: GameState, fight: Fight, result: RoundResult, burned: tuple[int, int]) -> Event:
+    """The round or the burn of this tick as ``Fight.last_round`` and the ``fight_round`` event."""
     fight.last_round = FightRound(
         state.tick, result.shots, result.virtual, result.spent, result.losses, burned
     )

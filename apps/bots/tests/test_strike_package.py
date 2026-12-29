@@ -2,7 +2,7 @@
 ``gow_bots.bots.smart``; the owner's recipe of 2026-11-12).
 
 The position is the map ``dec41`` (21 nodes, plains everywhere: a neighbour sees a node exactly,
-DEC-21; a plains defender loses a charge to the burn of the first round, DEC-45) under ``mvp-7``,
+DEC-21; a plains defender loses a charge to the burn at contact, DEC-45) under ``mvp-7``,
 in the frame of the bot under test: its capital is 0; it holds its half and 12 and 15; the enemy
 holds 9, 10, 11, 14 and 16 (its capital). 15 touches 14, 11 and 16; 12 touches 13 (neutral here)
 and 15. Player 1 plays the mirror nodes (``MapDef.node_key``). The enemy capital and 11 hold a

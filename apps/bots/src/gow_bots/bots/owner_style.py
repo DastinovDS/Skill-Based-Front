@@ -152,7 +152,7 @@ HOME_HOPS: Final = 3
 PICKET: Final = 1
 """Units a held front node keeps (a charged unit makes a walk-in a fight, DEC-07)."""
 HOLD: Final = 2
-"""Units a held plains node keeps (one burns its charge in the first round, DEC-45)."""
+"""Units a held plains node keeps (one burns its charge at contact, DEC-45)."""
 HOLD_HIGH: Final = 3
 """Units a held front node keeps at most."""
 THREAT_HIGH: Final = 4

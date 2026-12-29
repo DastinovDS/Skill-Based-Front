@@ -691,36 +691,6 @@ export function starveMarkSpec(): BakeSpec {
   };
 }
 
-/**
- * The self-shot of a chip whose charge the terrain burned (DEC-45, #791): a ring and six short rays
- * in the red of the disadvantage badge, each over a dark outline; the arena scales and fades it.
- */
-export function selfShotSpec(): BakeSpec {
-  const radius = 7;
-  const reach = 13;
-  return {
-    key: 'self-shot',
-    box: circleBox(reach + 3),
-    draw(into) {
-      const g = graphics(into);
-      const rays = (): void => {
-        for (let i = 0; i < 6; i++) {
-          const a = (Math.PI / 3) * i + Math.PI / 6;
-          const c = Math.cos(a);
-          const s = Math.sin(a);
-          g.moveTo(c * (radius + 2), s * (radius + 2)).lineTo(c * reach, s * reach);
-        }
-      };
-      g.circle(0, 0, radius).stroke({ width: 4.2, color: BG });
-      rays();
-      g.stroke({ width: 4.2, color: BG, cap: 'round' });
-      g.circle(0, 0, radius).stroke({ width: 1.8, color: BADGE_DOWN });
-      rays();
-      g.stroke({ width: 1.8, color: BADGE_DOWN, cap: 'round' });
-    },
-  };
-}
-
 /** The number beside one chevron of a badge (a shared style: the baked texts are destroyed, not it). */
 const badgeStyles = new Map<string, TextStyle>();
 function badgeTextStyle(size: number, color: number): TextStyle {

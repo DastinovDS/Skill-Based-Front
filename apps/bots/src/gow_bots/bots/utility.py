@@ -12,8 +12,8 @@ Fight arithmetic (DEC-07, mechanics.md, section 4): the defender's pool is its c
 terrain modifier, only with at least one firing charge; taking the node needs one shot per pooled
 charge (cancelling) and one per defending unit (killing).
 
-Plains (DEC-45): the first round of a fight burns the charges the modifier takes, so the pool of a
-defender about to be attacked has them taken off, but in a fight past its first round the charges
+Plains (DEC-45): the contact of a fight burns the charges the modifier takes, so the pool of a
+defender about to be attacked has them taken off, but in a fight that goes on the charges
 the view shows all shoot: the caller says so with ``terrain_burned``. The burned charge is gone
 after the fight (``first_burn``).
 
@@ -39,14 +39,14 @@ __all__ = [
 
 def terrain_burned(rules: Ruleset, view: PlayerView, node: int) -> bool:
     """Whether a negative terrain of ``node`` no longer acts on the numbers the view shows: a fight
-    goes on there and nothing is left to burn (DEC-45). ``rules`` is not read; it keeps the
-    signature of the other helpers."""
+    goes on there, so the burn is over since its contact tick (DEC-45). ``rules`` is not read; it
+    keeps the signature of the other helpers."""
     del rules
-    return any(f.node == node and not any(f.mute) for f in view.fights)
+    return any(f.node == node for f in view.fights)
 
 
 def first_burn(rules: Ruleset, terrain: Terrain, charged: int) -> int:
-    """The charges of a defender with ``charged`` charged units that the first round burns
+    """The charges of a defender with ``charged`` charged units that the contact burns
     (DEC-45)."""
     return min(charged, max(0, -rules.terrain.defense_mod.of(terrain)))
 

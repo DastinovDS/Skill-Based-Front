@@ -284,7 +284,6 @@ describe('chips of an arena', () => {
     const burned = chipsOf(side(3, 1, 0, 0), 1);
     expect(burned.shown).toEqual(['empty', 'charged', 'empty']);
     expect(downs(burned)).toEqual([0, 0, 0]);
-    expect(burned.burned).toEqual([0]);
     // Without a pinned chip (nothing was seen pending) the order is the plain one.
     expect(chipsOf(side(3, 1, 0, 0)).shown).toEqual(['charged', 'empty', 'empty']);
   });

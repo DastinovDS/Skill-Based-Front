@@ -125,8 +125,7 @@ class Bot:
     ``SetStance`` is not sent (``allowed``) and the bot stays in the start stance, Balance."""
     DISCIPLINE: ClassVar[bool] = False
     """Cancel discipline (#687): cancels only where they save units. ``fight_commands`` counts
-    the charges plains still burn (``FightView.mute``, nothing after the first round, DEC-45)
-    out of both stocks; ``CampaignBot``
+    the charges that do not shoot (``FightView.mute``) out of both stocks; ``CampaignBot``
     recalls only an attack that would lose units (``recall_pays``) and a recalled target waits
     ``RECALL_TICKS`` for a stronger group. Off: the play of BOT-03 (a recall of any attack that
     would not take the target with the margin), which the plain bots and the benchmark
@@ -323,7 +322,9 @@ class Bot:
             mine = [groups[gid] for gid in f.groups if gid in groups]
             stock = sum(g.charged for g in mine) + f.virtual_left[me]
             enemy = f.enemy_charged + f.virtual_left[1 - me]
-            if self.DISCIPLINE:  # #687: a silent or burning charge never shoots (DEC-45)
+            if (
+                self.DISCIPLINE
+            ):  # #687: a silent charge never shoots (0 since #1083: plains burn at contact)
                 stock -= f.mute[me]
                 enemy -= f.mute[1 - me]
             if self.retreat and enemy > stock + self.coming(view, f):

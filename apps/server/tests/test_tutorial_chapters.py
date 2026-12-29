@@ -624,8 +624,10 @@ def test_defence_plays_at_the_documented_ticks() -> None:
     assert [e.tick for e in p.seen("road_fort_built", player=0)] == [301]
     (toll,) = p.seen("toll_taken", player=0)
     assert (toll.tick, toll.data["charges"]) == (384, 2)
-    first = p.seen("fight_round", node=flatford)[0]
-    assert first.tick == 435 and first.data["burned_0"] == 1
+    # the plains take a charge at contact (DEC-45), the shots start a round later
+    contact, first = p.seen("fight_round", node=flatford)[:2]
+    assert (contact.tick, contact.data["burned_0"], contact.data["shots_0"]) == (415, 1, 0)
+    assert (first.tick, first.data["burned_0"], first.data["shots_0"]) == (435, 0, 1)
     (ended,) = p.seen("fight_ended", node=flatford)
     assert ended.tick == 475 and ended.data["winner"] == 0
     assert (ended.data["losses_0"], ended.data["losses_1"]) == (0, 0)

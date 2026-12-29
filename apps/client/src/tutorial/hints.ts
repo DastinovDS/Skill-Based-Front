@@ -7,7 +7,8 @@
  * - H2, over its capacity: the first own node with `attrition_in` set, while it is.
  * - H3, full warehouses or CP at the cap: the first own `charge_burned` or `cp_burned`.
  * - H4, strike together: an own group joins a fight that already had a round (`groups` of the
- *   fight grows while `last_round` is set).
+ *   fight grows while `last_round` is set and later than the contact: the plains take their charge
+ *   in the tick of contact, DEC-45, which is no round of shots).
  * - H5, rally point: the third own `recruited` in a city without `rally_point`.
  *
  * Whether a hint was shown, the hints are off or an Advanced chapter is done is the coach's
@@ -70,7 +71,8 @@ export class HintWatcher {
     for (const fight of view.fights) {
       const before = this.#fights.get(fight.id);
       const grew = before !== undefined && fight.groups.some((group) => !before.has(group));
-      if (grew && fight.last_round !== null) {
+      const last = fight.last_round;
+      if (grew && last !== null && last.tick > fight.start_tick) {
         const edge = fight.edge === null ? undefined : this.#map.edges[fight.edge];
         this.#fire(
           fight.node !== null

@@ -1690,7 +1690,7 @@ class SmartBot(CampaignBot):
     def terrain_value(self, ctx: Ctx, dest: int) -> int:
         """Item 28 (the owner, 2026-11-12: his breakthroughs come on the plains): ``W_TERRAIN``
         per charge the terrain takes from a defended enemy node's pool (DEC-45: the plains burn
-        one in the first round), less per charge it adds (the mountains); 0 for a walk-in, where
+        one at contact), less per charge it adds (the mountains); 0 for a walk-in, where
         the terrain does not act (DEC-07, rule 1)."""
         if not self.W_TERRAIN or not self.defended(ctx.view, ctx.tick, dest):
             return 0

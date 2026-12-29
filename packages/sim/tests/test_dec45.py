@@ -1,4 +1,4 @@
-"""Plains: the defender burns a charge in the first round (DEC-45, #778).
+"""Plains: the defender burns a charge in the tick of contact (DEC-45, #778, #1083).
 
 Expected values come from the table of DEC-45 (mechanics.md, section 4), worked out by hand with
 ``shots_per_round = 1``, attacker first. Every kept ruleset burns (#894: the silence of DEC-24,
@@ -11,6 +11,7 @@ at 21, 41, 61 with ``round_ticks = 20``). Every row is played with the attacker 
 player 1.
 """
 
+import json
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,8 @@ BURN = replace(
     combat=replace(_MVP5.combat, round_ticks=20, shots_per_round=1),
     capture=replace(_MVP5.capture, charge_cost=0),
 )
+MVP7 = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+"""The played ruleset: no retreat (DEC-40), a capture costs a charge (DEC-38)."""
 KEY = bytes(range(32))
 CONTACT = 1
 ROUND = BURN.combat.round_ticks
@@ -186,15 +189,20 @@ ROWS = [
 ]
 
 
-def play(row: Row, rules: Ruleset, attacker: int) -> tuple[Run, Event, list[int]]:
+def play(row: Row, rules: Ruleset, attacker: int) -> tuple[Run, Event, list[tuple[int, int]]]:
+    """The fight of a row to its end; the last value: ``(tick, charges)`` of every burn."""
     run = Run(rules, attacker)
     run.attack(*row.attack, plan=row.plan)
     run.hold(*row.defense)
-    burned: list[int] = []
+    burned: list[tuple[int, int]] = []
     for _ in range(200):
         events = run.step()
         for e in run.rounds(events):
-            burned.append(dict(e.data).get(f"burned_{run.d}", 0))  # pyright: ignore
+            assert e.get(f"burned_{run.a}") == 0
+            charges = e.get(f"burned_{run.d}")
+            assert isinstance(charges, int)
+            if charges > 0:
+                burned.append((e.tick, charges))
         found = [e for e in events if e.kind == "fight_ended"]
         if found:
             return run, found[0], burned
@@ -210,8 +218,86 @@ def test_the_table_under_the_burn(row: Row, attacker: int) -> None:
     assert run.side(run.d) == row.defense_after
     assert (end.get(f"shots_{run.a}"), end.get(f"shots_{run.d}")) == row.shots
     assert end.get("captured") is row.captured
-    assert sum(burned) == row.burned
-    assert burned[1:] == [0] * len(burned[1:]), "only the first round burns"
+    assert burned == ([(CONTACT, row.burned)] if row.burned else []), "only the contact burns"
+
+
+# Every small fight --------------------------------------------------------------------------------
+
+Stack = tuple[int, int]
+"""``(units, charged)``."""
+
+
+@dataclass(frozen=True, slots=True)
+class Small:
+    """A small fight on plains: the ruleset, the attack with its plan bonus, the groups of the
+    defense and at most one reinforcement, ``(side, ticks after the contact, stack)``."""
+
+    rules: str
+    attack: Stack
+    plan: int
+    defense: tuple[Stack, ...]
+    join: tuple[str, int, Stack] | None = None
+
+
+def stacks(most: int) -> list[Stack]:
+    return [(u, c) for u in range(1, most + 1) for c in range(u + 1)]
+
+
+def small_fights() -> list[Small]:
+    """1 to 4 units a side with any charges and a plan bonus of 0 to 2 (at most the charged,
+    DEC-29), the defense also as two groups of 1 or 2 units; then the same place with a
+    reinforcement of either side in the tick of contact, before the first round and after it."""
+    out: list[Small] = []
+    for rules in ("mvp-5", "mvp-7"):
+        for attack in stacks(4):
+            for plan in range(min(2, attack[1]) + 1):
+                out += [Small(rules, attack, plan, (d,)) for d in stacks(4)]
+            for i, d in enumerate(stacks(2)):
+                out += [Small(rules, attack, 0, (d, e)) for e in stacks(2)[i:]]
+    for attack in ((1, 1), (2, 1), (2, 2), (3, 3)):
+        for defense in ((1, 1), (2, 1), (2, 2), (3, 2)):
+            for side in ("a", "d"):
+                for ticks in (0, 10, 30):
+                    for stack in ((1, 0), (1, 1), (2, 1)):
+                        join = (side, ticks, stack)
+                        out.append(Small("mvp-7", attack, 0, (defense,), join))
+    return out
+
+
+def outcome(small: Small, attacker: int) -> list[int | str | bool | None]:
+    """``[end, winner, captured, losses, units, charged]`` of a small fight, the last three as
+    attack, defense; ``end`` in ticks from the contact, the winner ``a``, ``d`` or ``None``."""
+    run = Run(BURN if small.rules == "mvp-5" else MVP7, attacker)
+    run.attack(*small.attack, plan=small.plan)
+    for stack in small.defense:
+        run.hold(*stack)
+    if small.join is not None:
+        side, ticks, stack = small.join
+        player = run.a if side == "a" else run.d
+        way = run.on_way(player, ticks + 1)
+        add(run.state, player, *stack, way, order=Order((1,), False, 0))
+    end = run.to_end()
+    winner = {run.a: "a", run.d: "d"}.get(end.get("winner"))  # pyright: ignore
+    (ua, ca), (ud, cd) = run.side(run.a), run.side(run.d)
+    losses = (end.get(f"losses_{run.a}"), end.get(f"losses_{run.d}"))
+    return [run.state.tick - CONTACT, winner, end.get("captured"), *losses, ua, ud, ca, cd]  # pyright: ignore
+
+
+def test_every_small_fight_ends_as_with_the_burn_in_the_first_round() -> None:
+    """The burn moved from the first round to the contact (#1083) and changed no outcome. The
+    results of ``dec45_small_fights.json`` were recorded with this ``outcome()`` from the
+    simulation before the move (``SIM_VERSION`` 52), in the order of ``small_fights()``; they are
+    not to be recorded again from later code."""
+    before = json.loads((TESTS_DIR / "dec45_small_fights.json").read_text(encoding="utf-8"))
+    fights = small_fights()
+    assert len(before) == len(fights)
+    for attacker in PLAYERS:
+        changed = [
+            (small, was, now)
+            for small, was in zip(fights, before, strict=True)
+            if (now := outcome(small, attacker)) != was
+        ]
+        assert changed == []
 
 
 # Terrain ------------------------------------------------------------------------------------------
@@ -222,6 +308,7 @@ def test_no_burn_without_a_negative_terrain(terrain: str) -> None:
     run = Run(BURN, terrain=terrain)
     run.attack(2, 2)
     run.hold(2, 2)
+    assert run.rounds(run.step()) == [], "nothing happens in the tick of contact"
     while run.state.tick < CONTACT + ROUND:
         run.step()
     (played,) = run.rounds(run.state.events)
@@ -253,6 +340,8 @@ def test_an_edge_fight_burns_nothing() -> None:
     add(state, 1, 2, 2, OnEdge(0, 1, 466), order=Order((0,), False, 0))
     run = Run(BURN)
     run.state = state
+    assert run.rounds(run.step()) == [], "nothing happens in the tick of contact"
+    assert run.side(0) == (2, 2) and run.side(1) == (2, 2)
     end = run.to_end()
     assert end.get("edge") == 0
     assert run.side(0) == (2, 0) and run.side(1) == (2, 0)
@@ -265,6 +354,9 @@ def test_a_neutral_node_burns_nothing() -> None:
     run.state = initial_state(line("plains", None), BURN)
     add(run.state, 0, 2, 2, run.on_way(0), order=Order((1,), False, 0))
     add(run.state, 1, 2, 2, run.on_way(1), order=Order((1,), False, 0))
+    assert run.rounds(run.step()) == [], "nothing happens in the tick of contact"
+    assert run.state.fights
+    assert run.side(0) == (2, 2) and run.side(1) == (2, 2)
     end = run.to_end()
     assert end.get("shots_0") == 2 and end.get("shots_1") == 2
 
@@ -289,18 +381,56 @@ def test_a_reinforcement_after_the_first_round() -> None:
 
 
 def test_a_reinforcement_before_the_first_round() -> None:
-    """Attack 2/2, defense 1/1, G (1/1) arrives in `t+10`, before r1: the side has 2 charged.
-    Burn: 2 units 1 charged; r1 canc. (1 / 0); r2 the attack kills 1. As row 8."""
+    """P13: attack 2/2, defense 1/1, G (1/1) arrives in `t+10`, before r1. The burn took the charge
+    of the defense at contact, G keeps its own: 2 units 1 charged; r1 canc. (1 / 0); r2 the attack
+    kills 1. As row 8."""
     rules, after = BURN, (1, 0)
     run = Run(rules)
     run.attack(2, 2)
-    run.hold(1, 1)
-    add(run.state, run.d, 1, 1, run.on_way(run.d, 11), order=Order((1,), False, 0))
+    d = run.hold(1, 1)
+    g = add(run.state, run.d, 1, 1, run.on_way(run.d, 11), order=Order((1,), False, 0))
+    run.step()
+    assert run.state.groups[d].charged == 0
+    while run.state.tick < CONTACT + 10:
+        assert run.rounds(run.step()) == [], "no second burn"
+    assert run.state.groups[g].fight is not None
+    assert run.state.groups[g].charged == 1
     end = run.to_end()
     assert run.state.tick == CONTACT + 2 * ROUND
     assert run.side(run.a) == (2, 0)
     assert run.side(run.d) == after
     assert end.get(f"shots_{run.d}") == 1
+
+
+def test_a_reinforcement_in_the_tick_of_contact_joins_before_the_burn() -> None:
+    """P17: it counts for the choice of the group. Defense 1/1, G 2/2 arrives with the attack: G has
+    the most charged, so the charge is burned from G; r1 and r2 cancel the two charges left."""
+    run = Run(BURN)
+    run.attack(2, 2)
+    d = run.hold(1, 1)
+    g = add(run.state, run.d, 2, 2, run.on_way(run.d), order=Order((1,), False, 0))
+    (told,) = run.rounds(run.step())
+    assert told.get(f"burned_{run.d}") == 1
+    assert (run.state.groups[d].charged, run.state.groups[g].charged) == (1, 1)
+    run.to_end()
+    assert run.state.tick == CONTACT + 2 * ROUND
+    assert run.side(run.a) == (2, 0) and run.side(run.d) == (3, 0)
+
+
+def test_a_reinforcement_in_the_tick_of_contact_counts_for_the_check() -> None:
+    """P18: 1 discharged against 1/1 ends at contact (P6), but with G (1/1) arriving in
+    that tick a charge is left after the burn: the fight goes on and burns one."""
+    run = Run(BURN)
+    run.attack(1, 0)
+    run.hold(1, 1)
+    add(run.state, run.d, 1, 1, run.on_way(run.d), order=Order((1,), False, 0))
+    events = run.step()
+    assert not [e for e in events if e.kind == "fight_ended"]
+    assert [e.get(f"burned_{run.d}") for e in run.rounds(events)] == [1]
+    assert run.side(run.d) == (2, 1)
+    run.to_end()
+    assert run.state.tick == CONTACT + ROUND
+    assert run.side(run.a) == (0, 0) and run.side(run.d) == (2, 0)
 
 
 def test_a_retreat_after_the_first_round() -> None:
@@ -338,7 +468,7 @@ def test_a_retreat_between_the_rounds() -> None:
 
 
 def test_what_stays_after_a_group_left_shoots() -> None:
-    """DEC-45, item 3: from the first round on nothing is silent, so the split of a side by a
+    """DEC-45, item 3: after the burn nothing is silent, so the split of a side by a
     retreat counts. A 4/4; D 2/2 ordered away, G 1/1 stays. Burn from D (rule 7: most charged);
     r1 D shoots (1 and 1: the lower id), canc. (A 3); D leaves 2/0. r2 G shoots, canc. (A 2);
     r3 A kills G: `t+60`, A 4/1."""
@@ -377,29 +507,63 @@ def test_the_burn_never_takes_more_than_there_is() -> None:
     assert sides[1].groups[0].charged == 0
 
 
-def test_a_side_alone_burns_nothing() -> None:
-    """The enemy is gone by the tick of the round: there is no round to burn in."""
-    sides = (Side([]), Side([Fighter(3, 2, 2)], mute=1))
-    assert burn(sides) == (0, 0)
-    assert sides[1].groups[0].charged == 2
+def test_a_deep_modifier_burns_every_charge_there_is() -> None:
+    """P21: 2 charged under a modifier of -3 lose both at contact; against an attack
+    without a charge nobody can shoot, so nothing burns (item 4)."""
+    deep = replace(BURN.terrain.defense_mod, plains=-3)
+    rules = replace(BURN, terrain=replace(BURN.terrain, defense_mod=deep))
+    run = Run(rules)
+    run.attack(1, 1)
+    run.hold(2, 2)
+    (told,) = run.rounds(run.step())
+    assert told.get(f"burned_{run.d}") == 2
+    assert run.side(run.d) == (2, 0)
+    run.to_end()
+    assert run.state.tick == CONTACT + ROUND
+    assert run.side(run.a) == (1, 0) and run.side(run.d) == (1, 0)
+    run = Run(rules)
+    run.attack(1, 0)
+    run.hold(2, 2)
+    events = run.step()
+    assert [e for e in events if e.kind == "fight_ended"] and run.rounds(events) == []
+    assert run.side(run.d) == (2, 2)
 
 
-def test_no_charge_left_at_the_first_round_burns_nothing() -> None:
-    """Armed at contact, the charge gone by the first round (starvation, DEC-24 H2): no burn."""
+def test_a_side_gone_before_the_first_round_does_not_bring_the_charge_back() -> None:
+    """P19: the attack is gone (over-capacity, DEC-24 H3) in `t+5`: the fight ends there,
+    the charge was burned at contact."""
+    run = Run(BURN)
+    a = run.attack(2, 2)
+    run.hold(2, 2)
+    while run.state.tick < CONTACT + 4:
+        run.step()
+    del run.state.groups[a]
+    events = run.step()
+    assert [e for e in events if e.kind == "fight_ended"] and run.rounds(events) == []
+    assert run.side(run.d) == (2, 1)
+
+
+def test_starvation_takes_from_what_the_burn_left() -> None:
+    """P20: defense 2/2, burned to 1 at contact, the last charge starved (DEC-24 H2)
+    before the first round: no second burn, the attack kills a unit in r1."""
     run = Run(BURN)
     run.attack(2, 2)
-    d = run.hold(2, 1)
+    d = run.hold(2, 2)
     run.step()
+    assert run.state.groups[d].charged == 1
     run.state.groups[d].charged = 0
     while run.state.tick < CONTACT + ROUND:
         run.step()
     (played,) = run.rounds(run.state.events)
     assert played.get(f"burned_{run.d}") == 0
     assert played.get(f"losses_{run.d}") == 1
+    end = run.to_end()
+    assert run.state.tick == CONTACT + 2 * ROUND
+    assert end.get("captured") is True and run.side(run.a) == (2, 0)
 
 
-def test_a_fight_that_ends_before_its_first_round_burns_nothing() -> None:
-    """1 discharged arrives at 1/1 on plains: nobody can shoot (the charge will not), the fight
+def test_a_fight_that_ends_at_contact_burns_nothing() -> None:
+    """P6: 1 discharged arrives at 1/1 on plains: nobody can shoot (the charge will not), the fight
     ends at contact, as under item F2, and the defender keeps the charge."""
     run = Run(BURN)
     run.attack(1, 0)
@@ -410,17 +574,27 @@ def test_a_fight_that_ends_before_its_first_round_burns_nothing() -> None:
     assert run.side(run.d) == (1, 1)
 
 
-def test_the_burn_does_not_use_the_shot_of_the_round() -> None:
-    """Row 8, r1: the defender burns and shoots in the same round: the attack gets no free kill."""
+def test_the_burn_is_one_round_before_the_first_shots() -> None:
+    """Row 8: the burn is told in the tick of contact, without a shot, a loss or a spent charge; the
+    defender shoots in r1, so the attack gets no free kill."""
     run = Run(BURN)
     run.attack(2, 2)
     run.hold(2, 2)
+    (told,) = run.rounds(run.step())
+    assert told.tick == CONTACT
+    assert told.get(f"burned_{run.d}") == 1 and told.get(f"burned_{run.a}") == 0
+    for p in PLAYERS:
+        for kind in ("shots", "virtual", "losses", "spent"):
+            assert told.get(f"{kind}_{p}") == 0
+    assert run.side(run.d) == (2, 1)
+    (fight,) = run.state.fights.values()
+    assert (fight.mute, fight.shots, fight.next_round) == ((0, 0), (0, 0), CONTACT + ROUND)
     while run.state.tick < CONTACT + ROUND:
         run.step()
     (played,) = run.rounds(run.state.events)
-    assert played.get(f"burned_{run.d}") == 1
+    assert played.get(f"burned_{run.d}") == 0
     assert played.get(f"shots_{run.d}") == 1
-    assert played.get(f"spent_{run.d}") == 1  # the shot only: ``spent`` does not hold the burn
+    assert played.get(f"spent_{run.d}") == 1
     assert played.get(f"losses_{run.d}") == 0
     assert run.side(run.d) == (2, 0)
 
@@ -428,38 +602,35 @@ def test_the_burn_does_not_use_the_shot_of_the_round() -> None:
 # View, events and the canonical form -------------------------------------------------------------
 
 
-def test_both_players_see_the_pending_burn_then_nothing() -> None:
-    """A fog test (AGENTS.md 4.4): ``mute`` is the pending burn for both until the first round,
-    then 0; ``last_round.burned`` is public to both like the rest of the round."""
+def test_both_players_see_the_burn_in_the_tick_of_contact() -> None:
+    """A fog test (AGENTS.md 4.4): ``last_round.burned`` is public to both like the rest of a round,
+    in the tick of contact, and the charge is off the defender's count; ``mute`` is 0."""
     run = Run(BURN)
     run.attack(2, 2)
     run.hold(2, 2)
     run.step()
     for player in PLAYERS:
         (fight,) = project(run.state, BURN, player, KEY).fights
-        assert fight.mute == (0, 1)
-        assert fight.last_round is None
+        assert fight.mute == (0, 0)
+        assert fight.last_round == FightRound(1, (0, 0), (0, 0), (0, 0), (0, 0), (0, 1))
+        if player == run.a:
+            assert (fight.enemy_units, fight.enemy_charged) == (2, 1)
     while run.state.tick < CONTACT + ROUND:
         run.step()
     for player in PLAYERS:
         (fight,) = project(run.state, BURN, player, KEY).fights
         assert fight.mute == (0, 0)
-        assert fight.last_round is not None
-        assert fight.last_round.burned == (0, 1)
-    while run.state.tick < CONTACT + 2 * ROUND:
-        run.step()
-    assert run.rounds(run.state.events)[0].get("burned_1") == 0
+        assert fight.last_round == FightRound(21, (1, 1), (0, 0), (1, 1), (0, 0), (0, 0))
 
 
 def test_the_burn_survives_the_canonical_form() -> None:
     run = Run(BURN)
     run.attack(2, 2)
     run.hold(2, 2)
-    while run.state.tick < CONTACT + ROUND:
-        run.step()
+    run.step()
     copy = from_canonical(to_canonical(run.state))
     (fight,) = copy.fights.values()
-    assert fight.last_round == FightRound(21, (1, 1), (0, 0), (1, 1), (0, 0), (0, 1))
+    assert fight.last_round == FightRound(1, (0, 0), (0, 0), (0, 0), (0, 0), (0, 1))
     assert state_hash(copy) == state_hash(run.state)
 
 

@@ -107,6 +107,24 @@ describe('the triggers of the first-match hints', () => {
     expect(watcher.ready()).toMatchObject([{ id: 'H4', node: 4, road: null }]);
   });
 
+  it('H4: the charge the plains take at contact is no round (DEC-45, #1083)', () => {
+    const watcher = new HintWatcher(MAP, 0, TICK_HZ);
+    const burned = (groups: string[]): FightView => ({
+      ...fight(groups, false),
+      last_round: {
+        tick: 90, // the contact: `start_tick`
+        shots: [0, 0],
+        virtual: [0, 0],
+        spent: [0, 0],
+        losses: [0, 0],
+        burned: [1, 0],
+      },
+    });
+    watcher.onSnapshot(at(90, (view) => (view.fights = [burned(['g1'])])));
+    watcher.onSnapshot(at(95, (view) => (view.fights = [burned(['g1', 'g2'])])));
+    expect(ids(watcher)).not.toContain('H4');
+  });
+
   it('H4 on a road points at the road', () => {
     const watcher = new HintWatcher(MAP, 0, TICK_HZ);
     const edge = MAP.edges[2];

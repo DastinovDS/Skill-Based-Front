@@ -55,6 +55,16 @@ describe('roundLayout: a round from the fight_round fields only (ui-style 54, th
     });
   });
 
+  it('draws only the sinking charge for the burn at contact: no shot, no burst (DEC-45, #1083)', () => {
+    const layout = roundLayout(round([0, 0], [0, 0], [0, 0], [0, 1]), 0);
+    for (let age = 0; age < 1; age += 0.05) {
+      expect(parryMarks(layout, age).every((mark) => mark.kind === 'burn')).toBe(true);
+    }
+    expect(parryMarks(layout, 0.1)).toMatchObject([{ kind: 'burn', side: 'enemy' }]);
+    expect(hitLandings(layout)).toEqual([]);
+    expect(endShare(layout)).toBe(PARRY.burn);
+  });
+
   it('draws no shot for a round without shots (an old event)', () => {
     expect(parryMarks(roundLayout(round([0, 0], [0, 0]), 0), 0.1)).toEqual([]);
   });
