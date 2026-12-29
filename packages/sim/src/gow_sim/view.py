@@ -1,8 +1,8 @@
 """Projection (SIM-14): ``project()`` builds the ``PlayerView``, the only thing a player sees.
 
 ``PlayerView`` is everything that leaves the simulation towards a player or a bot (AGENTS.md,
-section 4.4); bots get the same view as people. It follows DEC-04, DEC-17, DEC-21, DEC-33, DEC-10
-and DEC-35 (mechanics.md, section 10) and has the shape of the wire ``View`` of the protocol
+section 4.4); bots get the same view as people. It follows DEC-04, DEC-17, DEC-21, DEC-33, DEC-10,
+DEC-35 and DEC-51 (mechanics.md, section 10) and has the shape of the wire ``View`` of the protocol
 (``gow_protocol.view``, PRO-01), which PRO-03 converts it into:
 
 - public to everyone: ownership of every node, VP of both players, intents of planned orders
@@ -12,7 +12,9 @@ and DEC-35 (mechanics.md, section 10) and has the shape of the wire ``View`` of 
   group is in): the enemy totals like every ``EXACT`` place; the warehouse of own nodes always
   (own data) and of a foreign node only where an own group stands (DEC-35, detail 2);
 - own nodes are never in fog: an enemy in an own node without a source is seen at ``PRESENCE``
-  (DEC-35, detail 3), which gives the node's halves of edges no zone (detail 4);
+  (DEC-35, detail 3), which gives the node's halves of edges no zone (detail 4), except the own
+  capital's under ``vision.capital_land``: at least ``PRESENCE``, nothing opened next to it
+  (DEC-51);
 - own nodes: the ticks until the garrison of a starving pocket next starves (``starve_in``,
   DEC-19, item 8; DEC-43, item H4); own cities: their recruit queue and its progress (DEC-25,
   item 12), the barracks, the warehouse capacity and the current build (DEC-26, item 10); own
@@ -293,7 +295,8 @@ class HalfView:
 
     detail: Detail
     """The zone level of the node the half belongs to (a source's half is ``EXACT``; DEC-33, item
-    1); ``FOG`` for an own node without a source (DEC-35, detail 4)."""
+    1); ``FOG`` for an own node without a source (DEC-35, detail 4), at least ``PRESENCE`` for the
+    own capital under ``vision.capital_land`` (DEC-51)."""
     seen: Sighting | None
     """This tick's sighting of the enemy groups in the half (those in a fight too) unless
     ``detail`` is ``FOG``; for ``FOG`` the last one (no positions, DEC-33, detail 8) or ``None``."""

@@ -10,7 +10,7 @@ upgrades (#894); the road level parts of the other cases too.
 """
 
 from collections.abc import Callable
-from dataclasses import fields
+from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
@@ -47,7 +47,10 @@ ATTACK = (Mode.ATTACK,)
 
 type MakeMap = Callable[..., MapDef]
 
-_RULES = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+_MVP7 = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+_RULES = replace(_MVP7, vision=replace(_MVP7.vision, capital_land=False))
+"""``mvp-7`` without ``vision.capital_land``: the capital M is an own node like any other here;
+with the key its land is always seen (DEC-51, ``test_dec51.py``)."""
 
 
 @pytest.fixture(scope="module")
@@ -431,8 +434,9 @@ def test_detail_7_memory_when_g_leaves(make_fog_map: MakeMap, rules: Ruleset) ->
 
 
 def test_detail_8_unchanged(make_fog_map: MakeMap) -> None:
-    """No ruleset numbers; the target of an enemy's normal order stays hidden."""
-    assert {f.name for f in fields(_RULES.vision)} == {"range_starts", "by_terrain"}
+    """No ruleset numbers (``capital_land`` is the flag of DEC-51); the target of an enemy's normal
+    order stays hidden."""
+    assert {f.name for f in fields(_RULES.vision)} == {"range_starts", "by_terrain", "capital_land"}
     state = _state(make_fog_map)
     _g(state, AtNode(X_NODE))
     enemy = _group(state, 1, OnEdge(E1, E_NODE, 200))

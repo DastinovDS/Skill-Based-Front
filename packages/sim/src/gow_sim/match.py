@@ -63,7 +63,7 @@ __all__ = [
     "run_headless",
 ]
 
-SIM_VERSION: Final = 53
+SIM_VERSION: Final = 54
 """Version of the rules and the system order; replays and golden hashes are per version."""
 
 DECIDE_EVERY: Final = 5

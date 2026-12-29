@@ -432,7 +432,7 @@ def test_detail_10_versions() -> None:
     protocol side is checked in ``gow_protocol``); the ruleset has no DEC-33 numbers."""
     assert SIM_VERSION >= 19
     rules = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
-    assert {f.name for f in fields(rules.vision)} == {"range_starts", "by_terrain"}
+    assert {f.name for f in fields(rules.vision)} == {"range_starts", "by_terrain", "capital_land"}
 
 
 class _Recorder:

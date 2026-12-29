@@ -3322,7 +3322,7 @@ A fourth one, a broad ribbon with a star in every piece, was dropped: at the edg
 
 **Checked.** The lands of both capitals on the four pool maps and on eight generated maps ([frame](mockups/img/capital-danger/lands.jpg)), the six player colours, grey, three zooms. Amber on the casing and on the plate: contrast at least 9.5. Seven automated readers who did not know the answer, each with four stills of one variation: in view all named the city and called it the capital; what broken and solid mean they worked out only by comparing two stills, at the screen edge hardly at all, so the alert strip has to say it in words. One took the word at the edge for the name of the city beside it; the plate has pointed outwards since, and the next reader read it right.
 
-**Then open:** the variation (answered above: C, the outline is section 92). An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103, not implemented yet).
+**Then open:** the variation (answered above: C, the outline is section 92). An empty capital beside enemy land gets no sign (owner, 2026-12-29); its owner sees the enemy on its land by DEC-51 (`mechanics.md`, section 10, #1103).
 
 No DEC, protocol or simulation change.
 

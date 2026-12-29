@@ -269,12 +269,12 @@ The fog memory is stored in `GameState` (for each player), so `project()` stays 
 - A `PlayerView` **must not** contain:
   - entities in invisible nodes and edge halves; numbers beyond the level of the place per the terrain table
     (DEC-21: `EXACT` gives `units` and `charged`, `RANGE` only a range of `units`, `PRESENCE` only
-    "an enemy is there" and the modes); the warehouse of an enemy city where no own group stands (DEC-21, item 3, DEC-35: vision sources are own groups only, own nodes are not sources);
+    "an enemy is there" and the modes); the warehouse of an enemy city where no own group stands (DEC-21, item 3, DEC-35: vision sources are own groups only, own nodes are not sources; the halves of roads of the own capital are at least `PRESENCE` under `vision.capital_land`, DEC-51, and open nothing in the neighbours);
   - sequential global ids: only opaque per-player ids (keyed blake2b with the secret `match_key` of the match, not with public data);
   - the enemy's CP, stance, production and overall counters, its local stance progress (DEC-44: `SelfView.cp_ticks`, `capital_ticks` are own only);
   - fight and supply events in the fog;
   - the size and id of a group in intents; the target of an enemy's ordinary order; the bonus of the enemy's waiting plan outside a fight (in a fight the remaining reserve of the fight is visible to both: `FightView.virtual_left`, DEC-32);
-  - enemy figures on edges (`EdgeView.enemy_groups`, DEC-33) outside the halves of visible nodes and
+  - enemy figures on edges (`EdgeView.enemy_groups`, DEC-33) outside the halves of visible nodes, of the own capital (DEC-51) and
     of edges with an own group on them (DEC-35: the group is a vision source in the node of its half of the edge,
     the other half has the level the terrain table gives it; DEC-10's "only `PRESENCE`, end nodes hidden" is superseded) and
     groups in a fight (they are shown by `fights`); of a figure only the opaque `id` (new on every
