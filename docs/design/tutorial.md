@@ -209,6 +209,9 @@ match). The text of sections 3 and 8 describes the game until then.
 4. **No intro screen (Sheet):** `Next chapter`, `Start` and the entry popup's `Start the tutorial` (chapter I) begin
    the chapter at once; the goals and the map crop move into the chapter select.
 
+The look of both screens on every size, their movements and the open points: `ui-style.md`, section 95 (mockup
+`mockups/chapter-screens.html`, awaiting the owner's decision).
+
 ---
 
 ## 2. What is taught, and where
