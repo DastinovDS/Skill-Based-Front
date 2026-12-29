@@ -6,7 +6,8 @@ what player 0 is sent (the wire view of every tick, as a difference from the tic
 wire events), so the queue, its progress, the waiting unit and the walk to a rally point follow
 DEC-25 and DEC-48, and nothing of the enemy's recruiting is in the file.
 
-Run ``record.py <out dir>`` through ``mise exec -- uv run python``.
+Run ``record.py <out dir>`` through ``mise exec -- uv run python``. ``record.py <out dir> <map>``
+records instead every city of any map with three queued: the stack on every ground.
 """
 
 import json
@@ -69,8 +70,8 @@ def diff(old: object, new: object) -> object:
     return {"=": new}
 
 
-def play(case: Case) -> dict[str, object]:
-    mapdef = load_map(ROOT / "maps" / "ridge.json")
+def play(case: Case, map_name: str = "ridge") -> dict[str, object]:
+    mapdef = load_map(ROOT / "maps" / f"{map_name}.json")
     rules = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
     match = Match(mapdef, rules, KEY)
     state = match.state
@@ -270,11 +271,28 @@ CASES = [
 ]
 
 
+def grounds(map_name: str) -> Case:
+    """Every city of a map recruits three units, one city a tick after the other."""
+    nodes = load_map(ROOT / "maps" / f"{map_name}.json").nodes
+    foe = next(n.id for n in nodes if n.capital_of == FOE)
+    cities = [n.id for n in nodes if n.kind.value != "province" and n.id != foe]
+    return Case(
+        name="quiet",
+        foe={foe},
+        groups=[("foe", FOE, foe, 1, 1), ("own", ME, cities[0], 1, 1)],
+        moves=[],
+        recruits=[(2 + i, node_id, 3) for i, node_id in enumerate(cities)],
+        barracks=set(cities),
+        ticks=70,
+    )
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    for case in CASES:
-        text = json.dumps(play(case), separators=(",", ":"))
+    map_name = sys.argv[2] if len(sys.argv) > 2 else "ridge"
+    for case in [grounds(map_name)] if len(sys.argv) > 2 else CASES:
+        text = json.dumps(play(case, map_name), separators=(",", ":"))
         (out / f"{case.name}.json").write_text(text)
         print(case.name, len(text))
 

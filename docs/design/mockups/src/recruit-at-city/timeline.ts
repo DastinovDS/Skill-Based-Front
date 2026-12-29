@@ -47,7 +47,7 @@ export interface Fight {
   readonly from: number;
   /** The road the attack comes by: the shrunk stack makes room on that side. */
   readonly road: number | null;
-  /** The fight is over in the simulation: the outline goes on. */
+  /** The fight is over in the simulation: the work goes on. */
   readonly end: number;
   /** The stack comes back: at once when the city holds, as its units are made again from this tick. */
   readonly calm: number;
@@ -161,7 +161,7 @@ export class Timeline {
     }
     const q = this.at(node, i);
     const halt = q.fight;
-    // The outline runs between the ticks, but never past what the server has counted plus one tick.
+    // The work runs between the ticks, but never past what the server has counted plus one tick.
     const next = this.at(node, i + 1);
     const runs = !halt && !q.waiting && q.n > 0 && !(next.fight && next.progress === q.progress);
     const p = q.waiting ? 1 : clamp((q.progress + (runs ? t - i : 0)) / this.unit);
@@ -201,7 +201,7 @@ function without(view: View, m: Made): View {
 }
 
 /**
- * The film as the scene gets it in the variants: the client's own recruit marks are gated off (the
+ * The film as the scene gets it under the stacks: the client's own recruit marks are gated off (the
  * stack stands for them), and a made unit counts in the city when its helmet has arrived there (at once with less motion, `reduced`).
  */
 export function gate(film: Film, timeline: Timeline, reduced = false): Film {

@@ -1396,7 +1396,8 @@ the look of most frames or costs more than a day) **does not start with code.** 
    every variant, in both rounds and in every design implementation, is finished, production quality, at the level of the existing art; when effort
    is short, spend more time, never cut the quality. A variant that cannot be brought to that level is replaced by another direction, never shown weak.
    Every variant stays close to the game's existing setting and does not stand out of it (the owner, 2026-11-15: no plinths): variants differ in how they
-   solve the problem, not by importing foreign visual ideas. **A whole-style round** (one complete UI style across many screens, as #826) is capped at **5 complete directions** per round
+   solve the problem, not by importing foreign visual ideas. **The familiar helmet keeps its shape, size and line widths** (the owner, 2026-12-28, #1084): a detail is made noticeable by light, contrast and
+   timing, never by thicker, larger or reshaped parts. **A whole-style round** (one complete UI style across many screens, as #826) is capped at **5 complete directions** per round
    (the owner, 2026-11-08), a ceiling, not a target. **A design brief states the problem, the owner's words and the constraints, never a list of example directions** (agents take such a list as
    a menu). Before drawing, the agent writes a short style-fit list from the current client and this guide; every variant is checked against that list of the existing look
    (palette, strokes, rims, hatches, easing and timings of the current effects) before it goes on the page, and is drawn with the game's own material
@@ -3141,44 +3142,63 @@ The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC
 
 **Also changed:** the charge the plains take leaves to where nothing stands: down from its unit, turned away from names, buildings under way, cities and other units.
 
-## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[awaiting the owner's decision]**
+## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[final look, awaiting the owner's decision]**
 
-Page: [`mockups/recruit-at-city.html`](mockups/recruit-at-city.html) (frames: [`mockups/img/recruit-at-city/`](mockups/img/recruit-at-city/), sources: [`mockups/src/recruit-at-city/`](mockups/src/recruit-at-city/)). The client's renderer over four recorded games, with C Title (79), C Hammer (82), the line-up fight (85) and spent units in Soft (86). It would replace the base with sockets under the barracks (section 76).
+Page: [`mockups/recruit-at-city.html`](mockups/recruit-at-city.html) (frames: [`mockups/img/recruit-at-city/`](mockups/img/recruit-at-city/), sources: [`mockups/src/recruit-at-city/`](mockups/src/recruit-at-city/)). The client's renderer over recorded games, with C Title (79), C Hammer (82), the line-up fight (85) and spent units in Soft (86). It would replace the base with sockets under the barracks (section 76). The page shows this look and `Today`, also at quarter speed.
 
-**Decided by the owner (2026-12-27), the same in every variant.**
+**Decided by the owner (2026-12-27 and 2026-12-28).**
 
-- A stack of helmets beside the city: the unit under way in front, up to two queued ones behind it.
-- A made unit moves into the city, then the number grows and the next helmet comes forward.
-- A fight in the city: the stack shrinks to the ring and stands still. When the city holds, it comes back in the tick recruiting goes on, with the same progress. A lost city loses its queue.
-- **Progress, the owner's leaning:** the plates fan out. The helmet comes together from three plates, one a second. The outline drawn round once stays as the switch `Line`, for comparison only.
+- A stack of helmets above the city: the unit under way in front, up to two queued ones on steps behind it (variant A Steps, place Above, accepted with the look).
+- **Progress is three real parts, one a second:** the brim with its strap comes from the side, the smaller lining comes down on it, the shell covers both. The part under way is light (cream) and takes the player's colour once it is in place.
+- **A queued helmet is not begun:** a dark inside, a dotted outline, no stripes. The front helmet starts from exactly this look and the parts are set onto it.
+- The queue is always shown as helmets, in a fight too, never as dots or another sign.
+- The familiar helmet keeps its shape, size and line widths (section 23).
+- A made unit moves into the city, then the number grows and the next helmet comes forward. A fight: the stack shrinks to the ring and stands still; a held city gets it back in the tick recruiting goes on, with the same progress; a lost city loses its queue.
 
-**The plates.** Three cuts through a pivot under the brim give about the same area each. A plate comes out from under the one before it in 0.8 s and lies still for 0.2 s. A plate is lighter than the place that is still empty and darker than a charge; the empty helmet has a thin outline and dotted seams. The strap comes with the third plate, the seams close on the way into the city and what arrives is a plain spent unit.
+Dropped, kept only in git (#1090): the variants B to E, the place Beside, the plates and the outline drawn round once.
 
-| | Stack | Seam | In a fight | The barracks at work |
-|---|---|---|---|---|
-| A Steps | 30 px, the queued on steps behind it | a line | a small row, two bars | the door is lit |
-| B Large | 34 px, the queued small and whole | a gap | the same sizes in a row, two bars | a pennant |
-| C Shoulders | 30 px, the queued over both shoulders | a line, the middle plate lighter | they duck behind the ring | light on the ground |
-| D File | 30 px, a file, each one smaller | a gap | the file closes up | the door blinks once a second |
-| E Edges | 28 px on the ring, the queued as edges | a line | one helmet, a dot for each queued, two bars | the pennant is hoisted |
+**Measures.** Helmets of 30 px, all the same size, each step 0.42 of a helmet to the side and 0.27 up; the lining is 0.74 of the shell. The dotted outline is 1.1 px, dots of 2.4 px with gaps of 2 px, on the helmet's own dark casing, so it does not depend on the ground.
 
-**States.** Free places of the queue: dotted helmets, only on the selected city. No room: a closed amber helmet before a small striped barrier; it nudges three times, then rests. A fight: no colour, only the plates that are in place, in A, B and E two bars. A rally point: the made helmet goes round the ring to its road; when the CP do not pay the walk, the client's mark stands at the front helmet. Nothing of the opponent's recruiting is shown.
+**States.**
 
-**The seat.** One per city for the whole match, close to the ring. When a road, the VP lozenge or a name is in the way, it moves along the ring to the nearest free place. A line-up keeps clear of the shrunk stack; for an attack over the stack's side the stack makes 16 px of room. Over the 94 cities of the four pool maps, a full stack at the worst of three zooms:
+| State | Look |
+|---|---|
+| Free places of the queue | nothing on the map |
+| No room | the front helmet closed and amber with the stripes of a made unit, before a small striped barrier; three nudges, then rest. The ones behind it stay dotted |
+| A fight | 22 px in a row, two bars at the end away from the attack. No player colour: the parts in place are light grey, the front outline is brighter than the queued ones, no part is on its way |
+| A rally point | the made helmet goes round the ring to its road; when the CP do not pay the walk, the client's mark stands at the front helmet |
+| The barracks at work | the lit door |
+| The opponent's recruiting | never shown |
 
-| | A above / beside | B | C | D | E |
-|---|---|---|---|---|---|
-| Within 15 degrees of the wished place | 65 / 45 | 51 / 49 | 52 / 34 | 53 / 53 | 65 / 41 |
-| More than 45 degrees away | 17 / 33 | 20 / 29 | 17 / 47 | 22 / 24 | 17 / 34 |
-| Still touches a road | 1 / 1 | 5 / 7 | 4 / 6 | 2 / 2 | 5 / 6 |
-| Still touches a name | 1 / 1 | 4 / 3 | 2 / 2 | 3 / 3 | 2 / 3 |
-| An order arrow can cross it | 43 / 61 | 60 / 69 | 62 / 65 | 58 / 65 | 60 / 68 |
-| In a fight, over a road | 56 / 54 | 40 / 46 | 0 / 0 | 50 / 51 | 2 / 2 |
+**The seat.** One per city for the whole match, close to the ring. When a road, the VP lozenge or a name is in the way, it moves along the ring to the nearest free place; beside a city the row leads outward. For an attack over the stack's side the stack makes 16 px of room (5 px beside a city). Over the 94 cities of the four pool maps, a full stack at the worst of three zooms: 62 within 15 degrees of the top, 21 more than 45 degrees away; it still touches a road in 1, a name in 1, a sign in 1; an order arrow can cross it in 38. The shrunk row lies over a road in 41, over a sign in 12, over a name in none. In 112 sampled ticks of three fights no helmet of a line-up met a stack.
 
-Beside is often no place of its own: a road leaves to the left and the stack slides up. In 98 sampled ticks of three fights no helmet of a line-up met a stack in A, B, D and E; in C 12 did. The selection ring (its edge at the ring + 11 px) stays clear of the full stack in A, C and D, touches it in B and crosses it in E. The shrunk stack lies over it in every variant, and the overcrowding ring reaches the foot of a stack.
+**Contrast,** computed from the colours, against the dark inside of the helmet:
 
-**Contrast** on the dark ground, computed from the colours: the outline of a plate 6.0 (Madder) to 14.7 (Glacier); the inside of a plate against an empty place 1.8 to 3.5, so the outline carries the count; a charge against a plate 2.6 to 3.9. In grey every state keeps its own shape. With less motion a plate is there when its second is over, nothing slides or flies and the number changes at once.
+| | Lowest of the six player colours | Highest |
+|---|---|---|
+| A part in place | 4.6 (Madder) | 12.9 (Glacier) |
+| The dots of a queued helmet | 3.1 (Madder) | 7.6 (Glacier) |
+| In a fight, a part in place | 8.7 | 10.2 |
+| In a fight, the dots of a queued helmet | 3.0 | 3.4 |
+| The light part against a part in place | **1.1 (Glacier), 1.4 (Shell)** | 3.2 (Madder) |
 
-**Against [`motion.md`](motion.md):** the arriving helmet covers the city's number for about 0.2 s (section 7, item 2). It follows from the decided form and stays unless the owner says otherwise.
+The light part itself has 14.8. With the two palest colours it hardly differs from a part in place, so there only the movement and the place of the part tell that it is under way. In grey every state keeps its own shape.
 
-The readings, the table, the movements and the recommendation (**A Steps, Above**) are in #1084. No DEC, protocol or simulation change.
+**Movements** (written as in [`motion.md`](motion.md), section 8):
+
+> a second of work; `recruit_progress`; one part, from 12 px beside (the brim) or 8 to 10 px above (the lining, the shell) onto the helmet; 450 ms `settle` (the brim), 600 ms `travel`; the light goes out over the next 400 ms; one a second per recruiting city; cut by a fight or a cancel; less motion: the part is there when its second is over, no light; redrawn while it moves
+
+> a unit is made; `recruited`; the helmet, from the seat into the city, about 45 px; 600 ms `travel`; then the number and one cell of the ring, the next helmet comes forward in 350 ms; once per unit; cut by a fight in the city; less motion: the number changes at once
+
+> recruiting stands still; the fight begins or ends; the stack to the ring and back; 350 ms `travel`; none; it stays small for the whole fight; once per fight; less motion: at once
+
+> made, but no room; `recruit_waiting`; the front helmet, 2.5 px; a sine, three times 1 s; none; then it rests; rare; cut by free room; less motion: none
+
+**Weak points.**
+
+- How far the unit is does not read by itself; it needs the rule "three parts, one a second" (the readings are in #1084).
+- In a fight at ratio 1 the parts in place are counted, but with doubt.
+- The arriving helmet covers the city's number for about 0.2 s (`motion.md`, section 7, item 2). It follows from the decided form.
+- Without a sign for free places the map no longer says how many places are left. The queued helmets can be counted and the sector `Recruit` of the city menu is disabled when the queue is full, but it looks the same when the CP are short.
+
+No DEC, protocol or simulation change.

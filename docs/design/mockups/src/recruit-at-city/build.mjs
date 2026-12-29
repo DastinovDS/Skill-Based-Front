@@ -3,7 +3,9 @@
 // the fight line-up mockup (`../fight-line-up/views`) and on top of them the ones in `views/` here.
 //
 //   mise exec -- uv run python docs/design/mockups/src/recruit-at-city/record.py <rec dir>
-//   mise exec -- node docs/design/mockups/src/recruit-at-city/build.mjs <rec dir> [out.html]
+//   mise exec -- node docs/design/mockups/src/recruit-at-city/build.mjs <rec dir> [out.html] [map]
+//
+// Another map than `ridge` is for looking at the stack on every ground (`record.py <rec dir> <map>`), not for the repository.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,6 +18,7 @@ const client = resolve(root, 'apps/client');
 const render = resolve(client, 'src/render');
 const rec = resolve(process.argv[2] ?? 'rec');
 const out = resolve(process.argv[3] ?? resolve(here, '../../recruit-at-city.html'));
+const map = process.argv[4] ?? 'ridge';
 
 const load = (path) => import(pathToFileURL(resolve(client, 'node_modules', path)).href);
 const { svelte } = await load('@sveltejs/vite-plugin-svelte/src/index.js');
@@ -60,9 +63,9 @@ const cases = readdirSync(rec)
   .filter((name) => name.endsWith('.json'))
   .map((name) => [name.slice(0, -5), gzipSync(readFileSync(resolve(rec, name)), { level: 9 }).toString('base64')]);
 const data = {
-  map: JSON.parse(readFileSync(resolve(root, 'maps/ridge.json'), 'utf8')),
-  geo: JSON.parse(readFileSync(resolve(root, 'maps/geo/ridge.json'), 'utf8')),
-  background: `data:image/webp;base64,${b64(resolve(root, 'maps/ridge.bg.webp'))}`,
+  map: JSON.parse(readFileSync(resolve(root, `maps/${map}.json`), 'utf8')),
+  geo: JSON.parse(readFileSync(resolve(root, `maps/geo/${map}.json`), 'utf8')),
+  background: `data:image/webp;base64,${b64(resolve(root, `maps/${map}.bg.webp`))}`,
   cases: Object.fromEntries(cases),
 };
 const font = `data:font/woff2;base64,${b64(resolve(client, 'src/theme/fonts/ebgaramond.woff2'))}`;
