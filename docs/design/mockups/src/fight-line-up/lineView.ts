@@ -23,7 +23,7 @@ import { at, BEAT, type Fx, type Helm, type Key, type Side, type Spot, type Stor
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x));
 const mix = (a: number, b: number, q: number): number => a + (b - a) * q;
 
-interface Pose extends Stand {
+export interface Pose extends Stand {
   /** -1 looks left, 1 looks right; in between it turns. */
   readonly face: number;
 }
@@ -549,9 +549,7 @@ export class LineView {
       // The charge is gone in a tenth of a second: the helmet goes out while the shot is still at it.
       const on = change === undefined ? 1 : change.by === 'start' ? Number(change.on) : change.on ? 1 : 1 - clamp((t - change.t) / 1);
       if (falls >= 0) {
-        // Hit: it breaks up and is gone, nothing of it stays that could be taken for a spent one.
-        const q = easeOutQuad(falls);
-        this.helmet(u.side, on, { ...pose, s: pose.s * (1 - 0.35 * q) }, o, (1 - q) ** 1.5, 3 * q);
+        this.fall(u, on, pose, falls, o);
         continue;
       }
       if (u.helm !== null && t >= u.helm.t0) {
@@ -567,6 +565,12 @@ export class LineView {
     for (const h of s.helms) this.big(s, h, t, o);
     if (!reduced) for (const fx of s.fx) this.effect(s, fx, t, o);
     else for (const fx of s.fx) if (fx.kind === 'verdict' || fx.kind === 'owe') this.effect(s, fx, t, o);
+  }
+
+  /** Hit: it breaks up and is gone, nothing of it stays that could be taken for a spent one (`../fallen` swaps this). */
+  protected fall(u: Unit, on: number, pose: Pose, falls: number, o: Pt): void {
+    const q = easeOutQuad(falls);
+    this.helmet(u.side, on, { ...pose, s: pose.s * (1 - 0.35 * q) }, o, (1 - q) ** 1.5, 3 * q);
   }
 
   /** The fight is decided: the unit runs under the helmet of its group and is one with it. */
@@ -832,7 +836,7 @@ export class LineView {
 }
 
 /** Without motion the picture holds the state a round has left, and changes once a round. */
-function still(s: Story, t: number): number {
+export function still(s: Story, t: number): number {
   const from = [s.start + BEAT.open, ...s.rounds.map((r) => r + 10)].filter((x) => x <= t);
   const last = from[from.length - 1];
   if (last === undefined) return t;
