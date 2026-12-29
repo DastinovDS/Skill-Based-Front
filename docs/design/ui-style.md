@@ -3266,7 +3266,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 | 15, overfull city | form А: the extra places as a second row outside the capacity ring; the last one melts over 3 s; hollow during the 5 safe seconds after a capture | a detailed mockup |
 | 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | a detailed mockup; he wants to see the melting in the real look first |
 | 20, bounce | no sign: the chevrons running home go | none |
-| 12, result of a fight | no sign of its own for now (the winners walk in, the land changes colour, the losers leave): the plates with losses go | a mockup with the fallen is being made, he decides then |
+| 12, result of a fight | no sign of its own for now (the winners walk in, the land changes colour, the losers leave): the plates with losses go | the mockup with the fallen is section 91 (#1110), he decides on it |
 
 The detailed mockups of 1 to 3, 15 and 18 come after the one of the city.
 
@@ -3358,5 +3358,25 @@ As today: 3 of 20.
 > a held-back sign becomes due; next frame; it fades in place; 160 ms `settle`; none; stays while it is due; one per place, all at once with the key; cut by the end of its reason, back in 160 ms; less motion: at once; alpha only, no redraw
 
 **Checked** ([states](mockups/img/city-signs/states.jpg)): the grounds of the four pool maps, three zooms, own, foreign, nobody's and in fog, in grey, beside the recruit stack, the lozenge of victory points, the line-up and the warnings of an overfull and a hungry city. The sign of an overfull city is drawn as it is today: it is being reworked (section 88).
+
+No DEC, protocol or simulation change.
+
+## 91. The fallen after a fight (#1110) **[awaiting the owner's decision]**
+
+Page: [`mockups/fallen.html`](mockups/fallen.html) (frames: [`mockups/img/fallen/`](mockups/img/fallen/), sources: [`mockups/src/fallen/`](mockups/src/fallen/)). The line-up of sections 85 and 86 on fights recorded with `mvp-7`. The result of a fight has no sign of its own for now (section 88, row 12); the owner wants to see variants with the dead units. The table, the readings and the movements are in #1110.
+
+| Variant | A fallen unit | How long |
+|---|---|---|
+| Without | breaks up and is gone (section 85) | 0.4 s |
+| **A Tipped (recommended)** | its helmet knocked over where it was hit, flat colour | until 5 s after the fight, fades in 0.3 s |
+| B Print | a thin print of the helmet in the ground | pales over 9 s after the fight |
+| C Struck | a dim upright helmet with a small cross, only once the fight is decided | 5 s, fades in 0.3 s |
+| D Row | knocked-over helmets, each side's in a level row beside its line | as A |
+
+([variants](mockups/img/fallen/variants.jpg), [hard cases of A](mockups/img/fallen/hard-cases.jpg), [movements](mockups/img/fallen/motion.jpg))
+
+**In all of them.** The fallen lie on the ground, under living units, names, arrows and signs, one per lost unit, in the outline and the size of the helmet. They have no ivory edge, no dark casing of a living unit and no hatch of a spent one (B: a faint hatch, no fill). A new fight in the same place removes them at once. In the far zoom, which has no line-up, they appear when the fight ends. Less motion: at once, without movement.
+
+**What the readings say.** Without the fallen nobody could name a loss a second later; with any variant the readers could, and nobody took a fallen unit for a living one. The fallen do not tell the winner: a beaten attacker beside the fallen defenders of a held city was read as the winner.
 
 No DEC, protocol or simulation change.
