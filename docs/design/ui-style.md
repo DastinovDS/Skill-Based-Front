@@ -3142,44 +3142,24 @@ The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC
 
 **Also changed:** the charge the plains take leaves to where nothing stands: down from its unit, turned away from names, buildings under way, cities and other units.
 
-## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[look accepted, the owner, 2026-12-29; the helmet size and the pale colours await the owner's decision]**
+## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[accepted, the owner, 2026-12-29; no client code yet]**
 
-Page: [`mockups/recruit-at-city.html`](mockups/recruit-at-city.html) (frames: [`mockups/img/recruit-at-city/`](mockups/img/recruit-at-city/), sources: [`mockups/src/recruit-at-city/`](mockups/src/recruit-at-city/)). The client's renderer over recorded games, with C Title (79), C Hammer (82), the line-up fight (85) and spent units in Soft (86). It would replace the base with sockets under the barracks (section 76). The page shows this look and `Today`, also at quarter speed, in three helmet sizes and the six player colours.
+Page: [`mockups/recruit-at-city.html`](mockups/recruit-at-city.html) (frames: [`mockups/img/recruit-at-city/`](mockups/img/recruit-at-city/), sources: [`mockups/src/recruit-at-city/`](mockups/src/recruit-at-city/)). The client's renderer over recorded games, with C Title (79), C Hammer (82), the line-up fight (85) and spent units in Soft (86). It would replace the base with sockets under the barracks (section 76). The page shows this look and `Today`, also at quarter speed, in the six player colours.
 
 **Decided by the owner (2026-12-27 to 2026-12-29).**
 
 - A stack of helmets above the city: the unit under way in front, up to two queued ones on steps behind it (variant A Steps, place Above, accepted with the look).
-- **Progress is three real parts, one a second:** the brim with its strap comes from the side, the smaller lining comes down on it, the shell covers both. The part under way is light (cream) and takes the player's colour once it is in place.
+- **Progress is three real parts, one a second:** the brim with its strap comes from the side, the smaller lining comes down on it, the shell covers both. The part under way is white and takes the player's colour once it is in place.
 - **A queued helmet is not begun:** a dark inside, a dotted outline, no stripes. The front helmet starts from exactly this look and the parts are set onto it.
 - The queue is always shown as helmets, in a fight too, never as dots or another sign.
 - The familiar helmet keeps its shape, size and line widths (section 23).
-- The look as a whole (2026-12-29), with one remark: the helmets perhaps a little smaller (below).
+- **The helmets are 27 px wide** at the normal zoom, 22 px in a fight (2026-12-29): lighter beside the city's own helmet than 30 px, and automated readers named every part right, at the fit zoom too, where 24 px had the first mistake.
+- **The part under way is white (`#fffaf0`) in all six player colours** (2026-12-29): one sign, one colour. The ivory of the ink lines hardly differed from a part in place in Shell, Glacier and Lapis (contrast 1.0, 1.2, 1.3).
 - A made unit moves into the city, then the number grows and the next helmet comes forward. A fight: the stack shrinks to the ring and stands still; a held city gets it back in the tick recruiting goes on, with the same progress; a lost city loses its queue.
 
-Dropped, kept only in git (#1090): the variants B to E, the place Beside, the plates and the outline drawn round once.
+Dropped, kept only in git (#1090, #1095): the variants B to E, the place Beside, the plates, the outline drawn round once, 30 and 24 px, the ivory part.
 
-**The size: 30, 27 or 24 px, awaiting the owner's decision; recommended: 27 px.** All helmets of a stack have the same size. The shape, the line widths (brim and strap about 2.2 px, casing 6.4 px, dotted outline 1.1 px) and the way a part comes, in px, are the same at every size. What follows the size ([frame](mockups/img/recruit-at-city/sizes.jpg)):
-
-| | 30 px (the accepted look) | **27 px** | 24 px |
-|---|---|---|---|
-| Distance to the ring | 9 px | 8.5 px | 8 px |
-| Step of the stack, in helmets, aside / up | 0.42 / 0.27 | 0.44 / 0.28 | 0.46 / 0.295 |
-| The lining against the shell | 0.74 | 0.72 | 0.69 |
-| Dots / gaps of the outline | 2.4 / 2 px | 2.3 / 1.9 px | 2.1 / 1.8 px |
-| Width on the screen at the fit zoom | 25 px | 23 px | 20 px |
-| In a fight | 22 px | 22 px | 22 px |
-| The part under way named right, ratio 1 (2 readers) | 18 of 18 | 18 of 18 | 17 of 18 |
-| The same, ratio 2 (2 readers) | 18 of 18 | 18 of 18 | 18 of 18 |
-| Parts in place in a fight, ratio 1 / 2 (3 readers each) | 9 of 9 / 7 of 9 | 9 of 9 / 7 of 9 | 9 of 9 / 7 of 9 |
-| Stacks within 15 degrees of the top, of 94 cities | 62 | 65 | 65 |
-| More than 45 degrees away | 21 | 18 | 18 |
-
-- **Where it stops reading:** at ratio 1 the first mistakes come at about 20 px on the screen (24 px at the fit zoom, and a trial of 21 px); a trial of 18 px was wrong in 3 of 18. The mistake is always the same: the shell is taken for the lining. So 24 px is the smallest usable size, without a reserve at the fit zoom, and nothing smaller should be used. At ratio 2 even 18 px was read without a mistake.
-- **In a fight the helmets do not shrink with the rest.** 22 px is where the grey parts are already counted with doubt, so all three sizes keep it. The stack still reads as set aside: a row at the ring, grey, with two bars.
-- **Why 27 px:** visibly lighter beside the city's own helmet, no mistake in any reading, and the same gain in places above the city as 24 px. 24 px gains nothing more.
-- All readers were told "three parts, one a second"; they are automated, not people. Two further readers, asked how many parts lie in place while the work runs, mostly counted the part that was landing too, at every size.
-
-**The pale player colours, awaiting the owner's decision; recommended: white.** In Glacier and Shell the part under way is a warm white (`#fffaf0`, the light on the capacity ring when a unit arrives) instead of the ivory of the ink lines. Nothing else changes, and the other four colours stay as they are ([before and after](mockups/img/recruit-at-city/pale-colours.jpg)). Six readers said how clearly the part under way stands out: "clearly" in 0 of 12 stills before and 12 of 12 after for Shell, 3 and 12 of 12 for Glacier; Lapis, unchanged, has 3 of 12. Darkening the parts in place was tried and dropped: they lost the player's colour. The rule: white where the ivory has less than 1.3 against the player's colour.
+**The size.** All helmets of a stack have the same size. Brim and strap are about 2.2 px thick, the casing 6.4 px, the dotted outline 1.1 px (dots 2.3 px, gaps 1.9 px). The stack stands 8.5 px from the ring; each queued helmet is 0.44 of a helmet aside and 0.28 up; the lining is 0.72 of the shell. At the fit zoom a helmet is 23 px on the screen ([zooms](mockups/img/recruit-at-city/zooms.jpg)). Under about 20 px at ratio 1 the shell is taken for the lining, so nothing smaller should be used; in a fight the grey parts are counted with doubt at 22 px already.
 
 **States.**
 
@@ -3192,7 +3172,7 @@ Dropped, kept only in git (#1090): the variants B to E, the place Beside, the pl
 | The barracks at work | the lit door |
 | The opponent's recruiting | never shown |
 
-**The seat.** One per city for the whole match, close to the ring. When a road, the VP lozenge or a name is in the way, it moves along the ring to the nearest free place; beside a city the row leads outward. For an attack over the stack's side the stack makes 16 px of room (5 px beside a city). The numbers here are for 30 px. Over the 94 cities of the four pool maps, a full stack at the worst of three zooms: 62 within 15 degrees of the top, 21 more than 45 degrees away; it still touches a road in 1, a name in 1, a sign in 1; an order arrow can cross it in 38. The shrunk row lies over a road in 41, over a sign in 12, over a name in none. In 84 sampled ticks of three fights, at two zooms and each of the three sizes, no helmet of a line-up met a stack; for that a line-up keeps clear of the row the stack turns into, not only of the stack.
+**The seat.** One per city for the whole match, close to the ring. When a road, the VP lozenge or a name is in the way, it moves along the ring to the nearest free place; beside a city the row leads outward. For an attack over the stack's side the stack makes 16 px of room (5 px beside a city). Over the 94 cities of the four pool maps, a full stack at the worst of three zooms: 65 within 15 degrees of the top, 18 more than 45 degrees away; it still touches a road in 1, a name in 1, no sign; an order arrow can cross it in 37. The shrunk row lies over a road in 47, over a sign in 10, over a name in none. In 84 sampled ticks of three fights, at two zooms, no helmet of a line-up met a stack; for that a line-up keeps clear of the row the stack turns into, not only of the stack.
 
 **Contrast,** computed from the colours, against the dark inside of the helmet:
 
@@ -3202,16 +3182,20 @@ Dropped, kept only in git (#1090): the variants B to E, the place Beside, the pl
 | The dots of a queued helmet | 3.1 (Madder) | 7.6 (Glacier) |
 | In a fight, a part in place | 8.7 | 10.2 |
 | In a fight, the dots of a queued helmet | 3.0 | 3.4 |
-| The light part, ivory, against a part in place | **1.0 (Shell), 1.2 (Glacier)**, 1.3 (Lapis) | 2.3 (Madder) |
-| The same in white, only the pale colours | 1.4 (Glacier) | 1.7 (Shell) |
 
-The light part itself has 10.4, in white 18. (An earlier version of this table took the lighter ivory of the interface text for the light part; the map draws the ivory of its ink lines, `#ccc0a6`.) In grey every state keeps its own shape.
+The white part has 18 against the inside. Against a part in place, by player colour ([frame](mockups/img/recruit-at-city/colours.jpg)):
+
+| Glacier | Shell | Lapis | Minium | Violet | Madder |
+|---|---|---|---|---|---|
+| 1.4 | 1.7 | 2.3 | 2.8 | 3.6 | 3.9 |
+
+In grey every state keeps its own shape.
 
 **Movements** (written as in [`motion.md`](motion.md), section 8):
 
 > a second of work; `recruit_progress`; one part, from 12 px beside (the brim) or 8 to 10 px above (the lining, the shell) onto the helmet; 450 ms `settle` (the brim), 600 ms `travel`; the light goes out over the next 400 ms; one a second per recruiting city; cut by a fight or a cancel; less motion: the part is there when its second is over, no light; redrawn while it moves
 
-> a unit is made; `recruited`; the helmet, from the seat into the city, about 45 px; 600 ms `travel`; then the number and one cell of the ring, the next helmet comes forward in 350 ms; once per unit; cut by a fight in the city; less motion: the number changes at once
+> a unit is made; `recruited`; the helmet, from the seat into the city, about 50 px; 600 ms `travel`; then the number and one cell of the ring, the next helmet comes forward in 350 ms; once per unit; cut by a fight in the city; less motion: the number changes at once
 
 > recruiting stands still; the fight begins or ends; the stack to the ring and back; 350 ms `travel`; none; it stays small for the whole fight; once per fight; less motion: at once
 

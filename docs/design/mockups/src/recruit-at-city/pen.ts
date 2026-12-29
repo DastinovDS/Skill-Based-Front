@@ -4,7 +4,7 @@ import { hatchAcross } from '@client/render/pieceShapes.ts';
 import { CASING, DARK_PLATE } from '@client/render/style.ts';
 import { dashLoop, helmet, helmetLines, type Point } from '@client/units/helmet.ts';
 import { HATCHES, look as fightLook } from '../fight-line-up/look.ts';
-import { lookNow } from './looks.ts';
+import { LOOK } from './looks.ts';
 
 /** The own helmet, 100 units wide, round its middle. */
 const H = helmet('own', 100);
@@ -92,7 +92,7 @@ export class Pen {
     this.ground(x, y, w, alpha, BLANK.inside, alpha * BLANK.casing);
     const k = w / 100;
     // The dots close evenly round the dome.
-    const { dash: dot, space } = lookNow();
+    const { dash: dot, space } = LOOK;
     const n = Math.round((ROUND * k) / (dot + space));
     const step = ROUND / n;
     const dash = (step * dot) / (dot + space);
