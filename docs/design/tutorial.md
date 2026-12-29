@@ -209,8 +209,8 @@ match). The text of sections 3 and 8 describes the game until then.
 4. **No intro screen (Sheet):** `Next chapter`, `Start` and the entry popup's `Start the tutorial` (chapter I) begin
    the chapter at once; the goals and the map crop move into the chapter select.
 
-The look of both screens on every size, their movements and the open points: `ui-style.md`, section 95 (mockup
-`mockups/chapter-screens.html`, awaiting the owner's decision).
+The look of both screens on every size and their movements: `ui-style.md`, section 95 (mockup
+`mockups/chapter-screens.html`; **accepted: Slab, the owner, 2026-12-29**).
 
 ---
 
@@ -1019,7 +1019,12 @@ starvation mark).
 supply; the order of a fight; terrain and forts; the numbers (with one line each for winning and for bigger maps being
 faster); rare cases. 200 to 250 words in all, out of a match as today. It is shortened only after the hints and hover
 lines of #1092 are in the game. None of the eight open rules of #1092 goes into it, and it gets no `Esc` line (`?`
-lists it in a match). The rest of this section is what the game does today.
+lists it in a match).
+
+**One sentence is added [accepted] (owner, 2026-12-29, DEC-51, #1103), in rare cases, with #1096:** "On the roads of
+your own capital you always see that an enemy is there, but not how many." It counts toward the 200 to 250 words.
+
+The rest of this section is what the game does today.
 
 The How to play page (`app/HowToScreen.svelte`, `howto/HowToPlay.svelte`, the economy v1 text and the generated combat
 examples) is replaced by one short page, "Rules", reachable from Charter. Sections, one or two lines each. It keeps only
