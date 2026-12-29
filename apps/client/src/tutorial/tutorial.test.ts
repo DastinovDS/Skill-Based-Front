@@ -49,8 +49,8 @@ const KEYS = {
 };
 
 describe('chapter files and texts', () => {
-  it('bundles the eight chapters with their maps', () => {
-    expect(CHAPTER_IDS).toHaveLength(8);
+  it('bundles the seven chapters with their maps', () => {
+    expect(CHAPTER_IDS).toHaveLength(7);
     for (const id of CHAPTER_IDS) {
       const chapter = chapterOf(id);
       expect(chapter.id).toBe(id);
@@ -177,7 +177,6 @@ describe('gate (section 4.9)', () => {
     expect(flags('defence', '1')).toContain('terrainMarks');
     expect(flags('defence', '4')).toEqual(expect.arrayContaining(['alerts', 'fort']));
     expect(flags('group-orders', '1')).toContain('groupSelect');
-    expect(flags('rally-points', '1')).toContain('rally');
   });
 
   it('shows everything outside a chapter', () => {
@@ -192,7 +191,7 @@ describe('gate (section 4.9)', () => {
     expect(allowOf(units, '4')).toEqual([]);
     const failing = withFailure();
     expect(allowOf(failing, 'F')).toBe(failing.fails?.[0]?.allow);
-    expect(allowOf(chapterOf('rally-points'), '3')).toBe(chapterOf('rally-points').beats[1]?.allow);
+    expect(allowOf(chapterOf('building'), '2')).toBe(chapterOf('building').beats[0].allow);
   });
 });
 
@@ -272,7 +271,7 @@ describe('allow matcher (section 7.3)', () => {
     expect(commandAllowed(allowOf(attack, '13'), [0], move('g', storm, true), actx)).toBe(true);
   });
 
-  it('builds, recruits, stances, forts, group orders and rally points by their places', () => {
+  it('builds, recruits, stances, forts, and group orders by their places', () => {
     const building = chapterOf('building');
     const bmap = chapterMap(building);
     const ctx = context(bmap, {});
@@ -371,17 +370,6 @@ describe('allow matcher (section 7.3)', () => {
     expect(commandAllowed(allowOf(group, '1'), [0], order(['a', 'c']), gctx)).toBe(false);
     expect(commandAllowed(allowOf(group, '1'), [0], order(['a', 'b'], true), gctx)).toBe(false);
     expect(commandAllowed(allowOf(group, '1'), [0], move('a', ashwood), gctx)).toBe(false);
-
-    const rally = chapterOf('rally-points');
-    const rmap = chapterMap(rally);
-    const rctx = context(rmap, {});
-    const rp = (target: string): Command => ({
-      type: 'set_rally_point',
-      node: id(rmap, 'Highhold'),
-      target: id(rmap, target),
-    });
-    expect(commandAllowed(allowOf(rally, '1'), [0], rp('Fernhold'), rctx)).toBe(true);
-    expect(commandAllowed(allowOf(rally, '1'), [0], rp('Wyre'), rctx)).toBe(false);
   });
 });
 
@@ -599,7 +587,7 @@ describe('coach on recorded tutorial streams', () => {
 
   it('allows the stance at every beat after chapter III, never ending a pause (review 5)', () => {
     const war = { type: 'set_stance', stance: 'war' } as const;
-    for (const id of ['attack', 'defence', 'group-orders', 'rally-points'] as const) {
+    for (const id of ['attack', 'defence', 'group-orders', 'supply-distribution'] as const) {
       const { coach } = coachOf(id);
       coach.onMessage(msg(id, '1', true, [0]));
       expect(coach.allows(war)).toBe(true);
@@ -688,16 +676,6 @@ describe('coach on recorded tutorial streams', () => {
     }
   });
 
-  it('keeps a card that asks for two orders until both stand (A2.2)', () => {
-    const { coach } = coachOf('rally-points');
-    coach.onMessage(msg('rally-points', '2', true, [0]));
-    expect(coach.current.card?.id).toBe('2');
-    coach.onMessage(msg('rally-points', '2', false, [1]));
-    expect(coach.current.card?.id).toBe('2');
-    coach.onMessage(msg('rally-points', '2', false, [2]));
-    expect(coach.current.card).toBeNull();
-  });
-
   it('builds the factory and the road fort in two steps, like the barracks (review 6)', () => {
     for (const [id, beat, node, item] of [
       ['building', '5', 'Millbrook', 'factory'],
@@ -733,21 +711,18 @@ describe('coach on recorded tutorial streams', () => {
     expect(coach.keepsMenu(fernhill)).toBe(true);
   });
 
-  it('shows no card for a beat that answers the order while the army walks (A1.3, IV.9, A2.3)', () => {
+  it('shows no card for a beat that answers the order while the army walks (A1.3, IV.9)', () => {
     for (const [id, beat] of [
       ['group-orders', '3'],
       ['attack', '9'],
-      ['rally-points', '3'],
     ] as const) {
       const { coach } = coachOf(id, { g: 'Fernhold' });
       coach.onMessage(msg(id, beat, false, []));
       expect(coach.current.card).toBeNull();
       expect(coach.hudMarks()).toEqual([]);
       // The next beat shows again.
-      if (id !== 'rally-points') {
-        coach.onMessage(msg(id, id === 'group-orders' ? '5' : '10', false, []));
-        expect(coach.current.card).not.toBeNull();
-      }
+      coach.onMessage(msg(id, id === 'group-orders' ? '5' : '10', false, []));
+      expect(coach.current.card).not.toBeNull();
     }
   });
 
@@ -843,7 +818,6 @@ describe('progress (section 7.8) and Charter (section 3)', () => {
       defence: 'locked',
       match: 'open',
       'group-orders': 'locked',
-      'rally-points': 'locked',
       'supply-distribution': 'locked',
     });
     expect(defaultSeat(EMPTY_PROGRESS)).toBe('units');
@@ -866,9 +840,8 @@ describe('progress (section 7.8) and Charter (section 3)', () => {
       defence: 'done',
       match: 'done',
       'group-orders': 'done',
-      'rally-points': 'next',
-      'supply-distribution': 'open',
+      'supply-distribution': 'next',
     });
-    expect(defaultSeat(finished)).toBe('rally-points');
+    expect(defaultSeat(finished)).toBe('supply-distribution');
   });
 });

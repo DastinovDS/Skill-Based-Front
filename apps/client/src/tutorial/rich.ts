@@ -22,7 +22,6 @@ const KEY_PLACEHOLDERS: Readonly<Record<string, KeyAction>> = {
   stance_key: 'stance',
   planned_key: 'planned',
   fortify_key: 'fortify',
-  rally_key: 'rally',
 };
 
 export interface RichKeys {

@@ -576,7 +576,7 @@ export const en = {
   'tutorial.chaptersGroup': 'Chapters',
   'tutorial.advanced': 'Advanced',
   'tutorial.sheet.kicker': 'Tutorial · Chapter {n} of V',
-  'tutorial.sheet.kickerAdvanced': 'Advanced · {n} of III',
+  'tutorial.sheet.kickerAdvanced': 'Advanced · {n} of II',
   'tutorial.sheet.goal': 'Goal',
   'tutorial.sheet.start': 'Start',
   'tutorial.sheet.starting': 'Starting…',
@@ -640,11 +640,6 @@ export const en = {
   'hint.H4':
     'Your groups arrived one by one. A **group order** brings them in together (Advanced I).',
   'hint.H4.act': '{shift}-click to select several',
-  'hint.H5.title': 'Rally point',
-  'hint.H5':
-    'With a **rally point**, a city’s recruits walk by themselves to the place you choose (Advanced II).',
-  'hint.H5.act':
-    'Click on the city, press {rally_key}, then click on the place its recruits should go to',
   // The rules reference (#806, docs/design/tutorial.md section 6): the numbers of the main ruleset.
   'rules.eyebrow': 'How to play',
   'rules.title': 'Rules',
@@ -688,7 +683,7 @@ export const en = {
   'rules.terrain.title': 'Terrain and forts',
   'rules.terrain.text':
     'For a defender with a charge, mountains give a bonus shot, plains take a charge as the fight starts, forest neither. A road fort takes {charges} for every {units}, rounded up, from an enemy crossing it; a capture destroys it.',
-  'rules.group.title': 'Group orders and rally points',
+  'rules.group.title': 'Group orders',
   'rules.group.text':
     'One order for several groups: to an enemy place they arrive together; to your own place they rally for less.',
   'rules.group.rally':
@@ -833,22 +828,7 @@ export const en = {
     'Fernhold waits so that both arrive together; the hourglass shows the wait.',
   'tutorial.group-orders.5':
     'A group order to one of your own places **gathers** the groups there instead, for half of what moving them one by one costs, rounded up to a whole CP.',
-  // Advanced II: Rally points (tut-rally).
-  'tutorial.rally-points.name': 'Rally points',
-  'tutorial.rally-points.why':
-    'Send the units a city recruits to the front without giving each of them an order.',
-  'tutorial.rally-points.goal1': 'Give Highhold a rally point at Fernhold',
-  'tutorial.rally-points.goal2': 'Get two recruits to Fernhold',
-  'tutorial.rally-points.length': 'Under a minute',
-  'tutorial.rally-points.1':
-    'Give your capital a **rally point**, and its recruits walk to that place by themselves.',
-  'tutorial.rally-points.1.act':
-    '{click} Click on Highhold, choose Rally point, then click on Fernhold',
-  'tutorial.rally-points.2': 'Each recruit’s walk to the rally point costs half the CP of a move.',
-  'tutorial.rally-points.2.act':
-    '{click} Click on Highhold and press {recruit_key} twice to recruit two units',
-  'tutorial.rally-points.3': 'Your first recruit is walking to Fernhold. The second will follow.',
-  // Advanced III: Supply distribution (tut-flow).
+  // Advanced II: Supply distribution (tut-flow).
   'tutorial.supply-distribution.name': 'Supply distribution',
   'tutorial.supply-distribution.why':
     'See how your charges reach the front, then move the front forward yourself.',

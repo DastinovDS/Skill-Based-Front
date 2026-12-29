@@ -16,9 +16,8 @@ export const SEAT: Readonly<Record<CharterSeat | 'fork', readonly [number, numbe
   attack: [666, 172],
   defence: [838, 172],
   match: [1020, 172],
-  'group-orders': [761, 394],
-  'rally-points': [916, 394],
-  'supply-distribution': [1071, 394],
+  'group-orders': [838, 394],
+  'supply-distribution': [994, 394],
   fork: [916, 172],
 };
 
@@ -28,12 +27,10 @@ export const SIDE_Y = 296;
 /** The radius of a seal: the first match the largest, the Advanced ones the smallest. */
 export function sealRadius(seat: CharterSeat): number {
   if (seat === 'match') return 66;
-  return seat === 'group-orders' || seat === 'rally-points' || seat === 'supply-distribution'
-    ? 46
-    : 62;
+  return seat === 'group-orders' || seat === 'supply-distribution' ? 46 : 62;
 }
 
-/** The emblem of each chapter: the client's menu icons (`hud/icons.ts`); A3 takes the road sign. */
+/** The emblem of each chapter: the client's menu icons (`hud/icons.ts`); A2 takes the road sign. */
 export const EMBLEM: Readonly<Record<Exclude<CharterSeat, 'match'>, readonly string[]>> = {
   units: [
     'M3.6 15.6C3 9.4 6.6 5.2 11.8 5.2c4.4 0 7.2 2.9 7.8 6.2.2.9.8 1.5 1.9 2-3.4.3-5.6.9-6.8 1.9-1.1 1-1.9 2.3-3.7 2.3z',
@@ -60,7 +57,6 @@ export const EMBLEM: Readonly<Record<Exclude<CharterSeat, 'match'>, readonly str
     'M8.8 10.6h6.4',
   ],
   'group-orders': ['M6 4l6 7 6-7', 'M12 11v9', 'M8.5 17 12 20.5 15.5 17'],
-  'rally-points': ['M8 20.5V3.5', 'M8 4.5l10 3.8L8 12.1z', 'M4 20.5h8'],
   'supply-distribution': [
     'M12 13v8',
     'M12 3v3',

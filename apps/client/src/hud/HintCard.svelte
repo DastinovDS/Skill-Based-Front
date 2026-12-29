@@ -57,9 +57,7 @@
         ),
   );
   const act = $derived<Segment[]>(
-    hint === null || (hint.id !== 'H4' && hint.id !== 'H5')
-      ? []
-      : richText(t(`hint.${hint.id}.act`), keys),
+    hint === null || hint.id !== 'H4' ? [] : richText(t(`hint.${hint.id}.act`), keys),
   );
 
   // --- Where the card stands (the chapter card's placement, tutorial/leader.ts) ---------------

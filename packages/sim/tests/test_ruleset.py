@@ -164,7 +164,7 @@ def test_test_short_is_mvp7_with_a_60_second_match() -> None:
     assert short.tick_hz == 10
     expected = _raw()
     expected["match_ticks"] = 600
-    # DEC-48, item J: the group order and the recruit rally point are on as in mvp-7 (#896).
+    # DEC-48, item J, and #1099: the group order on and the rally point off, as in mvp-7.
     assert to_canonical(short) == expected
 
 
@@ -191,7 +191,7 @@ def test_mvp7_is_mvp6_with_seven_changes() -> None:
     ``stances.factories_follow`` (DEC-47) and so without ``factory.built_period_ticks``,
     (#900, owner decision 2026-11-10) CP in 0.5 CP quanta: ``cp.per_period`` 50 and every
     ``stances.cp_period_ticks`` halved, i.e. the same CP per tick, and (DEC-48, item J, #896) the
-    section ``[group_order]`` (16 groups, rally 50%) with the recruit rally point at 0.5 CP, and
+    section ``[group_order]`` (16 groups, rally 50%; the recruit rally point is off, #1099), and
     (DEC-50, #929) no leaf shift lever: ``supply.leaf_shift = false``, and (DEC-51, #1103) the own
     capital always sees its land: ``vision.capital_land = true``."""
     mvp6, mvp7 = _raw(MVP6), _raw(MVP7)
@@ -204,10 +204,8 @@ def test_mvp7_is_mvp6_with_seven_changes() -> None:
     assert "group_order" not in mvp6
     assert "rally_point" not in mvp6["recruit"]
     assert mvp7["group_order"] == {"max_groups": 16, "rally_pct": 50}
-    assert (mvp7["recruit"]["rally_point"], mvp7["recruit"]["rally_cost"]) == (True, 50)
+    assert "rally_point" not in mvp7["recruit"] and "rally_cost" not in mvp7["recruit"]
     del mvp7["group_order"]
-    del mvp7["recruit"]["rally_point"]
-    del mvp7["recruit"]["rally_cost"]
     assert "map_tempo" not in mvp6
     assert "factories_follow" not in mvp6["stances"]
     assert mvp7["stances"]["factories_follow"] is True

@@ -23,8 +23,8 @@ const grounds = import.meta.glob<string>('../../../../maps/tutorial/*.bg.webp', 
 
 /** The chapters of the main road, I to V, in order. */
 export const MAIN_CHAPTERS = ['units', 'economy', 'building', 'attack', 'defence'] as const;
-/** The Advanced chapters, I to III; they open when V is done (Q8). */
-export const ADVANCED_CHAPTERS = ['group-orders', 'rally-points', 'supply-distribution'] as const;
+/** The Advanced chapters, I and II; they open when V is done (Q8). */
+export const ADVANCED_CHAPTERS = ['group-orders', 'supply-distribution'] as const;
 /** Every chapter, main road first. */
 export const CHAPTER_IDS: readonly ChapterId[] = [...MAIN_CHAPTERS, ...ADVANCED_CHAPTERS];
 
@@ -59,7 +59,7 @@ export function chapterGround(chapter: Chapter): string | null {
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
 
-/** The numeral of a chapter on its road: I to V, or I to III on the Advanced road. */
+/** The numeral of a chapter on its road: I to V, or I and II on the Advanced road. */
 export function numeral(chapter: Chapter): string {
   return ROMAN[chapter.number - 1] ?? String(chapter.number);
 }
@@ -80,7 +80,6 @@ export const SHEET_CROP: Readonly<
   attack: { crop: [170, 140, 1130, 650], goals: ['Ashwood', 'Stormcrown'] },
   defence: { crop: [130, 120, 960, 700], goals: ['Flatford', 'Highcrag'] },
   'group-orders': { crop: [150, 60, 860, 680], goals: ['Ashwood'] },
-  'rally-points': { crop: [150, 160, 880, 640], goals: ['Highhold', 'Fernhold'] },
   'supply-distribution': { crop: [130, 150, 980, 640], goals: ['Fernhold', 'Ashwood'] },
 };
 
@@ -92,7 +91,6 @@ export const GOAL_COUNT: Readonly<Record<ChapterId, number>> = {
   attack: 2,
   defence: 2,
   'group-orders': 1,
-  'rally-points': 2,
   'supply-distribution': 1,
 };
 

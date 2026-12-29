@@ -13,6 +13,7 @@ import gzip
 import json
 import tomllib
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Final, cast
 
@@ -63,7 +64,10 @@ def siege() -> MapDef:
 
 @pytest.fixture(scope="module")
 def rules() -> Ruleset:
-    return load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+    """``mvp-7`` with the recruit rally point on (off in the played ruleset, #1099), so the frames
+    of a match that has one stay covered."""
+    played = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+    return replace(played, recruit=replace(played.recruit, rally_point=True, rally_cost=50))
 
 
 # The full view --------------------------------------------------------------------------------

@@ -55,8 +55,8 @@ and the reference.
      retreat, how to win (VP, the capital, the match clock).
    - **V. Defence:** terrain in a fight (DEC-45: plains bad for the defender, mountains good), road fortifications,
      answering a visible planned strike.
-   - **Advanced (optional):** "Group orders" (DEC-48 `GroupMove`), then "Rally points" (DEC-48 `SetRallyPoint`); since
-     round 5 also "Supply distribution" (DEC-43, DEC-50: how the charges find the front).
+   - **Advanced (optional):** "Group orders" (DEC-48 `GroupMove`); since round 5 also "Supply distribution" (DEC-43,
+     DEC-50: how the charges find the front). The chapter "Rally points" left with the rally point (#1099).
 2. **Each chapter is 1 to 2 minutes with one clear goal** (several beats allowed). "Skip" is on every screen, and the
    player may go to the first match after any chapter.
 3. **The first match** keeps its hints, shrunk to what the chapters do not cover (section 5).
@@ -187,7 +187,7 @@ opened with three), a card that paused the player's own order (IV.10) and two th
    the fight just watched and was replaced 2.8 s after it showed).
 
 Still in force: every sentence that stays is complete (review 6); a card and a sentence are cut whole, never clipped
-into a fragment. Not decided, left as it is: II and Advanced 3 ask for one order each (a scenario change). In words
+into a fragment. Not decided, left as it is: II and Advanced 2 ask for one order each (a scenario change). In words
 (the intro, the cards a player sees with their act lines, the Seal): 2,128 to 1,431 (-33%), Continue and Next 24 to
 20; the table per chapter is in #1075's PR.
 
@@ -246,13 +246,13 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 | R19 | Terrain helps or hurts only the defender of a place that has a charged unit: mountains a bonus shot, plains burn a charge at contact, forest nothing; the chevron by a helmet shows it | DEC-07 rule 1; DEC-45 | V.1 (before the fight, review 5) | `combat.terrain_defense_mod`; `NodeView.terrain_mark` |
 | R20 | A road fort costs CP, works after a build time, and takes a charge per started 3 units from an enemy crossing it toward its place; a capture destroys it | DEC-43 item D | V.4 to V.7 | `fort.cost`, `fort.build_ticks`, `fort.toll_units`, `fort.toll_charges` |
 | R21 | A group order: several groups, one order; to an enemy place they arrive in one tick (full price), to an own place they rally (half price) | DEC-48 items A to E | Advanced 1 | `cost.move`, `group_order.rally_pct` |
-| R22 | A rally point: the new units of a city with a barracks walk to an own place by themselves, for half a CP each when they leave | DEC-48 item H | Advanced 2 | `recruit.rally_cost` |
+| R22 | (the rally point of DEC-48 item H: switched off, #1099, not taught) | | | |
 | R23 | Over its capacity a place loses a unit at a fixed pace | DEC-12 | First-match hint H2 | `capacity.attrition_ticks`; `NodeView.attrition_in` |
 | R24 | Bigger maps are faster: the economy periods scale with the node count | DEC-46 | First-match hint H1 | the periods of `stances.*` of that match |
-| R25 | The front is the own places that touch an enemy place; every own place with room calls the nearest spare charges from behind it, the front first; a place with an army short of charges calls before the others; one charge per road and direction per dispatch; charges go only along roads between own places, and a capture of either end loses what is on the road; a capture moves the front at once | DEC-43 items A5 to A7, A11, I1, M1 to M6; DEC-50 | Advanced 3 | `supply.dispatch_ticks`, `supply.speed_pct` (no number in the text) |
+| R25 | The front is the own places that touch an enemy place; every own place with room calls the nearest spare charges from behind it, the front first; a place with an army short of charges calls before the others; one charge per road and direction per dispatch; charges go only along roads between own places, and a capture of either end loses what is on the road; a capture moves the front at once | DEC-43 items A5 to A7, A11, I1, M1 to M6; DEC-50 | Advanced 2 | `supply.dispatch_ticks`, `supply.speed_pct` (no number in the text) |
 
 Left to the rules reference only: splitting a group (the client's split tip explains itself once capacity is known),
-the engagement zone (DEC-37), enemy buildings seen from a neighbouring place (DEC-31), and the supply nuances Advanced 3
+the engagement zone (DEC-37), enemy buildings seen from a neighbouring place (DEC-31), and the supply nuances Advanced 2
 does not stage: a full factory sends its new charge to the nearest room (DEC-43 item M8), a building being paid and a
 gathering plan call like a tired army (items A4, J), a factory cut off from the capital stops (item H2) while its
 pocket does not starve (item H3), the front
@@ -274,7 +274,7 @@ first entry (no tutorial progress, no match) ─> main screen + popup ─┬─ 
 Intro (Sheet) ─┬─ Start ─> the chapter ─> Seal ─┬─ All chapters ──> Charter
                └─ All chapters ─> Charter        └─ Replay chapter ─> the chapter again
 
-Charter ─> any open intro (II ... V; Advanced I to III after V) ─> the chapter ─> Seal ─> ...
+Charter ─> any open intro (II ... V; Advanced I and II after V) ─> the chapter ─> Seal ─> ...
         ─> the first match (always open: its seal, or "First match" beside Start)
         ─> the main menu (the brand in the top bar)
 ```
@@ -342,7 +342,7 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
   stands already; those beats stay in the chapter file for the server (their `allow` and the chain of triggers). A card
   that only comments on what happens (no order of the player's, no pause: IV.6, IV.10, V.2, V.7) stays until the next
   beat.
-- **A focus phase** (review 4, P5; since review 6 only in chapter II and Advanced 3, the chapters about supply)
+- **A focus phase** (review 4, P5; since review 6 only in chapter II and Advanced 2, the chapters about supply)
   follows a card that explains how charges or CP are made or carried: for a set
   number of ticks the game runs with no card, the map is dimmed but for the places, roads and warehouse rows that
   make and carry them (a HUD piece by its outline), so the player watches it happen; then the next card. Its length is
@@ -402,7 +402,7 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
 - **Always allowed** (review 5, P10): what an earlier chapter taught stays usable unless it breaks the script. From
   chapter IV on the stance is allowed at every beat (`always`, section 7.3); it never ends a card's pause and counts
   against no `max`. Chapter III's stance card (III.8) takes any stance (review 6: War was locked there and players
-  did not understand why); it suggests Economy. Recruiting, forts and rally points stay locked outside their chapters.
+  did not understand why); it suggests Economy. Recruiting and forts stay locked outside their chapters.
 - **The chapter's clock** (review 5, IV.11 since review 6): a beat may start a clock (`clock`); the match timer then shows the time
   left to it until the chapter ends, and when it runs out before the goal, the chapter ends as won by VP (the Seal says
   so). Only chapter IV has one.
@@ -812,8 +812,8 @@ as one group of 5, which a small city (capacity 4) would lose units from while A
 | done | `node_captured` Ashwood by you | Seal (after Continue on A1.5) | | | | |
 
 Review 5: A1.1 names the real problem (sent one by one the groups do not arrive at the same time; the player noted they
-may still arrive close enough to fight together), and A1.5 says "gathers", not "rally", so it is not taken for the
-rally point of Advanced 2. #1075 cut A1.4 ("Arriving together, your two groups far outnumber the defenders."): it said
+may still arrive close enough to fight together), and A1.5 says "gathers", not "rally", so it is not taken for a
+rally point. #1075 cut A1.4 ("Arriving together, your two groups far outnumber the defenders."): it said
 what the fight on screen showed and competed with the arena for its 8 s; no card stands from the order to A1.5. The
 stance is open (`always`).
 
@@ -823,54 +823,13 @@ stance is open (`always`).
 taken at 221 (shots 4 against 2, the capture paid by the fifth charge; the group 5/0). Review 4: A1.5 and the goal at
 246 (the chapter ends at 247; before: 221 and 222).
 
-### 4.7 Advanced 2: Rally points (about 40 s)
+### 4.7 Rally points (removed, #1099)
 
-**Intro:** "Send the units a city recruits to the front without giving each of them an order." (#1075; review 6's
-"Set a rally point, and the units your capital recruits walk by themselves to the place you choose." was A2.1 in other
-words, and before it the fragment "Recruits that walk to the front by themselves.") **Goal:** give Highhold a rally point at Fernhold; get two recruits
-to Fernhold (they reach it by themselves).
+The chapter `rally-points` (map `tut-rally`) left the tutorial when `recruit.rally_point` was switched off in the
+played ruleset (owner, 2026-12-29; DEC-48, decision (11)). The server drops its id from a stored progress and keeps the
+rest (7.8). The number of this section stays free.
 
-**Map `tut-rally`** (6 nodes):
-
-| Node | x, y | Terrain | Kind | Owner | Units | Stock |
-|---|---|---|---|---|---|---|
-| Highhold | 170, 350 | mountains | capital | you | | 6 |
-| Wyre | 400, 200 | plains | province | you | | |
-| Fernhold | 620, 330 | forest | medium city | you | 1/1 | |
-| Lowfield | 400, 520 | forest | province | you | | |
-| Ashwood | 860, 260 | forest | small city | enemy | 2/2 | |
-| Stormcrown | 1060, 380 | mountains | capital | enemy | 1/1 | 6 |
-
-Roads (travel ticks): Highhold-Wyre 82, Highhold-Lowfield 86, Wyre-Fernhold 77, Lowfield-Fernhold 87,
-Fernhold-Ashwood 75, Ashwood-Stormcrown 70, Lowfield-Stormcrown 202.
-
-**The barracks without a build:** the capital has a barracks from the start (DEC-26; `initial_state` sets
-`has_barracks` for every capital), so the rally point is set on Highhold. No building, no map-format extension.
-
-**Shown at the start:** chapter V's (no clock), plus the rally point item and key.
-
-| Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
-|---|---|---|---|---|---|---|
-| A2.1 | chapter start | "Give your capital a **rally point**, and its recruits walk to that place by themselves." | "Click on Highhold, choose Rally point, then click on Fernhold" | `action` | a rally point of Highhold on Fernhold | rally points |
-| A2.2 | your `SetRallyPoint` accepted (the card stays until both recruits are given, `acts` 2) | "Each recruit's walk to the rally point costs half the CP of a move." (#1075: "Highhold's recruits now walk to Fernhold on their own." repeated A2.1) | "Click on Highhold and press {recruit_key} twice to recruit two units" | `action` | recruit in Highhold (twice) | |
-| A2.3 | the first own `rally_walk_paid` | "Your first recruit is walking to Fernhold. The second will follow." (not shown: P2, the recruit walks) | none | none | as before (A2.2's two recruits, the same count) | |
-| done | two own groups of `rally_walk_paid` arrived at Fernhold (`group_arrived`, then `groups_merged` there) | Seal | | | | |
-
-Review 5: the point of A2.2 is that the recruits' walk is not free but half a move each (CP were taught in II); "Your
-capital has a barracks." told nothing new and "A rally point sends recruits on." read unfinished. The stance is open
-(`always`).
-
-No failure branch: two recruits at most (`allow` counts them), so the walks never lack CP (round 2's A2.F needed a
-third recruit). A2.3 keeps A2.2's `allow` and its count (PR 1): a player who presses the second recruit more than 3 s
-after the first would otherwise meet A2.3 with nothing allowed and never reach the goal.
-
-**Opponent script:** none.
-
-**Verified** (`mvp-7`): `SetRallyPoint(Highhold, Fernhold)` at tick 1, `Recruit(Highhold)` at 2 and 3 (CP 3 to 1):
-`recruited` at 31 and 61, `rally_walk_paid` at 32 and 62 (CP 0.5, then 0 plus the income), both walk via Wyre and
-merge at Fernhold at 191 and 221 (Fernhold 3/3).
-
-### 4.8 Advanced 3: Supply distribution (about 40 s)
+### 4.8 Advanced 2: Supply distribution (about 40 s)
 
 **Intro:** "See how your charges reach the front, then move the front forward yourself." **Goal:** take Ashwood and get your
 group there recharged.
@@ -963,7 +922,7 @@ chapter starts with it. "Locked" is shown but disabled (section 4.0).
 | `alerts` | the warnings at the top (attacks on you, `{alert_key}`) | | | | | from V.4 | on |
 | `fort` | road forts (`{fortify_key}`, the menu item, the marks) | | | | | from V.4 | locked |
 | `groupSelect` | Shift-click and Shift-drag selection | | | | | | A1 |
-| `rally` | the rally point item and key | | | | | | A2 |
+| `rally` | the rally point item and key (no chapter shows it since #1099) | | | | | | |
 | never in a chapter | the player's pause button, split, merge, release a plan, cancel a recruit | | | | | | |
 
 ### 4.10 The Seal lessons (removed, #1075)
@@ -1002,13 +961,12 @@ first match keeps only what they do not cover; each hint explains its own concep
 | H2 | Over its capacity | the first own node with `attrition_in` set | "**{node}** holds more units than the segments of its ring, so it is losing them one by one. Move some out." (#1075: chapter I no longer explains capacity, so the hint says what the ring means) | that node |
 | H3 | Full warehouses / CP at their limit | the first own `charge_burned` or `cp_burned` | Charges: "Your warehouses are full, so new charges are lost. Spend some on buildings or planned orders, or switch to **War**, which makes fewer." CP: "Your CP are at their limit, so new ones are lost. Spend them on orders, or switch to **Economy**, which makes fewer." No key line: the mark is on the control | the stance chip; the CP gauge for CP |
 | H4 | Strike together | Advanced 1 not done, and an own group joins a fight that already had a round (`PlayerView.fights[].groups` grows while `last_round` is set) | "Your groups arrived one by one. A **group order** brings them in together (Advanced I)." Key line: "Shift-click to select several" | the arena |
-| H5 | Rally point | Advanced 2 not done, and the third own `recruited` in a city without `rally_point` | "With a **rally point**, a city's recruits walk by themselves to the place you choose (Advanced II)." Key line: "Click on the city, press {rally_key}, then click on the place its recruits should go to" | that city |
 
 The hints read events and view fields the client gets anyway; they compute no rule (`AGENTS.md` 7.1). No hint quotes a
 number (round 4): H1 says the map runs faster, not how much; H2 points at the countdown mark; H3 says which stance
-helps, not how much. A key line stays where it says how (H4, H5); H3 has none, its mark is on the control. Round 5
-looked at every hint again: they were already short and natural; H4 and H5 name the chapter the way Charter does
-("Advanced I"), and no hint points at Advanced III (a supply problem in a match shows its own amber sign and
+helps, not how much. A key line stays where it says how (H4); H3 has none, its mark is on the control. Round 5
+looked at every hint again: they were already short and natural; H4 names the chapter the way Charter does
+("Advanced I"), and no hint points at Advanced II (a supply problem in a match shows its own amber sign and
 starvation mark).
 
 ---
@@ -1036,8 +994,7 @@ their marks). In the words of the chapters ("capacity", "charge", "CP"), the sec
 Capture and capacity (R3, R4; a bigger group splits off what fits); Vision and speed (R5, R6); CP and supply (R7 to
 R10); Supply in detail (R25 and the nuances of section 2: the spill of a full factory, unpaid buildings and gathering
 plans calling first, factories stopping in a pocket, the front before contact); Buildings and stances (R11 to R13);
-Fights and planned orders (R14 to R17); Winning (R18); Terrain and forts (R19, R20); Group orders and rally points (R21,
-R22); Capacity and attrition (R23); "Bigger maps are faster" (R24); the engagement zone (DEC-37) and the factory limit
+Fights and planned orders (R14 to R17); Winning (R18); Terrain and forts (R19, R20); Group orders (R21); Capacity and attrition (R23); "Bigger maps are faster" (R24); the engagement zone (DEC-37) and the factory limit
 in one line each. No pictures that compute a fight; the chapters show fights.
 
 Out of a match the client has no `ruleset_public` (it comes in `welcome`), so the reference needs a small HTTP endpoint
@@ -1073,7 +1030,7 @@ validator; no `SIM_VERSION`). Not needed now.
 ### 7.2 The chapter maps
 
 - `maps/tutorial/<id>.json` (`tut-move`, `tut-supply`, `tut-build`, `tut-attack`, `tut-defence`, `tut-group`,
-  `tut-rally`, `tut-flow`), outside the pool like `maps/menu/` and `maps/gen/`: never served to the queue, a lobby or a
+  `tut-flow`), outside the pool like `maps/menu/` and `maps/gen/`: never served to the queue, a lobby or a
   tournament.
 - **Validation:** they fail the design checks by design (`fairness` of `meta.symmetry = "none"`, `neutral_space`).
   `gow-maps validate` gets `--checks <list>` and the profile `--checks tutorial`; `maps:validate` (and `check:py`) runs
@@ -1091,7 +1048,7 @@ validator; no `SIM_VERSION`). Not needed now.
 `AGENTS.md` 6), exported to the JSON schema and to TypeScript by `regen` like `MapFile` (the type `Chapter`; unlike a
 message, a field with a default may be left out of a file, so it is optional in TypeScript). The server reads it, the
 client imports it at build time (as `app/menuMap.ts` imports the menu map). Chapter ids: `units`, `economy`,
-`building`, `attack`, `defence` (main road), `group-orders`, `rally-points`, `supply-distribution` (Advanced). Chapter I
+`building`, `attack`, `defence` (main road), `group-orders`, `supply-distribution` (Advanced). Chapter I
 as it is in the code:
 
 ```json
@@ -1157,7 +1114,7 @@ as it is in the code:
   `allow` of its own; for that many ticks its marks light the places, roads and warehouse rows where charges are made
   and carried over a dimmed map (a `hud` mark outlines the HUD piece). The beat after it begins when its trigger has
   fired and the focus is over. **`acts`** (client only, default 1): the orders of the beat's `allow` the card asks for;
-  once that many stand (a cancel takes one back) the card goes (A2.2: 2).
+  once that many stand (a cancel takes one back) the card goes.
 - **`mark`**: the Compass marks of the beat, each one of: `{"node": X}` (with `"ring": true` the wide ring of capacity
   and fights), `{"group": X}` (the own group standing in X), `{"road": [A, B]}`, `{"hud": "cp" | "stance" | "vp" |
   "clock" | "alerts" | "factories"}`, `{"menu": "factory" | "barracks" | "recruit" | "fortify" | "rally", "at": X}` (the
@@ -1176,7 +1133,7 @@ as it is in the code:
   any; or, since review 5, `menu` with `node`: the city menu of that node opens, III.2). **`after`** (review 4, P1) on any trigger the server fires (not `start`, `ui`, an inner trigger of `any` or a
   goal condition): the beat begins that many ticks after its trigger fired.
 - **`goal`**: `{"all": [...]}`, every condition at once; an `event` condition holds once its event came (`since` a beat,
-  `count` times: A2's two arrivals at Fernhold of groups named by `rally_walk_paid`), a `view` condition while it is
+  `count` times), a `view` condition while it is
   true.
 - The texts are not in the file: the key of a beat is `tutorial.<chapter>.<beat>` in the client dictionaries. Node
   names, not ids: the file reads the way the chapter is written, and `check_chapter` checks every name and road against
@@ -1187,7 +1144,7 @@ as it is in the code:
 `gow_bots.bots.scripted.ScriptedBot`, a `Controller` built from the chapter's `opponent` list. It imports only what a
 bot may (`gow_sim.view`, `gow_sim.commands`, `gow_sim.maps`; `AGENTS.md` 2): it reads the `PlayerView`, finds "the own
 group standing in node X" there and answers `Move` (ordinary or planned with its bonus) with opaque ids. A step fires
-at a tick (`at`) or on a fact of its own view (`when`: `owns` a node, as chapters II and V need; Advanced 3's raid is
+at a tick (`at`) or on a fact of its own view (`when`: `owns` a node, as chapters II and V need; Advanced 2's raid is
 an `at` step); each fires once; a
 step whose group is gone is skipped (the text never depends on it). Deterministic like every bot (no seed is needed).
 **PR 1:** the server calls the scripted seat every tick (`BotSeat.decide_every = 1`; the bot is a `Glancer`, so a call
@@ -1307,7 +1264,8 @@ is a fresh tutorial and a player keeps the progress across browsers).
   `gow_server.tutorialprogress.TutorialProgress`: `{"done": ["units", "economy"], "offer_off": false, "first_match":
   false, "first_match_id": null, "hints": ["H1"], "hints_off": false}` (`first_match_id`: the first match while it runs,
   PR 3, 7.12). `NULL` is the empty progress. One column and not a table: the document is read and written whole, only
-  by its owner, and has no query of its own.
+  by its owner, and has no query of its own. A chapter or hint id that no longer exists (`rally-points`, `H5`, #1099)
+  is left out when the document is read, the rest is kept.
 - **Who writes what.** The chapters done: only the server. When a chapter match ends and its director reached the goal
   (`done`), `MatchLifecycle` records the chapter on the account (`mark_done`, in the thread that saves the result), so
   a client cannot claim one. The flags of the interface (`offer_off`, `first_match`, `first_match_id`, `hints`,
@@ -1420,7 +1378,7 @@ What the third PR built, and where it differs from sections 5, 6, 7.7 or the wal
   focus is on the card (WCAG 2.2.1: a player reading it is not cut off) and run on when they leave.
 - **H1** fires on the first snapshot at or after 5 s of match ticks (`5 * tick_hz`), so a reload past 5 s still shows
   it once. **H4** compares the own groups of a fight between two snapshots (a fight first seen after a reload does not
-  fire). **H5** counts the own `recruited` events of this page; a reload starts the count again.
+  fire).
 - **Placement.** The card stands within 260 px of its target, on the spot there that covers least: every place and
   its name count (the walkthrough counted only the places within 170 px of the target, which on the client's denser
   camera put cards over names), and the arena of the fight H4 points at, the HUD, the open menus, the notices with
@@ -1434,7 +1392,7 @@ What the third PR built, and where it differs from sections 5, 6, 7.7 or the wal
   `ruleset_public`, 7.9); "the times above are for a middle-sized map" instead of "a map of 49 places" (the map tempo's
   reference size is not in `ruleset_public`); "they rally for less" instead of "for half the price" (the rally share is
   not among the numbers section 6 quotes, and the menu shows the price). "No retreat." shows only under
-  `combat.retreat = "none"`, the group order and rally point lines only when the ruleset has them. The numbers are
+  `combat.retreat = "none"`, the group order and rally point lines only when the ruleset has them (none for the rally point since #1099). The numbers are
   formatted by the locale (`0.5`, `5 s`, `15 minutes`); a failed request says so and offers "Try again".
 - **Removed** (section 6): `app/HowToScreen.svelte`, `apps/client/src/howto/`, the `howto.*` strings (the copyright
   line moved to the settings' About), `scripts/export_howto.py`, `tests/test_export_howto.py`, the task
@@ -1483,7 +1441,7 @@ Sheet's buttons stand still.
   pulses twice in its 2 s and an engraved outline along the region's edge; its label comes up over its first place and
   stays. I.6 (the forest of Elmstead), I.7, V.1, V.2 and V.4 use it.
 - **P5**: focus beats in II (CP, the capital's charges on the roads, Westmarch's warehouse), III (the factory paid and
-  the roads refilling Millbrook), IV (Ashwood refilling) and Advanced 3 (after each card). The map is dimmed to 55 %
+  the roads refilling Millbrook), IV (Ashwood refilling) and Advanced 2 (after each card). The map is dimmed to 55 %
   over 0.6 s but for circles round the places and bands along the roads (an inverse mask), each place rimmed; a HUD
   piece keeps its outline. No focus after III.4 (the new factory makes its first charge 40 s later, too long to watch)
   and none in I, V, A1, A2 (no production to show).
@@ -1664,7 +1622,7 @@ every screen and every text before any code): the whole flow in the chosen look,
 (`E.1` the main screen with the entry popup, `E.2` the main screen after "Not now", `R.1` to `R.3` Charter at the first
 visit, in progress and finished, `R.4` the rules reference; per chapter `<chapter>.0` the intro, `<chapter>.<beat>`
 the beats of section 4 (`IV.2`, `IV.2b`, `IV.2c` the three slides), `IV.F` the one failure, `I.L` the leave dialog,
-`.S` the Seal; `H1` to `H5` the first-match hints). Previous and next (arrow keys too), a jump
+`.S` the Seal; `H1` to `H4` the first-match hints). Previous and next (arrow keys too), a jump
 list of every screen, the buttons of a screen go where they go in the game, and "Show triggers" shows the trigger or
 the goal check, the pause, the allowed commands, what is shown, and the tick of the frame. Every chapter frame is the
 player's view at the tick of its beat on the simulation (the scripts of section 4, "Verified"), drawn by the client
@@ -1700,7 +1658,7 @@ The defaults are in force until the owner changes them.
   the stance to chapter II? **Default: keep** (the stance is the throttle of what III builds).
 - **Q8 (changed in round 3; the first match changed by round 7, #1104: locked until V is done).** On Charter a main chapter opens when the one before it is done; the first match is open
   from the start; **the Advanced chapters open when V is done** (round 2: from the start), since they use CP, fights and
-  recruits (Advanced 3: fights and the warehouses of II). Alternative: every chapter open from the start, each starting
+  recruits (Advanced 2: fights and the warehouses of II). Alternative: every chapter open from the start, each starting
   with the HUD of the chapters before it whatever was played.
 - **Q9 (new).** Chapter I starts at the CP cap (`cp_start`), so the hidden CP never refuse its orders (at the ruleset's
   3 CP the fourth order of a player who tries the cancel is refused). Alternative: a separate `rulesets/tutorial.toml`.
@@ -1727,7 +1685,7 @@ The defaults are in force until the owner changes them.
   Alternative: a stocked city near Ashwood (the map-format extension of 7.1, a DEC note), so a plan there gathers too.
 - **Q17 (new, review 5).** Chapter IV's clock starts with IV.11 (IV.10 before review 6; Ashwood taken) and runs one minute of simulation
   (the cards' pauses stop it). **Default: as built.** Alternative: start it with the chapter.
-- **Q18 (new, review 6).** Advanced 3 keeps its focus phases (lit charges on the roads), though no chapter after II
+- **Q18 (new, review 6).** Advanced 2 keeps its focus phases (lit charges on the roads), though no chapter after II
   has one: the chapter's subject is the supply flow. **Default: keep.** Alternative: cards only, as IV's waits.
 - **Q19 (new, review 6).** No card fills the waits of chapter III (the barracks being built, 8 s; the factory, 10 s):
   the build marks show the progress, and the factory's wait follows the player's own order (P2: nothing is written

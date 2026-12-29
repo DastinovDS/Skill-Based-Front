@@ -28,6 +28,13 @@ export const KEY_ACTIONS = [
 ] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
+/**
+ * The actions of rules the played ruleset has switched off: not listed in the keys dialog, which has
+ * no ruleset to ask. The rally point (DEC-48, item H) is off since #1099; take it out of here when a
+ * played ruleset turns `recruit.rally_point` on again.
+ */
+export const UNLISTED_ACTIONS: ReadonlySet<KeyAction> = new Set(['rally']);
+
 /** An action -> its key (`KeyboardEvent.code`). */
 export type KeyMap = Readonly<Record<KeyAction, string>>;
 

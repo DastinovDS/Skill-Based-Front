@@ -72,9 +72,13 @@ def rules(request: pytest.FixtureRequest) -> Ruleset:
     """The kept rulesets (#894): mvp-5 (the supply flow of DEC-43, the stances of DEC-44, the burn
     of DEC-45), mvp-6 (a capture costs a charge, DEC-38; no retreat, DEC-40) and mvp-7 (the
     factories follow the stance, DEC-47; map tempo, DEC-46) with 50 CP to start with: CP do not
-    limit the controller, every command is used."""
+    limit the controller, every command is used. mvp-7 has the recruit rally point turned on, so the
+    code behind the flag stays mirrored (off in the played ruleset, #1099)."""
     name: str = request.param
     base = load_ruleset(ROOT / "rulesets" / f"{name}.toml")
+    if name == "mvp-7":
+        recruit = dataclasses.replace(base.recruit, rally_point=True, rally_cost=50)
+        base = dataclasses.replace(base, recruit=recruit)
     return dataclasses.replace(base, cp=dataclasses.replace(base.cp, start=5000, cap=5000))
 
 

@@ -1,6 +1,6 @@
 /**
  * The hints of the first match (`docs/design/tutorial.md`, section 5): one card at a time, each
- * shown once in this browser, never with "Turn off hints", H4 and H5 never once their Advanced
+ * shown once in this browser, never with "Turn off hints", H4 never once its Advanced
  * chapter is done. A hint never pauses the match; it goes away after `HINT_SHOW_MS` or by its close
  * button. The triggers are `hints.ts`; `current` is replaced when a hint shows or goes, not per
  * snapshot.
@@ -17,7 +17,6 @@ export const HINT_GAP_MS = 1_500;
 /** The Advanced chapter that teaches what a hint points at: done, the hint never shows. */
 const TAUGHT_BY: Partial<Record<HintId, ChapterId>> = {
   H4: 'group-orders',
-  H5: 'rally-points',
 };
 
 /** The part of the tutorial progress the hints read and write. */

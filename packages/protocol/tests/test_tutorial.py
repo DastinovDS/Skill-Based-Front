@@ -59,7 +59,7 @@ def test_the_hud_of_section_4_9() -> None:
     assert "clock" not in attack and {"planned", "vp"} <= set(attack)  # the clock is IV's own
     advanced = set(by_id["defence"].ui_after())
     assert {"terrainMarks", "alerts", "fort"} <= advanced
-    for chapter_id in ("group-orders", "rally-points", "supply-distribution"):
+    for chapter_id in ("group-orders", "supply-distribution"):
         assert set(by_id[chapter_id].ui) == advanced
 
 
@@ -178,7 +178,7 @@ def test_the_waits_of_review_4() -> None:
     focus = [b for b in economy.beats if not b.card]
     assert [(b.id, b.focus) for b in focus] == [("1W", 35), ("2W", 60), ("3W", 80)]
     assert economy.beats[4].mark[0].warehouse == "Westmarch"
-    assert by_id["rally-points"].beats[1].acts == 2
+    assert by_id["group-orders"].number == 1 and by_id["supply-distribution"].number == 2
     assert by_id["units"].beats[4].mark[0].count == "Kestrel"
 
 
@@ -202,7 +202,7 @@ def test_the_content_of_review_5() -> None:
 
 def test_the_content_of_review_6() -> None:
     """#1059: every build is two steps (a card that opens the menu, then a UI beat on the open
-    menu), no focus phase from chapter III on (but Advanced 3, whose lesson is the supply flow),
+    menu), no focus phase from chapter III on (but Advanced 2, whose lesson is the supply flow),
     any stance at the end of III, and the rules of a fight told before the first one."""
     by_id = {c.id: c for c in chapters()}
     for chapter_id, node in (
@@ -212,7 +212,7 @@ def test_the_content_of_review_6() -> None:
     ):
         menus = [b for b in by_id[chapter_id].beats if b.on.ui == "menu" and b.on.node == node]
         assert len(menus) == 1, (chapter_id, node)
-    for chapter_id in ("building", "attack", "defence", "group-orders", "rally-points"):
+    for chapter_id in ("building", "attack", "defence", "group-orders"):
         assert all(b.focus is None for b in by_id[chapter_id].beats), chapter_id
     allow = by_id["building"].beats[-1].allow
     assert allow is not None and len(allow) == 1

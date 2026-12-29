@@ -28,7 +28,9 @@ ROOT = TESTS_DIR.parents[2]
 VECTOR: dict[str, Any] = json.loads(
     (ROOT / "packages" / "protocol" / "vectors" / "display_rules.json").read_text(encoding="utf-8")
 )
-MVP7 = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+_PLAYED = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+MVP7 = replace(_PLAYED, recruit=replace(_PLAYED.recruit, rally_point=True, rally_cost=50))
+"""``mvp-7`` with the recruit rally point on (off in the played ruleset, #1099)."""
 _NEVER = 10**6
 _STILL = StanceTable(economy=_NEVER, balance=_NEVER, war=_NEVER)
 QUIET = replace(

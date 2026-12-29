@@ -66,7 +66,9 @@ from gow_sim.view import opaque_id, project, reach
 
 TESTS_DIR = Path(__file__).resolve().parent
 ROOT = TESTS_DIR.parents[2]
-MVP7 = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+_PLAYED = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
+MVP7 = replace(_PLAYED, recruit=replace(_PLAYED.recruit, rally_point=True, rally_cost=50))
+"""``mvp-7`` with the recruit rally point on: the played ruleset has it off (#1099)."""
 _NEVER = 10**6
 """A period no test reaches: no CP income, no production, no dispatch of the flow."""
 _STILL = StanceTable(economy=_NEVER, balance=_NEVER, war=_NEVER)
@@ -1012,6 +1014,17 @@ def _with(section: str, **values: object) -> dict[str, object]:
     table.update(values)
     raw[section] = table
     return raw
+
+
+def test_1099_the_played_ruleset_has_no_rally_point() -> None:
+    """Decision (11): ``mvp-7`` and ``test-short`` reject ``SetRallyPoint``; group orders stay."""
+    for name in ("mvp-7", "test-short"):
+        rules = load_ruleset(ROOT / "rulesets" / f"{name}.toml")
+        assert not rules.recruit.rally_point and rules.group_order is not None
+    m, _ = _start("g3", rules=replace(RULES, recruit=_PLAYED.recruit))
+    _to(m, 100, SetRallyPoint(H, R))
+    assert _outcome(m) == INVALID
+    assert m.state.nodes[H].rally_point is None
 
 
 def test_j_the_keys() -> None:
