@@ -4,6 +4,7 @@ import { hatchAcross } from '@client/render/pieceShapes.ts';
 import { CASING, DARK_PLATE } from '@client/render/style.ts';
 import { dashLoop, helmet, helmetLines, type Point } from '@client/units/helmet.ts';
 import { HATCHES, look as fightLook } from '../fight-line-up/look.ts';
+import { lookNow } from './looks.ts';
 
 /** The own helmet, 100 units wide, round its middle. */
 const H = helmet('own', 100);
@@ -18,7 +19,7 @@ export type Line = readonly Point[];
 export const RIM: Line = [...DOME, DOME[0] as Point];
 
 /** The dark inside of a helmet that is not begun, and its dotted outline, css px. */
-const BLANK = { inside: 0x14120f, casing: 0.8, line: 1.1, dash: 2.4, gap: 2 } as const;
+const BLANK = { inside: 0x14120f, casing: 0.8, line: 1.1 } as const;
 
 const lengthOf = (l: Line): number => l.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - (l[i] as Point).x, p.y - (l[i] as Point).y), 0);
 const ROUND = lengthOf(RIM);
@@ -91,9 +92,10 @@ export class Pen {
     this.ground(x, y, w, alpha, BLANK.inside, alpha * BLANK.casing);
     const k = w / 100;
     // The dots close evenly round the dome.
-    const n = Math.round((ROUND * k) / (BLANK.dash + BLANK.gap));
+    const { dash: dot, space } = lookNow();
+    const n = Math.round((ROUND * k) / (dot + space));
     const step = ROUND / n;
-    const dash = (step * BLANK.dash) / (BLANK.dash + BLANK.gap);
+    const dash = (step * dot) / (dot + space);
     for (const d of dashLoop(DOME, dash, step - dash).slice(0, n)) this.path(d, x, y, w);
     this.g.stroke({ width: this.hair(BLANK.line), color, alpha: alpha * dots, cap: 'butt', join: 'round' });
   }

@@ -250,6 +250,7 @@ export class Stage {
         source: this.source(film),
         interaction: this.interaction(),
         player: 0,
+        colours: look.colours,
         backgroundUrl: this.data.background,
         geo: this.data.geo,
         onbackground: () => {
