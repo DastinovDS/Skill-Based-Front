@@ -63,7 +63,7 @@ import {
   fortsGeoSnapshot,
   fortsSnapshot,
 } from './fortsScene.ts';
-import { FilmSource, film, type Film, type FilmName, type FilmPlay } from './films.ts';
+import { crowdFilm, FilmSource, film, type Film, type FilmName, type FilmPlay } from './films.ts';
 import { terrainSnapshot } from './terrainScene.ts';
 
 /**
@@ -537,6 +537,11 @@ function filmScene(
   };
 }
 
+/** The worst case of the frame time (`mise run perf`): twelve fights of twelve units a side at once. */
+let crowd: Film | null = null;
+const crowded = (): Film => (crowd ??= crowdFilm(bundledMap('artery'), DEV_RULES));
+const CROWD_TICK = ARTERY_TICK + 27;
+
 /** The window of a film round (x, y): at zoom 1.7 as the mockup shows it near. */
 const near = (x: number, y: number, k = 1) => ({
   x: x - 376 * k,
@@ -565,6 +570,19 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('fight_held', 'held', 2512, near(510, 870)),
   filmScene('fight_bounce', 'bounce', 2512, near(700, 1010)),
   filmScene('fight_unpaid', 'unpaid', 2500, near(580, 250)),
+  {
+    id: 'fights_many',
+    map: 'artery',
+    // All of the fights, near enough for one helmet a unit.
+    view: { x: 60, y: 170, width: 1040, height: 690 },
+    film: crowded,
+    get snapshot() {
+      return crowded().snapshot(CROWD_TICK);
+    },
+    get events() {
+      return crowded().events.filter((e) => e.tick <= CROWD_TICK);
+    },
+  },
 ];
 
 export const FIXTURE_SCENES: readonly FixtureScene[] = [

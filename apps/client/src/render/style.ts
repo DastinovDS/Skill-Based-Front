@@ -381,7 +381,7 @@ export const SIGN = {
  * dome and the strap, the dome solid in the side's colour up to the charge behind an ink `edge`, the
  * strap and the brim as ink lines `gear` of their width. Without a charge (`spent`, Soft, #1077): that
  * share of the colour in the dark plate as the `ground`, rules of a larger share `width` wide and
- * `pitch` apart at the width of a chip, the outline (`edge`) and the strap (`gear`) in the colour.
+ * `pitch` apart at the width of a small helmet, the outline (`edge`) and the strap (`gear`) in the colour.
  * A helmet without numbers or a memory: the dome on a see-through plate, its outline `beads` of
  * `radius`, the strap pale (`pale` toward white).
  */

@@ -1,15 +1,15 @@
 """Writes the fights of the dev scenes ``fight_*`` (#1077): ``apps/client/src/dev/fightFilms.json``.
 
-The cases are those of the accepted mockup (``docs/design/mockups/src/fight-line-up/record.py``): real
-``mvp-7`` matches on the map ``ridge`` played by ``gow_sim``, one snapshot and the events of every tick
-as player 0 is sent them, so nothing beyond the fog gets into them. The scenes, the shots and the tests
-of the line-ups play them.
+The cases are those of the accepted mockup (``docs/design/mockups/src/fight-line-up/record.py``):
+real ``mvp-7`` matches on the map ``ridge`` played by ``gow_sim``, one snapshot and the events of
+every tick as player 0 is sent them, so nothing beyond the fog gets into them. The scenes, the shots
+and the tests of the line-ups play them.
 
 To keep the file small only what the map draws of a fight is kept: the charges on the roads and the
-counters that change every tick are left out, every film starts as a difference from the first one, and
-every tick is a difference from the tick before (``null``: nothing changed but the tick).
+counters that change every tick are left out, every film starts as a difference from the first one,
+and every tick is a difference from the tick before (``null``: nothing changed but the tick).
 
-Run it after a rule of the fight or the protocol changed, then format nothing (prettier ignores it)::
+Run it after a rule of the fight or the protocol changed (prettier ignores the file)::
 
     mise exec -- uv run python scripts/fight_films.py
 """
@@ -25,8 +25,14 @@ OUT = ROOT / "apps" / "client" / "src" / "dev" / "fightFilms.json"
 
 Json = dict[str, Any]
 
-KINDS = {"fight_started", "fight_round", "fight_ended", "fight_group", "node_captured"}
-KINDS |= {"capture_failed"}
+KINDS = {
+    "fight_started",
+    "fight_round",
+    "fight_ended",
+    "fight_group",
+    "node_captured",
+    "capture_failed",
+}
 """The events a film keeps."""
 
 

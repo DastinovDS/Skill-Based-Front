@@ -26,6 +26,7 @@ export const SCENES: readonly {
   { id: 'fight_held', tick: 2512 },
   { id: 'fight_bounce', tick: 2512 },
   { id: 'fight_unpaid', tick: 2500 },
+  { id: 'fights_many', tick: 2427 },
   { id: 'artery', tick: 2400 },
   { id: 'artery_colours', tick: 2400 },
   { id: 'badges', tick: 2400 },

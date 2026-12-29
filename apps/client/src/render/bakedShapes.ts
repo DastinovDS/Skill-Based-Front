@@ -279,7 +279,7 @@ export function helmetBackSpec(
   };
 }
 
-/** The outline of the dome of a big helmet: a little heavier than that of a chip. */
+/** The outline of the dome of a big helmet: a little heavier than that of a small one. */
 const BIG_EDGE = HELMET_ENGRAVED.spent.edge * 1.15;
 
 /** The box of the charge fill: the dome and a margin; its bottom is the bottom of the dome plus 1. */
@@ -486,7 +486,7 @@ function badgeTextStyle(size: number, color: number): TextStyle {
  * An advantage or disadvantage badge (#791, variant 8 "Chevrons" of #776, ui-style 32): up to
  * three chevrons tell the count by strokes (green up, red down), each with a dark outline under it
  * (3:1 on every terrain); above three one chevron and the number, "9+" above nine. The key is
- * bounded: direction, the count capped (`badgeCount`), the size (the map or a chip).
+ * bounded: direction, the count capped (`badgeCount`), the size (the map or a line-up).
  */
 export function chevronBadgeSpec(dir: BadgeDir, count: number, size: number): BakeSpec {
   const n = badgeCount(count);

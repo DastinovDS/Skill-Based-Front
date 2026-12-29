@@ -13,11 +13,15 @@ const OUT = join(
   process.env['SHOTS_LABEL'] ?? 'current',
 );
 
-/** Fog on a convex map, fog and curved borders on a geography map, fights running. */
+/**
+ * Fog on a convex map, fog and curved borders on a geography map, fights, and the worst case of them:
+ * twelve of twelve units a side that go on (`dev-play`, #1077).
+ */
 const SCENES = [
   { id: 'snapshot_fog', tick: 300 },
   { id: 'forts_geo', tick: 1200 },
   { id: 'fights', tick: 400 },
+  { id: 'fights_many', tick: 2427 },
 ] as const;
 
 /** How long the frames are counted, ms. */
@@ -73,6 +77,7 @@ for (const scene of SCENES) {
         longest: within.reduce((max, [, duration]) => Math.max(max, duration), 0),
       };
     }, readyMs + 1000);
+    await page.locator('body').dispatchEvent('dev-play');
     const frames = await page.evaluate(
       (ms) =>
         new Promise<number[]>((resolve) => {
