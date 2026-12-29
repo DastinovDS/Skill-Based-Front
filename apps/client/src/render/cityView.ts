@@ -3,12 +3,14 @@ import type { EventMsg, MapFile, NodeView, PlayerId, SnapshotMsg } from '../prot
 import type { BuildingRules } from './renderRules.ts';
 import { cityRadius, ringRadius, vpBadgeAt, showsBarracks } from './cityLayout.ts';
 import {
-  BUILD_BOOST,
   BUILD_PAY,
+  BUILD_WORK,
   BUILDING,
   CAPITAL_RADIUS,
   CAPTURE,
   FOUNDATION,
+  JUMP_STEP_S,
+  LOZENGE,
   NODE_RADIUS,
   PROVINCE,
   VP,
@@ -25,12 +27,13 @@ import { capacityPulse, type CapacityPulse } from './capacityPulse.ts';
 import { EaseTween } from './tween.ts';
 import { beaconPulse } from './alertLayout.ts';
 import { cityDues, rallyDues } from '../hud/rallyDue.ts';
-import { buildProgress, lozengeRow, lozengeRowY, type BuildProgress } from './pieceLayout.ts';
+import { buildProgress, lozengeRow, lozengeRowY } from './pieceLayout.ts';
 import {
   BUILDING_KINDS,
   buildingSeats,
+  chargeRow,
+  type StoreRow,
   chooseEnds,
-  owedRow,
   standAt,
   type BuildingKind,
   type BuildingSeat,
@@ -60,23 +63,13 @@ import {
   vpBadgeSpec,
   type CityKind,
 } from './bakedShapes.ts';
-import {
-  buildingSpec,
-  chargeSpec,
-  doneRingSpec,
-  iconBackSpec,
-  iconFillSpec,
-  iconFrontSpec,
-  iconHeadSpec,
-  iconSpan,
-  owedSpec,
-  warehouseMarksSpec,
-  type IconLook,
-} from './pieceShapes.ts';
+import { buildingSpec, warehouseMarksSpec } from './pieceShapes.ts';
 import { easeEngrave } from '../theme/tokens.ts';
 import { pieceFamily, usePieceFont } from './pieceFont.ts';
 import { PaymentLog, payShow, type Payment, type PayShow } from './buildPay.ts';
 import { buildTicksShow, drawBuildTicks } from './buildTicks.ts';
+import { dueAlpha, finishShow, stopShow, strikeShow, strokesOf } from './buildWork.ts';
+import { BuildView, FLYING, flyingSpec } from './buildView.ts';
 
 /** A build of a building (barracks, factory) in an own city, as the snapshot gives it. */
 interface BuildingBuild {
@@ -93,6 +86,8 @@ interface BuildingBuild {
 /** What a building of a city shows. */
 interface BuildingState {
   readonly built: boolean;
+  /** The charges it costs in this match (0: not known). */
+  readonly cost: number;
   readonly build: BuildingBuild | null;
   /**
    * The view says whether the city has it (`false`/`true`), not `null` ("not adjacent", DEC-31):
@@ -164,46 +159,36 @@ function stateKey(s: CityState): string {
 /** The sprites of one building (barracks, factory) of a city, and its build. */
 interface BuildingSlot {
   readonly kind: BuildingKind;
-  /** The node of its city. */
+  /** The node of its city, and the owner of it in the snapshot drawn. */
   readonly node: number;
-  /** At the icon's seat; a build is scaled to its size from the menu's 26-unit box. */
+  owner: PlayerId | null;
+  /** The building that stands, at the icon's seat. */
   readonly root: Container;
-  /** The building that stands, or the ground of a build. */
   readonly back: BakedSprite;
-  /** The fill of a build's time, shown from the bottom by a crop. */
-  readonly fill: BakedSprite;
-  /** The ivory head line of the fill. */
-  readonly head: BakedSprite;
-  /** The outline of a build. */
-  readonly front: BakedSprite;
-  /** The ring that opens from an icon just built. */
-  readonly ring: BakedSprite;
-  /** The owed charges of a build, one lozenge each, beside the icon (hollow owed, solid paid). */
-  readonly row: Container;
-  /** The lozenges of a payment that run into the icon (#872), over the row. */
-  readonly loose: Container;
-  /** The middle of the icon now (css px, in the yard of its city) and its size. */
+  /** The build at work (#1078), made with the first one. */
+  work: BuildView | null;
+  /** The middle of the building now (css px, in the yard of its city). */
   at: Point;
-  size: number;
-  /** The lozenges of the build now, in payment order (`null`: none). */
-  owed: readonly Point[] | null;
+  /** Its charges over the roof, in payment order. */
+  row: readonly Point[];
   /** The build under way (`null`: none), its colour and side. */
   build: BuildingBuild | null;
   color: number;
   /** The owner's look the icon was built with (`null`: not built), to cross-fade a capture. */
   builtKey: string | null;
-  /** The fade of the ring once the build is done (`null`: none). */
-  done: EaseTween | null;
-  /** The corner ticks round a building just finished (#972), and ms since the finish (`null`: none). */
+  /** The corner ticks round a building just finished (#972). */
   readonly ticks: Graphics;
-  tickMs: number | null;
   tickKey: string;
+  /** Ms since the last stroke of a build that ended (`null`: nothing of the finish is left). */
+  doneMs: number | null;
+  /** Ms since a capture stopped the build, negative while the winner walks in (`null`: none). */
+  stopMs: number | null;
   /** The quiet ink-in of an enemy building the view just turned on (#972; `null`: none). */
   ink: EaseTween | null;
   /** The owner of the city when the view last said it has no such building (`null`: not so). */
   off: PlayerId | null;
-  /** The payment in motion now and the cost it was laid out for (`null`: none). */
-  pay: { show: PayShow; cost: number } | null;
+  /** The payment in motion now (`null`: none). */
+  pay: PayShow | null;
 }
 
 /**
@@ -211,9 +196,6 @@ interface BuildingSlot {
  * build of a dozen charges paid one by one).
  */
 const PAY_HORIZON_MS = 4000;
-
-/** The size a row lozenge, a flying or a popping charge is baked at: the largest it is drawn. */
-const CHARGE_BAKED = 1 + BUILD_PAY.pop;
 
 /** The foundation under the barracks of a recruiting city (#1005, D2). */
 interface Piece {
@@ -232,15 +214,15 @@ interface Piece {
  * capital star, the capacity ring (a solid ink arc per own unit standing there, two hairlines per
  * free place), the warehouse as a row of lozenges under the ring (57u), the barracks and the
  * factory as the city menu's own icons at the two ends of the city's name (#1065, C "Title"; own, and
- * an enemy's next to an own node, DEC-31), a build in progress as a plan with a row of owed charges
- * beside it (57k), then the icon filling with the build time, the recruit queue as a foundation of
+ * an enemy's next to an own node, DEC-31), a build at work as a dark building under its owed charges,
+ * then under a hammer (#1078, C "Hammer", `buildView.ts`), the recruit queue as a foundation of
  * sockets under the barracks (#1005, D2 "Foundation": a made unit drops from it into the capacity
  * ring) and the gilt VP lozenge. The capacity is public and exact (DEC-22).
  *
  * A province (`kind = province`, DEC-23) is a small dot instead of a body, with the capacity ring.
  *
  * Every shape is a baked sprite (`bakedShapes.ts`, `pieceShapes.ts`, `SpriteCache`), one texture per
- * look with a bounded key; the fill of a building icon is a crop of one baked fill and the unit under
+ * look with a bounded key; the wall of a building at work is a crop of one baked solid and the unit under
  * way a baked cell scaled from its left, so they grow continuously without new textures. `destroy()`
  * releases every object.
  */
@@ -290,13 +272,15 @@ export class CityView {
   private readonly vpStyle: TextStyle;
   /** The render tick of the frame (fractional): the build time fills by it. */
   private tick = 0;
+  /** The snapshot drawn did not follow the one before it (`JUMP_STEP_S`). */
+  private jumped = false;
   /** Set after the first snapshot: a body that changes after it (a capture) cross-fades. */
   private warm = false;
   /** The bodies that were just replaced, fading out over the new ones (#508). */
   private readonly fading: { sprite: Container; tween: EaseTween; hold: number }[] = [];
   /** How long (ms) a captured city keeps its old body before it fades: the winner's walk (#856). */
   private captureDelays: ReadonlyMap<number, number> = new Map();
-  /** The buildings whose build is running or whose done effect plays: stepped every frame. */
+  /** The buildings with a build, or with the finish or the stop of one: stepped every frame. */
   private readonly moving = new Set<BuildingSlot>();
   /** The own `build_paid` of the events (#872). */
   private readonly payLog: PaymentLog;
@@ -386,41 +370,25 @@ export class CityView {
   }
 
   private buildingSlot(yard: Container, kind: BuildingKind, node: number): BuildingSlot {
-    const sprites = this.screenSprites;
-    const row = yard.addChild(new Container({ label: `owed-${kind}`, visible: false }));
     const root = yard.addChild(new Container({ label: `building-${kind}`, visible: false }));
-    const back = root.addChild(sprites.sprite());
-    const fill = root.addChild(sprites.sprite());
-    const head = root.addChild(sprites.sprite(iconHeadSpec(kind)));
-    const front = root.addChild(sprites.sprite());
-    fill.visible = false;
-    head.visible = false;
-    const loose = yard.addChild(new Container({ label: `pay-${kind}`, visible: false }));
-    const ring = yard.addChild(sprites.sprite(doneRingSpec(10)));
-    ring.label = `building-ring-${kind}`;
-    ring.visible = false;
+    const back = root.addChild(this.screenSprites.sprite());
     const ticks = yard.addChild(new Graphics({ label: `building-ticks-${kind}`, visible: false }));
     return {
       kind,
       node,
+      owner: null,
       root,
       back,
-      fill,
-      head,
-      front,
-      ring,
-      row,
-      loose,
+      work: null,
       at: { x: 0, y: 0 },
-      size: BUILDING.size,
-      owed: null,
+      row: [],
       build: null,
       color: YOU,
       builtKey: null,
-      done: null,
       ticks,
-      tickMs: null,
       tickKey: '',
+      doneMs: null,
+      stopMs: null,
       ink: null,
       off: null,
       pay: null,
@@ -489,7 +457,7 @@ export class CityView {
   }
 
   setOwners(owners: readonly (PlayerId | null)[]): void {
-    const none: BuildingState = { built: false, build: null, known: false };
+    const none: BuildingState = { built: false, cost: 0, build: null, known: false };
     owners.forEach((owner, id) => {
       this.set(id, {
         owner,
@@ -554,7 +522,11 @@ export class CityView {
     }
     const sizes = this.radii.join();
     if (this.tick < base.tick - 1) this.tick = base.tick;
+    // A replay scrubbed or a reconnect: no build is seen to end or to stop, what was ending is over.
+    const step = base.tick - this.baseTick;
+    this.jumped = step < 0 || step > JUMP_STEP_S * this.tickHz;
     this.baseTick = base.tick;
+    if (this.jumped) for (const slot of this.moving) this.settleSlot(slot);
     // #930, W4: the walks the CP will pay, the nearest first, as the CP gauge earmarks them.
     const dues =
       unitTicks === null
@@ -672,7 +644,12 @@ export class CityView {
       const moved = BUILDING_KINDS.some(
         (kind) => was?.[kind].inner !== now?.[kind].inner || was?.[kind].dir !== now?.[kind].dir,
       );
-      if (state === null || !moved) return;
+      if (state === null) return;
+      if (!moved) {
+        // The store row of the city grew or shrank with the zoom: the charges over a roof keep off it.
+        for (const kind of BUILDING_KINDS) this.placeWork(id, state, kind);
+        return;
+      }
       this.placeBuildings(id, state);
       this.drawRecruits(id, state, this.selected === id);
     });
@@ -775,7 +752,6 @@ export class CityView {
       const list = this.paying.get(slot);
       if (list === undefined) this.paying.set(slot, [payment]);
       else list.push(payment);
-      this.moving.add(slot);
     }
   }
 
@@ -859,11 +835,13 @@ export class CityView {
         // The server sends these only where they may be seen (DEC-31: an enemy's next to an own node).
         barracks: {
           built: showsBarracks(node.has_barracks, buildings !== null),
+          cost: buildings?.barracks.charges ?? 0,
           build: barracksBuild,
           known: node.has_barracks !== null && buildings !== null,
         },
         factory: {
           built: node.factory === true,
+          cost: buildings?.factory.charges ?? 0,
           build: factoryBuild,
           known: node.factory !== null,
         },
@@ -927,8 +905,8 @@ export class CityView {
   }
 
   /**
-   * Once per frame, by `dtMs` of real time: fades the replaced bodies out, fills the icons whose
-   * build runs by the render tick, plays the end of a build and eases the recruits' fill.
+   * Once per frame, by `dtMs` of real time: fades the replaced bodies out, moves the
+   * builds by the render tick, plays the end of a build and eases the recruits' fill.
    */
   advance(dtMs: number): void {
     for (let i = this.fading.length - 1; i >= 0; i--) {
@@ -954,19 +932,11 @@ export class CityView {
         this.moving.delete(slot);
         continue;
       }
-      this.stepTicks(slot, dtMs);
       this.stepInk(slot, dtMs);
-      if (slot.done !== null) {
-        this.stepDone(slot, dtMs);
-      } else if (slot.build !== null) {
-        const paying = this.showBuild(slot, slot.build);
-        // A build that owes charges stands still between its payments.
-        if (!paying && (slot.build.doneTick === null || slot.build.owed > 0)) {
-          this.moving.delete(slot);
-        }
-      } else if (!this.lingers(slot)) {
-        this.moving.delete(slot);
-      }
+      this.stepDone(slot, dtMs);
+      this.stepStop(slot, dtMs);
+      if (slot.build !== null) this.showBuild(slot, slot.build);
+      else if (!this.lingers(slot)) this.moving.delete(slot);
     }
     this.drawFlights();
     for (const id of this.stirring) {
@@ -1132,93 +1102,114 @@ export class CityView {
 
   /**
    * The buildings of a city: the barracks and the factory as the menu's icons at the ends of its
-   * name, standing (the side's colour) or being built (a plan while charges are owed, then filling
-   * with the build time). A captured city's icons cross-fade to the new owner with its body.
+   * name, standing (the side's colour) or being built (`BuildView`). A captured city's icons
+   * cross-fade to the new owner with its body; a build a capture stops goes grey and sinks.
    */
   private placeBuildings(id: number, state: CityState): void {
     const slots = this.buildings[id];
-    if (slots === undefined) return;
     const seats = this.seats[id];
-    if (seats === undefined) return;
+    if (slots === undefined || seats === undefined) return;
     const kinds = this.kindsOf(id, state);
     const enemy = this.kindOf(state.owner) === 'enemy';
     const color = this.colours[enemy ? otherPlayer(this.me) : this.me];
+    // What changes before the eyes of the player; the first picture and a jump show the state at once.
+    const live = this.warm && !this.jumped;
     for (const kind of BUILDING_KINDS) {
       const slot = slots[kind];
       const { build, known } = state.buildings[kind];
       const wasBuilding = slot.build !== null;
+      const captured = slot.owner !== state.owner;
+      slot.owner = state.owner;
       const shown = kinds.includes(kind);
-      slot.root.visible = shown;
-      slot.row.visible = false;
-      slot.loose.visible = false;
+      slot.root.visible = shown && build === null;
       if (!shown) {
         slot.build = null;
-        slot.done = null;
+        // Only a capture stops a build: it goes with its city, once the winner has walked in (#856).
+        const stops = wasBuilding && captured && live;
+        if (captured || slot.stopMs === null) this.settleSlot(slot);
+        if (stops && slot.work !== null) {
+          slot.stopMs = reducedMotion() ? 0 : -(this.captureDelays.get(id) ?? 0);
+          slot.work.root.visible = true;
+          this.moving.add(slot);
+        }
         slot.builtKey = null;
-        slot.owed = null;
-        slot.ring.visible = false;
-        this.stopLingering(slot);
         // The view says there is none (not "unknown"): when it turns on, the icon inks in (#972).
         slot.off = known && state.owner !== null ? state.owner : null;
-        this.moving.delete(slot);
-        continue;
-      }
-      // A build in motion is one size up (#972): it grows outward and up from its seat.
-      slot.size = BUILDING.size * (build === null ? 1 : BUILD_BOOST.size);
-      slot.at = standAt(kind, seats[kind], slot.size);
-      slot.root.position.set(slot.at.x, slot.at.y);
-      // A building that stands is baked at its size, a build in the box of the menu's icon.
-      slot.root.scale.set(build === null ? 1 : slot.size / BUILDING.box);
-      slot.color = color;
-      if (build === null) {
-        slot.build = null;
-        slot.owed = null;
-        const key = `${String(color)}:${enemy ? 'e' : 'o'}`;
-        if (slot.builtKey !== null && slot.builtKey !== key && this.warm && !reducedMotion()) {
-          this.ghostIcon(id, slot);
-        }
-        slot.builtKey = key;
-        slot.back.set(buildingSpec(kind, color, enemy));
-        slot.front.set(null);
-        slot.front.visible = false;
-        slot.fill.visible = false;
-        slot.head.visible = false;
-        // A build that ends here: a ring opens from the icon (57k) and four corner ticks stand
-        // round it for 3 s (#972, V12); under "less motion" the ticks stand still and there is no ring.
-        if (wasBuilding && this.warm) {
-          slot.tickMs = 0;
-          slot.tickKey = '';
-          slot.ink = null;
-          slot.root.alpha = 1;
-          this.moving.add(slot);
-          this.stepTicks(slot, 0);
-          if (!reducedMotion()) {
-            slot.done = new EaseTween(0, BUILD_PAY.done.ms);
-            slot.done.setTarget(1);
-            slot.ring.position.set(slot.at.x, slot.at.y);
-            this.stepDone(slot, 0);
-          }
-        } else if (enemy && slot.off === state.owner && this.warm && !reducedMotion()) {
-          // The view turned an enemy building on (DEC-31): a quiet ink-in, nothing else (#972).
-          slot.ink = new EaseTween(0, BUILD_BOOST.inkInMs);
-          slot.ink.setTarget(1);
-          slot.root.alpha = 0;
-          this.moving.add(slot);
-        }
-        slot.off = null;
         if (!this.lingers(slot)) this.moving.delete(slot);
         continue;
       }
-      slot.builtKey = null;
-      slot.done = null;
+      slot.color = color;
+      if (build !== null) {
+        this.settleSlot(slot);
+        slot.build = build;
+        slot.builtKey = null;
+        slot.off = null;
+        this.placeWork(id, state, kind);
+        this.moving.add(slot);
+        continue;
+      }
+      slot.build = null;
+      slot.at = standAt(kind, seats[kind], BUILDING.size);
+      slot.root.position.set(slot.at.x, slot.at.y);
+      const key = `${String(color)}:${enemy ? 'e' : 'o'}`;
+      if (slot.builtKey !== null && slot.builtKey !== key && this.warm && !reducedMotion()) {
+        this.ghostIcon(id, slot);
+      }
+      slot.builtKey = key;
+      slot.back.set(buildingSpec(kind, color, enemy));
+      if (wasBuilding && !captured && live) {
+        // The last stroke (#1078): the flash and the burst, and four corner ticks for 3 s (#972, V12);
+        // under "less motion" the building stands at once and the ticks stand still.
+        this.settleSlot(slot);
+        slot.doneMs = 0;
+        slot.tickKey = '';
+        this.moving.add(slot);
+      } else if (wasBuilding || captured || slot.stopMs !== null) {
+        this.settleSlot(slot);
+      } else if (enemy && slot.off === state.owner && live && !reducedMotion()) {
+        // The view turned an enemy building on (DEC-31): a quiet ink-in, nothing else (#972).
+        slot.ink = new EaseTween(0, BUILD_WORK.inkInMs);
+        slot.ink.setTarget(1);
+        slot.root.alpha = 0;
+        this.moving.add(slot);
+      }
       slot.off = null;
-      this.stopLingering(slot);
-      slot.ring.visible = false;
-      slot.build = build;
-      this.showBuild(slot, build);
-      if (build.doneTick !== null && build.owed === 0) this.moving.add(slot);
-      else this.moving.delete(slot);
+      this.stepDone(slot, 0);
+      if (!this.lingers(slot)) this.moving.delete(slot);
     }
+  }
+
+  /** Where the build of a building of city `id` stands and its charges hang (nothing without a build). */
+  private placeWork(id: number, state: CityState, kind: BuildingKind): void {
+    const slot = this.buildings[id]?.[kind];
+    const seats = this.seats[id];
+    const yard = this.yards[id];
+    if (slot === undefined || seats === undefined || yard === undefined) return;
+    const { build } = slot;
+    if (build === null) return;
+    slot.at = standAt(kind, seats[kind], BUILD_WORK.size);
+    const costs = {
+      barracks: state.buildings.barracks.cost,
+      factory: state.buildings.factory.cost,
+    };
+    costs[kind] = buildProgress(build.owed, build.price, null, 0, 0).cost;
+    slot.row = chargeRow(kind, seats, costs, this.storeRow(id, state));
+    slot.work ??= new BuildView(yard, kind, this.screenSprites);
+    slot.work.place(seats[kind], slot.at, slot.row);
+    this.showBuild(slot, build);
+  }
+
+  /** The store row of a city in the px of its yard. */
+  private storeRow(id: number, state: CityState): StoreRow {
+    const xs = lozengeRow(state.warehouse === null ? 0 : (state.warehouseCap ?? state.warehouse));
+    const last = xs[xs.length - 1];
+    if (last === undefined) return { reach: 0, foot: Number.NEGATIVE_INFINITY };
+    const half = (LOZENGE.casing * Math.SQRT2) / 2;
+    const radius = this.radiusOf(id);
+    return {
+      reach: (last + half) * this.cameraScale,
+      foot: (lozengeRowY(radius) + half - captionTop('city', radius)) * this.cameraScale,
+    };
   }
 
   /** The old look of an icon whose city changed hands stays over the new one, then fades with the body. */
@@ -1237,93 +1228,35 @@ export class CityView {
   }
 
   /**
-   * A building being built at the render tick: the plan or the fill, and the row of owed charges
-   * beside it; while a payment moves (#872), the charges still in the air stay owed on the row, the
-   * landed ones pop and, paid in full, run into the icon. Returns whether a payment moves.
+   * A build at the render tick: its charges over the roof while any is owed, then the hammer. While a
+   * payment moves (#872), the charges still in the air stay owed, the landed ones pop and, paid in
+   * full, run into the building as the hammer comes.
    */
-  private showBuild(slot: BuildingSlot, build: BuildingBuild): boolean {
-    const { kind } = slot;
+  private showBuild(slot: BuildingSlot, build: BuildingBuild): void {
     const told = buildProgress(build.owed, build.price, build.doneTick, build.total, this.tick);
     const payments = this.paying.get(slot);
-    const show =
+    const pay =
       payments === undefined
         ? null
         : payShow(payments, told.cost, this.tick, this.baseTick, this.tickHz);
-    slot.pay = show === null ? null : { show, cost: told.cost };
-    const progress =
-      show === null || show.hidden === 0
-        ? told
-        : { cost: told.cost, paid: Math.max(0, told.paid - show.hidden), time: 0, running: false };
-    const look: IconLook = progress.running ? 'rising' : 'plan';
-    slot.back.set(iconBackSpec(kind, look));
-    slot.front.set(iconFrontSpec(kind, look));
-    slot.front.visible = true;
-    const { top, bottom } = iconSpan(kind);
-    const height = bottom - top;
-    slot.fill.set(iconFillSpec(kind, slot.color));
-    const shown = progress.running ? progress.time : 0;
-    slot.fill.visible = shown > 0;
-    if (shown > 0) slot.fill.cropBottom(shown * height);
-    slot.head.visible = shown > 0 && shown < 1;
-    slot.head.position.set(0, bottom - shown * height);
-    const seat = this.seats[slot.node]?.[kind];
-    slot.owed = seat === undefined ? null : owedRow(seat, progress.cost);
-    this.showRow(slot, progress, show);
-    return payments !== undefined;
-  }
-
-  /**
-   * The row of owed charges by the icon (the menu's price row): hollow while owed, solid when paid,
-   * a landed one popping (#872); once the time runs the row is gone and, in the moment the build is
-   * paid in full, the lozenges run into the icon.
-   */
-  private showRow(slot: BuildingSlot, progress: BuildProgress, show: PayShow | null): void {
-    const { row, loose, owed } = slot;
-    const spots = owed ?? [];
-    const rowOn = owed !== null && !progress.running && spots.length > 0;
-    row.visible = rowOn;
-    if (rowOn) {
-      while (row.children.length < spots.length) row.addChild(this.screenSprites.sprite());
-      row.children.forEach((child, j) => {
-        const sprite = child as BakedSprite;
-        const at = spots[j];
-        sprite.visible = at !== undefined;
-        if (at === undefined) return;
-        sprite.set(owedSpec(j < progress.paid, slot.color, CHARGE_BAKED));
-        sprite.position.set(at.x, at.y);
-        sprite.scale.set((show?.pops.get(j) ?? 1) / CHARGE_BAKED);
-      });
-    }
-    const marks: { at: Point; scale: number }[] = [];
-    const run = show?.run ?? null;
-    if (owed !== null && run !== null) {
-      run.forEach((q, j) => {
-        const p = spots[j];
-        if (p === undefined || q >= 1) return;
-        marks.push({
-          at: { x: p.x + (slot.at.x - p.x) * q, y: p.y + (slot.at.y - p.y) * q },
-          scale: 1 - BUILD_PAY.run.shrink * q,
-        });
-      });
-    }
-    loose.visible = marks.length > 0;
-    if (marks.length === 0) return;
-    const spec = chargeSpec(slot.color, CHARGE_BAKED);
-    while (loose.children.length < marks.length) loose.addChild(this.screenSprites.sprite());
-    loose.children.forEach((child, i) => {
-      const sprite = child as BakedSprite;
-      const mark = marks[i];
-      sprite.visible = mark !== undefined;
-      if (mark === undefined) return;
-      sprite.set(spec);
-      sprite.position.set(mark.at.x, mark.at.y);
-      sprite.scale.set(mark.scale / CHARGE_BAKED);
+    slot.pay = pay;
+    const hidden = pay?.hidden ?? 0;
+    const reduced = reducedMotion();
+    const working = told.running && hidden === 0;
+    slot.work?.show({
+      color: slot.color,
+      paid: Math.max(0, told.paid - hidden),
+      due: told.paid < told.cost ? told.paid : null,
+      dueAlpha: dueAlpha(this.tick, this.tickHz, reduced),
+      pops: pay?.pops ?? null,
+      strike: working ? strikeShow(told.time, strokesOf(build.total, this.tickHz), reduced) : null,
+      run: pay?.run ?? 1,
     });
   }
 
   /**
    * The charges in the air (#872): each from its place in the warehouse row, or from the own group
-   * standing in the city, to its lozenge on the row by the icon, along an arc up (the plan ribbon's
+   * standing in the city, to its lozenge over the roof, along an arc up (the plan ribbon's
    * flight language, #851), going from the warehouse size to the row's.
    */
   private drawFlights(): void {
@@ -1332,12 +1265,9 @@ export class CityView {
     const k = captionScale(this.cameraScale);
     for (const slot of this.yardLayer.visible ? this.paying.keys() : []) {
       const pay = slot.pay;
-      const owed = slot.owed;
       const city = this.map.nodes[slot.node];
-      if (pay === null || owed === null || city === undefined || pay.show.flights.length === 0) {
-        continue;
-      }
-      for (const flight of pay.show.flights) {
+      if (pay === null || city === undefined || pay.flights.length === 0) continue;
+      for (const flight of pay.flights) {
         const key = `${String(flight.payment.tick)}:${String(slot.node)}:${slot.kind}:${String(flight.k)}`;
         live.add(key);
         let from = this.flightFrom.get(key);
@@ -1350,7 +1280,7 @@ export class CityView {
           from = { x: at.x, y: at.y };
           this.flightFrom.set(key, from);
         }
-        const slotAt = owed[flight.j];
+        const slotAt = slot.row[flight.j];
         if (slotAt === undefined) continue;
         const p = this.yardPoint(slot.node, slotAt);
         const q = flight.q;
@@ -1362,9 +1292,9 @@ export class CityView {
           this.flightSprites.push(sprite);
         }
         used++;
-        sprite.set(chargeSpec(slot.color, CHARGE_BAKED));
+        sprite.set(flyingSpec(slot.color));
         sprite.position.set(x, y);
-        sprite.scale.set((1 + (k - 1) * q) / CHARGE_BAKED);
+        sprite.scale.set((1 + (FLYING.landed * k - 1) * q) / FLYING.baked);
         sprite.visible = true;
       }
     }
@@ -1375,50 +1305,67 @@ export class CityView {
     for (const key of this.flightFrom.keys()) if (!live.has(key)) this.flightFrom.delete(key);
   }
 
-  /** The end of a build: a ring opens from the icon (`BUILD_PAY.done`) and fades. */
-  private stepDone(slot: BuildingSlot, dtMs: number): void {
-    const done = slot.done;
-    if (done === null) return;
-    const q = done.step(dtMs);
-    const { from, grow } = BUILD_PAY.done;
-    slot.ring.visible = q < 1;
-    slot.ring.scale.set((from * slot.size + grow * q) / 10);
-    slot.ring.alpha = 1 - q;
-    if (!done.active) {
-      slot.done = null;
-      slot.ring.visible = false;
-      if (!this.lingers(slot)) this.moving.delete(slot);
-    }
-  }
-
-  /** Something of the finish still moves: the corner ticks or the ink-in. */
+  /** Something of a finish, a stop or an ink-in still moves. */
   private lingers(slot: BuildingSlot): boolean {
-    return slot.tickMs !== null || slot.ink !== null || slot.done !== null;
+    return slot.doneMs !== null || slot.stopMs !== null || slot.ink !== null;
   }
 
-  private stopLingering(slot: BuildingSlot): void {
-    slot.tickMs = null;
+  /** Whatever of a building was ending is over: it shows the state of the snapshot. */
+  private settleSlot(slot: BuildingSlot): void {
+    slot.doneMs = null;
+    slot.stopMs = null;
     slot.ink = null;
     slot.root.alpha = 1;
+    slot.root.scale.set(1);
     slot.ticks.visible = false;
+    if (slot.build === null) {
+      slot.root.position.set(slot.at.x, slot.at.y);
+      slot.work?.hide();
+    }
   }
 
-  /** The corner ticks of a building just finished (#972), `dtMs` further on; redrawn only when they change. */
-  private stepTicks(slot: BuildingSlot, dtMs: number): void {
-    if (slot.tickMs === null) return;
-    slot.tickMs += dtMs;
-    const show = buildTicksShow(slot.tickMs, reducedMotion());
-    if (show === null) {
-      slot.tickMs = null;
-      slot.ticks.visible = false;
+  /**
+   * The finish of a build, `dtMs` further on: the building goes back to its size under the flash and
+   * the burst of the last stroke, the corner ticks (#972) stand round it and fade.
+   */
+  private stepDone(slot: BuildingSlot, dtMs: number): void {
+    if (slot.doneMs === null) return;
+    slot.doneMs += dtMs;
+    const reduced = reducedMotion();
+    const show = finishShow(slot.doneMs, reduced);
+    const size = show?.size ?? BUILDING.size;
+    const seat = this.seats[slot.node]?.[slot.kind];
+    const at = seat === undefined ? slot.at : standAt(slot.kind, seat, size);
+    slot.root.position.set(at.x, at.y);
+    slot.root.scale.set(size / BUILDING.size);
+    if (show === null) slot.work?.hide();
+    else slot.work?.finish(at, show);
+    const ticks = buildTicksShow(slot.doneMs, reduced);
+    slot.ticks.visible = ticks !== null;
+    if (ticks === null) {
+      slot.doneMs = null;
       return;
     }
-    slot.ticks.visible = true;
+    // The ticks stand round the building at its usual size: they never reach further over the name.
     slot.ticks.position.set(slot.at.x, slot.at.y);
-    const key = `${slot.size.toFixed(2)}:${show.alpha.toFixed(3)}:${show.grow.toFixed(3)}`;
+    const key = `${ticks.alpha.toFixed(3)}:${ticks.grow.toFixed(3)}`;
     if (key === slot.tickKey) return;
     slot.tickKey = key;
-    drawBuildTicks(slot.ticks, slot.size, show);
+    drawBuildTicks(slot.ticks, BUILDING.size, ticks);
+  }
+
+  /** A build a capture stopped, `dtMs` further on: without its colour it sinks and fades. */
+  private stepStop(slot: BuildingSlot, dtMs: number): void {
+    if (slot.stopMs === null) return;
+    slot.stopMs += dtMs;
+    if (slot.stopMs < 0) return;
+    const show = stopShow(slot.stopMs, reducedMotion());
+    if (show === null) {
+      slot.stopMs = null;
+      slot.work?.hide();
+      return;
+    }
+    slot.work?.stop(show.alpha, show.sink);
   }
 
   /** The quiet ink-in of an enemy building the view turned on (#972), `dtMs` further on. */
@@ -1452,7 +1399,7 @@ export class CityView {
     if (piece === null) {
       const view = new FoundationView(
         yard,
-        yard.getChildIndex(barracks.row),
+        yard.getChildIndex(barracks.root),
         city,
         this.screenSprites,
       );

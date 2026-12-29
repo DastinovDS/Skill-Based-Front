@@ -53,7 +53,7 @@ describe('paymentOf: the build_paid events of an own build', () => {
   });
 });
 
-describe('payShow: the flights, the pops and the run into the icon', () => {
+describe('payShow: the flights, the pops and the run into the building', () => {
   it('flies one charge per payment and keeps its lozenge owed until it lands', () => {
     // A factory of 4: one paid before, this one takes the second (index 1).
     const p = payment({ owed: 2 });
@@ -79,17 +79,14 @@ describe('payShow: the flights, the pops and the run into the icon', () => {
     expect(show.hidden).toBe(3);
   });
 
-  it('runs the lozenges into the icon after the last one of the full payment lands', () => {
+  it('runs the lozenges into the building together after the last one of the full payment lands', () => {
     const p = payment({ warehouse: 1, units: 1, owed: 0 });
     const landed = pay.flightMs + pay.staggerMs;
     expect(payShow([p], 4, at(landed - 1), 100, HZ).run).toBeNull();
     const into = payShow([p], 4, at(landed + run.ms / 2), 100, HZ);
     expect(into.hidden).toBe(0);
-    expect(into.run).toHaveLength(4);
-    const q = into.run ?? [];
-    // Staggered: the first lozenge leads.
-    expect(q[0]).toBeGreaterThan(q[3] ?? 1);
-    expect(payShow([p], 4, at(paymentSpan(p, 4) + 1), 100, HZ).run).toBeNull();
+    expect(into.run).toBeCloseTo(0.5, 5);
+    expect(payShow([p], 4, at(paymentSpan(p) + 1), 100, HZ).run).toBeNull();
   });
 
   it('does not move a payment the snapshot drawn does not hold yet, nor before or after its time', () => {

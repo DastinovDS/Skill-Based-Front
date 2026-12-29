@@ -375,11 +375,8 @@ export const HELMET_ENGRAVED = {
  * on a dark casing with a fine ink edge, dark openings; own under level rules that close up towards
  * the ground, the opponent's under rules at 45 degrees with an inner contour. In px of the icon box.
  *
- * A build (V12, #972): one that owes charges is a `plan` (a half-dark ground, a dotted ink outline)
- * with a `row` of lozenges outward from it; one whose time runs fills from its base in the owner's
- * colour behind an ivory head line (`head`) over faint bed joints (`joint`, `rule` apart) in the menu
- * icon's outline (`ink` on `casing`). The numbers of the finish and of the barracks' foundation are
- * for an icon of `ref` px.
+ * `casing` is the width of the dark casing in the boxes that keep clear of an icon (`iconBox`); the numbers of
+ * the corner ticks and of the barracks' foundation are for an icon of `ref` px.
  */
 export const BUILDING = {
   box: 26,
@@ -402,23 +399,20 @@ export const BUILDING = {
     inner: { width: 0.8, alpha: 0.9 },
     flag: { pole: 1.4, casing: 0.7, line: 0.8 },
   },
-  rule: 2.6,
   casing: 4.2,
-  casingAlpha: 0.9,
-  ink: 2.1,
   /** Half the drawn extent of an icon, casing included, as a share of its box. */
   half: 0.44,
-  plan: { plateAlpha: 0.62, casingAlpha: 0.5, dash: 2.2, line: 1.5, lineAlpha: 0.9 },
-  joint: { width: 0.55, alpha: 0.5 },
-  head: { width: 1.2 },
-  row: { from: 27.5, pitch: 9.4, over: 7.6, apart: 6 },
 } as const;
 /**
+ * A snapshot further on than this (seconds) from the last one drawn, or an earlier one, is a jump (a
+ * replay scrubbed, a reconnect): its captures do not flood and no build is seen to end or to stop.
+ */
+export const JUMP_STEP_S = 2;
+/**
  * The payment of a build (57k, #872): a charge flies `flightMs` from the warehouse or the group to
- * its lozenge on the row by the icon on an arc `lift` high, the charges of one `build_paid`
- * `staggerMs` apart; landed, the lozenge pops by `pop` over `popMs`. Paid in full, the lozenges run
- * into the icon over `run.ms`, `run.staggerMs` apart, shrinking by `run.shrink`. A finished build
- * opens a ring from the icon (`done`: `ms`, from `from` of the icon's size, growing by `grow` units).
+ * its lozenge over the roof on an arc `lift` high, the charges of one `build_paid` `staggerMs`
+ * apart; landed, the lozenge pops by `pop` over `popMs`. Paid in full, the lozenges run into the
+ * building together over `run.ms`, shrinking by `run.shrink` and fading as the hammer comes.
  */
 export const BUILD_PAY = {
   flightMs: 450,
@@ -426,15 +420,52 @@ export const BUILD_PAY = {
   staggerMs: 150,
   popMs: 220,
   pop: 0.3,
-  run: { ms: DURATION.buildRun, staggerMs: 60, shrink: 0.6 },
-  done: { ms: 600, from: 0.42, grow: 10, casing: 3, width: 1 },
+  run: { ms: DURATION.buildRun, shrink: 0.4 },
 } as const;
 /**
- * The build in motion, one size up (#972, V12 "Toast", ui-style 75): while a barracks or a factory is
- * built the icon is `size` times larger (it grows outward and up from its seat); the opponent's view
- * turning a building on inks the icon in over `inkInMs` (a quiet finish, no toast for the opponent).
+ * A build at work (#1078, C "Hammer", ui-style 82; mockup `build-by-name.html`), css px. The
+ * building is `size` px while it is built (it grows outward and up from its seat): dark, its edge in
+ * ink (`edge`, `opening`: the door and the windows of one that waits), ruled with the `hatch` of
+ * "still to come" once its time runs, the wall solid up to an ivory line `head` wide (px of the icon box).
+ *
+ * `charges`: the owed charges in a row over the roof, lozenges `side` across, `pitch` apart, the
+ * middle one `over` px above the ground line and the others `arc` px lower per square of the
+ * distance; the row moves outward by at most `clear.most` px to keep `clear.air` off the store row
+ * of its city, and `clear.apart` off the row of the other building of the same end. `due`: the dot in
+ * the next charge due, breathing by the match clock.
+ *
+ * `beatMs`: a stroke of the hammer; its phases are shares of the beat (`strike`): the head lies on the
+ * work until `rest`, is lifted until `lifted`, falls from `falls`, and turns from `down` by `swing`
+ * radians; the wall takes `rise` to grow by its course and the sparks last `sparks`. `hand`: the end
+ * of the handle from the place it hits (outward, up).
+ *
+ * `finish`: the building goes back to its usual size over `shrinkMs` under an ivory flash (`flash`,
+ * `flashMs`) and the burst of the last stroke (`burstMs`). `stop`: a build a capture ends turns
+ * `color`, sinks by `sink` and fades over `ms` (`still`: how far gone it stands under "less motion").
+ * `inkInMs`: the opponent's view turning a building on (DEC-31).
  */
-export const BUILD_BOOST = { size: 1.25, inkInMs: 400 } as const;
+export const BUILD_WORK = {
+  size: 25,
+  edge: 1.35,
+  opening: { width: 1.1, alpha: 0.62 },
+  hatch: { pitch: 3.1, width: 1.05, alpha: 0.8 },
+  head: 1.7,
+  charges: {
+    side: 6,
+    pitch: 8.9,
+    over: { barracks: 26.5, factory: 24.5 },
+    arc: 1.1,
+    pad: 1.5,
+    clear: { air: 4, most: 11, apart: 1 },
+    due: { side: 0.42, low: 0.25, high: 0.85, still: 0.55, periodMs: 1800 },
+  },
+  beatMs: 1000,
+  strike: { rest: 0.1, lifted: 0.72, falls: 0.86, rise: 0.18, sparks: 0.22 },
+  hammer: { hand: { x: 13.2, y: 3.6 }, down: 0.02, swing: 0.5, still: 0.85 },
+  finish: { shrinkMs: 300, flash: 0.85, flashMs: 450, burstMs: 500 },
+  stop: { ms: 600, sink: 5, color: 0x8d8676, still: 0.4 },
+  inkInMs: 400,
+} as const;
 /**
  * The corner ticks round a building just finished (#972, V12, the B6 ticks of #949): four ivory L
  * ticks for `holdMs`, fading over `fadeMs`, `gap` clear of the icon's drawn extent, growing in from

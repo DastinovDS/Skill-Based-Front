@@ -1,9 +1,8 @@
 /**
- * The payment of a build in motion (#872, ui-style 57k and 73; mockups
- * `in-game-style-r5.html` and `city-buildings-r2.html`): each charge a build takes (progressive
- * payment, DEC-41 item 7) flies from the warehouse or from the own group standing in the city to its
- * lozenge of the row of owed charges by the icon and pops there as it lands; once the build is paid in full, the lozenges
- * run into the icon.
+ * The payment of a build in motion (#872, ui-style 57k and 82; mockup `build-by-name.html`): each
+ * charge a build takes (progressive payment, DEC-41 item 7) flies from the warehouse or from the own
+ * group standing in the city to its lozenge over the roof and pops there as it lands; once the build
+ * is paid in full, the lozenges run into the building.
  *
  * Driven only by the server: the event `build_paid` (`warehouse` and `units` taken, `owed` left; an
  * event only its own player gets) and the build in the snapshot. Nothing about the payment is
@@ -45,12 +44,12 @@ function paymentMs(payment: Payment, tick: number, tickHz: number): number {
   return tickHz > 0 ? ((tick - payment.tick) * 1000) / tickHz : Number.POSITIVE_INFINITY;
 }
 
-/** How long after its event the motion of `payment` lasts, ms, for a build of `cost` charges. */
-export function paymentSpan(payment: Payment, cost: number): number {
+/** How long after its event the motion of `payment` lasts, ms. */
+export function paymentSpan(payment: Payment): number {
   const { run, ...pay } = BUILD_PAY;
   const n = payment.warehouse + payment.units;
   const landed = pay.flightMs + (n - 1) * pay.staggerMs;
-  const tail = payment.owed === 0 ? run.ms + Math.max(0, cost - 1) * run.staggerMs : 0;
+  const tail = payment.owed === 0 ? run.ms : 0;
   return landed + Math.max(pay.popMs, tail);
 }
 
@@ -66,15 +65,15 @@ interface PayFlight {
   readonly q: number;
 }
 
-/** What the row of owed charges of one build shows at a moment. */
+/** What the owed charges of one build shows at a moment. */
 export interface PayShow {
   readonly flights: readonly PayFlight[];
   /** The charges the snapshot counts paid whose flight has not landed yet: shown still owed. */
   readonly hidden: number;
   /** The lozenges that just landed, by index, and their scale (1 + a sine bump). */
   readonly pops: ReadonlyMap<number, number>;
-  /** Paid in full and landed: each lozenge's run into the icon, 0..1 (eased); `null`: not now. */
-  readonly run: readonly number[] | null;
+  /** Paid in full and landed: the run of the lozenges into the building, 0..1 (eased); `null`: not now. */
+  readonly run: number | null;
 }
 
 const EMPTY: PayShow = { flights: [], hidden: 0, pops: new Map(), run: null };
@@ -95,11 +94,11 @@ export function payShow(
   const flights: PayFlight[] = [];
   const pops = new Map<number, number>();
   let hidden = 0;
-  let run: number[] | null = null;
+  let run: number | null = null;
   for (const payment of payments) {
     if (payment.tick > baseTick) continue;
     const ms = paymentMs(payment, tick, tickHz);
-    if (ms < 0 || ms >= paymentSpan(payment, cost)) continue;
+    if (ms < 0 || ms >= paymentSpan(payment)) continue;
     const n = payment.warehouse + payment.units;
     // The lozenges are paid in order: this payment fills the ones after those paid before it.
     const first = cost - payment.owed - n;
@@ -126,14 +125,11 @@ export function payShow(
     }
     if (payment.owed === 0) {
       const into = ms - (pay.flightMs + (n - 1) * pay.staggerMs);
-      if (into >= 0) {
-        run = [];
-        for (let j = 0; j < cost; j++) run.push(easeEngrave((into - j * R.staggerMs) / R.ms));
-      }
+      if (into >= 0) run = easeEngrave(into / R.ms);
     }
   }
   if (flights.length === 0 && hidden === 0 && pops.size === 0 && run === null) return EMPTY;
-  return { flights, hidden, pops, run: run?.some((q) => q < 1) === true ? run : null };
+  return { flights, hidden, pops, run: run !== null && run < 1 ? run : null };
 }
 
 /**

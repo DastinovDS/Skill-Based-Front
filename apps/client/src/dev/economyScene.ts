@@ -126,7 +126,7 @@ export const BUILD_PAY_VIEW = { x: 440, y: 300, width: 150, height: 250 } as con
  * The `build_pay` scene: the `economy` moment with Forkway's factory (4 charges) owing one, the
  * second charge landed 150 ms ago (its pop), the third and fourth in the air (from the warehouse,
  * nearly there; from the group standing in the city, just leaving its helmet); Watchhouse's barracks
- * (3 charges) paid in full 0.6 s ago, its lozenges running into the icon.
+ * (3 charges) paid in full 0.6 s ago, its lozenges running into the building as the hammer comes.
  */
 export function buildPaySnapshot(map: MapFile): SnapshotMsg {
   const base = economySnapshot(map);
@@ -178,4 +178,42 @@ export function buildPayEvents(): EventMsg[] {
     paid(6, 12, 'barracks', 1, 0, 0),
     paid(3, 4, 'factory', 1, 1, 1),
   ];
+}
+
+/**
+ * The `build_work` scene (#1078, C "Hammer"), over the view of `build_pay`: two builds of one city at
+ * once, in each phase. Forkway's factory is 4.3 s into its 10 s (four strokes, the hammer on its way up)
+ * while its barracks owes two of three charges; Watchhouse's barracks took its seventh stroke 50 ms ago
+ * (the sparks) while its factory owes all four. `?at=<tick>` runs the hammers.
+ */
+export function buildWorkSnapshot(map: MapFile): SnapshotMsg {
+  const base = economySnapshot(map);
+  const nodes = base.view.nodes.map((node): NodeView => {
+    switch (node.id) {
+      case 4:
+        return {
+          ...node,
+          warehouse: 0,
+          has_barracks: false,
+          building: { kind: 'barracks', done_tick: null, owed: 2 },
+          factory_build: { done_tick: T + 57, owed: 0 },
+        };
+      case 12:
+        return {
+          ...node,
+          warehouse: 0,
+          has_barracks: false,
+          building: { kind: 'barracks', done_tick: T + 29.5, owed: 0 },
+          factory: false,
+          factory_build: { done_tick: null, owed: 4 },
+        };
+      default:
+        return node;
+    }
+  });
+  const groups = base.view.groups.map((g) =>
+    g.location.kind === 'node' && g.location.node === 12 ? { ...g, order: null } : g,
+  );
+  const intents = base.view.intents.filter((i) => i.origin !== 12);
+  return { ...base, view: { ...base.view, nodes, groups, intents } };
 }

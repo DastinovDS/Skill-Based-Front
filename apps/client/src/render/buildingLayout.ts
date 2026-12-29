@@ -11,7 +11,7 @@
 import type { Point } from './camera.ts';
 import { cornerBounds, solidCorners } from './cutPath.ts';
 import { CAPTION } from './nameLayout.ts';
-import { BUILDING } from './style.ts';
+import { BUILD_WORK, BUILDING } from './style.ts';
 import { CUT_SOLIDS } from '../theme/cutIcons.ts';
 
 export type BuildingKind = 'barracks' | 'factory';
@@ -130,8 +130,6 @@ export interface BuildingSeat {
   readonly dir: -1 | 1;
   /** Its edge towards the name: it stays when the building grows. */
   readonly inner: number;
-  /** Where the row of owed charges of its build begins (beyond every building of that end) and its height. */
-  readonly row: Point;
 }
 
 /** The middle of the line of a name and the line the buildings stand on, below the top of the caption. */
@@ -146,16 +144,9 @@ export function buildingSeats(
   const near = width / 2 + BUILDING.gap;
   const seat = (kind: BuildingKind): BuildingSeat => {
     const dir = ends === 'split' ? (kind === 'barracks' ? -1 : 1) : ends === 'left' ? -1 : 1;
-    const second = near + BUILDING.slot + BUILDING.pairGap;
-    // Two at one end: the barracks by the name, and their rows of charges one over the other.
-    const last = ends === 'split' ? near : second;
-    const shift =
-      ends === 'split' ? 0 : kind === 'barracks' ? -BUILDING.row.apart : BUILDING.row.apart;
-    return {
-      dir,
-      inner: dir * (kind === 'factory' ? last : near),
-      row: { x: dir * (last + BUILDING.row.from), y: GROUND - BUILDING.row.over + shift },
-    };
+    // Two at one end: the barracks by the name.
+    const second = ends !== 'split' && kind === 'factory';
+    return { dir, inner: dir * (near + (second ? BUILDING.slot + BUILDING.pairGap : 0)) };
   };
   return { barracks: seat('barracks'), factory: seat('factory') };
 }
@@ -179,11 +170,58 @@ export function standAt(kind: BuildingKind, seat: BuildingSeat, size: number): P
   };
 }
 
-/** The owed charges of a build of `cost` charges: the middle of each lozenge, outward from the building, in payment order. */
-export function owedRow(seat: BuildingSeat, cost: number): Point[] {
-  const slots: Point[] = [];
-  for (let j = 0; j < Math.floor(cost); j++) {
-    slots.push({ x: seat.row.x + seat.dir * j * BUILDING.row.pitch, y: seat.row.y });
+/** The charges the buildings of a city cost (0: not known). */
+export type Costs = Readonly<Record<BuildingKind, number>>;
+
+/** The store row of a city in the px of its yard: how far it reaches to each side, and its lower edge. */
+export interface StoreRow {
+  readonly reach: number;
+  readonly foot: number;
+}
+
+/**
+ * The charges of a build of `kind`: the middle of each lozenge in payment order, a row over the roof
+ * (C "Hammer", ui-style 82). The row moves outward, a little, to keep some air to the store row of
+ * its city; by a very short name (or none) it goes as far as it takes not to lie on it. Of two
+ * buildings at one end, the outer one's row stays clear of the one the inner one's build has: two
+ * builds never share a mark.
+ */
+export function chargeRow(
+  kind: BuildingKind,
+  seats: Readonly<Record<BuildingKind, BuildingSeat>>,
+  costs: Costs,
+  store: StoreRow,
+): Point[] {
+  const { pitch, over, arc, pad, clear } = BUILD_WORK.charges;
+  const half = (which: BuildingKind): number => (pitch * costs[which]) / 2 + pad;
+  /** The middle of the row from the middle of the name, outward. */
+  const middle = (which: BuildingKind): number => {
+    const seat = seats[which];
+    const roof = standAt(which, seat, BUILD_WORK.size).x * seat.dir;
+    const lack = clear.air - (roof - half(which) - store.reach);
+    const level = store.foot > GROUND - over[which] - (pitch / 2 + pad);
+    const least = level ? lack - clear.air + clear.apart : 0;
+    const own = roof + Math.max(0, least, Math.min(clear.most, lack));
+    if (which === 'barracks' || seats.barracks.dir !== seat.dir || costs.barracks === 0) return own;
+    return Math.max(own, middle('barracks') + half('barracks') + clear.apart + half(which));
+  };
+  const x = seats[kind].dir * middle(kind);
+  const out: Point[] = [];
+  for (let j = 0; j < costs[kind]; j++) {
+    const u = j - (costs[kind] - 1) / 2;
+    out.push({ x: x + u * pitch, y: GROUND - over[kind] + u * u * arc });
   }
-  return slots;
+  return out;
+}
+
+/** Where the hammer hits a building at work whose middle is `at`: the barracks' roof, the factory's chimney or first tooth. */
+export function strikeAt(kind: BuildingKind, seat: BuildingSeat, at: Point): Point {
+  const k = BUILD_WORK.size / BUILDING.box;
+  const spot =
+    kind === 'barracks'
+      ? { x: seat.dir * 4, y: -5.6 }
+      : seat.dir > 0
+        ? { x: 6.7, y: -10.4 }
+        : { x: -5, y: -5.2 };
+  return { x: at.x + spot.x * k, y: at.y + spot.y * k };
 }

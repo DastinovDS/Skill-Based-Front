@@ -28,7 +28,7 @@ export interface OrderDelays {
 
 /**
  * One building of a city (DEC-26, DEC-41): the ticks from its full payment to the building, and
- * the charges it costs (the row of owed lozenges beside a build, #847, #954); `null`: the price is
+ * the charges it costs (the row of owed lozenges over a build, #847, #1078); `null`: the price is
  * not known (a replay written between the two parts of #905), the build shows only what it owes.
  */
 export interface BuildingRule {
