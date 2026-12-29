@@ -366,36 +366,52 @@ export const HELMET_ENGRAVED = {
   question: 15,
 } as const;
 /**
- * The barracks and the factory of a city on the map (#954, ui-style 73 topic T, P2 "Free side";
- * owner 2026-11-11): the city radial menu's own icons (`theme/cutIcons.ts`: the solid ruled `rule`
- * apart by `ruleW`, a dark casing `casing` wide at `casingAlpha`, the ink line `ink` wide, square
- * ends, on a `box`-unit box), `world` units across near zoom 1 and never under `minPx` css px. A built
- * one is the ruled solid in the owner's colour (own horizontal, the enemy's at 45 degrees); one that owes
- * charges is a `plan` (a half-dark ground, a dotted ink outline); one whose time runs fills from its
- * base in the owner's colour behind an ivory head line (`head`) over faint bed joints (`joint`).
- * They stand outside the capacity ring in the widest free angle between the roads (`free`: the
- * half-widths kept clear of a road, the VP lozenge and the warehouse side; `sep`: the air between
- * two icons), side by side or, when the angle is narrow, stacked outward. The owed charges are a row
- * of lozenges beyond the icon (`row`, the menu's price row, `lozenge`: their scale by the icon's
- * size); while a city recruits, the barracks stands on its own foundation (`FOUNDATION`).
+ * The barracks and the factory of a city on the map (#1065, C "Title", ui-style 79 and 82): the city
+ * radial menu's own icons (`theme/cutIcons.ts`, on a `box`-unit box), `size` css px at every zoom,
+ * `gap` px from the name of the city. A building stands `lift` px off the middle line of the name
+ * (`nameMiddle` under the top of its text), `edge` of the box clear of its seat. Two names count as
+ * one line up to `line` px apart; `slot` is the width kept for a building at work, `pairGap` the air
+ * between two at one end (`buildingLayout.ts`). `body`: its material, the helmet's: the side's colour
+ * on a dark casing with a fine ink edge, dark openings; own under level rules that close up towards
+ * the ground, the opponent's under rules at 45 degrees with an inner contour. In px of the icon box.
+ *
+ * A build (V12, #972): one that owes charges is a `plan` (a half-dark ground, a dotted ink outline)
+ * with a `row` of lozenges outward from it; one whose time runs fills from its base in the owner's
+ * colour behind an ivory head line (`head`) over faint bed joints (`joint`, `rule` apart) in the menu
+ * icon's outline (`ink` on `casing`). The numbers of the finish and of the barracks' foundation are
+ * for an icon of `ref` px.
  */
 export const BUILDING = {
   box: 26,
+  size: 20,
+  ref: 16,
+  gap: 4,
+  edge: 1.6,
+  nameMiddle: 7.7,
+  lift: -1.2,
+  line: 26,
+  slot: 25,
+  pairGap: 2,
+  body: {
+    casing: 5,
+    casingAlpha: 0.92,
+    edge: 1.15,
+    opening: { width: 1.9, alpha: 0.95 },
+    own: { first: 1.1, step: 1.7, open: 0.09, width: 0.5, alpha: 0.32 },
+    enemy: { pitch: 2.3, width: 0.72, alpha: 0.5 },
+    inner: { width: 0.8, alpha: 0.9 },
+    flag: { pole: 1.4, casing: 0.7, line: 0.8 },
+  },
   rule: 2.6,
-  ruleW: 1.15,
   casing: 4.2,
   casingAlpha: 0.9,
   ink: 2.1,
-  world: 16,
-  minPx: 13,
-  /** Half the drawn extent of an icon, casing included, as a share of its box (the layout's radius). */
+  /** Half the drawn extent of an icon, casing included, as a share of its box. */
   half: 0.44,
   plan: { plateAlpha: 0.62, casingAlpha: 0.5, dash: 2.2, line: 1.5, lineAlpha: 0.9 },
   joint: { width: 0.55, alpha: 0.5 },
   head: { width: 1.2 },
-  free: { road: 5.2, vp: 14, store: 0.95, sep: 2.5, ringAir: 1 },
-  row: { gap: 1.5, rim: 0.71 },
-  lozenge: { min: 0.72, max: 1.3, share: 0.74, ref: 14, pitch: 0.96 },
+  row: { from: 27.5, pitch: 9.4, over: 7.6, apart: 6 },
 } as const;
 /**
  * The payment of a build (57k, #872): a charge flies `flightMs` from the warehouse or the group to
@@ -415,16 +431,15 @@ export const BUILD_PAY = {
 } as const;
 /**
  * The build in motion, one size up (#972, V12 "Toast", ui-style 75): while a barracks or a factory is
- * built the icon is `size` times larger (it grows outward from its seat, the inner edge stays) and the
- * owed lozenges `lozenge` times; the opponent's view turning a building on inks the icon in over
- * `inkInMs` (a quiet finish, no toast for the opponent).
+ * built the icon is `size` times larger (it grows outward and up from its seat); the opponent's view
+ * turning a building on inks the icon in over `inkInMs` (a quiet finish, no toast for the opponent).
  */
-export const BUILD_BOOST = { size: 1.25, lozenge: 1.1, inkInMs: 400 } as const;
+export const BUILD_BOOST = { size: 1.25, inkInMs: 400 } as const;
 /**
  * The corner ticks round a building just finished (#972, V12, the B6 ticks of #949): four ivory L
  * ticks for `holdMs`, fading over `fadeMs`, `gap` clear of the icon's drawn extent, growing in from
  * `grow` outside over `growMs` (not under "less motion"). The arm, the gap, the growth and the
- * widths are for the 16-unit icon and scale with a larger one at the far zoom.
+ * widths are for the 16 px icon (`BUILDING.ref`) and scale with a larger one.
  */
 export const BUILD_TICKS = {
   holdMs: 3000,
@@ -439,14 +454,11 @@ export const BUILD_TICKS = {
 /**
  * The recruit queue (#1005, D2 "Foundation", ui-style 76): while a city recruits, its barracks
  * stands on a flat foundation of `queue_max` sockets, the barracks' ground line on the foundation's
- * top rule (one silhouette), at the nearest free seat clear of the factory, the roads, the VP
- * lozenge, the capacity ring, the selection ticks, the warehouse row and the name (`clear`: the air
- * kept from the factory; the search steps `search.step` up to `search.reach` from the barracks'
- * seat at rest). Sizes are for the 16-unit icon (`BUILDING.world`) and scale with it. A socket
- * `cell` square: a unit ordered is the owner's hatch, the unit under way the owner's colour
+ * top rule (one silhouette). Sizes are for the 16 px icon (`BUILDING.ref`) and scale with it. A
+ * socket `cell` square: a unit ordered is the owner's hatch, the unit under way the owner's colour
  * sweeping left to right behind an ivory `head` line, past the queue a dark recess (dashed, a free
  * slot, when the city is selected); with no room the foundation's rim turns amber and dashed
- * (`alert`, pulsing down to `alert.low`). Motion: the barracks swings to its seat over `swingMs`;
+ * (`alert`, pulsing down to `alert.low`). Motion: the foundation comes and goes over `fadeMs`;
  * a made unit drops from its socket into the capacity ring over `drop.ms` and the ring's cell
  * flashes for `drop.flashMs`; the queue slides one socket left over `drop.slideMs`; a unit that
  * walks to the rally point leaves its socket over `drop.walkMs`. The CP marks of the queued walks
@@ -472,9 +484,7 @@ export const FOUNDATION = {
   },
   head: { casing: 2.1, casingAlpha: 0.8, width: 1.1, over: 0.5, glow: 3.2, glowAlpha: 0.14 },
   alert: { casing: 1.2, width: 1.25, dash: 2.2, gap: 1.5, low: 0.45 },
-  clear: 3.2,
-  search: { step: 0.75, reach: 60 },
-  swingMs: 320,
+  fadeMs: 320,
   marks: { size: 7.2, pitch: 8.2, gap: 1.8 },
   drop: { ms: 560, flashMs: 520, slideMs: 300, walkMs: 260 },
 } as const;

@@ -22,7 +22,7 @@ import { ENGRAVED } from '../theme/tokens.ts';
 import { scanLines } from '../units/helmet.ts';
 
 // The baked shapes of the Engraved pieces of a city (#847, part 2 of #829): the warehouse lozenges,
-// the barracks and factory icons (#954), the charges of a build and the barracks' foundation of a
+// the barracks and the factory (#954, #1065), the charges of a build and the barracks' foundation of a
 // city that recruits (#1005). Each
 // returns the `BakeSpec` of one look (a bounded key, `bake.ts`); no shadow, no gradient: line and
 // hatching on the dark plate, every coloured mark on a dark casing. Mockups: in-game-style-r5.html,
@@ -142,11 +142,10 @@ export function iconSpan(kind: BuildingKind): { top: number; bottom: number } {
 }
 
 /**
- * What the back of an icon shows: `built` the owner's rules on the dark ground (own horizontal, the
- * enemy's at 45 degrees), `plan` the half-dark ground of a build that still owes charges, `rising`
- * the dark ground a build's fill rises over.
+ * A build as it is drawn: a `plan` while it owes charges, `rising` while its time runs (the dark
+ * ground its fill rises over).
  */
-export type IconLook = 'built' | 'plan' | 'rising';
+export type IconLook = 'plan' | 'rising';
 
 const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
 
@@ -165,44 +164,96 @@ function strokeOutline(
   g.stroke({ width, color, alpha, cap: 'square', join: 'miter' });
 }
 
+/** The inner contour of an opponent's building, as the second ring of its city (`CUT_SOLIDS` moved in). */
+const INNER: Readonly<Record<BuildingKind, string>> = {
+  barracks: 'M-6.8 6.8 V-0.05 L0 -5.7 L6.8 -0.05 V6.8 Z',
+  factory: 'M-7.8 6.8 V-0.4 L-2.8 -3.9 V-0.4 L2.2 -3.9 V-0.4 L2.8 -0.8 V-7.8 H6.3 V6.8 Z',
+};
+
+/** The pennant of the barracks (`CUT_ICONS`), its own closed shape in the owner's colour. */
+const PENNANT = [0, -12.6, 4.5, -11, 0, -9.4];
+
 /**
- * The back of an icon (the menu's art, `theme/cutIcons.ts`, on a 26-unit box centred on its origin):
- * the dark ground of the solid and, built, its rules in the owner's `color` (`enemy`: at 45 degrees).
+ * A building that stands (C "Title", #1065): the menu's icon in the helmet's material. The side's
+ * `color` is the body on a dark casing with a fine ink edge, the door and the windows are cut dark;
+ * own under level rules, the opponent's (`enemy`) under rules at 45 degrees with an inner contour, so
+ * the side reads in grey too. Baked at its size on screen (css px), its origin the middle of the box; its
+ * lines keep their widths at every pixel density: as wide as the hairlines of the map, the two ink
+ * lines of an opponent's would close over its colour at density 1.
  */
-export function iconBackSpec(
-  kind: BuildingKind,
-  look: IconLook,
-  color: number,
-  enemy: boolean,
-): BakeSpec {
-  const solid = solidOf(kind);
+export function buildingSpec(kind: BuildingKind, color: number, enemy: boolean): BakeSpec {
+  const k = BUILDING.size / BUILDING.box;
+  const reach = ICON_REACH * k;
   return {
-    key: `icon-back:${kind}:${look}:${String(color)}:${enemy ? 'e' : 'o'}`,
-    box: ICON_BOX,
-    draw(into, tools) {
-      const g = graphics(into);
-      g.poly(flat(solid)).fill({
-        color: DARK_PLATE,
-        alpha: look === 'plan' ? BUILDING.plan.plateAlpha : 1,
-      });
-      if (look !== 'built') return;
-      const { rule, ruleW } = BUILDING;
-      if (enemy) {
-        for (const [a, b] of hatchAcross(solid, -Math.PI / 4, rule))
-          g.moveTo(a.x, a.y).lineTo(b.x, b.y);
-        g.stroke({ width: tools.hair(ruleW), color });
-        return;
-      }
+    key: `building:${kind}:${String(color)}:${enemy ? 'e' : 'o'}`,
+    box: { x: -reach, y: -reach, width: 2 * reach, height: 2 * reach },
+    draw(into) {
+      const { body } = BUILDING;
+      const solid = solidOf(kind);
       const bounds = cornerBounds(solid);
-      const ys: number[] = [];
-      for (
-        let y = Math.floor(bounds.y / rule) * rule + ruleW / 2;
-        y < bounds.y + bounds.height;
-        y += rule
-      )
-        ys.push(y);
-      for (const [a, b] of chordsAt(solid, ys)) g.moveTo(a.x, a.y).lineTo(b.x, b.y);
-      g.stroke({ width: ruleW, color });
+      const g = graphics(into);
+      g.scale.set(k);
+      const flag = kind === 'barracks';
+      const pole = (width: number, ink: number, alpha: number): void => {
+        g.moveTo(0, bounds.y)
+          .lineTo(0, PENNANT[1] ?? 0)
+          .stroke({ width, color: ink, alpha, cap: 'butt' });
+      };
+      const dark = { color: CASING, alpha: body.casingAlpha };
+      g.poly(flat(solid)).stroke({ width: body.casing, ...dark, join: 'miter' });
+      if (flag) {
+        const wide = body.casing * body.flag.casing;
+        pole(body.flag.pole + wide, CASING, body.casingAlpha);
+        g.poly(PENNANT)
+          .fill(dark)
+          .stroke({ width: wide, ...dark, join: 'round' });
+      }
+      g.poly(flat(solid)).fill(color);
+      if (enemy) {
+        for (const [a, b] of hatchAcross(solid, -Math.PI / 4, body.enemy.pitch))
+          g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        g.stroke({ width: body.enemy.width, color: CASING, alpha: body.enemy.alpha });
+      } else {
+        const { first, step, open, width, alpha } = body.own;
+        const ground = bounds.y + bounds.height;
+        const ys: number[] = [];
+        for (let y = ground - first; y > bounds.y; y -= step + (ground - y) * open) ys.push(y);
+        for (const [a, b] of chordsAt(solid, ys)) g.moveTo(a.x, a.y).lineTo(b.x, b.y);
+        g.stroke({ width, color: CASING, alpha });
+      }
+      // The openings: the subpaths of the icon that are neither its solid nor the flag.
+      for (const { points, closed } of parseCut(CUT_ICONS[kind])) {
+        if (closed || points.some((p) => p.y < bounds.y)) continue;
+        points.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+      }
+      g.stroke({ ...body.opening, color: CASING, cap: 'butt', join: 'miter' });
+      if (enemy) {
+        const { width, alpha } = body.inner;
+        g.poly(flat(solidCorners(INNER[kind]))).stroke({
+          width,
+          color: INK,
+          alpha,
+          join: 'miter',
+        });
+      }
+      g.poly(flat(solid)).stroke({ width: body.edge, color: INK, join: 'miter' });
+      if (flag) {
+        pole(body.flag.pole, INK, 1);
+        g.poly(PENNANT).fill(color).stroke({ width: body.flag.line, color: INK, join: 'round' });
+      }
+    },
+  };
+}
+
+/** The dark ground of a build (the menu's art on a 26-unit box centred on its origin). */
+export function iconBackSpec(kind: BuildingKind, look: IconLook): BakeSpec {
+  return {
+    key: `icon-back:${kind}:${look}`,
+    box: ICON_BOX,
+    draw(into) {
+      graphics(into)
+        .poly(flat(solidOf(kind)))
+        .fill({ color: DARK_PLATE, alpha: look === 'plan' ? BUILDING.plan.plateAlpha : 1 });
     },
   };
 }
@@ -253,7 +304,7 @@ export function iconHeadSpec(kind: BuildingKind): BakeSpec {
 }
 
 /**
- * The front of an icon: the dark casing and the ink line over it, square ends (as `CutIcon.svelte`
+ * The front of a build: the dark casing and the ink line over it, square ends (as `CutIcon.svelte`
  * draws them); a build that still owes charges is a plan, its outline dotted on a lighter casing.
  */
 export function iconFrontSpec(kind: BuildingKind, look: IconLook): BakeSpec {

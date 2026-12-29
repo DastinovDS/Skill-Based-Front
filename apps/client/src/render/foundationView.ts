@@ -69,7 +69,7 @@ const ruleOf = (kind: SocketKind): 'empty' | 'free' | 'filled' =>
  * ring is a short-lived `Graphics` in the city's own frame, redrawn only while it moves.
  */
 export class FoundationView {
-  /** At the barracks' seat, scaled with the icon (the shapes are drawn for the 16-unit icon). */
+  /** At the barracks' seat, scaled with the icon (the shapes are drawn for the 16 px icon). */
   readonly root: Container;
   /** The made unit on its way into the ring and the flash of the ring's cell (city frame). */
   readonly drop: Graphics;
@@ -94,15 +94,18 @@ export class FoundationView {
   private slide = 0;
   private dropKey = '';
 
+  /** `yard`, `at`: where the buildings of the city stand and the place among them; `city`: at its centre. */
   constructor(
-    city: Container,
+    yard: Container,
     at: number,
+    city: Container,
     private readonly sprites: SpriteCache,
   ) {
     this.root = new Container({ label: 'foundation', visible: false });
     this.drop = new Graphics({ label: 'recruit-drop', visible: false });
-    city.addChildAt(this.drop, at);
-    city.addChildAt(this.root, at);
+    // Over the body, the ring and the store of the city, under its VP lozenge.
+    city.addChildAt(this.drop, Math.min(3, city.children.length));
+    yard.addChildAt(this.root, at);
     // Bottom up: the base, the recesses, the queue's cells, the made part with its head, the unit
     // leaving, the amber rim, the CP marks.
     this.base = this.root.addChild(sprites.sprite());
@@ -183,7 +186,8 @@ export class FoundationView {
   /**
    * The made unit this frame (`show`, or `null`: none): it leaves the first socket and, when `ring`
    * is given (the viewer's own garrison), drops into the cell `ring.index` of the capacity ring, then
-   * the cell flashes. `seat` and `k`: where the barracks stands and the foundation's scale.
+   * the cell flashes. `seat` and `k`: where the barracks stands from the city's centre and the
+   * foundation's scale, in world units.
    */
   showDrop(show: RecruitShow | null, seat: Point, k: number, ring: DropRing | null): void {
     const look = this.look;

@@ -9,10 +9,8 @@ import {
   CAPITAL_RADIUS,
   CAPTURE,
   FOUNDATION,
-  LOZENGE,
   NODE_RADIUS,
   PROVINCE,
-  UNIT_SIDES,
   VP,
   VP_LOZENGE,
   vpLozengeScale,
@@ -30,14 +28,12 @@ import { cityDues, rallyDues } from '../hud/rallyDue.ts';
 import { buildProgress, lozengeRow, lozengeRowY, type BuildProgress } from './pieceLayout.ts';
 import {
   BUILDING_KINDS,
-  iconHalf,
-  iconSize,
-  layoutBuildings,
+  buildingSeats,
+  chooseEnds,
   owedRow,
-  roadAngles,
+  standAt,
   type BuildingKind,
-  type BuildingLayout,
-  type OwedRow,
+  type BuildingSeat,
 } from './buildingLayout.ts';
 import {
   activeShare,
@@ -45,20 +41,16 @@ import {
   foundationAlert,
   foundationOn,
   foundationScale,
-  iconBox,
   pieceBoxes,
-  placePiece,
   socketCount,
   socketKinds,
-  swingSeat,
   type Box,
-  type CaptionBox,
 } from './foundationLayout.ts';
 import { FoundationView } from './foundationView.ts';
 import { RecruitLog, eventAge, recruitShow, type Recruit } from './recruitDrop.ts';
-import { captionTop, captionVisible } from './nameLayout.ts';
+import { captionScale, captionTop, captionVisible } from './nameLayout.ts';
 import type { MapLayers } from './layers.ts';
-import { symbolScale, type Point } from './camera.ts';
+import type { Point } from './camera.ts';
 import type { BakedSprite, SpriteCache } from './bake.ts';
 import {
   cityBodySpec,
@@ -69,6 +61,7 @@ import {
   type CityKind,
 } from './bakedShapes.ts';
 import {
+  buildingSpec,
   chargeSpec,
   doneRingSpec,
   iconBackSpec,
@@ -173,13 +166,15 @@ interface BuildingSlot {
   readonly kind: BuildingKind;
   /** The node of its city. */
   readonly node: number;
-  /** At the icon's seat, scaled to its size: the menu's art in its 26-unit box. */
+  /** At the icon's seat; a build is scaled to its size from the menu's 26-unit box. */
   readonly root: Container;
+  /** The building that stands, or the ground of a build. */
   readonly back: BakedSprite;
   /** The fill of a build's time, shown from the bottom by a crop. */
   readonly fill: BakedSprite;
   /** The ivory head line of the fill. */
   readonly head: BakedSprite;
+  /** The outline of a build. */
   readonly front: BakedSprite;
   /** The ring that opens from an icon just built. */
   readonly ring: BakedSprite;
@@ -187,12 +182,11 @@ interface BuildingSlot {
   readonly row: Container;
   /** The lozenges of a payment that run into the icon (#872), over the row. */
   readonly loose: Container;
-  /** Where the icon stands now (from the city centre), its size and its direction from the centre. */
-  seat: Point;
+  /** The middle of the icon now (css px, in the yard of its city) and its size. */
+  at: Point;
   size: number;
-  angle: number;
-  /** The row of the build now (`null`: none). */
-  owed: OwedRow | null;
+  /** The lozenges of the build now, in payment order (`null`: none). */
+  owed: readonly Point[] | null;
   /** The build under way (`null`: none), its colour and side. */
   build: BuildingBuild | null;
   color: number;
@@ -219,24 +213,14 @@ interface BuildingSlot {
 const PAY_HORIZON_MS = 4000;
 
 /** The size a row lozenge, a flying or a popping charge is baked at: the largest it is drawn. */
-const CHARGE_BAKED = BUILDING.lozenge.max * BUILD_BOOST.lozenge * (1 + BUILD_PAY.pop);
+const CHARGE_BAKED = 1 + BUILD_PAY.pop;
 
-/**
- * The barracks of a recruiting city on its foundation (#1005, D2): where the barracks stands at
- * rest and on its foundation, the swing between the two, and what the seat was placed for.
- */
+/** The foundation under the barracks of a recruiting city (#1005, D2). */
 interface Piece {
   readonly view: FoundationView;
-  /** The barracks' seat at rest and on its foundation, from the city centre. */
-  rest: Point;
-  anchor: Point;
-  /** The inputs the seat was placed for: placed again only when they change. */
-  key: string;
-  /** The swing, 0 (at rest) .. 1 (on its foundation), linear in time, and where it heads. */
+  /** How much of it is there, 0 .. 1, linear in time, and where it heads. */
   on: number;
   target: number;
-  /** The foundation's scale (the icon's size over the 16-unit icon). */
-  k: number;
   /** The garrison the ring shows while a made unit drops into it (`null`: the snapshot's). */
   held: number | null;
 }
@@ -247,12 +231,11 @@ interface Piece {
  * enemy's two inner rings, a neutral one hatched; the dark plate when units stand there), the
  * capital star, the capacity ring (a solid ink arc per own unit standing there, two hairlines per
  * free place), the warehouse as a row of lozenges under the ring (57u), the barracks and the
- * factory as the city menu's own icons outside the ring, in the widest free angle between the roads
- * (#954, P2 "Free side"; own, and an enemy's next to an own node, DEC-31), a build in progress as a
- * plan with a row of owed charges beside it (57k), then the icon filling with the build time, the
- * recruit queue as the barracks' own foundation of sockets (#1005, D2 "Foundation": the barracks
- * steps onto it at the nearest free seat while the city recruits, a made unit drops from it into the
- * capacity ring) and the gilt VP lozenge. The capacity is public and exact (DEC-22).
+ * factory as the city menu's own icons at the two ends of the city's name (#1065, C "Title"; own, and
+ * an enemy's next to an own node, DEC-31), a build in progress as a plan with a row of owed charges
+ * beside it (57k), then the icon filling with the build time, the recruit queue as a foundation of
+ * sockets under the barracks (#1005, D2 "Foundation": a made unit drops from it into the capacity
+ * ring) and the gilt VP lozenge. The capacity is public and exact (DEC-22).
  *
  * A province (`kind = province`, DEC-23) is a small dot instead of a body, with the capacity ring.
  *
@@ -274,22 +257,26 @@ export class CityView {
   /** The cities whose foundation's rim is amber now (it pulses every frame). */
   private readonly alerting = new Set<number>();
   private readonly buildings: Record<BuildingKind, BuildingSlot>[];
-  /** The angles at which the roads leave each city: the buildings stand between them. */
-  private readonly roads: readonly (readonly number[])[];
-  /** The barracks on its foundation, per city once it has recruited (`null`: never yet). */
+  /** The yards of the cities (#1065): the buildings by the names, over the haze like the names. */
+  private readonly yardLayer = new Container({ label: 'city-buildings' });
+  /** Per city, at the top of its caption and at one unit a css px, whatever the zoom. */
+  private readonly yards: Container[];
+  /** The seats of the buildings of each city at the ends of its name. */
+  private seats: Readonly<Record<BuildingKind, BuildingSeat>>[];
+  /** The foundation of the barracks, per city once it has recruited (`null`: never yet). */
   private readonly pieces: (Piece | null)[];
-  /** The pieces whose swing, fill or made unit moves: stepped every frame. */
+  /** The pieces whose foundation, fill or made unit moves: stepped every frame. */
   private readonly stirring = new Set<number>();
-  /** The cities whose foundation is on the map now (on, or swinging off). */
+  /** The cities whose foundation is on the map now (on, or fading). */
   private readonly showing = new Set<number>();
   /** The own and, in a replay, every `recruited` of the events (#1005). */
   private readonly recruitLog = new RecruitLog();
   /** The newest recruit still moving per city this frame. */
   private recruits = new Map<number, Recruit>();
-  /** The name under each city, CSS px (`null`: none); the piece keeps clear of it. */
-  private captionPx: (node: number) => { width: number; height: number } | null = () => null;
-  /** The camera scale the names were measured for, rounded down to a quarter octave. */
-  private captionScale = 1;
+  /** The width of the name of each city, CSS px (0: none). */
+  private nameWidths: readonly number[] = [];
+  /** The camera scale, CSS px per world unit. */
+  private cameraScale = 1;
   private readonly badges: (Container | null)[];
   /** The VP badges are shown (`setVpBadges`). */
   private vpBadgesOn = true;
@@ -301,8 +288,6 @@ export class CityView {
   private selected: number | null = null;
   private readonly radii: number[];
   private readonly vpStyle: TextStyle;
-  /** The size of the building icons now (`iconSize`). */
-  private iconSz = iconSize(1);
   /** The render tick of the frame (fractional): the build time fills by it. */
   private tick = 0;
   /** Set after the first snapshot: a body that changes after it (a capture) cross-fades. */
@@ -334,6 +319,8 @@ export class CityView {
     private readonly me: PlayerId,
     labelResolution: number,
     private readonly sprites: SpriteCache,
+    /** Shapes drawn in css px: the buildings by the names. */
+    private readonly screenSprites: SpriteCache,
     /** The colours of the players by id (DEC-49); today's look by default. */
     private readonly colours: PlayerColours = sideColours(me),
   ) {
@@ -360,7 +347,9 @@ export class CityView {
     this.rings = [];
     this.bars = [];
     this.buildings = [];
-    this.roads = roadAngles(map);
+    this.yards = [];
+    this.seats = map.nodes.map(() => buildingSeats(0, 'split'));
+    layers.layer.groups.addChildAt(this.yardLayer, 0);
     this.pieces = map.nodes.map(() => null);
     this.badges = [];
     for (const node of map.nodes) {
@@ -370,8 +359,10 @@ export class CityView {
       const bar = city.addChild(sprites.sprite());
       bar.label = 'warehouse';
       this.bars.push(bar);
+      const yard = this.yardLayer.addChild(new Container({ label: `yard-${String(node.id)}` }));
+      this.yards.push(yard);
       const slots = {} as Record<BuildingKind, BuildingSlot>;
-      for (const kind of BUILDING_KINDS) slots[kind] = this.buildingSlot(city, kind, node.id);
+      for (const kind of BUILDING_KINDS) slots[kind] = this.buildingSlot(yard, kind, node.id);
       this.buildings.push(slots);
       // A province carries no VP (DEC-23).
       if (node.vp > 0 && node.kind !== 'province') {
@@ -394,20 +385,21 @@ export class CityView {
     this.setOwners(map.nodes.map((node) => node.start_owner));
   }
 
-  private buildingSlot(city: Container, kind: BuildingKind, node: number): BuildingSlot {
-    const row = city.addChild(new Container({ label: `owed-${kind}`, visible: false }));
-    const root = city.addChild(new Container({ label: `building-${kind}`, visible: false }));
-    const back = root.addChild(this.sprites.sprite());
-    const fill = root.addChild(this.sprites.sprite());
-    const head = root.addChild(this.sprites.sprite(iconHeadSpec(kind)));
-    const front = root.addChild(this.sprites.sprite());
+  private buildingSlot(yard: Container, kind: BuildingKind, node: number): BuildingSlot {
+    const sprites = this.screenSprites;
+    const row = yard.addChild(new Container({ label: `owed-${kind}`, visible: false }));
+    const root = yard.addChild(new Container({ label: `building-${kind}`, visible: false }));
+    const back = root.addChild(sprites.sprite());
+    const fill = root.addChild(sprites.sprite());
+    const head = root.addChild(sprites.sprite(iconHeadSpec(kind)));
+    const front = root.addChild(sprites.sprite());
     fill.visible = false;
     head.visible = false;
-    const loose = city.addChild(new Container({ label: `pay-${kind}`, visible: false }));
-    const ring = city.addChild(this.sprites.sprite(doneRingSpec(10)));
+    const loose = yard.addChild(new Container({ label: `pay-${kind}`, visible: false }));
+    const ring = yard.addChild(sprites.sprite(doneRingSpec(10)));
     ring.label = `building-ring-${kind}`;
     ring.visible = false;
-    const ticks = city.addChild(new Graphics({ label: `building-ticks-${kind}`, visible: false }));
+    const ticks = yard.addChild(new Graphics({ label: `building-ticks-${kind}`, visible: false }));
     return {
       kind,
       node,
@@ -419,9 +411,8 @@ export class CityView {
       ring,
       row,
       loose,
-      seat: { x: 0, y: 0 },
-      size: BUILDING.world,
-      angle: 0,
+      at: { x: 0, y: 0 },
+      size: BUILDING.size,
       owed: null,
       build: null,
       color: YOU,
@@ -561,6 +552,7 @@ export class CityView {
         occupied.delete(fight.node);
       }
     }
+    const sizes = this.radii.join();
     if (this.tick < base.tick - 1) this.tick = base.tick;
     this.baseTick = base.tick;
     // #930, W4: the walks the CP will pay, the nearest first, as the CP gauge earmarks them.
@@ -583,6 +575,8 @@ export class CityView {
         ),
       );
     }
+    // The first snapshot sets the sizes of the cities: the lines of the names move with them.
+    if (sizes !== this.radii.join()) this.reseat();
     this.warm = true;
   }
 
@@ -635,24 +629,70 @@ export class CityView {
     }
   }
 
-  /**
-   * The camera scale (CSS px per world unit): the icons keep their screen size; the names under the
-   * cities keep theirs, so the barracks' foundation is placed again when either changes enough.
-   */
+  /** The camera scale (CSS px per world unit): the buildings keep their size on screen, like the names. */
   setCameraScale(scale: number): void {
     this.sizeVpBadges(scale);
-    const size = iconSize(scale);
-    // A quarter octave below the scale: the names are never larger in world units than measured.
-    const names = 2 ** (Math.floor(Math.log2(Math.max(1e-3, scale)) * 4) / 4);
-    if (size === this.iconSz && names === this.captionScale) return;
-    this.iconSz = size;
-    this.captionScale = names;
-    this.states.forEach((state, id) => {
-      if (state !== null) {
-        this.placeBuildings(id, state);
-        this.drawRecruits(id, state, this.selected === id);
-      }
+    if (scale === this.cameraScale) return;
+    this.cameraScale = scale;
+    this.reseat();
+  }
+
+  /** The width on screen (CSS px) of the name of each city: its buildings stand at the ends. */
+  setNames(nameWidth: (node: number) => number): void {
+    this.nameWidths = this.map.nodes.map((node) => nameWidth(node.id));
+    this.reseat();
+  }
+
+  /**
+   * The seats of the buildings of every city for the zoom, the names and the sizes of the cities now
+   * (#1065); the buildings show as long as the names of the cities do. Not per frame.
+   */
+  private reseat(): void {
+    const scale = this.cameraScale;
+    this.yardLayer.visible = captionVisible('city', scale);
+    if (!this.yardLayer.visible) return;
+    this.yards.forEach((_, id) => {
+      this.placeYard(id);
     });
+    const ends = chooseEnds(
+      this.map.nodes.map((node, id) =>
+        node.kind === 'province'
+          ? null
+          : {
+              x: node.x * scale,
+              y: this.yardTop(id) * scale,
+              width: this.nameWidths[id] ?? 0,
+            },
+      ),
+    );
+    const before = this.seats;
+    this.seats = ends.map((e, id) => buildingSeats(this.nameWidths[id] ?? 0, e));
+    this.states.forEach((state, id) => {
+      const [was, now] = [before[id], this.seats[id]];
+      const moved = BUILDING_KINDS.some(
+        (kind) => was?.[kind].inner !== now?.[kind].inner || was?.[kind].dir !== now?.[kind].dir,
+      );
+      if (state === null || !moved) return;
+      this.placeBuildings(id, state);
+      this.drawRecruits(id, state, this.selected === id);
+    });
+  }
+
+  /** The top of the caption of city `id`, world units: where its yard is. */
+  private yardTop(id: number): number {
+    return (this.map.nodes[id]?.y ?? 0) + captionTop('city', this.radiusOf(id));
+  }
+
+  private placeYard(id: number): void {
+    const yard = this.yards[id];
+    yard?.position.set(this.map.nodes[id]?.x ?? 0, this.yardTop(id));
+    yard?.scale.set(captionScale(this.cameraScale));
+  }
+
+  /** A point of the yard of city `id` (css px) in world units. */
+  private yardPoint(id: number, p: Point): Point {
+    const k = captionScale(this.cameraScale);
+    return { x: (this.map.nodes[id]?.x ?? 0) + p.x * k, y: this.yardTop(id) + p.y * k };
   }
 
   /**
@@ -667,11 +707,6 @@ export class CityView {
       const lozenge = badge?.children[0];
       if (lozenge !== undefined) lozenge.scale.set(k);
     }
-  }
-
-  /** The size on screen (CSS px) of the name under each city: the barracks' foundation keeps clear of it. */
-  setCaptions(captionPx: (node: number) => { width: number; height: number } | null): void {
-    this.captionPx = captionPx;
   }
 
   /**
@@ -699,15 +734,16 @@ export class CityView {
    */
   pieceBoxes(): Box[] {
     const out: Box[] = [];
+    if (!this.yardLayer.visible) return out;
     for (const id of this.showing) {
-      const piece = this.pieces[id];
-      const node = this.map.nodes[id];
       const state = this.states[id];
-      if (piece === null || piece === undefined || node === undefined || state === null) continue;
-      if (state === undefined) continue;
+      const barracks = this.buildings[id]?.barracks;
+      if (state === null || state === undefined || barracks === undefined) continue;
       const sockets = socketCount({ count: state.queue ?? 0, sockets: state.queueMax });
-      for (const b of pieceBoxes(piece.anchor, this.iconSz, sockets, state.walks.length)) {
-        out.push({ x0: node.x + b.x0, y0: node.y + b.y0, x1: node.x + b.x1, y1: node.y + b.y1 });
+      for (const b of pieceBoxes(barracks.at, BUILDING.size, sockets, state.walks.length)) {
+        const from = this.yardPoint(id, { x: b.x0, y: b.y0 });
+        const to = this.yardPoint(id, { x: b.x1, y: b.y1 });
+        out.push({ x0: from.x, y0: from.y, x1: to.x, y1: to.y });
       }
     }
     return out;
@@ -751,6 +787,7 @@ export class CityView {
 
   destroy(): void {
     for (const city of this.cities) city.destroy({ children: true });
+    this.yardLayer.destroy({ children: true });
     this.flightLayer.destroy({ children: true });
     this.vpStyle.destroy();
   }
@@ -938,7 +975,7 @@ export class CityView {
   }
 
   /**
-   * One frame of the barracks on its foundation (#1005): the swing round the city, the fill of the
+   * One frame of the barracks' foundation (#1005): it comes or goes, the fill of the
    * unit under way, a made unit leaving its socket. Returns whether anything still moves.
    */
   private stepPiece(id: number, dtMs: number): boolean {
@@ -950,7 +987,7 @@ export class CityView {
     if (piece.view.root.destroyed) return false;
     let moving = false;
     if (piece.on !== piece.target) {
-      const step = dtMs / FOUNDATION.swingMs;
+      const step = dtMs / FOUNDATION.fadeMs;
       piece.on =
         piece.target > piece.on
           ? Math.min(piece.target, piece.on + step)
@@ -973,10 +1010,13 @@ export class CityView {
       piece.held = held;
       this.drawRing(id, state);
     }
+    const k = captionScale(this.cameraScale);
+    const at = this.yardPoint(id, this.buildings[id]?.barracks.at ?? { x: 0, y: 0 });
+    const node = this.map.nodes[id] ?? at;
     piece.view.showDrop(
-      show,
-      piece.anchor,
-      piece.k,
+      this.yardLayer.visible ? show : null,
+      { x: at.x - node.x, y: at.y - node.y },
+      foundationScale(BUILDING.size) * k,
       own
         ? {
             radius: ringRadius(this.radiusOf(id)),
@@ -988,18 +1028,13 @@ export class CityView {
     return moving || recruit !== null;
   }
 
-  /** Puts the barracks and its foundation where the swing has them now. */
+  /** Puts the foundation under the barracks, as much of it as is there now. */
   private seatPiece(id: number, piece: Piece): void {
-    const slot = this.buildings[id]?.barracks;
-    const q = easeEngrave(piece.on);
-    const seat = swingSeat(piece.rest, piece.anchor, q);
-    if (slot !== undefined && slot.root.visible) slot.root.position.set(seat.x, seat.y);
+    const at = this.buildings[id]?.barracks.at;
     const root = piece.view.root;
-    root.position.set(seat.x, seat.y);
-    root.scale.set(piece.k);
-    // The foundation comes in at the end of the swing and goes at the start of the way back.
-    const t = Math.min(1, Math.max(0, (piece.on - 0.7) / 0.3));
-    root.alpha = t * t * (3 - 2 * t);
+    if (at !== undefined) root.position.set(at.x, at.y);
+    root.scale.set(foundationScale(BUILDING.size));
+    root.alpha = easeEngrave(piece.on);
     root.visible = piece.on > 0;
     if (piece.on > 0) this.showing.add(id);
     else this.showing.delete(id);
@@ -1025,11 +1060,13 @@ export class CityView {
           ? CAPITAL_RADIUS
           : NODE_RADIUS
         : cityRadius(state.capacity);
-    this.radii[id] = radius;
+    if (this.radii[id] !== radius) {
+      this.radii[id] = radius;
+      this.placeYard(id);
+    }
     const kind = this.kindOf(state.owner);
     this.drawBody(id, state);
 
-    // The buildings first: the barracks' foundation keeps clear of the factory where it stands.
     this.placeBuildings(id, state);
     this.drawRecruits(id, state, selected);
 
@@ -1093,35 +1130,24 @@ export class CityView {
     });
   }
 
-  /** Where the buildings of city `id` stand now (#954, P2 "Free side"). */
-  private layoutOf(id: number, state: CityState): BuildingLayout {
-    return layoutBuildings({
-      radius: this.radii[id] ?? NODE_RADIUS,
-      roads: this.roads[id] ?? [],
-      vp: (this.badges[id] ?? null) !== null,
-      kinds: this.kindsOf(id, state),
-      size: this.iconSz,
-    });
-  }
-
   /**
-   * The buildings of a city: the barracks and the factory as the menu's icons outside the ring,
-   * built (the owner's rules) or being built (a plan while charges are owed, then filling with the
-   * build time). A captured city's icons cross-fade to the new owner with its body.
+   * The buildings of a city: the barracks and the factory as the menu's icons at the ends of its
+   * name, standing (the side's colour) or being built (a plan while charges are owed, then filling
+   * with the build time). A captured city's icons cross-fade to the new owner with its body.
    */
   private placeBuildings(id: number, state: CityState): void {
     const slots = this.buildings[id];
     if (slots === undefined) return;
-    const layout = this.layoutOf(id, state);
+    const seats = this.seats[id];
+    if (seats === undefined) return;
+    const kinds = this.kindsOf(id, state);
     const enemy = this.kindOf(state.owner) === 'enemy';
     const color = this.colours[enemy ? otherPlayer(this.me) : this.me];
     for (const kind of BUILDING_KINDS) {
       const slot = slots[kind];
-      const { built, build, known } = state.buildings[kind];
-      const at = layout.items[kind];
+      const { build, known } = state.buildings[kind];
       const wasBuilding = slot.build !== null;
-      const stands = kind === 'barracks' && this.recruiting(id, state);
-      const shown = at !== undefined && (built || build !== null || stands);
+      const shown = kinds.includes(kind);
       slot.root.visible = shown;
       slot.row.visible = false;
       slot.loose.visible = false;
@@ -1137,17 +1163,12 @@ export class CityView {
         this.moving.delete(slot);
         continue;
       }
-      slot.angle = layout.angles[kind] ?? 0;
-      // A build in motion is one size up (#972): the icon grows outward from the seat it keeps once built.
-      const grown = build === null ? 1 : BUILD_BOOST.size;
-      const push = iconHalf(layout.size) * (grown - 1);
-      slot.seat = {
-        x: at.x + Math.cos(slot.angle) * push,
-        y: at.y + Math.sin(slot.angle) * push,
-      };
-      slot.size = layout.size * grown;
-      slot.root.position.set(slot.seat.x, slot.seat.y);
-      slot.root.scale.set(slot.size / BUILDING.box);
+      // A build in motion is one size up (#972): it grows outward and up from its seat.
+      slot.size = BUILDING.size * (build === null ? 1 : BUILD_BOOST.size);
+      slot.at = standAt(kind, seats[kind], slot.size);
+      slot.root.position.set(slot.at.x, slot.at.y);
+      // A building that stands is baked at its size, a build in the box of the menu's icon.
+      slot.root.scale.set(build === null ? 1 : slot.size / BUILDING.box);
       slot.color = color;
       if (build === null) {
         slot.build = null;
@@ -1157,8 +1178,9 @@ export class CityView {
           this.ghostIcon(id, slot);
         }
         slot.builtKey = key;
-        slot.back.set(iconBackSpec(kind, 'built', color, enemy));
-        slot.front.set(iconFrontSpec(kind, 'built'));
+        slot.back.set(buildingSpec(kind, color, enemy));
+        slot.front.set(null);
+        slot.front.visible = false;
         slot.fill.visible = false;
         slot.head.visible = false;
         // A build that ends here: a ring opens from the icon (57k) and four corner ticks stand
@@ -1173,7 +1195,7 @@ export class CityView {
           if (!reducedMotion()) {
             slot.done = new EaseTween(0, BUILD_PAY.done.ms);
             slot.done.setTarget(1);
-            slot.ring.position.set(at.x, at.y);
+            slot.ring.position.set(slot.at.x, slot.at.y);
             this.stepDone(slot, 0);
           }
         } else if (enemy && slot.off === state.owner && this.warm && !reducedMotion()) {
@@ -1201,16 +1223,14 @@ export class CityView {
 
   /** The old look of an icon whose city changed hands stays over the new one, then fades with the body. */
   private ghostIcon(id: number, slot: BuildingSlot): void {
-    const city = this.cities[id];
+    const yard = this.yards[id];
     const back = slot.back.spec;
-    const front = slot.front.spec;
-    if (city === undefined || back === null || front === null) return;
+    if (yard === undefined || back === null) return;
     const ghost = new Container({ label: `building-ghost-${slot.kind}` });
     ghost.position.copyFrom(slot.root.position);
     ghost.scale.copyFrom(slot.root.scale);
-    ghost.addChild(this.sprites.sprite(back));
-    ghost.addChild(this.sprites.sprite(front));
-    city.addChildAt(ghost, city.getChildIndex(slot.root) + 1);
+    ghost.addChild(this.screenSprites.sprite(back));
+    yard.addChildAt(ghost, yard.getChildIndex(slot.root) + 1);
     const tween = new EaseTween(1, BODY_FADE_MS);
     tween.setTarget(0);
     this.fading.push({ sprite: ghost, tween, hold: this.captureDelays.get(id) ?? 0 });
@@ -1235,8 +1255,9 @@ export class CityView {
         ? told
         : { cost: told.cost, paid: Math.max(0, told.paid - show.hidden), time: 0, running: false };
     const look: IconLook = progress.running ? 'rising' : 'plan';
-    slot.back.set(iconBackSpec(kind, look, slot.color, false));
+    slot.back.set(iconBackSpec(kind, look));
     slot.front.set(iconFrontSpec(kind, look));
+    slot.front.visible = true;
     const { top, bottom } = iconSpan(kind);
     const height = bottom - top;
     slot.fill.set(iconFillSpec(kind, slot.color));
@@ -1245,7 +1266,8 @@ export class CityView {
     if (shown > 0) slot.fill.cropBottom(shown * height);
     slot.head.visible = shown > 0 && shown < 1;
     slot.head.position.set(0, bottom - shown * height);
-    slot.owed = owedRow(slot.seat, slot.angle, slot.size, progress.cost, BUILD_BOOST.lozenge);
+    const seat = this.seats[slot.node]?.[kind];
+    slot.owed = seat === undefined ? null : owedRow(seat, progress.cost);
     this.showRow(slot, progress, show);
     return payments !== undefined;
   }
@@ -1257,11 +1279,11 @@ export class CityView {
    */
   private showRow(slot: BuildingSlot, progress: BuildProgress, show: PayShow | null): void {
     const { row, loose, owed } = slot;
-    const spots = owed?.slots ?? [];
+    const spots = owed ?? [];
     const rowOn = owed !== null && !progress.running && spots.length > 0;
     row.visible = rowOn;
     if (rowOn) {
-      while (row.children.length < spots.length) row.addChild(this.sprites.sprite());
+      while (row.children.length < spots.length) row.addChild(this.screenSprites.sprite());
       row.children.forEach((child, j) => {
         const sprite = child as BakedSprite;
         const at = spots[j];
@@ -1269,7 +1291,7 @@ export class CityView {
         if (at === undefined) return;
         sprite.set(owedSpec(j < progress.paid, slot.color, CHARGE_BAKED));
         sprite.position.set(at.x, at.y);
-        sprite.scale.set((owed.k * (show?.pops.get(j) ?? 1)) / CHARGE_BAKED);
+        sprite.scale.set((show?.pops.get(j) ?? 1) / CHARGE_BAKED);
       });
     }
     const marks: { at: Point; scale: number }[] = [];
@@ -1279,15 +1301,15 @@ export class CityView {
         const p = spots[j];
         if (p === undefined || q >= 1) return;
         marks.push({
-          at: { x: p.x + (slot.seat.x - p.x) * q, y: p.y + (slot.seat.y - p.y) * q },
-          scale: owed.k * (1 - BUILD_PAY.run.shrink * q),
+          at: { x: p.x + (slot.at.x - p.x) * q, y: p.y + (slot.at.y - p.y) * q },
+          scale: 1 - BUILD_PAY.run.shrink * q,
         });
       });
     }
     loose.visible = marks.length > 0;
     if (marks.length === 0) return;
     const spec = chargeSpec(slot.color, CHARGE_BAKED);
-    while (loose.children.length < marks.length) loose.addChild(this.sprites.sprite());
+    while (loose.children.length < marks.length) loose.addChild(this.screenSprites.sprite());
     loose.children.forEach((child, i) => {
       const sprite = child as BakedSprite;
       const mark = marks[i];
@@ -1307,7 +1329,8 @@ export class CityView {
   private drawFlights(): void {
     let used = 0;
     const live = new Set<string>();
-    for (const slot of this.paying.keys()) {
+    const k = captionScale(this.cameraScale);
+    for (const slot of this.yardLayer.visible ? this.paying.keys() : []) {
       const pay = slot.pay;
       const owed = slot.owed;
       const city = this.map.nodes[slot.node];
@@ -1327,11 +1350,12 @@ export class CityView {
           from = { x: at.x, y: at.y };
           this.flightFrom.set(key, from);
         }
-        const p = owed.slots[flight.j];
-        if (p === undefined) continue;
+        const slotAt = owed[flight.j];
+        if (slotAt === undefined) continue;
+        const p = this.yardPoint(slot.node, slotAt);
         const q = flight.q;
-        const x = from.x + (city.x + p.x - from.x) * q;
-        const y = from.y + (city.y + p.y - from.y) * q - Math.sin(q * Math.PI) * BUILD_PAY.lift;
+        const x = from.x + (p.x - from.x) * q;
+        const y = from.y + (p.y - from.y) * q - Math.sin(q * Math.PI) * BUILD_PAY.lift;
         let sprite = this.flightSprites[used];
         if (sprite === undefined) {
           sprite = this.flightLayer.addChild(this.sprites.sprite());
@@ -1340,7 +1364,7 @@ export class CityView {
         used++;
         sprite.set(chargeSpec(slot.color, CHARGE_BAKED));
         sprite.position.set(x, y);
-        sprite.scale.set((1 + (owed.k - 1) * q) / CHARGE_BAKED);
+        sprite.scale.set((1 + (k - 1) * q) / CHARGE_BAKED);
         sprite.visible = true;
       }
     }
@@ -1390,7 +1414,7 @@ export class CityView {
       return;
     }
     slot.ticks.visible = true;
-    slot.ticks.position.set(slot.seat.x, slot.seat.y);
+    slot.ticks.position.set(slot.at.x, slot.at.y);
     const key = `${slot.size.toFixed(2)}:${show.alpha.toFixed(3)}:${show.grow.toFixed(3)}`;
     if (key === slot.tickKey) return;
     slot.tickKey = key;
@@ -1410,42 +1434,32 @@ export class CityView {
 
   /**
    * The recruit queue of a city (#1005, D2 "Foundation"): while the city recruits (or, selected,
-   * may recruit) its barracks stands on its own foundation of `queue_max` sockets at the nearest
-   * free seat (`placePiece`), the unit under way sweeping its socket in the owner's colour, the units
-   * ordered hatched, the rest dark recesses (dashed free slots when selected); with no room, or a
-   * fight in the city, the rim turns amber and pulses. The CP marks of the queued walks to the rally
-   * point stand in a row under it (#930, W4). All from the snapshot and the rules.
+   * may recruit) its barracks stands on a foundation of `queue_max` sockets, the unit under way
+   * sweeping its socket in the owner's colour, the units ordered hatched, the rest dark recesses
+   * (dashed free slots when selected); with no room, or a fight in the city, the rim turns amber and
+   * pulses. The CP marks of the queued walks to the rally point stand in a row under it (#930, W4).
+   * All from the snapshot and the rules.
    */
   private drawRecruits(id: number, state: CityState, selected: boolean): void {
     const on = this.recruiting(id, state);
-    const city = this.cities[id];
+    const [city, yard] = [this.cities[id], this.yards[id]];
     const barracks = this.buildings[id]?.barracks;
     let piece = this.pieces[id] ?? null;
     if (!on && piece === null) return;
-    if (city === undefined || barracks === undefined) return;
-    const rest = barracks.seat;
+    if (city === undefined || yard === undefined || barracks === undefined) return;
     const count = this.queueOf(state);
     const sockets = socketCount({ count, sockets: state.queueMax });
     if (piece === null) {
-      const view = new FoundationView(city, city.getChildIndex(barracks.row), this.sprites);
-      piece = { view, rest, anchor: rest, key: '', on: 0, target: 0, k: 1, held: null };
+      const view = new FoundationView(
+        yard,
+        yard.getChildIndex(barracks.row),
+        city,
+        this.screenSprites,
+      );
+      piece = { view, on: 0, target: 0, held: null };
       this.pieces[id] = piece;
     }
-    piece.rest = rest;
-    piece.k = foundationScale(this.iconSz);
     if (on) {
-      const key = this.pieceKey(id, state, sockets);
-      if (key !== piece.key) {
-        piece.key = key;
-        const seat = placePiece({
-          signs: this.signsOf(id, state),
-          rest,
-          size: this.iconSz,
-          sockets,
-          marks: state.walks.length,
-        });
-        piece.anchor = { x: seat.x, y: seat.y };
-      }
       piece.view.show(
         {
           kinds: socketKinds({
@@ -1471,79 +1485,10 @@ export class CityView {
     if (foundationAlert(count, state.waiting, state.paused)) this.alerting.add(id);
     else this.alerting.delete(id);
     piece.target = on ? 1 : 0;
-    // The first snapshot and "less motion" put the barracks where it belongs at once.
+    // The first snapshot and "less motion" show it at once.
     if (!this.warm || reducedMotion()) piece.on = piece.target;
     this.seatPiece(id, piece);
     this.stirring.add(id);
-  }
-
-  /** What the seat of city `id`'s piece depends on: it is placed again only when this changes. */
-  private pieceKey(id: number, state: CityState, sockets: number): string {
-    const factory = this.buildings[id]?.factory;
-    const caption = this.captionOf(id);
-    return [
-      this.iconSz,
-      this.captionScale,
-      this.radiusOf(id),
-      sockets,
-      state.walks.length,
-      state.warehouseCap ?? state.warehouse ?? 0,
-      factory?.root.visible === true
-        ? `${String(factory.seat.x)},${String(factory.seat.y)},${String(factory.size)}`
-        : '',
-      factory?.root.visible === true && factory.build !== null
-        ? (factory.owed?.slots.length ?? 0)
-        : '',
-      caption === null ? '' : `${String(caption.width)},${String(caption.height)}`,
-      this.barracksSeatKey(id),
-    ].join('|');
-  }
-
-  private barracksSeatKey(id: number): string {
-    const seat = this.buildings[id]?.barracks.seat;
-    return seat === undefined ? '' : `${String(seat.x)},${String(seat.y)}`;
-  }
-
-  /** The name under city `id` in world units now (`null`: not shown). */
-  private captionOf(id: number): CaptionBox | null {
-    const node = this.map.nodes[id];
-    if (node === undefined || node.kind === 'province') return null;
-    const scale = this.captionScale;
-    if (!captionVisible('city', scale)) return null;
-    const px = this.captionPx(id);
-    if (px === null) return null;
-    return {
-      top: captionTop('city', this.radiusOf(id)),
-      width: px.width / scale,
-      height: px.height / scale,
-    };
-  }
-
-  /** What city `id` shows round it, which its barracks' foundation keeps clear of. */
-  private signsOf(id: number, state: CityState): Parameters<typeof placePiece>[0]['signs'] {
-    const factory = this.buildings[id]?.factory;
-    const shown = factory !== undefined && factory.root.visible;
-    const owed =
-      shown && factory.build !== null && factory.owed !== null
-        ? factory.owed.slots.map((p) => ({
-            x: p.x,
-            y: p.y,
-            r: (LOZENGE.casing * (factory.owed?.k ?? 1) * Math.SQRT2) / 2,
-          }))
-        : [];
-    return {
-      radius: this.radiusOf(id),
-      roads: this.roads[id] ?? [],
-      vp: (this.badges[id] ?? null) !== null,
-      warehouse:
-        state.capacity !== null && state.warehouse !== null
-          ? (state.warehouseCap ?? state.warehouse)
-          : 0,
-      caption: this.captionOf(id),
-      factory: shown ? iconBox('factory', factory.seat, factory.size) : null,
-      owed,
-      tokenScale: symbolScale(UNIT_SIDES[0], this.captionScale),
-    };
   }
 }
 

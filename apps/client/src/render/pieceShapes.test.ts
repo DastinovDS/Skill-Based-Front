@@ -6,6 +6,7 @@ import {
   doneRingSpec,
   foundationAlertSpec,
   foundationSpec,
+  buildingSpec,
   iconBackSpec,
   iconFillSpec,
   iconFrontSpec,
@@ -73,34 +74,37 @@ describe('the icons of the barracks and the factory on the map (#954)', () => {
     expect(iconSpan('factory')).toEqual({ top: -10, bottom: 9 });
   });
 
-  it('has one look per kind, state, colour and side: the keys differ', () => {
+  it('has one look per kind, colour and side of a building that stands, and per state of a build', () => {
     const keys = new Set<string>();
     for (const kind of ['barracks', 'factory'] as const) {
-      for (const look of ['built', 'plan', 'rising'] as const) {
-        keys.add(iconBackSpec(kind, look, 0x86a6ea, false).key);
+      for (const enemy of [false, true]) {
+        for (const color of [0x86a6ea, 0xe5785e]) keys.add(buildingSpec(kind, color, enemy).key);
+      }
+      for (const look of ['plan', 'rising'] as const) {
+        keys.add(iconBackSpec(kind, look).key);
         keys.add(iconFrontSpec(kind, look).key);
       }
-      keys.add(iconBackSpec(kind, 'built', 0x86a6ea, true).key);
-      keys.add(iconBackSpec(kind, 'built', 0xe5785e, false).key);
       keys.add(iconFillSpec(kind, 0x86a6ea).key);
       keys.add(iconHeadSpec(kind).key);
     }
-    expect(keys.size).toBe(2 * (3 + 3 + 1 + 1 + 1 + 1));
+    expect(keys.size).toBe(2 * (4 + 4 + 1 + 1));
   });
 
-  it('draws the ruled solid of a built icon, the enemy hatched across and the own flat', () => {
-    const own = drawn(iconBackSpec('barracks', 'built', 0x86a6ea, false));
-    const enemy = drawn(iconBackSpec('barracks', 'built', 0x86a6ea, true));
-    const plan = drawn(iconBackSpec('barracks', 'plan', 0x86a6ea, false));
-    // The ground of the solid, then the rules in the owner's colour; a plan has no rules.
-    expect(own['fill']).toBe(1);
-    expect(own['stroke']).toBe(1);
-    expect(enemy['stroke']).toBe(1);
-    expect(plan['stroke']).toBeUndefined();
+  it('tells the sides apart by shape: the opponent has an inner contour, the own none', () => {
+    for (const kind of ['barracks', 'factory'] as const) {
+      const own = drawn(buildingSpec(kind, 0x86a6ea, false));
+      const enemy = drawn(buildingSpec(kind, 0x86a6ea, true));
+      expect(enemy['stroke']).toBe((own['stroke'] ?? 0) + 1);
+      expect(enemy['fill']).toBe(own['fill']);
+    }
   });
 
-  it('draws the outline of the menu icon: a casing, then the ink line; a plan has a dotted one', () => {
-    expect(drawn(iconFrontSpec('factory', 'built'))['stroke']).toBe(2);
+  it('bakes a building at its size on screen, 20 px of the 26-unit art and its casing', () => {
+    expect(buildingSpec('barracks', 0x86a6ea, false).box.width).toBeCloseTo((32 * 20) / 26, 9);
+  });
+
+  it('draws the outline of a build: a casing, then the ink line; a plan has a dotted one', () => {
+    expect(drawn(iconFrontSpec('factory', 'rising'))['stroke']).toBe(2);
     expect(drawn(iconFrontSpec('factory', 'plan'))['stroke']).toBe(2);
   });
 

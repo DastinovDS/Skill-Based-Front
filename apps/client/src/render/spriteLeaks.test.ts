@@ -67,7 +67,7 @@ describe('the baked sprites over a long scene', () => {
     const baker = fakeBaker();
     const sprites = new SpriteCache(baker);
     const layers = createLayers();
-    const cities = new CityView(map, layers, 0, 1, sprites);
+    const cities = new CityView(map, layers, 0, 1, sprites, sprites);
     const entities = new EntityView(map, layers, 0, 1, (id) => cities.radiusOf(id), sprites);
     const next = stream(7);
     const sizes: number[] = [];
@@ -96,7 +96,7 @@ describe('the baked sprites over a long scene', () => {
     const sprites = new SpriteCache(baker);
     const play = (): void => {
       const layers = createLayers();
-      const cities = new CityView(map, layers, 0, 1, sprites);
+      const cities = new CityView(map, layers, 0, 1, sprites, sprites);
       const entities = new EntityView(map, layers, 0, 1, (id) => cities.radiusOf(id), sprites);
       const next = stream(11);
       for (let tick = 0; tick < 50; tick++) {
