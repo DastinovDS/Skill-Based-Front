@@ -561,6 +561,8 @@ triangle, the valve caps of the «Supply» view.
 
 ### 9.7 Orders and intents
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the amber arc and chevrons at your city under an enemy plan are removed; the arrow of the plan says it.
+
 | What | Look | Who sees |
 | --- | --- | --- |
 | An ordinary order (own) | a thin line 3 with white chevrons every 26 units | only the own player |
@@ -646,6 +648,8 @@ The ribbon arrow (HOI4, Mini Motorways):
   `PlayerView`.
 
 ### 9.9 Fight, bounce, capture (IM8; a fight over time: DEC-24, #276)
+
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the flag of a capture is removed (the flood stays); the result of a fight and the bounce wait for a rework.
 
 > **v3: the arena below (a circle of halves) is replaced per DEC-32 by the V3 view "chips"** (#330, **[accepted]** 2026-10-21): a capsule per unit
 > (charged: filled, discharged: empty with hatching, dead: dashed, one that changed in the round pulses once, scale 1 → 1.2 → 1 over `PULSE_SHARE` of a round, `render/fightFx.ts`), up to 8 chips per side, then "+N"
@@ -772,6 +776,8 @@ a title with a figure, a line of key numbers, action buttons with a price and a 
 
 ### 10.4 Toasts, alerts, key hints
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** order toasts get short texts without colons and key names, and the last minute toast no longer names victory points.
+
 - **Toasts** at the top right: up to 3, fade after 6 s, a frame on the left in the color of the meaning (own, enemy,
   `--warn`, neutral) and an icon. A VP award is not shown as a toast (IM2). Since the owner's marks on the pop-up
   catalogue (#765, `docs/qa/popup-catalogue.html`) the toasts are only: the enemy's capture, a capture that could not be
@@ -827,6 +833,8 @@ in any stance gives another +12 charges/min".
 ---
 
 ## 12. The starvation warning
+
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the grey ring and the seconds of the grace are removed; the rings of an overfull city and of hunger to come wait for a rework.
 
 The rule (mechanics.md, section 9; SIM-07): as long as there are more of the owner's units standing in a city than its capacity,
 `Node.over_ticks` grows; on the `capacity.attrition_ticks`-th tick in a row (30 ticks, 3 s) one
@@ -2234,6 +2242,8 @@ Small fixes from the `mvp-4` playtest of 2026-11-05, straight into code (no mock
 
 ## 44. The cue of undo (#764)
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the arrow winding back to the group and the "nothing to undo" sign are removed; the ring arrow stays.
+
 `X` with nothing selected takes back the last move, planned order or recruit, one step per press. A small change of look, straight into code; no mockup. What went shows on the map at its place, never in a toast, because a group turned back that fails to retake its node dies (DEC-24, item G3) and a few presses of `X` can walk into that.
 
 - **The place.** A dashed ring closes in on the group (or on the city that lost its recruit) over 0.45 s, and a round-arrow sign on a dark disc stands at its upper right corner; the cue lasts 1.1 s and fades over its last 40%.
@@ -2274,6 +2284,8 @@ The owner's feedback of 2026-11-07 on #791 and #793.
 
 ## 48. The bonus shot and the fight outcome (#812) **[accepted]**
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the look of a fight's result waits for a rework (schematic first).
+
 The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome.html`](mockups/fight-bonus-and-outcome.html) (round 3 of the bonus shot, the outcome plates). Client only: no protocol, simulation or ruleset change.
 
 - **The bonus shot: variant 7 "Octagram".** A bonus tracer is an ordinary tracer (path, tail, glow, dark underlay, timing, the owner's colour, sparks and the hit burst with the dashed ring and the paler flash) with a different head: an outer square 1.3 times the inner one, lighter than the side's colour and turned 45 degrees, an inner square in the side's colour, a small light square in the middle (the opponent's: dark), the two big ones turning against each other (`octaAngles`, a pure function of the age of the round: about 4.2 and 3.3 rad per second of a 2 s round). The two big squares are baked sprites (`octagramSpec` in `bakedShapes.ts`, per part, side and colour, via `SpriteCache` like the helmets and badges): the colour in the usual gradient under a dark outline, a light rim, a soft highlight inside (the opponent's has the second, dark contour instead, as its real head), a small light square in the middle (the opponent's: dark on a light rim). The head swells from 55 % to full size at the start of the flight and the turn eases in from a still start. Pooled sprites in a layer above the particles, no filter, no `Graphics` per shot. The rows of the kill feed are baked too (`feedRowSpec`: the arena plate's shadow, rim and fill, a thick or a thin outline). The shape (two turning squares) tells the bonus, the tail's colour the side. The bonus is not tied to its source: terrain, plan and bunker look the same. The chevron is not shot anywhere any more; the sparks of a bonus hit are squares, bigger than a real shot's.
@@ -2283,6 +2295,8 @@ The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome
 - **Left out on purpose.** The bonus source is not drawn, and the blinking of the unit's chevron badge on a bonus shot (an option of the mockup) is not done.
 
 ## 49. City capture: the Fitted flood (#819) **[accepted]**
+
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the flag of the new owner is removed; the flood stays.
 
 **The look of the front, the rim and the flash was replaced in section 61; the order and the times stand.**
 
@@ -2609,6 +2623,8 @@ The fort and supply topics of the Combined view of round 5 (sections 54c, 54f, 5
 
 ## 63. In-game style 6/6: the in-match interface (#860) **[implemented]**
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the needle under the CP scale is hidden while the scale is full; the start banner reads "Your capital is here" without the colour and the opponent's line.
+
 The last piece of #829: the HTML interface of a match in the Engraved look of the Combined view of round 5 (sections 53a, 53g, 54a, 54g, 54q, 55a, 55r, 57a, 57r, 57u), on the tokens and the CP mark of section 58.
 
 - **Top bar** (`hud/TopBar.svelte`): a dark strip 52 px high under a double rule; numbers in EB Garamond (VP and clock 27 px), signs instead of words. Left: the CP mark and the CP gauge, the factory counter (the cut factory icon and `n/max`, a dashed frame at the max), the stance chip under `[stances]` (the cut stance icon and the key `Q`, with the supply rail of section 80 under it: the capital's next charge). Middle: the engraved helmets, the VP and a ruled tug (mine solid, the enemy's hatched at 45 degrees, a tick at the half); no nicks (they stay in the accessible name). Right: the clock (since #1005 the T3 "Cartouche" of section 76) and square framed buttons with engraved glyphs only (pause, sound, help, exit; their names are the accessible names). The last minute is amber, heavier and a size up.
@@ -2668,6 +2684,8 @@ The two account pages of the Lapis round 2 mockup (`out-of-game-style-r2.html`, 
 
 ## 68. The group order and the recruit rally point (DEC-48, #896) **[implemented]**
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the rally point is switched off (DEC-48, item H; #1099); the group order stays.
+
 The owner's choice from mockup round 1 [`mockups/group-order.html`](mockups/group-order.html) (mechanics.md, DEC-48, item K8), drawn in the Engraved language; every number comes from the server (`ack.members`, `OrderView.group_order`, `depart_tick`, `arrive_tick`, `NodeView.rally_point`), the price before the click is the `ruleset_public` arithmetic of item A2.
 
 - **Keys** (items K1, K2): `Shift`+click adds an own group to the selection or takes it out (the one icon of a city's groups: all of them), `Shift`+drag with the left button draws a box whose own groups join the selection (left to right); a plain click and the right button keep their meaning. Under `[group_order]` only. The planned order is `E` held + click, `E` + wheel its requested bonus (the total for several groups); a lost focus (`blur`) or the `keyup` of `E` anywhere (a text field too) lets it go. The key bar said `Shift` select several, `E` planned order (the bar was removed by the owner 2026-11-10, #928). While Shift is held no order is shown or given (no path, no group order preview, no lit place; only the own group under the pointer is lit): the preview from every selected group to the node under the pointer appears once Shift is released (owner 2026-11-10, #928).
@@ -2697,6 +2715,8 @@ The owner's choice of 2026-11-10 from mockup rounds 1 and 2 of #919 (`mockups/ou
 - **Dev and shots**: `src/dev/DevPlay.svelte` and the scenes of `visual/README.md`; the shots of the plinth at the three sizes and the geometry tests of `visual/shots.spec.ts`.
 
 ## 70. The rally walk price and the VP credit: W10 and P1 (#930, #928 items 7 and 10) **[accepted]** (owner 2026-11-10) **[implemented]**
+
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the rally point is switched off (#1099), so no walk price or walk mark is drawn.
 
 The owner's choice of 2026-11-10 from mockup round 1 of #930 (`mockups/in-match-cp-vp.html`): item 7 is **W10 "Plan, due, pay"**, item 10 is **P1 "Ruled rail"** with both sides' gains and the roll at the credit. The four open questions took their defaults: every queued walker is earmarked; the own server event `rally_walk_paid` marks the charge (#934); both sides' gains are shown; the credit timing comes from `ruleset_public.victory.vp_period_ticks`.
 
@@ -2783,6 +2803,8 @@ Deviation from the mockup: the recruit queue is a column of helmets outward beyo
 
 ## 74. Main menu way icons and the intro banner marker (#968, #940) **[accepted: D "Plain signs" for the ways, D "Star rule" for the banner, owner 2026-11-11]** **[implemented]**
 
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the banner keeps its mark, its title becomes "Your capital is here" without the colour, and the opponent's line goes.
+
 The owner's feedback of 2026-11-11 (#940): the helmets of the three ways on the main menu (`app/WayPicker.svelte`) are to be replaced, the helmet stays the unit symbol; the triangle over the match intro banner (`hud/StartBanner.svelte`) is a leftover, to be removed or replaced.
 
 Round 1: [`mockups/menu-icons.html`](mockups/menu-icons.html) (frames: [`mockups/img/menu-icons/`](mockups/img/menu-icons/)), one large view and one row of variant buttons per element (the controls rule of section 23). Way icons in the cut language of `theme/cutIcons.ts` (the player's part ruled level, the other side hatched at 45 degrees, ink only, the choice by brightness and the travelling lozenge): A Blades, B Figures, C Herald, D Plain signs, E Shields, F Knights, G Map nodes, H Medallions, I Lozenges, J Pawns, K Places, L Towers, M Words only, and today's helmets. Banner markers: No marker, Capital seal, Lozenge rule, Star rule, Cut chevron, Needle (points at the capital on screen), Own helmet, Flanking lozenges, and today's triangle. The table, the estimates and the recommendation (ways: B Figures, fallback D Plain signs; banner: Capital seal, fallback No marker) are in the issue. Client only: no DEC, protocol or simulation change.
@@ -2833,6 +2855,8 @@ The style-fit list, the variants dropped before the page, the table with estimat
 - **Evenness**: the box has even sides and sits on whole pixels (the bar centres it like the 30 px buttons); every rule, dash and bracket is a whole-pixel rectangle, mirror-symmetric about both middle lines and never painting a pixel twice (`cartouche.test.ts`); a dashed rule begins and ends on a whole dash (its length is `6n - 2`). GPU rasterisers sample a slanted edge unevenly (a small lozenge leaned an eighth of a pixel at ratio 1), so the serifs are pixel lozenges under a device pixel ratio of 2 and polygons with every corner on a device pixel from 2. The figures are centred by their ink, not their line box: the baseline 0.31 em (bold 0.295 em) below the middle line, and a leading digit's left side bearing corrected (a leading "1" would stand a pixel right); the last digit is not corrected, so the figures never move as the seconds run. Measured on the shots (`mise run shots -- --grep "match clock"`): the frame mirror-equal at ratios 1 and 2 in every state and at the beat's peak; the gaps from the figures' ink to the inner rule equal within 0.5 px left and right (the last digit's own bearing), top and bottom equal at ratio 2 and 1 px more below at ratio 1 (the figures a hair high, by choice); the box never changes width (9:59 to 10:00, 1:00 to 0:59).
 
 ## 77. The tutorial round: hint card, goal mark, chapter screens, match hints (#806) **[accepted: Leader, Compass, Sheet, Seal, Charter, Leader; owner 2026-11-13]**
+
+> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** hint H5 and the chapter "Rally points" leave with the rally point (#1099).
 
 The look of the playable tutorial (`docs/design/tutorial.md`: the five main chapters, the first match and the Advanced
 side road, owner 2026-11-13). Mockup [`mockups/tutorial.html`](mockups/tutorial.html), round 2: the chosen variants
@@ -3209,3 +3233,31 @@ In grey every state keeps its own shape.
 - Without a sign for free places the map no longer says how many places are left. The queued helmets can be counted and the sector `Recruit` of the city menu is disabled when the queue is full, but it looks the same when the CP are short.
 
 No DEC, protocol or simulation change.
+
+## 88. Attention signals: the owner's marks (#1100) **[accepted, the owner, 2026-12-29; no client code yet]**
+
+The owner marked an inventory of the 44 attention signals of a match. #1100 has the full list with the code places; the code starts after the mockups of this pass. The numbers are the inventory's.
+
+**Removed.**
+- The amber arc and chevrons at your city under an enemy plan (5): the arrow of the plan already says from where to where.
+- The arena plate and its chevrons (7), by the line-up fight (section 85). Loss numbers over a fight (11): the line-up shows the losses.
+- The crossed disc of the terrain burn (8): it tells nothing. The charge leaving at contact stays.
+- The flag of a capture, both sides (9, 34). The flood of the land stays.
+- The grey ring and seconds of the grace after a capture (17).
+- "Nothing to undo" (33).
+- The marks of the rally walks and the "a recruit stays" strip (25, 26), with the rally point (#1099).
+
+**Changed.**
+- CP at the cap (23): the frame stays, the needle under the scale goes while the scale is full.
+- A stalled recruit (24): the recruit stack of section 87. A finished building (35) stays, in the new building look.
+- Order toasts (32): at most about 10 words, two short sentences, no colon, no key names.
+- Undo (39): the ring arrow round the unit stays, the arrow back towards the city it came from goes.
+- Start (40): "Your capital is here", without the colour and without the opponent's line.
+- Last minute (41): a plain "one minute left" text, not "victory points decide": taking the capital still ends the game.
+- Pause (43): the second line says when the game resumes.
+
+**Rework, a schematic first:** the arcs at the screen edge (1 to 3, "unprofessional and too simple"), the result of a fight (12), the ring of an overfull city (15), the ring of hunger to come (18), the bounce (20).
+
+**Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
+
+**Open:** 12 (his later mark asks for a rework of the result; earlier he accepted that the line-up replaces the "Kill feed", sections 84 to 86); "too big for the road" (28: recommended to remove it, keeping a short tip for a refused planned order only); "city full" (29: he has to see a frame first).
