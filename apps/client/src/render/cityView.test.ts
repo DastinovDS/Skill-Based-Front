@@ -1,22 +1,27 @@
 import type { Container } from 'pixi.js';
+import ridgeJson from '../../../../maps/ridge.json';
 import { setReducedMotion } from './motion.ts';
 import type { BakedSprite } from './bake.ts';
 import { cityBodySpec, provinceBodySpec, stockColor } from './bakedShapes.ts';
 import { buildingSpec } from './pieceShapes.ts';
 import { CanvasTextMetrics } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { film } from '../dev/films.ts';
 import { DEV_RULES, devSnapshot } from '../hud/devFeed.ts';
 import { BUNDLED_MAPS, DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { MapFile, NodeView, SnapshotMsg } from '../protocol.gen.ts';
 import { CityView } from './cityView.ts';
 import { createLayers } from './layers.ts';
-import type { BuildingRules } from './renderRules.ts';
+import { ownAt } from './lineBlocks.ts';
+import { SignFade } from './mapSigns.ts';
+import { renderRules, type BuildingRules } from './renderRules.ts';
 import { NAME_MIDDLE } from './buildingLayout.ts';
 import { ENEMY, PROVINCE, YOU, playerColours } from './style.ts';
 import { PLAYER_COLOURS } from '../theme/tokens.ts';
 import { testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
+const ridge = ridgeJson as unknown as MapFile;
 const UPGRADES: BuildingRules = {
   barracks: { ticks: 100, charges: null },
   factory: { ticks: 0, charges: null },
@@ -938,6 +943,51 @@ describe('CityView: the buildings stand by the name of the city (#1065, C)', () 
     );
     view.advance(5000);
     expect(ghosts()).toBe(0);
+    view.destroy();
+  });
+});
+
+describe('CityView: the room of a name by the view alone (#1136)', () => {
+  // The words of ui-style 86: names as they are drawn, whatever the pointer or a selection shows.
+  it('is the box of the name as it is drawn, at rest and in a fight, near and far', () => {
+    const relief = film('relief');
+    const { buildings, provinceWarehouse } = renderRules(relief.rules);
+    const base = relief.snapshot(2456);
+    // The capital, a province and a city of the viewer, and the enemy's city of the film.
+    const fights = new Set([0, 9, 10, 18]);
+    const layers = createLayers();
+    const view = new CityView(ridge, layers, 0, testSprites(), testSprites());
+    view.setNames(() => 60);
+    const lineUps = { busy: fights, inside: new Set<number>() };
+    view.update(base, buildings, provinceWarehouse, undefined, lineUps);
+    // The full places show their figure by themselves.
+    const figures = new SignFade(ridge.nodes.length);
+    figures.step((id) => view.fullPlaces.has(id), Infinity);
+    view.showFigures(
+      figures,
+      ridge.nodes.map((n) => n.id),
+    );
+    expect(view.fullPlaces.size).toBeGreaterThan(0);
+    let seen = 0;
+    for (const zoom of [0.8, 1, 1.7]) {
+      view.setCameraScale(zoom);
+      for (const node of base.view.nodes) {
+        const at = ridge.nodes[node.id];
+        const drawn = view.nameBox(node.id);
+        const fixed = view.fixedNameBox(node, zoom, fights.has(node.id), ownAt(base.view, node.id));
+        if (at === undefined || drawn === null || fixed === null) {
+          expect(fixed).toBe(drawn);
+          continue;
+        }
+        if (node.building !== null || node.factory_build !== null) continue;
+        seen++;
+        expect(fixed.x0, String(node.id)).toBeCloseTo(drawn.x0 - at.x * zoom, 6);
+        expect(fixed.x1, String(node.id)).toBeCloseTo(drawn.x1 - at.x * zoom, 6);
+        expect(fixed.y0, String(node.id)).toBeCloseTo(drawn.y0 - at.y * zoom, 6);
+        expect(fixed.y1, String(node.id)).toBeCloseTo(drawn.y1 - at.y * zoom, 6);
+      }
+    }
+    expect(seen).toBeGreaterThan(60);
     view.destroy();
   });
 });

@@ -6,15 +6,23 @@
  *   ticks, also between the two snapshots a second of a replay (`RenderFrame.next` is the later one).
  * - Whatever the events did not say (a lost connection, skipped snapshots) is set right from the numbers of the
  *   next snapshot: they always win.
- * - A step back or a jump (a replay scrubbed, a reconnect) starts over: a fight under way then is told
- *   from its present state, without an opening.
+ * - A step back or a jump starts over. A replay can show what came before (`Past`): the fights under way
+ *   are told again from their beginning, so they stand as if they had been watched (#1136). After a
+ *   reconnect nobody can: a fight then is told from its present state, without an opening.
+ * - Who comes up a road to a fight that goes on is held back before the lines (`Story.waiting`).
  * - An ending follows what comes next: a new order or a departure cuts it, a new fight takes it over.
  *
  * Pure: no PixiJS, no clock of its own.
  */
-import { EDGE_LENGTH, type RenderFrame } from '../net/interpolate.ts';
+import {
+  EDGE_LENGTH,
+  type RenderEnemy,
+  type RenderFrame,
+  type RenderGroup,
+} from '../net/interpolate.ts';
 import type { EventMsg, MapFile, PlayerId, SnapshotMsg } from '../protocol.gen.ts';
 import { fallenGone } from './fallenLayout.ts';
+import { plateText } from './figureLayout.ts';
 import { Drill, type Slot } from './lineDrill.ts';
 import {
   PLAYERS,
@@ -33,14 +41,17 @@ import {
   CAPITAL_BEAT,
   bonusOf,
   isCharged,
+  roadOf,
   type Ending,
   type Fx,
   type Helm,
+  type Hold,
   type Key,
   type Mover,
   type Spot,
   type Story,
   type Unit,
+  type Waiting,
 } from './lineStory.ts';
 
 /** A jump of the picture further than this starts over, ticks (`JUMP_STEP_S`). */
@@ -54,6 +65,17 @@ export const AWAY = 104;
 const RECENT_TICKS = 12;
 /** A figure this close to the city has just left it, thousandths of the road. */
 const LEAVING = 200;
+
+/**
+ * How far back a jump of a replay goes to tell the fights again, ticks: the ends still played out and
+ * the fallen of a fight that is over (8 s), and at most this much for fights one after another.
+ */
+const RETELL = { least: 80, most: 1200 } as const;
+
+/** What a source that knows the whole match shows at an earlier tick (`RenderSource.past`). */
+export type Past = (
+  tick: number,
+) => { readonly frame: RenderFrame; readonly events: readonly EventMsg[] } | null;
 
 /** What the teller keeps of a story beside it. */
 interface Desk {
@@ -87,6 +109,8 @@ export class LineTeller {
   private clock = -Infinity;
   /** The clock is this much ahead of the ticks. */
   private shift = 0;
+  /** The road each attack came by, by fight: a reconnect finds it again. */
+  private readonly cameBy = new Map<string, number>();
 
   constructor(
     private readonly map: MapFile,
@@ -108,16 +132,13 @@ export class LineTeller {
     return this.clock;
   }
 
-  update(frame: RenderFrame, events: readonly EventMsg[]): void {
+  /** `past`: what the source can show of earlier ticks, for a jump; a match has none. */
+  update(frame: RenderFrame, events: readonly EventMsg[], past?: Past): void {
+    if (past !== undefined && this.jumps(frame)) this.retell(frame, past);
     const shift = frame.over ?? 0;
     const clock = frame.tick + shift;
     const tick = Math.floor(frame.tick + 1e-6);
-    const first = this.base === null;
-    const jumped =
-      first ||
-      clock < this.clock - 1e-6 ||
-      frame.base.tick < (this.base?.tick ?? 0) ||
-      tick - this.done > JUMP_TICKS;
+    const jumped = this.jumps(frame);
     this.clock = clock;
     this.shift = shift;
     if (jumped) this.reset(frame);
@@ -150,9 +171,43 @@ export class LineTeller {
     }
     this.done = Math.max(tick, facts.tick);
     this.follow(frame);
+    this.hold(frame);
     this.stepForward();
     this.settleHelms();
     this.prune();
+  }
+
+  /** The picture does not go on from where it was: the first frame, a step back, a jump. */
+  private jumps(frame: RenderFrame): boolean {
+    return (
+      this.base === null ||
+      frame.tick + (frame.over ?? 0) < this.clock - 1e-6 ||
+      frame.base.tick < this.base.tick ||
+      Math.floor(frame.tick + 1e-6) - this.done > JUMP_TICKS
+    );
+  }
+
+  /**
+   * After a jump of a replay: tells what led to `frame` tick by tick, from before the first of the fights
+   * that are on the picture there.
+   */
+  private retell(frame: RenderFrame, past: Past): void {
+    const to = Math.floor(frame.tick + 1e-6);
+    const least = Math.max(0, to - RETELL.most);
+    let from = Math.max(least, Math.min(to - RETELL.least, earliest(frame) - 1));
+    // The fights of that moment may have begun earlier still.
+    for (;;) {
+      const there = past(from);
+      const before = there === null ? from : Math.max(least, earliest(there.frame) - 1);
+      if (before >= from) break;
+      from = before;
+    }
+    this.base = null;
+    this.clock = -Infinity;
+    for (let tick = from; tick < to; tick++) {
+      const there = past(tick);
+      if (there !== null) this.update(there.frame, there.events);
+    }
   }
 
   /** Forgets everything; the fights of the snapshot are told as under way. */
@@ -177,6 +232,7 @@ export class LineTeller {
     const round = young || recent ? last : null;
     const tick = young ? start : round === null ? now.tick : round.tick - 1;
     const story = this.open(fight, now, null, round, tick, !young);
+    this.seal(story.epochs[0]?.t ?? story.start);
     if (round === null) return;
     const desk = this.desks.get(story);
     if (desk !== undefined) desk.told = round.tick;
@@ -233,6 +289,23 @@ export class LineTeller {
       else if (fight !== undefined) this.agree(story, fight, now, before, done);
     }
     if (snapshot) this.interrupt(now, before);
+    this.seal(tick + this.shift);
+  }
+
+  /**
+   * The line-ups that stand at an arrival of `t` when another looks for its ground: of two in the same
+   * tick the one with the larger key gives way.
+   */
+  private seal(t: number): void {
+    for (const s of this.told) {
+      const e = s.epochs.at(-1);
+      if (e?.t !== t) continue;
+      e.beside = this.told.flatMap((o) => {
+        if (o === s || o.calm < t) return [];
+        const epoch = o.epochs.findLastIndex((x) => x.t < t || (x.t === t && o.key < s.key));
+        return epoch < 0 ? [] : [{ story: o, epoch }];
+      });
+    }
   }
 
   /** A fight that has begun, or that is met in the middle (`before` is `null`). */
@@ -272,6 +345,8 @@ export class LineTeller {
       endTick: Infinity,
       gone: Infinity,
       taken: new Set(),
+      waiting: new Map(),
+      free: Infinity,
       was: null,
       flip: null,
       calm: Infinity,
@@ -302,8 +377,10 @@ export class LineTeller {
     };
     this.desks.set(story, desk);
     this.told.push(story);
+    if (under) story.road ??= this.cameBy.get(wire.id) ?? null;
     this.arrivals(story, fight, now, before, round, t, last);
     story.road ??= this.anyRoad(story, now);
+    if (story.road !== null) this.cameBy.set(wire.id, story.road);
     return story;
   }
 
@@ -346,8 +423,8 @@ export class LineTeller {
       if (n > 0 && (fresh.length > 0 || ids === null)) {
         const teams =
           ids === null
-            ? [this.strangers(story, side, now, before, n)]
-            : this.newcomers(story, side, fresh, now, before, n);
+            ? this.strangers(story, side, now, before, n, t)
+            : this.newcomers(story, side, fresh, now, before, n, t);
         this.join(story, side, teams, Math.max(0, Math.min(n, c)), t, last);
         came.push(side);
       }
@@ -357,6 +434,8 @@ export class LineTeller {
     story.epochs.push({
       t,
       places: [[...story.drills[0].ground], [...story.drills[1].ground]],
+      view: now.snapshot.view,
+      beside: [],
     });
     for (const side of PLAYERS) {
       const left = fight.wire.virtual_left[side] + (round?.virtual[side] ?? 0);
@@ -385,6 +464,7 @@ export class LineTeller {
     now: Facts,
     before: Facts | null,
     n: number,
+    t: number,
   ): Team[] {
     let left = n;
     const teams = ids.flatMap((id): Team[] => {
@@ -396,13 +476,14 @@ export class LineTeller {
       const road = was?.road ?? null;
       if (road !== null && side === story.outer) story.road ??= road.edge;
       const spot: Spot =
-        road !== null
+        this.waited(id, t) ??
+        (road !== null
           ? { at: 'road', road: this.mouth(story, road) }
           : g.road !== null
             ? { at: 'road', road: g.road }
             : side === story.attacker
-              ? this.guess(story, now)
-              : { at: 'centre' };
+              ? this.unseen(story, side, now, units, t)
+              : { at: 'centre' });
       return [{ team: id, units, spot }];
     });
     const main = teams[0];
@@ -411,47 +492,64 @@ export class LineTeller {
     return teams;
   }
 
-  /** The side the view gives only numbers of: by the figure that was walking in and is gone now. */
+  /**
+   * The side the view gives only numbers of: by the figures that were walking in and are gone now, the
+   * nearest first; the last of them brings whoever is left of the number.
+   */
   private strangers(
     story: Story,
     side: PlayerId,
     now: Facts,
     before: Facts | null,
     units: number,
-  ): Team {
-    if (before !== null) {
-      const figure = this.arrivedFigure(story, now, before);
-      if (figure !== null) {
-        if (side === story.outer) story.road ??= figure.edge;
+    t: number,
+  ): Team[] {
+    const figures = before === null ? [] : this.arrivedFigures(story, now, before);
+    if (figures.length > 0) {
+      if (side === story.outer) story.road ??= figures[0]?.edge ?? null;
+      let left = units;
+      return figures.flatMap((figure, i): Team[] => {
+        const behind = figures.length - 1 - i;
+        const share = figure.units ?? Math.ceil(left / (behind + 1));
+        const n = behind === 0 ? left : Math.min(left, share);
+        left -= n;
         story.taken.add(figure.id);
         const road = this.mouth(story, figure);
-        return { team: roadTeam(road.edge), units, spot: { at: 'road', road } };
-      }
+        const spot: Spot = this.waited(figure.id, t) ?? { at: 'road', road };
+        return n <= 0 ? [] : [{ team: roadTeam(road.edge), units: n, spot }];
+      });
     }
-    const home = story.epochs.length === 0 && side !== story.attacker && story.node !== null;
-    if (home && story.attacker !== null) return { team: 'home', units, spot: { at: 'centre' } };
-    const spot = this.guess(story, now);
-    return { team: spot.at === 'road' ? roadTeam(spot.road.edge) : 'home', units, spot };
+    const first = story.epochs.length === 0;
+    // Nobody was seen to come: a defender was in the city, or has come through it.
+    if (story.attacker !== null && side !== story.attacker)
+      return [{ team: first ? 'home' : 'help', units, spot: { at: 'centre' } }];
+    const spot = this.unseen(story, side, now, units, t);
+    const road = roadOf(spot);
+    return [{ team: road === null ? 'home' : roadTeam(road.edge), units, spot }];
   }
 
-  /** The enemy figure nearest to the place that was walking into it and is gone now. */
-  private arrivedFigure(story: Story, now: Facts, before: Facts): FigureFact | null {
-    let best: FigureFact | null = null;
-    let near = Infinity;
-    for (const f of before.figures.values()) {
-      const edge = this.map.edges[f.edge];
-      if (edge === undefined || now.figures.has(f.id)) continue;
-      if (
-        story.node === null ? f.edge !== story.edge : (f.towardB ? edge.b : edge.a) !== story.node
-      )
-        continue;
-      const left = story.node === null ? 0 : f.towardB ? EDGE_LENGTH - f.pos : f.pos;
-      if (left < near) {
-        near = left;
-        best = f;
-      }
+  /** The enemy figures that were walking into the place and are gone now, the nearest first. */
+  private arrivedFigures(story: Story, now: Facts, before: Facts): FigureFact[] {
+    const came: { readonly figure: FigureFact; readonly left: number }[] = [];
+    for (const figure of before.figures.values()) {
+      if (now.figures.has(figure.id)) continue;
+      const left = this.leftOf(story, figure.edge, figure.towardB, figure.pos);
+      if (left !== null) came.push({ figure, left });
     }
-    return best;
+    came.sort((a, b) => a.left - b.left);
+    return came.filter((c, i) => i === 0 || c.left <= LEAVING).map((c) => c.figure);
+  }
+
+  /** How far a piece on `edge` that walks towards its end `b` (or `a`) has to go to the place; `null`: it does not go there. */
+  private leftOf(story: Story, edge: number, toB: boolean, pos: number): number | null {
+    if (story.node === null) {
+      const point = (story.point ?? EDGE_LENGTH) / 2;
+      const left = toB ? point - pos : pos - point;
+      return edge === story.edge && left > -LEAVING ? left : null;
+    }
+    const e = this.map.edges[edge];
+    if ((toB ? e?.b : e?.a) !== story.node) return null;
+    return toB ? EDGE_LENGTH - pos : pos;
   }
 
   /** The end of a road at the place: where a group stands that has just come in by it. */
@@ -470,6 +568,44 @@ export class LineTeller {
     const edge = story.road ?? this.anyRoad(story, now);
     if (edge === null) return { at: 'centre' };
     return { at: 'road', road: this.mouth(story, { edge, pos: 0 }) };
+  }
+
+  /** The place where somebody waited who joins at `t`; `null`: nobody of this id did. */
+  private waited(id: string, t: number): Spot | null {
+    const holds = this.told.flatMap((story): Hold[] => {
+      const walker = story.waiting.get(id);
+      return walker === undefined ? [] : [{ story, walker }];
+    });
+    if (holds.length === 0) return null;
+    for (const { walker } of holds) {
+      walker.gone = Math.min(walker.gone, t);
+      walker.how = 'joined';
+    }
+    return { at: 'wait', holds, t };
+  }
+
+  /** Somebody joins a fight that nobody saw come: from where it would have waited on the road of its side. */
+  private unseen(story: Story, side: PlayerId, now: Facts, units: number, t: number): Spot {
+    const spot = this.guess(story, now);
+    if (spot.at !== 'road' || story.epochs.length === 0) return spot;
+    const { edge, pos } = spot.road;
+    const toB = story.node === null ? side !== story.outer : this.map.edges[edge]?.b === story.node;
+    const walker: Waiting = {
+      id: '',
+      side,
+      edge,
+      toB,
+      fromA: toB,
+      since: -Infinity,
+      gone: t,
+      how: 'joined',
+      pos,
+      units,
+      plate: null,
+      figure: false,
+      piece: null,
+    };
+    return { at: 'wait', holds: [{ story, walker }], t };
   }
 
   /** The road the attack most likely came by: from a node of the side outside, else any. */
@@ -765,6 +901,7 @@ export class LineTeller {
                 : 'held';
     const beat = captured && this.isCapital(story) ? CAPITAL_BEAT : BEAT;
     story.end = end;
+    story.free = done + beat.gather + beat.stand;
     story.endTick = end - this.shift;
     story.gone = now.tick;
     story.was = before.snapshot.view;
@@ -890,8 +1027,8 @@ export class LineTeller {
     if (rest.length === 0) return;
     // Nobody tells where they went (a figure in the fog, a group that died on its way back): they gather
     // all the same and go out of sight on the road they came by.
-    const from = rest[0]?.keys[0]?.spot;
-    if (from?.at !== 'road') {
+    const from = roadOf(rest[0]?.keys[0]?.spot);
+    if (from === null) {
       for (const u of rest) u.fell = done;
       return;
     }
@@ -899,7 +1036,7 @@ export class LineTeller {
     h.keys.push(...via, {
       t0: t,
       t1: t + ticks,
-      spot: { at: 'road', road: this.beyond(story.node, from.road) },
+      spot: { at: 'road', road: this.beyond(story.node, from) },
     });
     h.gone = t + ticks;
     h.lost = true;
@@ -954,6 +1091,109 @@ export class LineTeller {
     }
   }
 
+  /**
+   * Who comes up a road to a fight that goes on. A line-up holds back whoever heads for its place, from
+   * the first frame both are seen; once the fight is over it only lets go of those it holds.
+   */
+  private hold(frame: RenderFrame): void {
+    if (this.told.length === 0) return;
+    const pieces = this.walking(frame);
+    const byId = new Map(pieces.map((p) => [p.id, p]));
+    const fighting = new Set(this.told.flatMap((s) => (s.end === null ? [...s.taken] : [])));
+    const standing = new Set(
+      this.told.flatMap((s) =>
+        s.helms.flatMap((h) => (h.mover === null || h.gone <= this.clock ? [] : [h.mover.id])),
+      ),
+    );
+    for (const story of this.told) {
+      for (const w of story.waiting.values()) {
+        if (w.how !== null) continue;
+        const p = byId.get(w.id);
+        if (p?.edge === w.edge && p.toB === w.toB) {
+          w.pos = p.pos;
+          w.piece = p.piece;
+          continue;
+        }
+        w.gone = this.clock;
+        w.how = this.gotThere(story, w, frame) ? 'arrived' : 'lost';
+      }
+      if (story.end !== null) continue;
+      const fresh = pieces.flatMap((p) => {
+        if (story.waiting.has(p.id) || fighting.has(p.id) || standing.has(p.id)) return [];
+        const left = this.leftOf(story, p.edge, p.toB, p.pos);
+        return left === null || left < 0 ? [] : [{ p, left }];
+      });
+      fresh.sort((a, b) => a.left - b.left);
+      const opening = this.clock - story.start < 1;
+      const since = story.under ? -Infinity : opening ? story.start : this.clock;
+      for (const { p } of fresh)
+        story.waiting.set(p.id, { ...p, since, gone: Infinity, how: null });
+    }
+  }
+
+  /** Every piece on a road with the way it goes: a group that turns back goes to where it came from. */
+  private walking(frame: RenderFrame): Omit<Waiting, 'since' | 'gone' | 'how'>[] {
+    const next = new Map(frame.next?.view.groups.map((g) => [g.id, g.location]));
+    const groups = frame.groups.flatMap((piece: RenderGroup) => {
+      const { group, location } = piece;
+      if (location.kind !== 'edge' || group.location.kind !== 'edge') return [];
+      const fromA = this.map.edges[location.edge]?.a === location.from_node;
+      const now = group.location.progress;
+      const then = next.get(group.id);
+      const back =
+        then?.kind === 'edge'
+          ? then.from_node === location.from_node && then.progress < now
+          : then?.node === location.from_node;
+      // Without a later snapshot of it, it goes on as it went.
+      const known = then === undefined ? this.wayOf(group.id) : null;
+      return [
+        {
+          id: group.id,
+          side: piece.owner ?? this.me,
+          edge: location.edge,
+          toB: known ?? fromA !== back,
+          fromA,
+          pos: fromA ? location.progress : EDGE_LENGTH - location.progress,
+          units: group.units,
+          plate: null,
+          figure: false,
+          piece,
+        },
+      ];
+    });
+    const figures = frame.enemies.map((piece: RenderEnemy) => ({
+      id: piece.figure.id,
+      side: foeOf(this.me),
+      edge: piece.edge,
+      toB: piece.figure.toward_b,
+      fromA: piece.figure.toward_b,
+      pos: piece.pos,
+      units: piece.figure.units,
+      plate: plateText(piece.figure),
+      figure: true,
+      piece,
+    }));
+    return [...groups, ...figures];
+  }
+
+  private wayOf(id: string): boolean | null {
+    for (const { waiting } of this.told) {
+      const walker = waiting.get(id);
+      if (walker !== undefined) return walker.toB;
+    }
+    return null;
+  }
+
+  /** Somebody who is not on the road any more came to its end: it did not turn back, die or go out of sight. */
+  private gotThere(story: Story, w: Waiting, frame: RenderFrame): boolean {
+    if (story.node === null) return false;
+    if (w.figure) return (this.leftOf(story, w.edge, w.toB, w.pos) ?? Infinity) <= LEAVING;
+    const at = frame.groups.find((g) => g.group.id === w.id)?.location;
+    if (at !== undefined) return at.kind === 'node' && at.node === story.node;
+    // It is one with the group that stands there (DEC-20).
+    return (this.leftOf(story, w.edge, w.toB, w.pos) ?? Infinity) <= LEAVING;
+  }
+
   /** The winner of a city does something new before its ending is over: the city is taken at once. */
   private interrupt(now: Facts, before: Facts): void {
     const t = now.tick + this.shift;
@@ -966,6 +1206,7 @@ export class LineTeller {
       if (h === undefined || id === null) continue;
       story.flip = Math.min(story.flip ?? t, t);
       story.calm = t;
+      story.free = Math.min(story.free, t);
       h.mover = this.mover(id, h.side);
       const from = Math.max(t, h.t1);
       const kept = h.keys.filter((k) => k.t0 < t);
@@ -1016,7 +1257,12 @@ export class LineTeller {
         } else if (this.isAway(story.node, mover.road)) h.gone = this.clock;
       }
       if (story.end === null) continue;
-      story.over = Math.max(story.calm, ...story.helms.map((h) => h.gone));
+      const held = [...story.waiting.values()].some((w) => w.how === null || w.how === 'arrived');
+      story.over = Math.max(
+        story.calm,
+        ...story.helms.map((h) => h.gone),
+        held ? story.free + BEAT.walk : 0,
+      );
     }
   }
 
@@ -1047,6 +1293,10 @@ interface Team {
   readonly units: number;
   readonly spot: Spot;
 }
+
+/** When the first of the fights of a frame began. */
+const earliest = (frame: RenderFrame): number =>
+  Math.min(...frame.base.view.fights.map((f) => f.start_tick), frame.base.tick);
 
 const roadTeam = (edge: number): string => `road ${String(edge)}`;
 

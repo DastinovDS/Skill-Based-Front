@@ -14,6 +14,8 @@ import {
 import { borderPermille, borderPoint } from './fogLayout.ts';
 import { edgeEnds, edgePoint, LANE_OFFSET, sideways } from './layout.ts';
 import { reducedMotion } from './motion.ts';
+import type { Held } from './linePlace.ts';
+import { plateShare, type Box } from './lineWait.ts';
 import { knownOfFigure } from './rangeLabel.ts';
 import { spreadApart, type SpreadItem } from './spread.ts';
 import { Token, type EntityKit } from './shapes.ts';
@@ -22,7 +24,11 @@ import { BG, PAPER, PLATE_FILL } from './style.ts';
 /** How far out the pointer head stands, clear of the brim of the helmet (world units, #775). */
 const HELMET_HEAD_PUSH = 9;
 
+/** Farther than this from the middle of a place no plate can touch its signs, CSS px. */
+const PLATE_REACH = 220;
+
 const ORIGIN: Point = { x: 0, y: 0 };
+const NOWHERE: ReadonlyMap<string, Held> = new Map();
 
 /** One enemy figure on a half of a road: its container sits on its lane of the road. */
 interface Figure {
@@ -33,6 +39,8 @@ interface Figure {
   readonly plate: Container;
   readonly plateBack: Graphics;
   readonly plateText: Text;
+  /** The width of the plate now, units of the token. */
+  plateWidth: number;
   /** Which way the head was drawn: `toward_b` of the figure. */
   towardB: boolean | null;
   stamp: number;
@@ -69,6 +77,7 @@ export class FigureView {
   private started = false;
   /** The marks Graphics holds something now. */
   private marked = false;
+  private signsOf: (node: number) => readonly Box[] = () => [];
 
   constructor(
     private readonly map: MapFile,
@@ -86,6 +95,11 @@ export class FigureView {
       fill: PAPER,
     });
     marksLayer.addChild(this.marks);
+  }
+
+  /** What stands on and round a place, CSS px from its middle: a plate does not lie on it. */
+  setSigns(signsOf: (node: number) => readonly Box[]): void {
+    this.signsOf = signsOf;
   }
 
   /** Every token of a figure (for the labels' resolution and the swell of a hit). */
@@ -112,18 +126,22 @@ export class FigureView {
     }));
   }
 
-  /** The figures of this frame. `tick` is the render tick, `tickHz` its rate, `cameraScale` the zoom. */
+  /**
+   * The figures of this frame. `tick` is the render tick, `tickHz` its rate, `cameraScale` the zoom;
+   * `held`: where those stand that a fight holds back, world units by id (`LinePlaces.held`).
+   */
   update(
     enemies: readonly RenderEnemy[],
     tick: number,
     tickHz: number,
     cameraScale: number,
     stamp: number,
+    held: ReadonlyMap<string, Held> = NOWHERE,
   ): void {
     this.stamp = stamp;
     const first = !this.started;
     this.started = true;
-    const placed: { view: Container; item: SpreadItem }[] = [];
+    const placed: { figure: Figure; counted: boolean; item: SpreadItem }[] = [];
     for (const { edge, figure, pos } of enemies) {
       const ends = edgeEnds(this.map, edge);
       if (ends === undefined) continue;
@@ -143,7 +161,6 @@ export class FigureView {
       const { token } = entry;
       const { counts, range } = knownOfFigure(figure);
       token.set({ owner: this.enemy, counts, range, inside: false });
-      token.setLabel(false);
       const scale = symbolScale(token.side, cameraScale);
       entry.view.scale.set(scale);
       const dir = heading(ends.a, ends.b, figure.toward_b);
@@ -157,14 +174,19 @@ export class FigureView {
         Math.max(FIGURE.plate.drop, token.bottom + FIGURE.plate.height / 2 + 2),
       );
       this.setPlate(entry, plateText(figure));
-      entry.view.alpha = dissolveAlpha(distance);
+      // Held back it does not fade as the match takes it over the border point.
+      const shown = dissolveAlpha(distance);
+      const back = held.get(figure.id);
+      entry.view.alpha = back === undefined ? shown : Math.max(shown, entry.view.alpha);
+      entry.head.alpha = back?.pointer ?? 1;
       const at = edgePoint(ends.a, ends.b, true, pos);
       const [from, to] = figure.toward_b ? [ends.a, ends.b] : [ends.b, ends.a];
-      const lane = sideways(from, to, at, LANE_OFFSET);
+      const lane = back ?? sideways(from, to, at, LANE_OFFSET);
       entry.view.position.set(lane.x, lane.y);
       // Figures at the same place must not hide each other (#547): the plate hangs under the token.
       placed.push({
-        view: entry.view,
+        figure: entry,
+        counted: counts !== null,
         item: {
           at: lane,
           normal: sideways(from, to, ORIGIN, 1),
@@ -173,9 +195,10 @@ export class FigureView {
       });
     }
     const places = spreadApart(placed.map((p) => p.item));
-    placed.forEach(({ view }, i) => {
+    placed.forEach(({ figure, counted }, i) => {
       const at = places[i];
-      if (at !== undefined) view.position.set(at.x, at.y);
+      if (at !== undefined) figure.view.position.set(at.x, at.y);
+      this.clearSigns(figure, counted, cameraScale);
     });
     for (const [id, figure] of this.figures) {
       if (figure.stamp === stamp) continue;
@@ -192,8 +215,34 @@ export class FigureView {
     this.style.destroy();
   }
 
+  /**
+   * The plate goes before it lies on the figure, the store, the name or a sign of either end of the road
+   * (#1136); a number known exactly moves into the helmet meanwhile, where the city shows it too.
+   */
+  private clearSigns(figure: Figure, counted: boolean, cameraScale: number): void {
+    const { view, plate, token, edge } = figure;
+    const road = this.map.edges[edge];
+    let share = 1;
+    if (plate.visible && road !== undefined) {
+      const k = view.scale.x * cameraScale;
+      const [w, h] = [(figure.plateWidth / 2) * k, (FIGURE.plate.height / 2) * k];
+      for (const id of [road.a, road.b]) {
+        const node = this.map.nodes[id];
+        if (node === undefined) continue;
+        const x = (view.x - node.x) * cameraScale;
+        const y = (view.y - node.y) * cameraScale + plate.y * k;
+        if (Math.hypot(x, y) > PLATE_REACH) continue;
+        const box = { x0: x - w, y0: y - h, x1: x + w, y1: y + h };
+        share = Math.min(share, plateShare(box, this.signsOf(id)));
+      }
+    }
+    plate.alpha = share;
+    token.setLabel(counted && share < 1);
+    token.setNumber(1 - share);
+  }
+
   private create(edge: number): Figure {
-    const view = new Container({ label: 'enemy-figure' });
+    const view = new Container({ label: 'enemy-figure', alpha: 0 });
     const token = new Token(this.kit, this.labelResolution);
     const head = new Graphics();
     const plate = new Container({ visible: false });
@@ -217,6 +266,7 @@ export class FigureView {
       plate,
       plateBack,
       plateText: text,
+      plateWidth: 0,
       towardB: null,
       stamp: this.stamp,
     };
@@ -246,6 +296,7 @@ export class FigureView {
     figure.plateText.text = text;
     const { height, padX } = FIGURE.plate;
     const width = figure.plateText.width + 2 * padX;
+    figure.plateWidth = width;
     figure.plateBack
       .clear()
       .roundRect(-width / 2, -height / 2, width, height, 4)

@@ -34,6 +34,7 @@ function stage(map: MapFile, f: Film, blocks: readonly Block[] = []) {
       radiusOf: () => 30,
       blocks: () => blocks,
       land: () => 0,
+      signs: () => ({ figure: { x0: 0, y0: 0, x1: 0, y1: 0 }, all: [] }),
       figureBox: () => null,
       numberShare: () => 1,
     },
@@ -47,7 +48,8 @@ function stage(map: MapFile, f: Film, blocks: readonly Block[] = []) {
       interpolateFrame(f.snapshot(whole), whole < f.last ? f.snapshot(whole + 1) : null, tick),
       f.events.filter((e) => e.tick <= tick),
     );
-    view.update(teller.stories, teller.now, zoom, TICK_HZ, reduced);
+    view.hold(teller.stories, teller.now, zoom, reduced);
+    view.update(teller.stories, teller.now, TICK_HZ, reduced);
   };
   const helmets = (): Container =>
     parent.getChildByLabel('line-helmets', true) as unknown as Container;
@@ -160,16 +162,16 @@ describe('LineView', () => {
 describe('what a line-up should not cover', () => {
   const signs: PlaceSigns = {
     radiusOf: () => 30,
-    nameBox: (node) => (node === 18 ? { x0: 10, y0: 20, x1: 60, y1: 34 } : null),
-    stackBoxes: () => [],
+    fixedNameBox: ({ id }) => (id === 18 ? { x0: -25, y0: 30, x1: 25, y1: 44 } : null),
+    fixedStack: () => null,
   };
 
   it('is the names, the signs and the other cities, never the city that fights', () => {
-    const blocks = signBlocks(ridge, 1, 18, signs);
+    const blocks = signBlocks(ridge, 1, 18, signs, film('plains').snapshot(2420).view, null);
     const own = ridge.nodes.find((n) => n.id === 18);
     const holds = (b: Block, p: { x: number; y: number }): boolean =>
       b.x0 < p.x && p.x < b.x1 && b.y0 < p.y && p.y < b.y1;
-    expect(blocks.some((b) => b.x0 === 10 && b.x1 === 60)).toBe(true);
+    expect(blocks.some((b) => b.x1 - b.x0 === 50 && b.y1 - b.y0 === 14)).toBe(true);
     expect(own !== undefined && blocks.some((b) => holds(b, own))).toBe(false);
     for (const n of ridge.nodes)
       if (n.id !== 18) expect(blocks.some((b) => holds(b, n))).toBe(true);

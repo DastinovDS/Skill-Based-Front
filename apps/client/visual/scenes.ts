@@ -30,6 +30,8 @@ export const SCENES: readonly {
   { id: 'fallen_road', tick: 2521 },
   { id: 'fallen_far', tick: 2555 },
   { id: 'fallen_fog', tick: 2550 },
+  { id: 'relief_city', tick: 2456 },
+  { id: 'relief_road', tick: 2450 },
   { id: 'fights_many', tick: 2427 },
   { id: 'artery', tick: 2400 },
   { id: 'artery_colours', tick: 2400 },

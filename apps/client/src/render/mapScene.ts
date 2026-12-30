@@ -53,10 +53,10 @@ import type { Anchor, ScreenBox } from './anchors.ts';
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
 import { JUMP_STEP_S, playerColours, type ColourIds } from './style.ts';
-import { signBlocks, threatBlocks } from './lineBlocks.ts';
+import { placeSigns, signBlocks, threatBlocks, type PlaceSigns } from './lineBlocks.ts';
 import { landOf, type LandAt } from './lineLand.ts';
 import { LineStage } from './lineStage.ts';
-import { LineTeller } from './lineTeller.ts';
+import { LineTeller, type Past } from './lineTeller.ts';
 import { LineView } from './lineView.ts';
 import { RecruitTeller } from './recruitTeller.ts';
 import { RecruitView } from './recruitView.ts';
@@ -235,6 +235,10 @@ export class MapScene {
     this.cities.setNames((node) => this.names.widthOf(node));
     this.entities = new EntityView(map, this.layers, me, 1, radiusOf, this.sprites, colours);
     this.entities.setNumbers((node) => this.cities.numberShare(node));
+    this.entities.setSigns((node) => [
+      ...this.cities.signBoxes(node),
+      ...this.stacks.boxesOf(node),
+    ]);
     this.intents = new IntentView(map, this.layers, me, radiusOf, colours);
     this.intents.setWarehouseSlots((node, index) => this.cities.warehouseSlot(node, index));
     this.forts = new FortView(map, this.layers, me, () => this.view.territoryEdges, colours);
@@ -248,20 +252,23 @@ export class MapScene {
     );
     this.teller = new LineTeller(map, me);
     this.stage = new LineStage(map, me);
+    const signs: PlaceSigns = {
+      radiusOf,
+      fixedNameBox: (node, zoom, fights, units) =>
+        this.cities.fixedNameBox(node, zoom, fights, units),
+      fixedStack: (node, zoom, road) => this.stacks.fixedBoxes(node, zoom, road),
+    };
     this.lines = new LineView(
       this.layers.layer.effects,
       {
         map,
         me,
         radiusOf,
-        blocks: (zoom, node) => [
-          ...signBlocks(map, zoom, node, {
-            radiusOf,
-            nameBox: (id) => this.cities.nameBox(id),
-            stackBoxes: () => this.stacks.boxes(),
-          }),
-          ...threatBlocks(map, me, this.raw?.view.intents ?? [], radiusOf, zoom),
+        blocks: (zoom, node, view, road) => [
+          ...signBlocks(map, zoom, node, signs, view, road),
+          ...threatBlocks(map, me, view.intents, radiusOf, zoom),
         ],
+        signs: (zoom, node, view, road) => placeSigns(map, zoom, node, signs, view, road),
         land: (x, y) => {
           this.land ??= landOf(this.view.cells, map.meta.width, map.meta.height);
           return this.land(x, y);
@@ -460,6 +467,12 @@ export class MapScene {
   /** Real time the last frame took, ms: what the charge fills ease by (#508). */
   private frameMs = DEFAULT_FRAME_MS;
 
+  /** What a replay can show of an earlier tick (`RenderSource.past`); a match cannot. */
+  private get past(): Past | undefined {
+    const { source } = this;
+    return source?.past === undefined ? undefined : (tick) => source.past?.(tick) ?? null;
+  }
+
   /** Every frame: owners and road widths from a new snapshot, then the moving entities. */
   private readonly drawFrame = (): void => {
     // The camera glides first, so everything below is placed for the camera of this frame.
@@ -472,15 +485,16 @@ export class MapScene {
     const events = this.source.events();
     const fresh = drawn.base !== this.raw;
     this.raw = drawn.base;
-    this.teller.update(drawn, events);
+    this.teller.update(drawn, events, this.past);
     const { stories, lying, now } = this.teller;
     const rules = this.source.rules;
     const reduced = reducedMotion();
     const { tickHz } = rules;
     this.recruits.update(drawn, events, stories, now, rules.recruitTicks, tickHz, reduced);
-    // From here on the map counts a made unit once its helmet is in the city, shows a taken city as it was until its winner has walked in, and leaves the
-    // pieces in the fights to the line-ups.
-    const staged = this.stage.stage(this.recruits.hold(drawn), stories, now);
+    // From here on the map counts a made unit once its helmet is in the city, shows a taken city as it
+    // was until its winner has walked in, and leaves the pieces in the fights to the line-ups.
+    const held = this.lines.hold(stories, now, this.layers.world.scale.x, reduced, lying);
+    const staged = this.stage.stage(this.recruits.hold(drawn), stories, now, held);
     const { frame } = staged;
     const overlay = this.interaction?.overlay() ?? EMPTY_OVERLAY;
     this.setTerrainMode(overlay.terrain);
@@ -520,7 +534,6 @@ export class MapScene {
     const delays = rules.orderDelays;
     this.intents.setDelays(delays);
     this.intents.setTickHz(tickHz);
-    // Before the line-ups: one that begins keeps clear of the stack of its city.
     this.stacks.update(
       drawn,
       this.recruits.stacks,
@@ -529,9 +542,9 @@ export class MapScene {
       reduced,
       { unit: rules.recruitTicks, cost: rules.rallyCost },
     );
-    this.lines.update(stories, now, this.layers.world.scale.x, tickHz, reduced, lying);
+    this.lines.update(stories, now, tickHz, reduced);
     this.fallen.update(stories, lying, now, reduced);
-    this.entities.setLineUps({ ...staged, spots: this.lines.groupSpots() });
+    this.entities.setLineUps({ ...staged, spots: this.lines.groupSpots(), held });
     this.entities.update(frame);
     this.entities.advance(this.frameMs);
     this.view.advance(this.frameMs);

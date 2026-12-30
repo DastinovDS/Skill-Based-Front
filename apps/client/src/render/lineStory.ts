@@ -14,6 +14,7 @@
  */
 import type { PlayerId, View } from '../protocol.gen.ts';
 import { Drill, type Place, type Slot } from './lineDrill.ts';
+import type { RenderEnemy, RenderGroup } from '../net/interpolate.ts';
 import type { ByPlayer, OnRoad } from './lineFacts.ts';
 
 /** A group or an enemy figure a helmet stands for, followed while it walks. */
@@ -28,9 +29,46 @@ export interface Mover {
   gone: boolean;
 }
 
+/**
+ * Somebody who comes up a road to a fight that goes on (#1136). In the match it walks on to the place
+ * and joins there; on the picture it stops before it touches a line-up and waits.
+ */
+export interface Waiting {
+  readonly id: string;
+  readonly side: PlayerId;
+  readonly edge: number;
+  /** It walks towards the end `b` of its road. */
+  readonly toB: boolean;
+  /** It is drawn on the lane of the way from `a` to `b`: who turns back stays on its own. */
+  readonly fromA: boolean;
+  /** The line-up holds it back since then; `-Infinity`: it was met on its way. */
+  readonly since: number;
+  /** When it left the road: it has joined, or arrived after the end, or nobody sees it any more. */
+  gone: number;
+  how: 'joined' | 'arrived' | 'lost' | null;
+  /** Where it is in the match, thousandths from the end `a`; the last place once it is gone. */
+  pos: number;
+  /** What it is drawn as, for the room it takes. */
+  readonly units: number | null;
+  /** The plate under an enemy figure; `null`: it has none. */
+  readonly plate: string | null;
+  /** An enemy figure with its pointer; else a group. */
+  readonly figure: boolean;
+  /** The piece of the map as it was seen last. */
+  piece: RenderGroup | RenderEnemy | null;
+}
+
+/** A line-up that holds somebody back. Two do when a fight begins in the place where one has just ended. */
+export interface Hold {
+  readonly story: Story;
+  readonly walker: Waiting;
+}
+
 export type Spot =
   | { readonly at: 'slot'; readonly slot: Slot; readonly epoch: number }
   | { readonly at: 'road'; readonly road: OnRoad }
+  /** Where a reinforcement waited when it joined at `t`. */
+  | { readonly at: 'wait'; readonly holds: readonly Hold[]; readonly t: number }
   | { readonly at: 'mover'; readonly mover: Mover }
   /** Where the units of a helmet stand when they gather; `i` of `n` helmets of their side. */
   | { readonly at: 'gather'; readonly i: number; readonly n: number }
@@ -108,6 +146,8 @@ export const BEAT = {
   /** The helmet opens: the units go to their places, `stagger` after each other. */
   open: 7,
   stagger: 0.4,
+  /** The last of a group of ten stands this long after the first. */
+  settled: 4,
   /** The next shooter steps forward this long before the round. */
   ready: 5,
   burn: 7,
@@ -141,6 +181,12 @@ export interface Epoch {
   readonly t: number;
   /** The ground of each player from this arrival on. */
   readonly places: Readonly<ByPlayer<readonly Place[]>>;
+  /**
+   * What the search for the ground reads of this moment (#1136), so that it finds the same place
+   * whenever it is asked, after a seek too: the view, and the line-ups that stood there already.
+   */
+  readonly view: View;
+  beside: readonly { readonly story: Story; readonly epoch: number }[];
 }
 
 export interface Story {
@@ -180,6 +226,10 @@ export interface Story {
   gone: number;
   /** The groups and the figures the line-up stands for while the fight goes on, by id. */
   readonly taken: Set<string>;
+  /** Who comes up a road to the fight while it goes on, the nearest first, by id. */
+  readonly waiting: Map<string, Waiting>;
+  /** From then on they walk on: the survivors have closed up; `Infinity`: the fight goes on. */
+  free: number;
   /** What the player saw just before the end: a taken city keeps its look until `flip`. */
   was: View | null;
   /** When a captured city changes hands on the picture. */
@@ -195,6 +245,13 @@ export function at<T extends { readonly t: number }>(list: readonly T[], t: numb
   let found: T | undefined;
   for (const x of list) if (x.t <= t) found = x;
   return found;
+}
+
+/** The road somebody came by; `null`: by none. */
+export function roadOf(spot: Spot | undefined): OnRoad | null {
+  if (spot?.at === 'road') return spot.road;
+  const walker = spot?.at === 'wait' ? spot.holds[0]?.walker : undefined;
+  return walker === undefined ? null : { edge: walker.edge, pos: walker.pos };
 }
 
 export const isAt = (spot: Spot, at: Spot['at']): boolean => spot.at === at;
@@ -217,10 +274,16 @@ export function standing(story: Story, side: PlayerId, t: number): Unit[] {
  * at the end the helmets where they come to stand, without the ways between.
  */
 export function stillClock(story: Story, t: number): number {
-  const last = [story.start + BEAT.open, ...story.rounds.map((r) => r + 10)]
-    .filter((x) => x <= t)
-    .at(-1);
-  if (last === undefined) return Math.max(t, story.start + BEAT.open);
+  // Who joins stands in its place at once, not only after the next round.
+  const joined = story.epochs
+    .slice(1)
+    .filter((e) => e.t <= t)
+    .map((e) => e.t + BEAT.open + BEAT.settled);
+  const passed = [story.start + BEAT.open, ...story.rounds.map((r) => r + 10)].filter(
+    (x) => x <= t,
+  );
+  if (passed.length === 0) return Math.max(t, story.start + BEAT.open, ...joined);
+  const last = Math.max(...passed, ...joined);
   const h = story.helms[0];
   if (h === undefined || t < h.t1) return last + 0.5;
   const stops = [h.t1, ...h.keys.slice(1).map((k) => k.t1), story.flip ?? h.t1];

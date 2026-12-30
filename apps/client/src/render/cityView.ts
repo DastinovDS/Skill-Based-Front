@@ -4,6 +4,7 @@ import { NO_RENDER_RULES, type BuildingRules } from './renderRules.ts';
 import { cityRadius, showsBarracks } from './cityLayout.ts';
 import type { Staged } from './lineStage.ts';
 import {
+  FIGURE,
   BUILD_PAY,
   BUILD_WORK,
   BUILDING,
@@ -44,10 +45,17 @@ import type { Box } from './recruitLayout.ts';
 import { doorSpec } from './recruitShapes.ts';
 import { onPieceFont } from './pieceFont.ts';
 import { PlaceView } from './placeView.ts';
-import { figureCounts, footOf, storeRow, storeSize, type PlaceLook } from './placeLayout.ts';
+import {
+  figureCounts,
+  figureText,
+  footOf,
+  storeRow,
+  storeSize,
+  type PlaceLook,
+} from './placeLayout.ts';
 import { placeLook, type PlaceClocks, type PlaceUnits } from './placeLook.ts';
 import { starvingNodes } from './flowLayout.ts';
-import { isFull, type SignFade } from './mapSigns.ts';
+import { isFull, mapSigns, type SignFade } from './mapSigns.ts';
 import { PaymentLog, payShow, type Payment, type PayShow } from './buildPay.ts';
 import { buildTicksShow, drawBuildTicks } from './buildTicks.ts';
 import { dueAlpha, finishShow, stopShow, strikeShow, strokesOf } from './buildWork.ts';
@@ -449,16 +457,7 @@ export class CityView {
       }
     }
     // The opponent's units seen standing in a node (`seen`, as the map draws their helmet there).
-    for (const node of base.view.nodes) {
-      const seen = node.seen;
-      if (
-        seen !== null &&
-        node.detail !== 'fog' &&
-        seen.level !== 'fog' &&
-        seen.enemy_modes.length > 0
-      )
-        occupied.add(node.id);
-    }
+    for (const node of base.view.nodes) if (enemySeen(node)) occupied.add(node.id);
     // The units of a city with a fight in it stand in the line-up, not as a helmet in the city, so the
     // city keeps its owner's disc.
     const fighting = new Set([
@@ -667,6 +666,54 @@ export class CityView {
       y0: y + (figure === null ? top : Math.min(top, figure.y)),
       x1: x + right,
       y1: y + top + CAPTION.gapPx + 1.3 * CAPTION[captionKind(node.kind)].fontSize,
+    };
+  }
+
+  /**
+   * The room of the name of a place with the buildings the view gives it at its ends, and of the
+   * figure over it, CSS px from its middle at `zoom`: by the settings of the player alone, not by what
+   * the pointer or a selection shows now. `fights`: a line-up stands before it; `units`: the own ones
+   * there, a full place shows its figure. The line-ups find their ground by it (#1136).
+   */
+  fixedNameBox(node: NodeView, zoom: number, fights: boolean, units: number): Box | null {
+    const place = this.map.nodes[node.id];
+    if (place === undefined || !captionVisible(captionKind(place.kind), zoom)) return null;
+    const { names, capacity } = mapSigns();
+    const width = names ? (this.nameWidths[node.id] ?? 0) : 0;
+    const kinds = BUILDING_KINDS.filter((kind) =>
+      node.owner === null
+        ? false
+        : kind === 'barracks'
+          ? node.has_barracks === true || node.building !== null
+          : node.factory === true || node.factory_build !== null,
+    );
+    const seats = names ? buildingSeats(width, this.ends[node.id] ?? 'split') : closedSeats(kinds);
+    const ends = kinds.map((kind) => seats[kind].inner + seats[kind].dir * BUILDING.size);
+    const [left, right] = [Math.min(-width / 2, ...ends), Math.max(width / 2, ...ends)];
+    if (left === right) return null;
+    const foreignProvince = place.kind === 'province' && node.owner !== this.me;
+    const look = placeLook(
+      place,
+      node,
+      this.me,
+      { own: units, helmet: !fights && (units > 0 || enemySeen(node)), fighting: fights },
+      {
+        radius: this.radiusOf(node.id),
+        color: 0,
+        stock: foreignProvince ? null : node.warehouse,
+        room: 1,
+        short: false,
+      },
+      NO_RENDER_RULES,
+    );
+    const figure = (capacity || isFull(look.units, look.capacity)) && figureText(look) !== null;
+    const foot = footOf(look, zoom, figure ? 1 : 0);
+    const text = CAPTION[captionKind(place.kind)].fontSize;
+    return {
+      x0: left,
+      y0: Math.min(foot.bottom - 1, figure ? foot.figure - FIGURE.size / 2 : Infinity),
+      x1: right,
+      y1: foot.bottom - 1 + CAPTION.gapPx + 1.3 * text,
     };
   }
 
@@ -1207,6 +1254,11 @@ export class CityView {
       slot.root.alpha = 1;
     }
   }
+}
+
+/** The player sees an enemy stand in the place. */
+function enemySeen({ seen, detail }: NodeView): boolean {
+  return seen !== null && detail !== 'fog' && seen.level !== 'fog' && seen.enemy_modes.length > 0;
 }
 
 /** A city with a store in it, for what must not move with the snapshot. */

@@ -25,6 +25,8 @@ import { knownOfSeen } from './rangeLabel.ts';
 import type { SpriteCache } from './bake.ts';
 import { EntityKit, Token } from './shapes.ts';
 import { FigureView } from './figureView.ts';
+import type { Held } from './linePlace.ts';
+import type { Box } from './lineWait.ts';
 import { UNIT_LABEL, sideColours, type PlayerColours } from './style.ts';
 
 const ORIGIN: Point = { x: 0, y: 0 };
@@ -64,9 +66,16 @@ export interface LinedUp {
   readonly busy: ReadonlySet<number>;
   /** Where the own groups of them are. */
   readonly spots: ReadonlyMap<string, TokenSpot>;
+  /** Where the pieces on the roads stand that a line-up holds back (#1136), world units, by id. */
+  readonly held: ReadonlyMap<string, Held>;
 }
 
-const NONE_LINED: LinedUp = { taken: new Set(), busy: new Set(), spots: new Map() };
+const NONE_LINED: LinedUp = {
+  taken: new Set(),
+  busy: new Set(),
+  spots: new Map(),
+  held: new Map(),
+};
 
 interface PacketEntry extends Labelled {
   dot: Graphics;
@@ -279,6 +288,11 @@ export class EntityView implements EnemyAnchors {
     token.setScale(symbolScale(token.side, this.cameraScale));
   }
 
+  /** What stands on and round a place, CSS px from its middle (`CityView.signBoxes`): a plate gives way to it. */
+  setSigns(signsOf: (node: number) => readonly Box[]): void {
+    this.figures.setSigns(signsOf);
+  }
+
   /** How much of the number of the helmet in the middle of a place shows (`CityView.numberShare`). */
   setNumbers(shareOf: (node: number) => number): void {
     this.numberOf = shareOf;
@@ -307,7 +321,14 @@ export class EntityView implements EnemyAnchors {
     this.stamp++;
     this.spots = new Map([...this.updateGroups(frame.groups), ...this.lined.spots]);
     this.placeEnemyNodes();
-    this.figures.update(frame.enemies, frame.tick, this.tickHz, this.cameraScale, this.stamp);
+    this.figures.update(
+      frame.enemies,
+      frame.tick,
+      this.tickHz,
+      this.cameraScale,
+      this.stamp,
+      this.lined.held,
+    );
     this.updatePackets(frame);
   }
 
@@ -492,7 +513,9 @@ export class EntityView implements EnemyAnchors {
         continue;
       }
       const fromIsA = edge.a === location.from_node;
-      const at = roadPosition(ends.a, ends.b, fromIsA, location.progress);
+      const at =
+        this.lined.held.get(item.group.id) ??
+        roadPosition(ends.a, ends.b, fromIsA, location.progress);
       const normal = fromIsA
         ? sideways(ends.a, ends.b, ORIGIN, 1)
         : sideways(ends.b, ends.a, ORIGIN, 1);

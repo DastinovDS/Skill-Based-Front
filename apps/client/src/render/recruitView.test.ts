@@ -108,29 +108,26 @@ describe('RecruitView (#1084, ui-style 87)', () => {
     }
   });
 
-  it('gives what it covers now to the line-ups: nothing where nothing stands', () => {
-    const { run, view, show } = stage('recruit_quiet');
+  it('knows what it covers now: nothing where nothing stands', () => {
+    const { run, view } = stage('recruit_quiet');
     run(2400, 2424);
     expect(view.boxesOf(FAIR)).toHaveLength(3);
-    const at = ridge.nodes[FAIR];
-    const mine = view.boxesOf(FAIR)[0];
-    if (at === undefined || mine === undefined) throw new Error('no stack');
-    show(2424, 2);
-    const near = view.boxesOf(FAIR)[0];
-    // On the map they stand at their city at any zoom.
-    expect(view.boxes().some((b) => Math.abs(b.x0 - (at.x * 2 + (near?.x0 ?? 0))) < 1e-6)).toBe(
-      true,
-    );
     run(2510, 2515);
     expect(view.boxesOf(FAIR)).toHaveLength(0);
   });
 
-  it('keeps clear of the row the stack turns into as a fight begins', () => {
+  it('gives the line-ups its room by the queue of a view alone, whatever is drawn (#1136)', () => {
     const { run, view, show } = stage('recruit_held');
-    run(2400, 2435);
-    show(2435.5);
-    const queue = film('recruit_held').snapshot(2435).view.nodes[OAK]?.recruit_queue ?? 0;
-    expect(view.boxesOf(OAK).length).toBeGreaterThanOrEqual(queue + 3);
+    const node = film('recruit_held').snapshot(2435).view.nodes[OAK];
+    if (node === undefined) throw new Error('no city');
+    const before = view.fixedBoxes(node, 1, null);
+    // As it stands, and the row of a fight.
+    expect(before?.full).toHaveLength(node.recruit_queue ?? 0);
+    expect(before?.row).toHaveLength(3);
+    run(2400, 2480);
+    show(2480, 2);
+    expect(view.fixedBoxes(node, 1, null)).toEqual(before);
+    expect(view.fixedBoxes({ ...node, recruit_queue: 0 }, 1, null)).toBeNull();
   });
 
   it('makes nothing new while a film runs on, and few textures at all the zooms', () => {

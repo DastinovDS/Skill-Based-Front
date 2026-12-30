@@ -576,6 +576,10 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('fallen_road', 'road', 2521, near(590, 710)),
   filmScene('fallen_far', 'front', 2555, undefined),
   filmScene('fallen_fog', 'beaten', 2550, near(700, 380)),
+  // Who comes up to a fight waits at the line until it has joined: an own group up the road of the
+  // attack and an enemy one out of its city, and both sides of a meeting on a road.
+  filmScene('relief_city', 'relief', 2456, near(760, 960)),
+  filmScene('relief_road', 'column', 2450, near(520, 606)),
   // The recruit stack (#1084, ui-style 87): one unit, three queued, no room, a rally point, a factory built
   // beside it, the capital, a road where the stack would stand, many at once near and from far out; a
   // city that holds, one that is lost, an attack over the side of the stack.

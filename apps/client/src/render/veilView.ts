@@ -23,6 +23,7 @@ import {
   BORDER_BAND,
   ENGRAVE,
   HatchTile,
+  destroyFilled,
   RULED_VEIL,
   hairWidth,
   pointsAlong,
@@ -128,7 +129,7 @@ export class VeilView {
    * colours, greyed per area.
    */
   setPicture(texture: Texture | null): void {
-    this.grey?.destroy(true);
+    if (this.grey !== null) destroyFilled(this.grey);
     this.grey = texture === null ? null : this.greyCopy(texture);
     this.drawGround();
   }
@@ -159,7 +160,7 @@ export class VeilView {
     this.holder.destroy({ children: true });
     this.ground.destroy();
     this.rules.destroy();
-    this.grey?.destroy(true);
+    if (this.grey !== null) destroyFilled(this.grey);
   }
 
   /**

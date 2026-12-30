@@ -20,7 +20,7 @@ import { helmetFit, helmetWidth } from './helmetFit.ts';
 import type { TokenSpot } from './layout.ts';
 import { PLAYERS, foeOf } from './lineFacts.ts';
 import { footprint } from './lineGround.ts';
-import { LinePlaces, type LineWorld, type Pose } from './linePlace.ts';
+import { LinePlaces, type Held, type LineWorld, type Pose } from './linePlace.ts';
 import {
   archPoint,
   easeInOut,
@@ -178,18 +178,24 @@ export class LineView {
   }
 
   /**
-   * One frame: `t` is the clock of the stories, `zoom` the camera scale; `lying`: the stories whose
-   * places are still asked for (`FallenView`).
+   * First in a frame: the camera, and where the line-ups hold back who comes up a road to them, world
+   * units by id (`LinePlaces.held`). `lying`: the stories whose places are still asked for (`FallenView`).
    */
-  update(
+  hold(
     stories: readonly Story[],
     t: number,
     zoom: number,
-    tickHz: number,
     reduced: boolean,
     lying: readonly Story[] = [],
-  ): void {
+  ): ReadonlyMap<string, Held> {
+    this.places.still = reduced;
     this.places.begin(zoom, stories, lying);
+    return this.places.held(t);
+  }
+
+  /** Then the picture, for the same camera: `t` is the clock of the stories. */
+  update(stories: readonly Story[], t: number, tickHz: number, reduced: boolean): void {
+    const { zoom } = this.places;
     this.helmets.used = 0;
     this.marks.used = 0;
     if (this.drewLines) this.lines.clear();
@@ -323,7 +329,24 @@ export class LineView {
     picks: Fighter[],
   ): void {
     for (const side of PLAYERS) {
-      const units = standing(s, side, t);
+      // Who has just joined is on its way to the helmet of its side and counts there when it has come.
+      const ways = new Map<string, { readonly pose: Pose; readonly units: Unit[] }>();
+      const units = standing(s, side, t).filter((u) => {
+        const pose = this.places.joinPose(s, u, t);
+        if (pose === null) return true;
+        const key = `${s.key}:${u.team}:${String(u.born)}`;
+        const way = ways.get(key);
+        if (way === undefined) ways.set(key, { pose, units: [u] });
+        else way.units.push(u);
+        return false;
+      });
+      for (const [key, way] of ways) {
+        const crown = this.crown(key);
+        const charged = way.units.filter((u) => at(u.charge, t)?.on === true).length;
+        crown.token.set({ owner: side, counts: { units: way.units.length, charged } });
+        this.place(s, crown, side, way.pose, o, 1);
+        this.note(s, way.units[0]?.team ?? '', crown, way.pose, o, spots, picks);
+      }
       if (units.length === 0) continue;
       const charged = units.filter((u) => at(u.charge, t)?.on === true).length;
       const pose = this.places.farPose(s, side);
@@ -824,7 +847,9 @@ export class LineView {
     const units = PLAYERS.flatMap((side) => standing(s, side, t))
       .filter((u) => u !== unit)
       .map((u) => this.places.poseOf(s, u, t));
-    const blocks = this.world.blocks(this.places.zoom, s.node);
+    const view = at(s.epochs, t)?.view;
+    const blocks =
+      view === undefined ? [] : this.world.blocks(this.places.zoom, s.node, view, s.road);
     const cost = (turn: number): number => {
       let sum = Math.abs(turn);
       for (const d of [16, 22, 29]) {

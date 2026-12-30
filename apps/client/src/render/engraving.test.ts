@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { BindGroup } from 'pixi.js';
+import { describe, expect, it, vi } from 'vitest';
 import type { Point } from './camera.ts';
 import {
   BORDER_BAND,
+  HatchTile,
   TILE_HEIGHT,
   bandStrips,
   hairFloor,
@@ -196,5 +198,19 @@ describe('sightEdge: the edge of sight between a hidden area and a seen one', ()
     expect(edge[0]?.a.x).toBeCloseTo(102);
     expect(sightEdge(cells, new Set([0, 1]), edges, 2)).toEqual([]);
     expect(sightEdge(cells, new Set(), edges, 2)).toEqual([]);
+  });
+});
+
+describe('HatchTile', () => {
+  it('is freed without a warning though PixiJS keeps the bind group of its fills (#1136)', () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const tile = new HatchTile(BORDER_BAND.hatch);
+    const { source } = tile.texture;
+    // As `getTextureBatchBindGroup` makes one for a large Graphics and never lets it go.
+    new BindGroup({ 0: source, 1: source.style });
+    tile.destroy();
+    expect(source.destroyed).toBe(true);
+    expect(warned).not.toHaveBeenCalled();
+    warned.mockRestore();
   });
 });

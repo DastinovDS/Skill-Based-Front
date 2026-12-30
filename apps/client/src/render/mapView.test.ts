@@ -1,4 +1,4 @@
-import { Container, Graphics, type Renderer } from 'pixi.js';
+import { Container, Graphics, Texture, TextureSource, type Renderer } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { Detail } from '../protocol.gen.ts';
@@ -420,6 +420,37 @@ describe('MapView, a capture floods the area of the node (#819)', () => {
     // Done: another call changes nothing.
     view.advance(100);
     expect(floods()).toBe(0);
+  });
+
+  it('lets go of the glow of a flood before it frees it, also when a second capture comes (#1136)', () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const own = createLayers();
+    const made: Texture[] = [];
+    const renderer = {
+      generateTexture: () => {
+        const texture = new Texture({ source: new TextureSource({ width: 8, height: 8 }) });
+        made.push(texture);
+        return texture;
+      },
+    };
+    const live = new MapView(map, own, 0, renderer as unknown as Renderer, true);
+    live.setOwners(all(null));
+    live.setOwners(
+      map.nodes.map((n) => (n.id === 0 ? 0 : null)),
+      true,
+    );
+    live.advance(200);
+    live.setOwners(
+      map.nodes.map((n) => (n.id < 2 ? 0 : null)),
+      true,
+    );
+    // Before, after the first and after the second; the middle one is free again.
+    expect(made.map((t) => t.destroyed)).toEqual([false, true, false]);
+    live.advance(3000);
+    expect(made.every((t) => t.destroyed)).toBe(true);
+    live.destroy();
+    expect(warned).not.toHaveBeenCalled();
+    warned.mockRestore();
   });
 
   it('floods only the areas that changed hands, and an own capture is not calm', () => {
