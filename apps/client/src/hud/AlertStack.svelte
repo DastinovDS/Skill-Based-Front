@@ -281,7 +281,7 @@
     border: 1px solid rgb(236 228 209 / 40%);
     background: rgb(14 12 9 / 90%);
     color: var(--ink-dim);
-    font: 500 10px/14px var(--font-display);
+    font: 500 12px/14px var(--font-display);
     letter-spacing: 0.06em;
   }
 </style>

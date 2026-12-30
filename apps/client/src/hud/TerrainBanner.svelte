@@ -86,14 +86,14 @@
 
   table {
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   caption {
     padding-bottom: 2px;
     text-align: left;
     color: var(--text-dim, var(--text));
-    font-size: 11px;
+    font-size: 12px;
   }
 
   th,

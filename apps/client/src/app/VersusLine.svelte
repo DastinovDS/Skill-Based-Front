@@ -101,8 +101,8 @@
     align-items: center;
     gap: 7px;
     margin-left: -4px;
-    font: 500 11px / 1 var(--font-display);
-    letter-spacing: 0.22em;
+    font: 500 12px / 1 var(--font-display);
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--ink);
   }

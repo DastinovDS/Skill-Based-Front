@@ -90,7 +90,7 @@
   }
 
   .cap {
-    font: 500 11.5px / 1.3 var(--font-display);
+    font: 500 12px / 1.3 var(--font-display);
     letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--ink-dim);
@@ -141,7 +141,7 @@
   }
 
   .nm {
-    font: 500 10.5px / 1.2 var(--font-display);
+    font: 500 12px / 1.2 var(--font-display);
     letter-spacing: 0.14em;
     text-transform: uppercase;
   }

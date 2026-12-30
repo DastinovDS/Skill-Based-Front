@@ -76,8 +76,8 @@
   }
 
   .over {
-    font-size: 9px;
-    letter-spacing: 2.2px;
+    font-size: 12px;
+    letter-spacing: 1.5px;
   }
 
   /* The stamp of the chapter select: 3 % under and back. */

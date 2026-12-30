@@ -47,7 +47,7 @@
     padding: 0 6px;
     margin: 0 2px;
     vertical-align: 2px;
-    font: normal 500 10.5px/1 var(--font-display);
+    font: normal 500 12px/1 var(--font-display);
     letter-spacing: 0.1em;
     color: var(--ink);
     background: #14110d;

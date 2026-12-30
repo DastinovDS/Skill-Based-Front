@@ -511,7 +511,7 @@
 }
 
 .front.play .tile .tl {
-  font: 500 11.5px / 1.2 var(--font-display);
+  font: 500 12px / 1.2 var(--font-display);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;

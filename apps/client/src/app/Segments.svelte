@@ -66,7 +66,7 @@
     border-radius: 0;
     background: none;
     color: var(--ink-dim);
-    font: 500 11px / 1.3 var(--font-display);
+    font: 500 12px / 1.3 var(--font-display);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     white-space: nowrap;

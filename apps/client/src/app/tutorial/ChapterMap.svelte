@@ -85,12 +85,16 @@
         <circle cx={node.x} cy={node.y} {r} class="prov {node.side}" />
       {/if}
       {#if !match && node.x > box.x && node.x < box.x + box.w && node.y > box.y && node.y < box.y + box.h}
-        {@const low = node.y + r + (node.goal ? 27 : 19) * k > box.y + box.h}
-        {@const half = node.name.length * 3.4 * k * (node.goal ? 1.14 : 1) + 6 * k}
+        <!-- A capital's name hangs lower, so it clears the name of the city beside it. -->
+        {@const drop = (node.capital ? 7 : 0) * k}
+        {@const low = node.y + r + drop + (node.goal ? 27 : 19) * k > box.y + box.h}
+        {@const half = node.name.length * 3.9 * k + 6 * k}
         <!-- A name stays on the card: it slides in from its sides and goes over a place at its foot. -->
         <text
           x={Math.min(Math.max(node.x, box.x + half), box.x + box.w - half)}
-          y={low ? node.y - r - (node.goal ? 17 : 11) * k : node.y + r + (node.goal ? 22 : 15) * k}
+          y={low
+            ? node.y - r - (node.goal ? 17 : 11) * k
+            : node.y + r + drop + (node.goal ? 23 : 16) * k}
           class="name"
           class:goal={node.goal}>{node.name}</text
         >
@@ -204,7 +208,7 @@
   .name {
     fill: var(--ink-soft);
     font-family: system-ui, sans-serif;
-    font-size: calc(10.5px * var(--k));
+    font-size: calc(12px * var(--k));
     font-weight: 650;
     text-anchor: middle;
     paint-order: stroke;

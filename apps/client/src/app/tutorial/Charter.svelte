@@ -688,7 +688,7 @@
     transform: translateX(-50%);
     padding: 9px 0;
     background: #1b1813;
-    font: 500 11px/1 var(--font-display);
+    font: 500 12px/1 var(--font-display);
     letter-spacing: 0.26em;
     text-indent: 0.26em;
     text-transform: uppercase;
@@ -858,7 +858,7 @@
     position: relative;
     margin: 0;
     padding: 13px 0 3px 18px;
-    font: 500 11.5px/1.3 var(--font-display);
+    font: 500 12px/1.3 var(--font-display);
     letter-spacing: 0.24em;
     text-transform: uppercase;
     color: var(--ink-dim);

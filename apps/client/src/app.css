@@ -198,10 +198,14 @@ body {
   font-size: 14px;
 }
 
+/* No specificity: a button that names its face (Cinzel, ui-style 58) keeps it. */
+:where(.card input, .card select, .card button) {
+  font: inherit;
+}
+
 .card input,
 .card select,
 .card button {
-  font: inherit;
   color: inherit;
   background: var(--surface-2);
   border: 1px solid var(--border);

@@ -375,6 +375,9 @@ is in the PR description of #208):
   is larger than the glyph height, so 15-16 px in CSS is close to the lower bound, not with a margin.
 - Interface scale 100/125/150% (IM15): `html { font-size }` and the HUD sizes in `rem`; the map
   is not scaled, its symbols keep the minimum screen size (9.5).
+- **12 px is the floor** of every label of the HTML interface at scale 100 %, inside a match and outside it (owner
+  2026-12-30, #1153; `src/theme/fontSizes.test.ts`). The buttons are Cinzel (section 58), a number or a plain link
+  on them EB Garamond; `.front button` sets `inherit` with no specificity, so a button that names its face keeps it.
 - All HUD numbers `font-variant-numeric: tabular-nums`.
 - Captions on the map (PixiJS `Text`): 12-13 px on the screen, bold, with a dark 3 px outline, in a
   `--bg` "pill" with alpha 0.88 on a busy background.

@@ -849,7 +849,7 @@
     padding: 0 4px;
     border: 1px solid rgb(236 228 209 / 40%);
     color: var(--ink-dim);
-    font: 500 11px/14px var(--font-display);
+    font: 500 12px/14px var(--font-display);
     letter-spacing: 0.06em;
   }
 
