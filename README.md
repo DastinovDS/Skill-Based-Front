@@ -131,6 +131,8 @@ and manually (`workflow_dispatch`).
 - The not required job `visual` (screenshots of the dev scenes, `apps/client/visual/README.md`) runs in four shards
   `visual (i/4)` (Playwright's `--shard=i/4 --fully-parallel`); a failed shard uploads the frames and the difference as
   the artifact `visual-diff-<i>`.
+- The not required job `webkit` runs `mise run test:webkit` (the client's tests in Safari's engine) on the same paths, in
+  the same Playwright image; a failure uploads the artifact `webkit-failures`.
 - The not required job `py-slow` runs in parallel with the Python jobs on the same paths: `pytest -n auto -m slow`, that is the long
   tests of full matches (win shares of bots against `random_legal` over 3 and 10 seeds per map, diversity across seeds,
   the tournament harness on all bots). It does not delay the merge, but its red result must be analyzed before a release.
@@ -151,7 +153,7 @@ and manually (`workflow_dispatch`).
   `.python-version` through uv. The job steps call `mise run <task>`, the same tasks as on a developer machine
   (`MISE_TASK_OUTPUT=interleave` in CI prints each command, so a red log shows which one failed). Caches:
   the mise tools (the action), the uv cache (`uv.lock`, in every Python job) and the pnpm store (the lock files of
-  `apps/client` and `e2e`, in `web`, every `visual` shard and `e2e`).
+  `apps/client` and `e2e`, in `web`, every `visual` shard, `webkit` and `e2e`).
   The job `docker` calls `deploy/smoke.sh` directly (the task `smoke` uses the agents' own compose project) and
   needs only node from mise; the job `e2e` runs the parts of the task `e2e` as separate steps to keep the stack logs
   of a failed run.

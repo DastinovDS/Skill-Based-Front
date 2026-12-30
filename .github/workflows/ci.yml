@@ -373,6 +373,43 @@ jobs:
           if-no-files-found: ignore
           include-hidden-files: true # the output folder is hidden: without it the diffs never upload
 
+  # The tests that need Safari's engine (apps/client/visual/*.webkit.spec.ts) in Playwright's
+  # WebKit, which the image carries. Not a required check, like `visual`; no retries. A job of its
+  # own, so it runs beside the others and adds no waiting. The image tag: see `visual`.
+  webkit:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.web == 'true') }}
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+      env:
+        HOME: /root
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: jdx/mise-action@v5
+        with:
+          version: ${{ env.MISE_VERSION }}
+      - id: pnpm-store
+        run: echo "path=$(mise exec -- pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('apps/client/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run setup:client
+      - run: mise run test:webkit
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: webkit-failures
+          path: apps/client/node_modules/.playwright
+          if-no-files-found: ignore
+          include-hidden-files: true
+
   # Docker images and the compose stack (OPS-01, #80): hadolint, then deploy/smoke.sh builds both
   # images, starts the stack and checks it through Caddy. Same skip rules as `py`.
   docker:
