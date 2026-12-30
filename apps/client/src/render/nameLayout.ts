@@ -16,13 +16,17 @@ export type CaptionKind = 'city' | 'province';
 export const CAPTION_MIN_PX = 12;
 
 export const CAPTION = {
-  /** Size and weight on screen: a province is smaller and lighter than a city. */
-  city: { fontSize: 13, weight: '700', alpha: 1, minScale: 0.45 },
-  province: { fontSize: 12, weight: '500', alpha: 0.78, minScale: 0.7 },
+  /**
+   * EB Garamond (#1207, ui-style 99): size, weight and dark halo on screen, a province smaller, lighter
+   * and a little fainter than a city. The box of the font has more air on top than the letters need: the
+   * line is lifted by `lift` px.
+   */
+  city: { fontSize: 17, weight: '700', alpha: 1, halo: 3.2, lift: 4, minScale: 0.45 },
+  province: { fontSize: 16, weight: '600', alpha: 0.9, halo: 3, lift: 3, minScale: 0.7 },
   /** Air between the signs of a place and the caption, screen px. */
   gapPx: 2,
-  /** The dark outline that keeps the text readable on roads and terrain, screen px. */
-  strokePx: 3,
+  /** From the top of the box of the font to the foot of its letters, a share of the font size. */
+  line: 1.265,
   /** The room a hammer at work takes over its building when no name stands beside it, screen px. */
   hammer: 6,
 } as const;
@@ -37,6 +41,12 @@ export function captionKind(kind: NodeKind): CaptionKind {
  */
 export function captionVisible(kind: CaptionKind, scale: number): boolean {
   return scale >= CAPTION[kind].minScale;
+}
+
+/** The foot of the letters of a caption, screen px below the place it begins at. */
+export function captionFoot(kind: CaptionKind): number {
+  const { fontSize, lift } = CAPTION[kind];
+  return CAPTION.gapPx - lift + CAPTION.line * fontSize;
 }
 
 /** The scale of a caption container that keeps its text at the size on screen. */

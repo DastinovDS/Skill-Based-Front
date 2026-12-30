@@ -4,22 +4,24 @@ import type { EdgeView, MapFile, PlayerId } from '../protocol.gen.ts';
 import { symbolScale, type Point } from './camera.ts';
 import {
   aim,
+  brim,
   cameOutOfFog,
   dissolveAlpha,
   entryMarks,
   FIGURE,
-  headCorners,
-  plateAlpha,
+  headLength,
   plateScale,
   heading,
   plateText,
   POINTER_TURN,
   pointerShare,
 } from './figureLayout.ts';
+import { drawEntry, drawHead, drawPlate } from './figureShapes.ts';
 import { borderPermille, borderPoint } from './fogLayout.ts';
 import { edgeEnds, edgePoint, LANE_OFFSET, sideways } from './layout.ts';
 import { reducedMotion } from './motion.ts';
-import { BG, JUMP_STEP_S, NODE_RADIUS, PAPER, PLATE_FILL } from './style.ts';
+import { haloText, usePieceFont } from './pieceFont.ts';
+import { JUMP_STEP_S, NODE_RADIUS } from './style.ts';
 import type { Held } from './linePlace.ts';
 import { plateShare, type Box } from './lineWait.ts';
 import { edgeReach } from './placeLayout.ts';
@@ -27,9 +29,6 @@ import { LaneTurns } from './laneTurn.ts';
 import { knownOfFigure } from './rangeLabel.ts';
 import { spreadApart, type SpreadItem } from './spread.ts';
 import { Token, type EntityKit } from './shapes.ts';
-
-/** How far out the pointer head stands, clear of the brim of the helmet (world units, #775). */
-const HELMET_HEAD_PUSH = 9;
 
 /** Farther than this from the middle of a place no plate can touch its signs, CSS px. */
 const PLATE_REACH = 220;
@@ -39,9 +38,9 @@ const NOWHERE: ReadonlyMap<string, Held> = new Map();
 const NOTHING: ReadonlySet<string> = new Set();
 const UNTOLD: readonly EdgeView[] = [];
 
-/** Whether the half `half` of a road is in fog; a road the view says nothing of counts as fogged. */
-function fogged(road: EdgeView | undefined, half: 0 | 1): boolean {
-  return road === undefined || road.halves[half].detail === 'fog';
+/** Whether a half of a road is in fog; a road the view says nothing of counts as fogged. */
+function hasFog(road: EdgeView | undefined): boolean {
+  return road === undefined || road.halves.some((half) => half.detail === 'fog');
 }
 
 /** One enemy figure on a half of a road: its container sits on its lane of the road. */
@@ -51,6 +50,8 @@ interface Figure {
   readonly view: Container;
   readonly token: Token;
   readonly head: Graphics;
+  /** The length the head is drawn at, CSS px. */
+  headLength: number;
   readonly plate: Container;
   readonly plateBack: Graphics;
   readonly plateText: Text;
@@ -61,7 +62,7 @@ interface Figure {
   stamp: number;
 }
 
-/** A figure that came out of the fog: its ring and tick on the border point. */
+/** A figure that came out of the fog: its sign on the border point. */
 interface Entry {
   readonly edge: number;
   readonly half: 0 | 1;
@@ -70,24 +71,24 @@ interface Entry {
 }
 
 /**
- * The enemy figures of the roads in sight (DEC-33), EF2 "Pointer" with "Dissolve and marks" (#354,
- * ui-style 27): every figure of the frame is a ▽ token (the level by its outline and its «?»), a solid
- * pointer head in front of it, aimed from the figure at the node it goes to (`toward_b`, #1158), and a plate with the level
- * under it («4 · 3●» exact, «3-5» range, none at presence). Where the other half of its road is in fog,
- * the figure fades in over `FIGURE.dissolve` units from the border point, so it never pops out of the
- * haze. A figure first seen near such a point came out of the fog there: one ring spreads from the point
- * and a tick stays on it for 2 s. A figure the client drew until now in another way (a line-up of a
- * fight gives it back) goes on as it was, and after a jump of the picture nobody is seen to arrive.
- * Leaving into the fog is the memory ghost of the half (`FogView`), which carries a dashed tick on the
- * same point.
+ * The enemy figures of the roads in sight (DEC-33, #354; the look: #1207, ui-style 99): every figure of
+ * the frame is a helmet with its number, a range or a "?" in it the whole way, the barbed head of the
+ * game's arrows in front of it, aimed from the figure at the node it goes to (`toward_b`, #1158), and,
+ * under a group charged in part, a plate with its charges. Where a half of its road is in fog, the figure
+ * fades in over `FIGURE.dissolve` units from the border point, so it never pops out of the haze. A
+ * figure first seen near such a point came out of the fog there: one ring spreads from the point, and a
+ * cut with a hollow barb behind it stays for 2 s. A figure the client drew until now in another way (a
+ * line-up of a fight gives it back) goes on as it was, and after a jump of the picture nobody is seen to
+ * arrive. Leaving into the fog is the memory ghost of the half (`FogView`), which carries a dashed tick
+ * on the same point.
  *
  * Everything is drawn from the frame's `RenderEnemy`: position, direction and level are the server's.
  * By a city the pointer goes: it is gone by the time its tip would run onto the ring of the city it
- * goes to, and comes once its tail is clear of the ring of the one it left, fading over the length of
- * its head, by distance alone. It also goes before it would turn far from the way of its road
- * (`POINTER_TURN`), so it never lies on a city and never twists to aim at one close by.
+ * goes to, and comes once its tail is clear of the ring of the one it left, fading over a few px, by
+ * distance alone. It also goes before it would turn far from the way of its road (`POINTER_TURN`), so it
+ * never lies on a city and never twists to aim at one close by.
  * A new `id` is a new figure; a figure that is gone is destroyed. Pools: the figure objects live as
- * long as the figure, the marks are one Graphics redrawn each frame.
+ * long as the figure, the marks are one Graphics redrawn each frame while there are any.
  */
 export class FigureView {
   private readonly figures = new Map<string, Figure>();
@@ -116,12 +117,8 @@ export class FigureView {
     /** Radius of a city now (`CityView.radiusOf`): its ring is where a pointer is gone. */
     private readonly radiusOf: (node: number) => number = () => NODE_RADIUS,
   ) {
-    this.style = new TextStyle({
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: FIGURE.plate.fontSize,
-      fontWeight: '700',
-      fill: PAPER,
-    });
+    this.style = new TextStyle(haloText(FIGURE.plate.fontSize, 0));
+    usePieceFont([this.style]);
     marksLayer.addChild(this.marks);
   }
 
@@ -182,7 +179,6 @@ export class FigureView {
     }
     const placed: {
       figure: Figure;
-      counted: boolean;
       pointer: number;
       item: SpreadItem;
       city: Point;
@@ -195,9 +191,11 @@ export class FigureView {
       const border = borderPermille(this.map, edge);
       const length = Math.hypot(ends.b.x - ends.a.x, ends.b.y - ends.a.y);
       const distance = (Math.abs(pos - border) / 1000) * length;
-      const half = pos < border ? 0 : 1;
-      // Behind the border point is fog: only then there is haze to come out of or to go into.
-      const hazy = fogged(this.roads[edge], half === 0 ? 1 : 0);
+      // On the point itself a figure is in the half it goes into (`gow_sim.systems.vision`).
+      const half = pos < border || (pos === border && !figure.toward_b) ? 0 : 1;
+      // Haze to come out of or to go into, whichever half has it: the fade is by the distance alone, so
+      // it has no step on the border point (#1207).
+      const hazy = hasFog(this.roads[edge]);
       let entry = this.figures.get(figure.id);
       if (entry === undefined) {
         const known = drawn.has(figure.id);
@@ -205,8 +203,7 @@ export class FigureView {
         const reach = known ? Math.min(FIGURE.dissolve, Math.max(1, distance)) : FIGURE.dissolve;
         entry = this.create(edge, reach);
         this.figures.set(figure.id, entry);
-        const before = this.roadsBefore[edge];
-        const out = hazy || fogged(before, 0) || fogged(before, 1);
+        const out = hazy || hasFog(this.roadsBefore[edge]);
         if (!jumped && !known && out && cameOutOfFog(distance)) {
           this.entries.push({ edge, half, tick });
         }
@@ -241,7 +238,6 @@ export class FigureView {
       // Figures at the same place must not hide each other (#547): the plate hangs under the token.
       placed.push({
         figure: entry,
-        counted: counts !== null,
         pointer: back?.pointer ?? 1,
         city: to,
         left: from,
@@ -254,16 +250,15 @@ export class FigureView {
       });
     }
     const places = spreadApart(placed.map((p) => p.item));
-    placed.forEach(({ figure, counted, pointer, city, left, along }, i) => {
+    placed.forEach(({ figure, pointer, city, left, along }, i) => {
       const at = places[i];
       if (at !== undefined) figure.view.position.set(at.x, at.y);
       // From where the figure stands now, not along its road (#1158).
       const dir = aim(figure.view.position, city, along);
-      figure.head.rotation = Math.atan2(dir.y, dir.x);
       // A held one keeps what its line-up gives it, unless it stands on a city.
-      const byCities = this.pointerByCities(figure, dir, { city, left, along }, cameraScale);
+      const byCities = this.placeHead(figure, dir, { city, left, along }, cameraScale);
       figure.head.alpha = Math.min(pointer, byCities);
-      this.clearSigns(figure, counted, cameraScale);
+      this.clearSigns(figure, cameraScale);
     });
     for (const [id, figure] of this.figures) {
       if (figure.stamp === stamp) continue;
@@ -271,7 +266,7 @@ export class FigureView {
       this.figures.delete(id);
     }
     this.turns.sweep(stamp);
-    this.drawMarks(tick, tickHz);
+    this.drawMarks(tick, tickHz, cameraScale);
   }
 
   destroy(): void {
@@ -283,10 +278,11 @@ export class FigureView {
 
   /**
    * The plate goes before it lies on the figure, the store, the name or a sign of either end of the road
-   * (#1136); what it says moves into the helmet meanwhile, a number and a range (#1156).
+   * (#1136): the number of units is in the helmet all the way (#1207).
    */
-  private clearSigns(figure: Figure, counted: boolean, cameraScale: number): void {
+  private clearSigns(figure: Figure, cameraScale: number): void {
     const { view, plate, token, edge } = figure;
+    if (!plate.visible) return;
     const road = this.map.edges[edge];
     // The plate hangs under the token, under the strap of the helmet, and keeps a least size on the screen.
     const s = view.scale.x * cameraScale;
@@ -297,7 +293,7 @@ export class FigureView {
       token.bottom * token.view.scale.x + (FIGURE.plate.height * q) / 2 + (s > 0 ? 1 / s : 0),
     );
     let share = 1;
-    if (plate.visible && road !== undefined) {
+    if (road !== undefined) {
       const [w, h] = [(figure.plateWidth / 2) * q * s, (FIGURE.plate.height / 2) * q * s];
       for (const id of [road.a, road.b]) {
         const node = this.map.nodes[id];
@@ -309,41 +305,57 @@ export class FigureView {
         share = Math.min(share, plateShare(box, this.signsOf(id)));
       }
     }
-    plate.alpha = plateAlpha(share, counted);
-    token.setLabel(plate.alpha < 1);
-    token.setNumber(1 - plate.alpha);
+    plate.alpha = share;
   }
 
   /**
-   * The share of the pointer left by the cities of the road of `figure`: the one it goes to (`city`)
-   * and the one it `left`; `dir`: the way the pointer is aimed, `along`: the way of the road.
+   * Puts the head of `figure` before the brim of its helmet, looking along `dir`; its size is that of the
+   * screen, so it needs little room. Returns the share of it left by the cities of the road, the one it
+   * goes to (`city`) and the one it `left`; `along`: the way of the road.
    */
-  private pointerByCities(
-    { view, edge }: Figure,
+  private placeHead(
+    figure: Figure,
     dir: Point,
     { city, left, along }: { city: Point; left: Point; along: Point },
     cameraScale: number,
   ): number {
-    const road = this.map.edges[edge];
-    if (road === undefined) return 1;
-    const k = view.scale.x;
-    const { tip, length } = FIGURE.head;
-    const [tail, front] = [(HELMET_HEAD_PUSH + tip - length) * k, (HELMET_HEAD_PUSH + tip) * k];
+    const { view, token, head } = figure;
+    const px = view.scale.x * cameraScale;
+    const road = this.map.edges[figure.edge];
+    if (road === undefined || px <= 0) return 0;
+    const { gap, fade } = FIGURE.head;
+    const length = headLength(px);
+    if (length !== figure.headLength) {
+      figure.headLength = length;
+      drawHead(head, length, this.color);
+    }
+    const k = token.view.scale.x;
+    const front = brim((token.width / 2) * k, -token.top * k, token.bottom * k, dir) * px + gap;
+    head.scale.set(1 / px);
+    head.position.set((dir.x * front) / px, (dir.y * front) / px);
+    head.rotation = Math.atan2(dir.y, dir.x);
+    // From here on CSS px.
     const ring = (at: Point): number => {
       const id = [road.a, road.b].find((n) => {
         const node = this.map.nodes[n];
         return node?.x === at.x && node.y === at.y;
       });
-      return edgeReach(id === undefined ? NODE_RADIUS : this.radiusOf(id), cameraScale);
+      const radius = id === undefined ? NODE_RADIUS : this.radiusOf(id);
+      return edgeReach(radius, cameraScale) * cameraScale;
     };
     // On the way in by the road left to go: the tip is never nearer to the city than that.
     const toGo = (city.x - view.x) * along.x + (city.y - view.y) * along.y;
-    const ahead = toGo - front - ring(city);
-    const behind = Math.hypot(view.x + dir.x * tail - left.x, view.y + dir.y * tail - left.y);
+    const ahead = toGo * cameraScale - front - length - ring(city);
+    const tail = {
+      x: view.x * cameraScale + dir.x * front,
+      y: view.y * cameraScale + dir.y * front,
+    };
+    const behind =
+      Math.hypot(tail.x - left.x * cameraScale, tail.y - left.y * cameraScale) - ring(left);
     const turn = (Math.acos(Math.min(1, dir.x * along.x + dir.y * along.y)) * 180) / Math.PI;
     return Math.min(
-      pointerShare(ahead, length * k),
-      pointerShare(behind - ring(left), length * k),
+      pointerShare(ahead, fade),
+      pointerShare(behind, fade),
       pointerShare(POINTER_TURN.gone - turn, POINTER_TURN.gone - POINTER_TURN.full),
     );
   }
@@ -351,14 +363,13 @@ export class FigureView {
   private create(edge: number, reach: number): Figure {
     const view = new Container({ label: 'enemy-figure', alpha: 0 });
     const token = new Token(this.kit, this.labelResolution);
+    token.setLabel(true);
     const head = new Graphics();
-    this.drawHead(head);
     const plate = new Container({ visible: false });
     const plateBack = new Graphics();
     const text = new Text({
       text: '',
       style: this.style,
-      anchor: 0.5,
       resolution: this.labelResolution,
     });
     plate.addChild(plateBack, text);
@@ -371,6 +382,7 @@ export class FigureView {
       view,
       token,
       head,
+      headLength: 0,
       plate,
       plateBack,
       plateText: text,
@@ -385,41 +397,22 @@ export class FigureView {
     return this.kit.colours[this.enemy];
   }
 
-  /** The head, pointing along +x: a figure only turns it (`rotation`). */
-  private drawHead(g: Graphics): void {
-    // The head stands out of the helmet, clear of the brim (#775).
-    const points = headCorners({ x: 1, y: 0 }).flatMap((p) => [p.x + HELMET_HEAD_PUSH, p.y]);
-    // A dark casing under the light outline: the head reads on the red of the enemy's territory.
-    g.poly(points)
-      .stroke({ width: 4, color: BG, join: 'round' })
-      .poly(points)
-      .fill(this.color)
-      .stroke({ width: 1.6, color: PAPER, join: 'round' });
-  }
-
   private setPlate(figure: Figure, text: string | null): void {
     figure.plate.visible = text !== null;
     if (text === null || figure.plateText.text === text) return;
     figure.plateText.text = text;
-    const { height, padX } = FIGURE.plate;
-    const width = figure.plateText.width + 2 * padX;
-    figure.plateWidth = width;
-    figure.plateBack
-      .clear()
-      .roundRect(-width / 2, -height / 2, width, height, 4)
-      .fill({ color: PLATE_FILL, alpha: 0.95 })
-      .stroke({ width: 1.4, color: this.color });
+    figure.plateWidth = drawPlate(figure.plateBack, figure.plateText, this.color);
   }
 
-  /** The ring and the tick of the figures that came out of the fog in the last 2 s, on their border points. */
-  private drawMarks(tick: number, tickHz: number): void {
+  /** The signs of the figures that came out of the fog in the last 2 s, on their border points. */
+  private drawMarks(tick: number, tickHz: number, cameraScale: number): void {
     const g = this.marks;
     // Nothing to draw and nothing drawn: no work every frame.
     if (this.entries.length === 0 && !this.marked) return;
     g.clear();
     this.marked = this.entries.length > 0;
     const reduced = reducedMotion();
-    const { tickSeconds, tickHalf } = FIGURE.entry;
+    const { tickSeconds } = FIGURE.entry;
     for (let i = this.entries.length - 1; i >= 0; i--) {
       const entry = this.entries[i];
       if (entry === undefined) continue;
@@ -431,33 +424,9 @@ export class FigureView {
       const at = borderPoint(this.map, entry.edge);
       const ends = edgeEnds(this.map, entry.edge);
       if (at === undefined || ends === undefined) continue;
-      const marks = entryMarks(age, reduced);
-      const dir = heading(ends.a, ends.b, entry.half === 1);
-      // The visible half is the one the figure is in: the chevron points into it.
-      const inward = entry.half === 0 ? { x: -dir.x, y: -dir.y } : dir;
-      if (marks.ring !== null) {
-        g.circle(at.x, at.y, marks.ring.radius).stroke({
-          width: 2.4,
-          color: this.color,
-          alpha: marks.ring.alpha,
-        });
-      }
-      if (marks.tick !== null) {
-        const nx = -dir.y * tickHalf;
-        const ny = dir.x * tickHalf;
-        g.moveTo(at.x - nx, at.y - ny)
-          .lineTo(at.x + nx, at.y + ny)
-          .stroke({ width: 3.4, color: this.color, alpha: marks.tick.alpha, cap: 'round' });
-        // A small chevron beside the tick, into the visible half.
-        const cx = at.x + inward.x * 6;
-        const cy = at.y + inward.y * 6;
-        const px = -inward.y * 5;
-        const py = inward.x * 5;
-        g.moveTo(cx - inward.x * 5 + px, cy - inward.y * 5 + py)
-          .lineTo(cx, cy)
-          .lineTo(cx - inward.x * 5 - px, cy - inward.y * 5 - py)
-          .stroke({ width: 2, color: PAPER, alpha: marks.tick.alpha, cap: 'round', join: 'round' });
-      }
+      // The visible half is the one the figure is in: the barb points into it.
+      const inward = heading(ends.a, ends.b, entry.half === 1);
+      drawEntry(g, at, inward, entryMarks(age, reduced), this.color, cameraScale);
     }
   }
 }

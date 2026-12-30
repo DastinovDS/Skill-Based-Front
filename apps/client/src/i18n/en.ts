@@ -397,7 +397,6 @@ export const en = {
   'stack.planned': 'planned order',
   'stack.close': 'Close the list of groups',
   // A range of enemy units (DEC-21, item 4): "3-5", the last one open: "21+".
-  'figure.plate': '{units} · {charged}●',
   'range.closed': '{low}-{high}',
   'range.open': '{low}+',
   'order.bonus': 'Plan bonus +{n}',

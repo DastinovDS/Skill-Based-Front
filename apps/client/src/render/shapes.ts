@@ -10,7 +10,7 @@ import { helmet, helmetExtent, type Helmet, type HelmetKind } from '../units/hel
 import { helmetFit, helmetWidth } from './helmetFit.ts';
 import { figureWidth, plateWidth } from './placeLayout.ts';
 import { figureColor, figureSpec } from './placeShapes.ts';
-import { onPieceFont, pieceFamily, usePieceFont } from './pieceFont.ts';
+import { haloText, onPieceFont, pieceFamily, usePieceFont } from './pieceFont.ts';
 import {
   bakedFont,
   countPx,
@@ -28,7 +28,6 @@ import {
   HELMET_ENGRAVED,
   HELMET_LEAST,
   INK,
-  GLYPH_COLOR,
   PACKET_ENGRAVED,
   PACKET_SIDE,
   UNIT_SIDES,
@@ -83,12 +82,7 @@ export class EntityKit {
         });
       });
     this.packet = { 0: packet(0), 1: packet(1) };
-    this.textStyle = new TextStyle({
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: COUNT_FONT_SIZE,
-      fontWeight: '700',
-      fill: GLYPH_COLOR,
-    });
+    this.textStyle = new TextStyle(haloText(COUNT_FONT_SIZE));
     // The "?" of the Engraved helmet (#847): EB Garamond, ink on a cut.
     this.questionStyle = new TextStyle({
       fontFamily: pieceFamily(),
@@ -97,7 +91,7 @@ export class EntityKit {
       fill: INK,
       stroke: { color: CUT, width: 3, join: 'round' },
     });
-    usePieceFont([this.questionStyle]);
+    usePieceFont([this.textStyle, this.questionStyle]);
     onPieceFont(() => {
       this.fontAge++;
     });
@@ -160,7 +154,7 @@ export interface TokenSpec {
    * (`rangeLabel`): shown on a plate under the helmet instead of the "?", no charges, `counts` is `null`.
    */
   range?: string | null;
-  /** The range stands in the dome: on a road, where the plate of the figure has no room (#1156). */
+  /** The range stands in the dome: on a road and in a memory (#1156, #1207). */
   rangeInside?: boolean;
   ghost?: boolean;
   inside?: boolean;

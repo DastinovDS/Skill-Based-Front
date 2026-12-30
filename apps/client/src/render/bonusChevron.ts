@@ -6,7 +6,7 @@
  */
 import type { Graphics } from 'pixi.js';
 import { chevronStrokes } from './badgeLayout.ts';
-import { BADGE, BADGE_UP, BG, PAPER } from './style.ts';
+import { BADGE, BADGE_UP, CASING, INK } from './style.ts';
 
 /** Half the width of a chevron of `size`, outline included: what a pill leaves for it. */
 export function chevronHalfWidth(size: number): number {
@@ -26,11 +26,11 @@ export function drawBonusChevron(
   const width = size * BADGE.stroke;
   const tones: readonly (readonly [number, number])[] = hollow
     ? [
-        [PAPER, width + BADGE.outline * 0.7],
-        [BG, Math.max(1, width * 0.8)],
+        [INK, width + BADGE.outline * 0.7],
+        [CASING, Math.max(1, width * 0.8)],
       ]
     : [
-        [BG, width + BADGE.outline],
+        [CASING, width + BADGE.outline],
         [BADGE_UP, width],
       ];
   for (const [color, w] of tones) {

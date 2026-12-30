@@ -35,7 +35,7 @@ import {
   type BuildingKind,
   type BuildingSeat,
 } from './buildingLayout.ts';
-import { CAPTION, captionKind, captionScale, captionVisible } from './nameLayout.ts';
+import { CAPTION, captionFoot, captionKind, captionScale, captionVisible } from './nameLayout.ts';
 import type { MapLayers } from './layers.ts';
 import type { Point } from './camera.ts';
 import type { BakedSprite, SpriteCache } from './bake.ts';
@@ -686,7 +686,7 @@ export class CityView {
       x0: x + left,
       y0: y + (figure === null ? top : Math.min(top, figure.y)),
       x1: x + right,
-      y1: y + top + CAPTION.gapPx + 1.3 * CAPTION[captionKind(node.kind)].fontSize,
+      y1: y + top + captionFoot(captionKind(node.kind)),
     };
   }
 
@@ -731,12 +731,11 @@ export class CityView {
       (capacity || look.span !== null || isFull(look.units, look.capacity)) &&
       figureText(look) !== null;
     const foot = footOf(look, zoom, figure ? 1 : 0);
-    const text = CAPTION[captionKind(place.kind)].fontSize;
     return {
       x0: left,
       y0: Math.min(foot.bottom - 1, figure ? foot.figure - FIGURE.size / 2 : Infinity),
       x1: right,
-      y1: foot.bottom - 1 + CAPTION.gapPx + 1.3 * text,
+      y1: foot.bottom - 1 + captionFoot(captionKind(place.kind)),
     };
   }
 

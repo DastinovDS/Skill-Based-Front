@@ -24,7 +24,6 @@ import {
 import type { EventMsg, MapFile, PlayerId, SnapshotMsg } from '../protocol.gen.ts';
 import { BounceTurns, type Bounce } from './bounceTurns.ts';
 import { fallenGone } from './fallenLayout.ts';
-import { plateText } from './figureLayout.ts';
 import { Drill, type Slot } from './lineDrill.ts';
 import {
   PLAYERS,
@@ -646,7 +645,6 @@ export class LineTeller {
       how: 'joined',
       pos,
       units,
-      plate: null,
       figure: false,
       piece: null,
     };
@@ -1213,7 +1211,6 @@ export class LineTeller {
           fromA,
           pos: fromA ? location.progress : EDGE_LENGTH - location.progress,
           units: group.units,
-          plate: null,
           figure: false,
           piece,
         },
@@ -1227,7 +1224,6 @@ export class LineTeller {
       fromA: piece.figure.toward_b,
       pos: piece.pos,
       units: piece.figure.units,
-      plate: plateText(piece.figure),
       figure: true,
       piece,
     }));

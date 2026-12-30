@@ -20,7 +20,8 @@ import { knownOfSeen } from './rangeLabel.ts';
 import { symbolScale } from './camera.ts';
 import type { MapLayers } from './layers.ts';
 import { Token, type EntityKit } from './shapes.ts';
-import { GHOST_AGE_FONT_SIZE, GHOST_AGE_STROKE, GLYPH_COLOR, GHOST_HIDE_S } from './style.ts';
+import { haloText, usePieceFont } from './pieceFont.ts';
+import { GHOST_AGE_FONT_SIZE, GHOST_HIDE_S } from './style.ts';
 
 /** Where a snapshot says an enemy was last seen in a place that is hidden now. */
 type Memory = NodeView['seen'];
@@ -66,7 +67,7 @@ class Ghost {
       return;
     }
     const { counts, range } = knownOfSeen(memory);
-    this.token.set({ owner: enemy, counts, range, ghost: true });
+    this.token.set({ owner: enemy, counts, range, ghost: true, rangeInside: true });
     this.token.setLabel(true);
     this.setScale(symbolScale(this.token.side, cameraScale));
     this.view.alpha = alpha;
@@ -119,13 +120,8 @@ export class FogView {
     private readonly radiusOf: (node: number) => number,
   ) {
     this.enemy = me === 0 ? 1 : 0;
-    this.ageStyle = new TextStyle({
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: GHOST_AGE_FONT_SIZE,
-      fontWeight: '700',
-      fill: GLYPH_COLOR,
-      stroke: GHOST_AGE_STROKE,
-    });
+    this.ageStyle = new TextStyle(haloText(GHOST_AGE_FONT_SIZE));
+    usePieceFont([this.ageStyle]);
     this.nodeGhosts = map.nodes.map(() => null);
     this.halfGhosts = map.edges.flatMap(() => [null, null]);
     layers.layer.fog.addChild(this.halfTicks, this.ghostLayer);

@@ -88,7 +88,7 @@
         <!-- A capital's name hangs lower, so it clears the name of the city beside it. -->
         {@const drop = (node.capital ? 7 : 0) * k}
         {@const low = node.y + r + drop + (node.goal ? 27 : 19) * k > box.y + box.h}
-        {@const half = node.name.length * 3.9 * k + 6 * k}
+        {@const half = node.name.length * 3.8 * k + 6 * k}
         <!-- A name stays on the card: it slides in from its sides and goes over a place at its foot. -->
         <text
           x={Math.min(Math.max(node.x, box.x + half), box.x + box.w - half)}
@@ -207,9 +207,9 @@
 
   .name {
     fill: var(--ink-soft);
-    font-family: system-ui, sans-serif;
-    font-size: calc(12px * var(--k));
-    font-weight: 650;
+    font-family: var(--font-text);
+    font-size: calc(15px * var(--k));
+    font-weight: 700;
     text-anchor: middle;
     paint-order: stroke;
     stroke: var(--casing);
@@ -219,8 +219,6 @@
 
   .name.goal {
     fill: #fff8e9;
-    font-size: calc(12px * var(--k));
-    font-weight: 700;
   }
 
   .ring-case {

@@ -8,10 +8,12 @@
  */
 import { helmet, helmetExtent } from '../units/helmet.ts';
 import { symbolScale, type Point } from './camera.ts';
-import { FIGURE } from './figureLayout.ts';
+import { brim, FIGURE, headLength, plateWidth } from './figureLayout.ts';
 import { helmetWidth } from './helmetFit.ts';
 import { unitSide } from './layout.ts';
 import type { Waiting } from './lineStory.ts';
+import { HELMET_LEAST } from './style.ts';
+import { helmetGrow } from './unitNumber.ts';
 
 export interface Box {
   readonly x0: number;
@@ -41,12 +43,20 @@ export const WAIT = {
   corners: 12,
 } as const;
 
-/** The tip of the pointer of an enemy figure ahead of its middle, units of the token. */
-const POINTER = 39;
+/** The tip of the pointer of an enemy figure ahead of its middle, px (`FigureView`); `k`: px a unit of the token. */
+function pointerTip(side: number, k: number, ahead: Point): number {
+  const width = helmetWidth(side, false);
+  const e = helmetExtent(helmet('enemy', width));
+  const drawn = k * helmetGrow(width * k, HELMET_LEAST.road);
+  return brim(width / 2, -e.top, e.bottom, ahead) * drawn + FIGURE.head.gap + headLength(k);
+}
 
-/** The room of a piece on its road, px round its middle; `ahead` is the direction it looks. */
+/**
+ * The room of a piece on its road, px round its middle; `ahead` is the direction it looks. An enemy figure
+ * has the room of a plate under it, whether it shows one now or not: who is seen better meanwhile stays.
+ */
 export function walkerBoxes(
-  walker: Pick<Waiting, 'units' | 'plate' | 'figure'>,
+  walker: Pick<Waiting, 'units' | 'figure'>,
   zoom: number,
   ahead: Point,
 ): Box[] {
@@ -55,23 +65,26 @@ export function walkerBoxes(
   const e = helmetExtent(helmet(walker.figure ? 'enemy' : 'own', helmetWidth(side, false)));
   const out: Box[] = [{ x0: e.left * k, y0: e.top * k, x1: e.right * k, y1: e.bottom * k }];
   if (!walker.figure) return out;
-  const [hx, hy, half] = [ahead.x * POINTER * k, ahead.y * POINTER * k, 5 * k];
+  const tip = pointerTip(side, k, ahead);
+  const [hx, hy, half] = [ahead.x * tip, ahead.y * tip, 5 * k];
   out.push({ x0: hx - half, y0: hy - half, x1: hx + half, y1: hy + half });
-  if (walker.plate !== null) out.push(plateBox(walker.plate, e.bottom, k));
+  out.push(plateBox(e.bottom, k));
   return out;
 }
 
 /** From the middle of a piece to its foremost point on its road, px: an enemy figure has a pointer. */
 export function walkerFront(walker: Pick<Waiting, 'units' | 'figure'>, zoom: number): number {
   if (!walker.figure) return walkerHalf(walker, zoom);
-  return (POINTER + 5) * symbolScale(unitSide(walker.units), zoom) * zoom;
+  const side = unitSide(walker.units);
+  const k = symbolScale(side, zoom) * zoom;
+  return pointerTip(side, k, { x: 1, y: 0 }) + 5 * k;
 }
 
-/** The plate under an enemy figure whose helmet reaches `bottom` units down, as `FigureView` hangs it. */
-function plateBox(text: string, bottom: number, k: number): Box {
-  const { drop, height, padX, fontSize } = FIGURE.plate;
+/** The plate under an enemy figure whose helmet reaches `bottom` units down, as `FigureView` hangs it, for two digits. */
+function plateBox(bottom: number, k: number): Box {
+  const { drop, height, fontSize } = FIGURE.plate;
   const y = Math.max(drop, bottom + height / 2 + 2);
-  const half = (text.length * fontSize * 0.58) / 2 + padX;
+  const half = plateWidth(2 * fontSize * 0.53) / 2;
   return { x0: -half * k, y0: (y - height / 2) * k, x1: half * k, y1: (y + height / 2) * k };
 }
 

@@ -50,8 +50,6 @@ export interface Waiting {
   pos: number;
   /** What it is drawn as, for the room it takes. */
   readonly units: number | null;
-  /** The plate under an enemy figure; `null`: it has none. */
-  readonly plate: string | null;
   /** An enemy figure with its pointer; else a group. */
   readonly figure: boolean;
   /** The piece of the map as it was seen last. */

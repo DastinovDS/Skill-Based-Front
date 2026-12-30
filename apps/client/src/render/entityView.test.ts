@@ -1,4 +1,4 @@
-import { CanvasTextMetrics, Container, Graphics, Text } from 'pixi.js';
+import { CanvasTextMetrics, Container, Graphics } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEV_RULES, devSnapshot } from '../hud/devFeed.ts';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
@@ -151,34 +151,21 @@ describe('EntityView, ranges and moving figures (DEC-21, DEC-33)', () => {
     );
     return { ...base, tick, view: { ...base.view, edges, groups: [] } };
   }
-  const texts = (layers: ReturnType<typeof createLayers>): string[] => {
-    const found: string[] = [];
-    const visit = (item: Container): void => {
-      if (!item.visible) return;
-      if (item instanceof Text && item.text !== '') found.push(item.text);
-      for (const child of item.children) visit(child);
-    };
-    visit(layers.layer.groups);
-    return found;
-  };
 
   it('writes the range of a figure seen as a range, and nothing about its charges', () => {
     const layers = createLayers();
     const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
-    // Even if the data had charges at this level, the range token does not show them.
-    const snapshot = snapshotWith(100, [figure({ charged: 7 })]);
-    view.update(interpolateFrame(snapshot, null, 100));
-    expect(texts(layers)).toContain('3-5');
-    expect(texts(layers)).not.toContain('7');
+    const written = (units_range: EnemyGroup['units_range'], tick: number): string[] => {
+      // Even if the data had charges at this level, the range token does not show them.
+      const snapshot = snapshotWith(tick, [figure({ charged: 7, units_range })]);
+      view.update(interpolateFrame(snapshot, null, tick));
+      view.kit.fit();
+      return bakedTexts(layers.layer.groups);
+    };
+    expect(written({ low: 3, high: 5 }, 100)).toContain('3-5');
+    expect(written({ low: 3, high: 5 }, 100)).not.toContain('7');
     // Open range: «21+».
-    view.update(
-      interpolateFrame(
-        snapshotWith(110, [figure({ units_range: { low: 21, high: null } })]),
-        null,
-        110,
-      ),
-    );
-    expect(texts(layers)).toContain('21+');
+    expect(written({ low: 21, high: null }, 110)).toContain('21+');
     view.destroy();
   });
 

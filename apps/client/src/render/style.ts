@@ -237,9 +237,7 @@ export const PROVINCE = {
 // (`charged / units` of its height), so the charge reads as a level. An opponent without numbers
 // and a memory are dashed with "?".
 
-export const PLATE_FILL = 0x161b22;
-export const GLYPH_COLOR = PAPER;
-export const COUNT_FONT_SIZE = 10;
+export const COUNT_FONT_SIZE = 11.6;
 
 /**
  * The size step of a unit token by the number of units (1-3, 4-7, 8-15, 16+; unknown:
@@ -272,8 +270,8 @@ export const BADGE = {
   stroke: 0.3,
   outline: 2.6,
   /** The number beside one chevron: its font size (a share of the size, at least `minFont`). */
-  font: 1.05,
-  minFont: 9,
+  font: 1.22,
+  minFont: 10.4,
 } as const;
 // --- The Engraved pieces (#847, part 2 of #829; ui-style 52 III to 57) ------------------------------
 // Line and hatching on the dark plate, every coloured mark on a dark casing, no shadow and no glow;
@@ -677,8 +675,7 @@ export const GHOST_ALPHA = 0.6;
 /** Ghosts fade linearly from `GHOST_FADE_START_S` to nothing at `GHOST_HIDE_S` seconds after the sighting (9.8). */
 export const GHOST_FADE_START_S = 60;
 export const GHOST_HIDE_S = 120;
-export const GHOST_AGE_FONT_SIZE = 10;
-export const GHOST_AGE_STROKE = { color: BG, width: 3, join: 'round' } as const;
+export const GHOST_AGE_FONT_SIZE = 11.6;
 
 // --- Selection and orders (CLI-06, #62) --------------------------------------------------------
 // The selection is a white outline on a dark one, so it reads on any terrain and any owner.
@@ -690,7 +687,7 @@ export const GHOST_AGE_STROKE = { color: BG, width: 3, join: 'round' } as const;
 // rings and the box are drawn round the map.
 export const GROUP_ORDER = {
   /** A2: the lozenge seal at the top left of a selected helmet with its place in the selection. */
-  seal: { half: 7, casing: 1.6, ink: 1, fontSize: 12, dx: -0.56, dy: -0.44 },
+  seal: { half: 7, casing: 1.6, ink: 1, fontSize: 13.9, dx: -0.56, dy: -0.44 },
   /** A1: the box: a faint paper ground, a dark band, an ink hairline either side, lozenge corners. */
   box: { fill: 0.06, band: 6.2, bandAlpha: 0.85, ink: 1, inner: 0.55, offset: 1.6, corner: 5 },
   /**
@@ -706,7 +703,7 @@ export const GROUP_ORDER = {
     lozengeGap: 12,
     lozengeY: 27,
     textGap: 27,
-    fontSize: 15,
+    fontSize: 17.4,
     price: { height: 22, padding: 8, gap: 5, fontSize: 14, mark: 13, offset: 30 },
   },
   /** C3: the hourglass disc beside a waiting helmet, the seconds after it. */
@@ -733,20 +730,16 @@ export const GROUP_ORDER = {
  */
 export const REACH_RING = { gap: 12, width: 2, alpha: 0.8, dash: 5 } as const;
 /**
- * The travel time of a move order (#432; E4 "Hourglass", #627): a dark disc with the hourglass glyph
+ * The travel time of a move order (#432; E4 "Hourglass", #627): the ruled disc with its hourglass (#1207)
  * beside the road in the middle of the route, the seconds on the far side of the disc from the road.
- * The size is in world units and is scaled to stay as big on screen (`badgeScale`: 13 px of text is
- * still 13 px at a 60% map scale). The seconds are text and the hourglass is a shape: the mark never
- * rests on colour.
+ * The size is in world units and is scaled to stay as big on screen (`badgeScale`). The seconds are text
+ * and the hourglass is a shape: the mark never rests on colour.
  */
-export const ETA_FONT_SIZE = 13;
 export const ETA_MARK = {
-  /** The disc: dark fill, a thin paper rim. */
+  /** The disc of `GROUP_ORDER.disc` and the hourglass on it (`sealShapes.ts`), full: nothing runs before the order. */
   radius: 17,
-  fillAlpha: 0.9,
-  rim: { width: 1, alpha: 0.6 },
-  /** The hourglass glyph (a 96 px SpriteCook texture) drawn this wide. */
-  glyph: 24,
+  hourglass: 20,
+  fontSize: 17,
   /** The seconds start this far from the centre of the disc (past its rim). */
   textOffset: 22,
   /** The disc stands this far off the road (past the half width of the widest road). */
@@ -756,22 +749,23 @@ export const ETA_MARK = {
   badgeClear: 14,
 } as const;
 /**
- * The bonus counter over the target of a planned order while E is held (#793, DEC-48): a dark pill with
- * an own-coloured rim just above the target city's ring; the green chevron of a bonus (#797,
- * the badge's), the bonus as text ("+3") and the gathering time it implies. Sized in world units and
- * scaled like the travel time (`badgeScale`). Shape and text carry it, never colour alone.
+ * The bonus counter over the target of a planned order while E is held (#793, DEC-48): a square plate
+ * with one ink rule (#1207) just above the target city's ring; the green chevron of a bonus (#797, the
+ * badge's) and the bonus as text ("+3"). Sized in world units and scaled like the travel time
+ * (`badgeScale`). Shape and text carry it, never colour alone.
  */
 export const BONUS_MARK = {
-  height: 28,
-  padding: 9,
-  gap: 6,
+  height: 24,
+  casing: 1.6,
+  padding: 8,
+  gap: 5,
   /** The size of the chevron of a bonus (the badge's units, `drawBonusChevron`). */
   chevron: 12,
-  fontSize: 16,
-  fillAlpha: 0.92,
-  rim: { width: 2, alpha: 1 },
-  /** The pill's lower edge stands this far above the reach ring of the city. */
-  lift: 2,
+  fontSize: 18,
+  fillAlpha: 0.94,
+  rule: { width: 1, alpha: 0.75 },
+  /** The lower edge of the plate stands this far above the reach ring of the city. */
+  lift: 4,
 } as const;
 /** An order sent and not yet seen in a snapshot: dashed, see-through. */
 export const ORDER_GHOST_ALPHA = 0.85;

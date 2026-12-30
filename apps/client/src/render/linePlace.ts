@@ -481,7 +481,7 @@ export class LinePlaces {
     if (inward) for (const b of keep) b.air = -WAIT.air;
     if (outside && outer && e !== undefined)
       for (const b of this.world.signs(z, s.node, e.view, s.road).all)
-        keep.push({ ...b, air: w.plate === null ? WAIT.air : WAIT.plate });
+        keep.push({ ...b, air: w.figure ? WAIT.plate : WAIT.air });
     const least = outside ? (this.ringOf(s) + WAIT.air + walkerFront(w, z)) / z : 0;
     const to = (d: number, aside = 0): Point => {
       const p = this.onRoad(s, w, d, aside);
@@ -638,7 +638,7 @@ export class LinePlaces {
     if (s.node !== null && view !== undefined) {
       const { figure: f } = this.world.signs(this.zoom, s.node, view, s.road);
       const units = s.epochs[0]?.places[s.outer].length ?? 0;
-      const [helmet] = walkerBoxes({ units, plate: null, figure: false }, this.zoom, {
+      const [helmet] = walkerBoxes({ units, figure: false }, this.zoom, {
         x: 0,
         y: 0,
       });

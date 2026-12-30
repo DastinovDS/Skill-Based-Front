@@ -56,6 +56,7 @@ import {
   CELL_BORDER,
   HOVER_AREA,
   MAP_BORDER,
+  INK,
   PAPER,
   ROAD_BUFFER,
   ROAD_FOG,
@@ -460,10 +461,10 @@ export class MapView {
     const g = this.hoverFill.clear();
     const polygon = cell === null ? undefined : this.cells[cell];
     if (polygon === undefined) return;
-    g.poly(polygon).fill({ color: PAPER, alpha: HOVER_AREA.alpha });
+    g.poly(polygon).fill({ color: INK, alpha: HOVER_AREA.alpha });
     g.poly(polygon).stroke({
       width: HOVER_AREA.rimWidth,
-      color: PAPER,
+      color: INK,
       alpha: HOVER_AREA.rimAlpha,
       join: 'round',
     });

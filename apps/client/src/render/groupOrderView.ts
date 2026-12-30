@@ -19,7 +19,6 @@ import type { OverlayState } from './interaction.ts';
 import type { MapLayers } from './layers.ts';
 import { nodePoint, type TokenSpot } from './layout.ts';
 import {
-  BG,
   CASING,
   DARK_PLATE,
   GROUP_ORDER,
@@ -28,6 +27,8 @@ import {
   sideColours,
   type PlayerColours,
 } from './style.ts';
+import { haloText, usePieceFont } from './pieceFont.ts';
+import { drawHourglass, sealDisc } from './sealShapes.ts';
 
 /** Whole seconds as the travel time reads them ("5 s", #432). */
 const seconds = (n: number): string => `${String(n)} ${t('unit.s')}`;
@@ -55,13 +56,7 @@ export class GroupOrderView {
   private readonly labels = new Container({ label: 'group-order-labels' });
   private readonly texts: Text[] = [];
   private textsUsed = 0;
-  private readonly style = new TextStyle({
-    fontFamily: 'system-ui, sans-serif',
-    fontSize: GROUP_ORDER.arrival.fontSize,
-    fontWeight: '600',
-    fill: INK,
-    stroke: { color: BG, width: 3, join: 'round' },
-  });
+  private readonly style = new TextStyle(haloText(GROUP_ORDER.arrival.fontSize));
   /** The most members each group order showed: a rally's merged members leave its snapshot. */
   private readonly totals = new Map<string, number>();
   /** The tick each waiting member was first seen waiting: where its sand starts. */
@@ -85,6 +80,7 @@ export class GroupOrderView {
     /** The colours of the players by id (DEC-49); today's look by default. */
     private readonly colours: PlayerColours = sideColours(me),
   ) {
+    usePieceFont([this.style]);
     this.root.addChild(this.marks, this.labels);
     layers.layer.intents.addChild(this.root);
   }
@@ -191,8 +187,8 @@ export class GroupOrderView {
         .stroke({ width: 0.9 * s, color: INK, alpha: 0.6 });
       this.lozenge(g, { x: at.x, y: foot }, 4 * s, true, INK);
     }
-    this.disc(g, { x: at.x, y: cy }, A.disc * s, seal.dashed);
-    this.hourglass(g, { x: at.x, y: cy }, A.hourglass * s, seal.share);
+    sealDisc(g, { x: at.x, y: cy }, A.disc * s, seal.dashed);
+    drawHourglass(g, { x: at.x, y: cy }, A.hourglass * s, seal.share, this.colours[this.me]);
     const n = seal.lozenges.length;
     seal.lozenges.forEach((filled, j) => {
       const x = at.x + (j - (n - 1) / 2) * A.lozengeGap * s;
@@ -259,8 +255,14 @@ export class GroupOrderView {
         x: spot.x + side * (w * 0.62 + (W.disc + W.gap) * s),
         y: spot.y - w * 0.5 - W.disc * s * 0.4,
       };
-      this.disc(g, at, W.disc * s, false);
-      this.hourglass(g, at, W.hourglass * s, waitShare(depart, since, frame.tick));
+      sealDisc(g, at, W.disc * s, false);
+      drawHourglass(
+        g,
+        at,
+        W.hourglass * s,
+        waitShare(depart, since, frame.tick),
+        this.colours[this.me],
+      );
       const text = this.text(
         seconds(secondsUntil(depart, frame.tick, tickHz)),
         s,
@@ -318,7 +320,7 @@ export class GroupOrderView {
     }
     // The recruit helmet on a disc on top of the ring, a plus beside it: new units come here.
     const top = { x: at.x, y: at.y - r };
-    this.disc(g, top, M.disc * s, false, alpha);
+    sealDisc(g, top, M.disc * s, false, alpha);
     // The same baked helmet the groups and the recruit queue draw (an empty one: the new unit has no
     // charge), on the disc, in the owner's colour.
     this.helmetAt(top, s, alpha, color);
@@ -390,58 +392,6 @@ export class GroupOrderView {
   }
 
   // --- Shared shapes ----------------------------------------------------------------------------
-
-  /** The disc of the travel time (#627): a casing, a dark plate, a paper rim (dashed: a preview). */
-  private disc(g: Graphics, at: Point, r: number, dashed: boolean, alpha = 1): void {
-    const D = GROUP_ORDER.disc;
-    const k = r / GROUP_ORDER.arrival.disc;
-    g.circle(at.x, at.y, r + D.casing * k).fill({ color: CASING, alpha });
-    g.circle(at.x, at.y, r).fill({ color: DARK_PLATE, alpha: D.fillAlpha * alpha });
-    const rim = r - 0.5 * k;
-    if (!dashed) {
-      g.circle(at.x, at.y, rim).stroke({ width: D.rim * k, color: INK, alpha: D.rimAlpha * alpha });
-      return;
-    }
-    // Before the click: a dashed rim, half dash half gap, a little bolder than the solid one.
-    const n = 10;
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2;
-      g.moveTo(at.x + rim * Math.cos(a0), at.y + rim * Math.sin(a0)).arc(
-        at.x,
-        at.y,
-        rim,
-        a0,
-        a0 + Math.PI / n,
-      );
-    }
-    g.stroke({ width: 1.6 * D.rim * k, color: INK, alpha });
-  }
-
-  /** An engraved hourglass `size` tall: two triangles, the sand in the own colour (`share` on top). */
-  private hourglass(g: Graphics, at: Point, size: number, share: number): void {
-    const k = size / 16;
-    const P = (x: number, y: number): [number, number] => [at.x + x * k, at.y + y * k];
-    const top = [...P(-5, -7), ...P(5, -7), ...P(0, 0)];
-    const bottom = [...P(0, 0), ...P(5, 7), ...P(-5, 7)];
-    g.poly(top).fill(DARK_PLATE);
-    g.poly(bottom).fill(DARK_PLATE);
-    const sh = Math.min(1, Math.max(0, share));
-    if (sh > 0)
-      g.poly([...P(-5 * sh, -7 * sh), ...P(5 * sh, -7 * sh), ...P(0, 0)]).fill(
-        this.colours[this.me],
-      );
-    if (sh < 1)
-      g.poly([...P(-5 * sh, 7 * sh), ...P(5 * sh, 7 * sh), ...P(5, 7), ...P(-5, 7)]).fill(
-        this.colours[this.me],
-      );
-    g.poly(top).stroke({ width: 1.2 * k, color: INK, join: 'round' });
-    g.poly(bottom).stroke({ width: 1.2 * k, color: INK, join: 'round' });
-    g.moveTo(...P(-6.5, -7.6))
-      .lineTo(...P(6.5, -7.6))
-      .moveTo(...P(-6.5, 7.6))
-      .lineTo(...P(6.5, 7.6))
-      .stroke({ width: 1.8 * k, color: INK });
-  }
 
   /** A lozenge of side `side` (a turned square) on a casing, filled with `fill` or hollow. */
   private lozenge(g: Graphics, at: Point, side: number, filled: boolean, fill: number): void {

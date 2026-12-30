@@ -73,5 +73,5 @@ export function badgeBox(
 
 /** The width of the number beside a chevron (as baked: `chevronBadgeSpec`). */
 export function badgeLabelWidth(size: number, count: number): number {
-  return badgeLabel(count).length * badgeFont(size) * 0.62;
+  return badgeLabel(count).length * badgeFont(size) * 0.57;
 }

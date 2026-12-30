@@ -1,12 +1,12 @@
-import { CanvasTextMetrics, Container, Graphics } from 'pixi.js';
+import { CanvasTextMetrics, Container, Graphics, type Text } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '../i18n/index.ts';
-import { DEFAULT_MAP } from '../map/bundledMaps.ts';
+import { BUNDLED_MAPS, DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { RenderEnemy } from '../net/interpolate.ts';
 import type { Detail, EdgeView, EnemyGroup } from '../protocol.gen.ts';
-import { FIGURE } from './figureLayout.ts';
+import { FIGURE, headLength } from './figureLayout.ts';
 import { FigureView } from './figureView.ts';
-import { borderPermille } from './fogLayout.ts';
+import { borderPermille, borderPoint } from './fogLayout.ts';
 import { edgeEnds } from './layout.ts';
 import { edgeReach } from './placeLayout.ts';
 import { setReducedMotion } from './motion.ts';
@@ -15,6 +15,10 @@ import { NODE_RADIUS } from './style.ts';
 import { bakedTexts, testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
+/** The maps of the server pool (`maps/*.json`). */
+const POOL = BUNDLED_MAPS.filter((m) =>
+  ['crossroads', 'highway', 'narrows', 'ridge'].includes(m.meta.name),
+);
 /** The ring of a place of a view told no capacity, at camera 1:1. */
 const RING = edgeReach(NODE_RADIUS, 1);
 const edge = map.edges[0];
@@ -111,56 +115,48 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
     t.destroy();
   });
 
-  it('puts the level in a plate: exact, range, and none at presence', () => {
+  const parts = (t: ReturnType<typeof setup>) => {
+    const view = t.layer.children[0] as Container;
+    const [head, token, plate] = view.children as [Graphics, Container, Container];
+    return { view, head, token, plate, label: plate.children[1] as Text };
+  };
+  const RANGE = { detail: 'range', units: null, charged: null, units_range: { low: 3, high: 5 } };
+  const PRESENCE = { detail: 'presence', units: null, charged: null };
+
+  // ui-style 99, A: the plate is only for a group charged in part.
+  it('puts the charges of a group charged in part on a plate, and has none otherwise', () => {
     const t = setup();
-    const plate = () => {
-      const view = t.layer.children[0] as Container;
-      return view.children[2] as Container;
-    };
-    const text = () => (plate().children[1] as unknown as { text: string }).text;
     t.update([enemy(figure())]);
-    expect(plate().visible).toBe(true);
-    expect(text()).toBe('4 · 3●');
-    t.update([
-      enemy(
-        figure({ detail: 'range', units: null, charged: null, units_range: { low: 3, high: 5 } }),
-      ),
-    ]);
-    expect(text()).toBe('3-5');
-    t.update([enemy(figure({ detail: 'presence', units: null, charged: null }))]);
-    expect(plate().visible).toBe(false);
+    expect(parts(t).plate.visible).toBe(true);
+    expect(parts(t).label.text).toBe('3');
+    for (const over of [{ charged: 4 }, { charged: 0 }, RANGE, PRESENCE]) {
+      t.update([enemy(figure(over as Partial<EnemyGroup>))]);
+      expect(parts(t).plate.visible).toBe(false);
+    }
     t.destroy();
   });
 
-  // ui-style 97: where the plate has no room by a place its number stands in the helmet.
+  // ui-style 99: the number of units keeps one place, in the helmet, by a sign of a place too.
   it.each([
-    ['a number', {}, '4'],
-    [
-      'a range',
-      { detail: 'range', units: null, charged: null, units_range: { low: 3, high: 5 } },
-      '3-5',
-    ],
-  ] as const)(
-    'moves %s into the helmet where a sign of a place takes the plate',
-    (_, over, text) => {
-      const t = setup();
-      const parts = () => {
-        const view = t.layer.children[0] as Container;
-        return { token: view.children[1] as Container, plate: view.children[2] as Container };
-      };
-      t.update([enemy(figure(over))]);
-      t.kit.fit();
-      expect(parts().plate.alpha).toBe(1);
-      expect(bakedTexts(parts().token)).toEqual([]);
-      // A sign over all of the road: no room for the plate.
-      t.view.setSigns(() => [{ x0: -500, y0: -500, x1: 500, y1: 500 }]);
-      t.update([enemy(figure(over))]);
-      t.kit.fit();
-      expect(parts().plate.alpha).toBe(0);
-      expect(bakedTexts(parts().token)).toEqual([text]);
-      t.destroy();
-    },
-  );
+    ['a number', {}, ['4']],
+    ['a range', RANGE, ['3-5']],
+    ['no number at presence', PRESENCE, []],
+  ])('keeps %s in the helmet, with room for the plate or without', (_, over, texts) => {
+    const t = setup();
+    const f = figure(over as Partial<EnemyGroup>);
+    t.update([enemy(f)]);
+    t.kit.fit();
+    expect(bakedTexts(parts(t).token)).toEqual(texts);
+    const at = parts(t).token.children.map((c) => [c.x, c.y]);
+    // A sign over all of the road: no room for the plate.
+    t.view.setSigns(() => [{ x0: -500, y0: -500, x1: 500, y1: 500 }]);
+    t.update([enemy(f)]);
+    t.kit.fit();
+    if (parts(t).plate.visible) expect(parts(t).plate.alpha).toBe(0);
+    expect(bakedTexts(parts(t).token)).toEqual(texts);
+    expect(parts(t).token.children.map((c) => [c.x, c.y])).toEqual(at);
+    t.destroy();
+  });
 
   it('draws the head once: a turn only rotates it', () => {
     const t = setup();
@@ -228,8 +224,8 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
   });
 
   describe('the pointer goes by a city', () => {
-    /** The pointer head as the design gives it (camera 1:1): tail, tip, and the fade over its length. */
-    const [TAIL, TIP, FADE] = [25, 39, 14];
+    /** The way over which the pointer goes, px (ui-style 99). */
+    const FADE = 5;
     const [a, b] = [map.nodes[edge.a], map.nodes[edge.b]];
 
     /** The head at `pos`: its alpha, its turn, how far its tip and its tail stay from the rings. */
@@ -237,22 +233,22 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       t.update([enemy(figure({ pos, toward_b: towardB }))]);
       const view = t.layer.children[0] as Container;
       const head = view.children[0] as Graphics;
-      const k = view.scale.x;
       const [from, to] = towardB ? [a, b] : [b, a];
       if (from === undefined || to === undefined) throw new Error('no node');
       const length = Math.hypot(to.x - from.x, to.y - from.y);
       const way = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
       const dir = { x: Math.cos(head.rotation), y: Math.sin(head.rotation) };
       const toGo = (to.x - view.x) * way.x + (to.y - view.y) * way.y;
+      // The head as it is drawn, at camera 1:1: from its notch on the brim to its tip.
+      const tail = Math.hypot(head.x, head.y) * view.scale.x;
+      const tip = tail + headLength(view.scale.x);
       return {
         alpha: head.alpha,
         turn: (Math.acos(Math.min(1, dir.x * way.x + dir.y * way.y)) * 180) / Math.PI,
         /** The tip, short of the ring of the city ahead. */
-        ahead: toGo - TIP * k - RING,
+        ahead: toGo - tip - RING,
         /** The tail, clear of the ring of the city behind. */
-        behind:
-          Math.hypot(view.x + dir.x * TAIL * k - from.x, view.y + dir.y * TAIL * k - from.y) - RING,
-        fade: FADE * k,
+        behind: Math.hypot(view.x + dir.x * tail - from.x, view.y + dir.y * tail - from.y) - RING,
       };
     }
 
@@ -267,7 +263,7 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
           const now = at(t, pos, towardB);
           // Never on a ring: gone when the tip touches the one ahead, not yet there behind.
           if (now.ahead <= 0 || now.behind <= 0) expect(now.alpha).toBe(0);
-          if (now.ahead >= now.fade && now.behind >= now.fade) expect(now.alpha).toBe(1);
+          if (now.ahead >= FADE && now.behind >= FADE) expect(now.alpha).toBe(1);
           if (now.alpha > 0) turned = Math.max(turned, now.turn);
           seen.push(now.alpha);
           // The same place, the same look: nothing runs on time.
@@ -317,6 +313,38 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       t.destroy();
     });
 
+    // #1207: with the whole map in view (zoom 0.5) it finds room on nearly every road of the pool, both
+    // ways, on the half of the city it goes to: measured 28 ways of 604 without it, 163 before.
+    it('shows on nearly every road with the whole map in view', () => {
+      let [ways, none] = [0, 0];
+      const zoom = 0.5;
+      for (const pool of POOL) {
+        const radius = (n: number) => (pool.nodes[n]?.capital_of === null ? 14 : 17);
+        const layer = new Container();
+        const kit = new EntityKit(0, testSprites(), testSprites());
+        const view = new FigureView(pool, layer, new Container(), kit, 1, 1, radius);
+        for (const road of pool.edges)
+          for (const toward of [true, false]) {
+            const from = borderPermille(pool, road.id);
+            let best = 0;
+            const id = `${String(road.id)}:${String(toward)}`;
+            for (let i = 0; i <= 60; i++) {
+              const pos = Math.round(from + (((toward ? 1000 : 0) - from) * i) / 60);
+              const f = figure({ id, pos, toward_b: toward, units: 3, charged: 2 });
+              view.update([{ edge: road.id, figure: f, pos }], i, 10, zoom, ways * 100 + i);
+              const head = (layer.children[0] as Container).children[0];
+              best = Math.max(best, head?.alpha ?? 0);
+            }
+            ways++;
+            if (best < 0.02) none++;
+          }
+        view.destroy();
+        kit.destroy();
+      }
+      expect(ways).toBe(604);
+      expect(none).toBeLessThanOrEqual(28);
+    });
+
     it('a figure held on an open road keeps what its line-up gives it', () => {
       const t = setup();
       const mid = at(t, 500, true);
@@ -342,7 +370,7 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
     const marks = (t: ReturnType<typeof setup>): number =>
       (t.marksLayer.children[0] as Graphics).context.instructions.length;
 
-    it('puts a ring and a tick on the border point for a figure first seen there', () => {
+    it('puts a ring and a cut on the border point for a figure first seen there', () => {
       const t = setup();
       t.update([], 100);
       t.update([enemy(figure({ pos: beyond(3) }))], 101);
@@ -405,6 +433,54 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       t.destroy();
     });
 
+    // #1207: on the border point itself it stood in the fogged half for one tick, opaque: a flash.
+    it.each([
+      ['out of the fog towards b', 'fog', 'exact', true, [0, 2, 6, 12]],
+      ['out of the fog towards a', 'exact', 'fog', false, [0, -2, -6, -12]],
+      ['into the fog towards b', 'exact', 'fog', true, [-12, -6, -2, 0]],
+      ['into the fog towards a', 'fog', 'exact', false, [12, 6, 2, 0]],
+    ] as const)('has no flash on the border point: %s', (_, a, b, toward_b, way) => {
+      const t = setup();
+      const view = roads(a, b);
+      t.view.update([], 100, 10, 1, 100, new Map(), new Set(), view);
+      way.forEach((units, i) => {
+        const pos = beyond(units);
+        t.view.update(
+          [{ edge: edge.id, figure: figure({ pos, toward_b }), pos }],
+          101 + i,
+          10,
+          1,
+          101 + i,
+          new Map(),
+          new Set(),
+          view,
+        );
+        const shown = t.layer.children[0]?.alpha ?? 1;
+        expect(shown).toBeCloseTo(Math.abs(units) / FIGURE.dissolve);
+      });
+      t.destroy();
+    });
+
+    it('points the barb of the sign into the half it came into, also from the border point itself', () => {
+      const along = { x: (ends.b.x - ends.a.x) / length, y: (ends.b.y - ends.a.y) / length };
+      const at = borderPoint(map, edge.id);
+      for (const toward_b of [true, false]) {
+        const t = setup();
+        const view = toward_b ? roads('fog', 'exact') : roads('exact', 'fog');
+        setReducedMotion(true);
+        t.view.update([], 100, 10, 1, 100, new Map(), new Set(), view);
+        const f = figure({ pos: border, toward_b });
+        t.view.update([enemy(f)], 101, 10, 1, 101, new Map(), new Set(), view);
+        // The barb lies on the side of the fog, so the middle of the sign does.
+        const b = t.marksLayer.getLocalBounds();
+        const off =
+          (b.x + b.width / 2 - (at?.x ?? 0)) * along.x +
+          (b.y + b.height / 2 - (at?.y ?? 0)) * along.y;
+        expect(Math.sign(off)).toBe(toward_b ? -1 : 1);
+        t.destroy();
+      }
+    });
+
     it('a figure nobody drew comes out of the fog, also next to one that was drawn', () => {
       const t = setup();
       const view = roads('fog', 'exact');
@@ -447,7 +523,7 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       t.destroy();
     });
 
-    it('draws only the tick with "less motion"', () => {
+    it('draws only the cut and its barb with "less motion"', () => {
       setReducedMotion(true);
       const t = setup();
       t.update([], 100);

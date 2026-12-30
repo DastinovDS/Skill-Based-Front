@@ -26,9 +26,15 @@ is zoom 0.55 to 0.8, close is 1.7.
   a dashed outline, its new parts lit warm white for the moment (`RECRUIT.light`, §87). Fallen = small and dim under an ink cross (`FALLEN_LOOK`,
   `helmetInk.ts`, §91).
 - **Number in the helmet** (Two inks, `UNIT_NUMBER`, #1156, §97): EB Garamond 700, at least 16.5 px on screen; cut dark into a fully charged helmet (800, no
-  halo), ivory with a dark halo otherwise. A range (`3-5`) stands on a plate.
+  halo), ivory with a dark halo otherwise. A range (`3-5`) stands on a plate at a place, in the helmet on a road: there a number never changes its place.
+- **Enemy on a road** (`FIGURE`, `figureShapes.ts`, §99): the same barbed head as an order's, 2.2 px off the brim, 9.5 to 22 px long, aimed at the city and gone
+  before its tip touches the ring. A plate with the charges and a lozenge only when the group is charged in part. Out of the fog: a cut across the road, a small
+  hollow barb, one fine ring.
 - **Plates** (`FIGURE`, `STORE`, §93): figures in EB Garamond 700 on a near-black plate, corner 3, no rim. A store is a row of lozenges: solid = a charge,
   empty = room for one.
+- **Names and small counters** (`CAPTION`, `haloText`, §99): EB Garamond in ink on a dark halo of 3, never on a plate: cities 700 at 17 px, provinces 600 at 16 px,
+  counters 700 at 11.6.
+- **A time or a bonus** (`sealShapes.ts`, `BONUS_MARK`, §99): a near-black disc or square plate with one ink rule of 1 in a casing; the hourglass is engraved.
 - **Roads.** Own (Inlay, `ROAD_OWN`, #1160, §98): 3.4 of the player's colour on a dark bed of 6.4 at 0.75, no light in it; the colour at 0.62, the darker
   ones more (`roadTone`: Minium 0.7, Violet 0.83, Madder 0.88). Between sides: grey dashes (`ROAD_BUFFER`). In fog: dots (`ROAD_FOG`).
 - **Fight** (`lineInk.ts`, `RIBBON_ENGRAVED.attack`, §84 to §86): thin shot lines of 1.9, short strike ticks, a thin arc at the side attacked.
@@ -71,8 +77,8 @@ A new sign says which step it is on and is no louder than what stands there. Lou
 
 ## An older hand: do not copy
 
-Still in the client, drawn before this style; not a neighbour to match: the enemy's pointer on the road and the plate under it, place names and small
-counters in the system font, the travel time disc, the split dialog, the terrain map mode.
+Still in the client, drawn before this style; not a neighbour to match: the split dialog, the terrain map mode, round corners of the replay viewer, of the
+status bar and of `.card`.
 
 ---
 

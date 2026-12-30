@@ -1,5 +1,6 @@
-import type { TextStyle } from 'pixi.js';
+import type { TextStyle, TextStyleFontWeight, TextStyleOptions } from 'pixi.js';
 import { FONT } from '../theme/tokens.ts';
+import { CUT, INK } from './style.ts';
 
 /**
  * The numbers of the Engraved pieces (#847) are set in EB Garamond (`FONT.text`, self-hosted by
@@ -42,4 +43,40 @@ export function onPieceFont(ready: () => void): void {
   const set = fonts();
   if (set === null || pieceFamily() === FONT.text) return;
   set.load(PROBE).then(ready, () => undefined);
+}
+
+/**
+ * Resolves once EB Garamond is loaded, or after `ms`: the map is built after it, so a name is measured
+ * and drawn in its own font at once. A font that comes later still replaces the fallback.
+ */
+export function pieceFontReady(ms: number): Promise<void> {
+  const set = fonts();
+  if (set === null || pieceFamily() === FONT.text) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const done = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    set.load(PROBE).then(done, done);
+  });
+}
+
+/**
+ * A name, a small number or a time that stands on the map itself (ui-style 99): EB Garamond in ink on a
+ * dark halo `halo` px wide; 0: on a plate, without one.
+ */
+export function haloText(
+  fontSize: number,
+  halo = 3,
+  fontWeight: TextStyleFontWeight = '700',
+): TextStyleOptions {
+  return {
+    fontFamily: pieceFamily(),
+    fontSize,
+    fontWeight,
+    fill: INK,
+    padding: 3,
+    ...(halo > 0 ? { stroke: { color: CUT, width: halo, join: 'round' as const } } : {}),
+  };
 }
