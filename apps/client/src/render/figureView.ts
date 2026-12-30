@@ -117,8 +117,9 @@ export class FigureView {
   }
 
   /** Where each figure is drawn now, by its road (the effects of a fight go over them). */
-  spots(): { edge: number; at: Point; token: Token; view: Container }[] {
-    return [...this.figures.values()].map((f) => ({
+  spots(): { id: string; edge: number; at: Point; token: Token; view: Container }[] {
+    return [...this.figures].map(([id, f]) => ({
+      id,
       edge: f.edge,
       at: { x: f.view.x, y: f.view.y },
       token: f.token,

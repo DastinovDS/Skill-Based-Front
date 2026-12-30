@@ -35,6 +35,15 @@
   let pointer = { x: 0, y: 0 };
   let overMap = false;
 
+  /** The card of a chapter or a hint on the page: the tag keeps clear of it (#1092). */
+  function cardOnPage(): DOMRect | null {
+    return (
+      document
+        .querySelector('.coach .plate.placed, .hints .plate.placed')
+        ?.getBoundingClientRect() ?? null
+    );
+  }
+
   /**
    * Leader (ui-style 54q): the tag stands off the object and a ruled leader ties it to the point
    * the pointer rests on; the box and the leader move through the CSSOM.
@@ -49,6 +58,7 @@
         height: window.innerHeight,
       },
       clear?.() ?? null,
+      cardOnPage(),
     );
     box.style.left = `${String(spot.left)}px`;
     box.style.top = `${String(spot.top)}px`;
@@ -84,7 +94,13 @@
   });
 
   $effect(() => {
-    if (shown && identity !== null) place();
+    if (!shown || identity === null) return undefined;
+    place();
+    // A card of the tutorial may come or move while the pointer rests.
+    const timer = setInterval(place, 200);
+    return () => {
+      clearInterval(timer);
+    };
   });
 
   const still = reducedMotion();

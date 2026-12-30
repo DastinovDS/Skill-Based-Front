@@ -101,9 +101,14 @@
   // The middle of the menu now; plain data, the frame loop moves the box through the CSSOM.
   let middle: Point = { x: 0, y: 0 };
 
+  /** The lower edge of the match: a strip under the map may hold a card of the tutorial (#1092). */
+  function lowerEdge(): number {
+    return root?.closest('.match')?.getBoundingClientRect().bottom ?? window.innerHeight;
+  }
+
   function resolve(): Point | null {
     if (typeof at === 'function') return at();
-    if (at === 'centre') return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    if (at === 'centre') return { x: window.innerWidth / 2, y: lowerEdge() / 2 };
     if (at === 'pointer') return opened;
     return at;
   }
@@ -120,7 +125,7 @@
       x = Math.min(Math.max(x, halfW), Math.max(halfW, window.innerWidth - halfW));
       y = Math.min(
         Math.max(y, outer + pad + top),
-        Math.max(outer + pad, window.innerHeight - outer - pad),
+        Math.max(outer + pad, lowerEdge() - outer - pad),
       );
     }
     middle = { x, y };

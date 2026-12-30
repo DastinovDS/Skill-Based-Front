@@ -626,9 +626,7 @@ export const en = {
   'tutorial.card.kickerAdvanced': 'Advanced {n} · {name}',
   'tutorial.card.steps': 'Step {n} of {total}',
   'tutorial.card.tryAgain': 'Try again',
-  'tutorial.card.continue': 'Continue',
-  'tutorial.card.next': 'Next',
-  'tutorial.card.of': '{n} of {total}',
+  'tutorial.card.continue': 'Click anywhere to continue',
   'tutorial.warnSign': 'an amber exclamation mark in an empty diamond',
   'tutorial.locked': 'Not yet',
   'tutorial.exit.title': 'Leave the chapter?',
@@ -734,39 +732,38 @@ export const en = {
     'Learn to march, to take cities and provinces, to call an order back, and to see what lies around your group.',
   'tutorial.units.goal1': 'Take Ashford, Elmstead and Fordham',
   'tutorial.units.length': 'About a minute',
-  'tutorial.units.1':
-    'This is your **group**: units that march together. The number on its helmet is how many units the group has.',
-  'tutorial.units.1.act': '{click} Click on the helmet to select your group',
-  'tutorial.units.2':
-    'To march, click on a **city** (a large circle) or a **province** (a small one). Press {esc} to clear your selection.',
+  'tutorial.units.1': 'This is your **group**. The number shows how many units it has.',
+  'tutorial.units.1.act': '{click} Click on the helmet',
+  'tutorial.units.2': 'Send it to **Ashford**.',
   'tutorial.units.2.act': '{click} Click on Ashford',
-  'tutorial.units.4':
-    'Each unit carries one **charge** or none, and your units fight with their charges. The helmet’s fill shows how many units of the group are charged. Taking a city or province costs one charge, so the fill is lower now.',
-  'tutorial.units.5':
-    'Next, take **Elmstead**. If you change your mind on the way, press {cancel_key} and your group turns back to Ashford.',
-  'tutorial.units.5.act': '{click} Click on your group, then on Elmstead',
+  'tutorial.units.3':
+    'Taking a place costs one **charge**. The fill of the helmet shows how many units still have one.',
+  'tutorial.units.4': 'Now take the city of **Elmstead**.',
+  'tutorial.units.4.act':
+    '{click} Click on your group, then on Elmstead. To turn back on the way, press {cancel_key}',
+  'tutorial.units.5': 'You see only the places next to your group.',
   'tutorial.units.6':
-    'You see only the places next to your group, and how much you see depends on the ground. From Elmstead, a **forest**, you see only **a range** for the enemy units in Kestrel, and in Brackenfold only **that an enemy is there**.',
+    'From a **forest**, you see only a range for enemy units, and in the **mountains** only that an enemy is there.',
   'tutorial.units.7':
-    '**Terrain** sets how fast your group marches: fast across **plains**, at normal speed through **forest**, and slowly in the **mountains**.',
+    'Plains are fast to cross, forests are slower, and mountains are the slowest. Take **Fordham**.',
   'tutorial.units.7.act': '{click} Click on your group, then on Fordham',
+  'tutorial.units.8': 'From the **plains**, you see exactly how many units stand in Kestrel.',
   // Chapter II: Map and economy (tut-supply).
   'tutorial.economy.name': 'Map and economy',
   'tutorial.economy.why':
     'Learn what pays for your orders and how your charges reach your cities and provinces.',
   'tutorial.economy.goal1': 'Keep Westmarch supplied through Coldwell',
   'tutorial.economy.length': 'About a minute',
-  'tutorial.economy.1':
-    'These are your **command points** (CP). Every order costs some, and you get new ones over time, up to a limit.',
-  'tutorial.economy.2':
-    'Your **capital**, the city with the star, makes charges. Your roads carry them to your cities and provinces by themselves; the small diamonds on the roads are charges on their way.',
+  'tutorial.economy.1': 'Every order costs **command points**. They come back over time.',
+  'tutorial.economy.2': 'Your **capital** makes charges, and your roads carry them to your places.',
   'tutorial.economy.3':
-    'Each city or province has a **warehouse** of charges, shown as the diamonds under it; an empty diamond is room for one more. Units standing there take charges from it to recharge. {warn_sign} marks a place that is still waiting for charges.',
-  'tutorial.economy.4':
-    'The enemy is marching on **Coldwell**. The only road that brings your charges to Westmarch runs through it.',
+    'Charges go into the **warehouse** of a place, and the units there take them from it.',
+  'tutorial.economy.4': '{warn_sign} means that a place is still waiting for charges.',
   'tutorial.economy.5':
-    'The enemy took Coldwell, so Westmarch is cut off: no new charges reach it. Soon it starts **starving** and loses its charges, first from its warehouse, then from its units.',
-  'tutorial.economy.5.act': '{click} Click on Millbrook’s group, then on Coldwell',
+    'The enemy is marching on **Coldwell**. All charges for Westmarch pass through it.',
+  'tutorial.economy.6':
+    'Westmarch is cut off and will soon lose the charges it has. Take **Coldwell** back.',
+  'tutorial.economy.6.act': '{click} Click on Millbrook’s group, then on Coldwell',
   // Chapter III: Building (tut-build).
   'tutorial.building.name': 'Building',
   'tutorial.building.why':
@@ -776,23 +773,20 @@ export const en = {
   'tutorial.building.goal3': 'Change your stance',
   'tutorial.building.length': 'About a minute',
   'tutorial.building.1':
-    'A city needs **barracks** to recruit new units, and Fernhill has none yet. Only your capital has them from the start.',
-  'tutorial.building.1.act': '{click} Click on Fernhill to open its menu',
-  'tutorial.building.2': 'Choose Barracks to start building.',
-  'tutorial.building.3':
-    'A building costs charges, and Fernhill’s warehouse was empty, so the units there paid for the barracks with their own charges.',
-  'tutorial.building.4':
-    'Fernhill can recruit now. New units start without charges and recharge over time.',
-  'tutorial.building.4.act': '{click} Click on Fernhill and press {recruit_key}',
+    'Only a city with **barracks** can recruit units. Build them in **Fernhill**.',
+  'tutorial.building.1.act': '{click} Click on Fernhill, then choose Barracks',
+  'tutorial.building.2':
+    'A building costs charges. The warehouse was empty, so your units paid with theirs.',
+  'tutorial.building.3': 'Now recruit a unit in Fernhill.',
+  'tutorial.building.3.act': '{click} Click on Fernhill and press {recruit_key}',
+  'tutorial.building.4': 'The unit is ready when its helmet has all three parts.',
   'tutorial.building.5':
-    'A **factory** makes charges just like your capital does, so you get more of them.',
-  'tutorial.building.5.act': '{click} Click on Millbrook to open its menu',
-  'tutorial.building.6': 'Choose Factory to start building.',
+    'A **factory** makes charges, like your capital does. Build one in **Millbrook**.',
+  'tutorial.building.5.act': '{click} Click on Millbrook, then choose Factory',
+  'tutorial.building.6': 'Here you see how many factories you have and how many you can have.',
   'tutorial.building.7':
-    'This counter shows how many factories you have, your capital included, and the most you can have.',
-  'tutorial.building.8':
-    'Your **stance** decides what your economy makes more of. **Economy** makes more charges and fewer CP, **War** more CP and fewer charges, and **Balance**, where every game starts, sits between them. The line under the stance button fills until your capital makes its next charge.',
-  'tutorial.building.8.act': 'Press {stance_key} and pick a stance, for example Economy',
+    'Your **stance** sets what you get more of: **Economy** gives more charges and fewer command points, and **War** does the opposite.',
+  'tutorial.building.7.act': 'Press {stance_key} and pick a stance',
   // Chapter IV: Attack and fight (tut-attack).
   'tutorial.attack.name': 'Attack and fight',
   'tutorial.attack.why':
@@ -800,30 +794,22 @@ export const en = {
   'tutorial.attack.goal1': 'Take Ashwood',
   'tutorial.attack.goal2': 'Take Stormcrown, the enemy capital',
   'tutorial.attack.length': 'About a minute and a half',
-  'tutorial.attack.1':
-    'In a fight, each charge is one **shot**, and the fight runs in **rounds**: in each round, each side fires one shot. A shot cancels one enemy shot; a shot that has no enemy shot to cancel kills an enemy unit, the uncharged ones first.',
-  'tutorial.attack.4':
-    'Try an ordinary attack first: send your group in Fernhold against **Ashwood**. Once a group is in a fight, it cannot leave until the fight ends.',
-  'tutorial.attack.4.act': '{click} Click on your group, then on Ashwood',
-  'tutorial.attack.5':
-    'Your group ran out of charges before Ashwood fell. The defenders’ shots cancelled some of its own, and a group without charges cannot take a place, so it turned back.',
-  'tutorial.attack.6':
-    'Your group is going back to Fernhold to recharge. Wait until it is fully charged again.',
-  'tutorial.attack.7': 'Your group is fully charged again. This time, give it a planned order.',
-  'tutorial.attack.7.act': '{click} Click on your group in Fernhold',
-  'tutorial.attack.8':
-    'A **planned order** waits before it sets off and turns charges from the warehouse where it stands into **bonus shots**, one at a time. In the fight, bonus shots fire before your group’s own charges.',
-  'tutorial.attack.8.act':
-    'Point at Ashwood, hold {planned_key}, turn the mouse wheel to +3, then {click} click',
-  'tutorial.attack.9':
-    'Your group gathers its bonus shots from Fernhold’s warehouse, then sets off on its own.',
+  'tutorial.attack.1': 'Attack **Ashwood** with your group.',
+  'tutorial.attack.1.act': '{click} Click on your group, then on Ashwood',
+  'tutorial.attack.2': 'Each charge is one **shot**.',
+  'tutorial.attack.3': 'Two shots cancel each other out.',
+  'tutorial.attack.4': 'A shot that meets none kills a unit.',
+  'tutorial.attack.5': 'Your group has no charges left, so it cannot take Ashwood and turns back.',
+  'tutorial.attack.6': 'Wait until your group is fully charged again.',
+  'tutorial.attack.7': 'This time, give a **planned order**: it waits and gathers bonus shots.',
+  'tutorial.attack.7.act':
+    '{click} Click on your group. Point at Ashwood, hold {planned_key} and turn the wheel to +3, then click',
+  'tutorial.attack.8': 'Each bonus shot takes one charge from the warehouse.',
+  'tutorial.attack.9': 'Bonus shots fire first, so your own charges stay.',
   'tutorial.attack.10':
-    'That arrow is an enemy planned order. You see its target, but not its bonus shots until the fight starts, and the enemy sees yours the same way. An ordinary order hides its target.',
-  'tutorial.attack.11':
-    "Take the enemy capital to win at once, or have more **victory points** (VP) than the enemy when the clock runs out. Every city you hold earns VP over time. The gold number at a city's upper right shows how many; your capital earns {capital_vp}.",
-  'tutorial.attack.13':
-    'Your group is fully charged again. Take **Stormcrown**, the enemy capital.',
-  'tutorial.attack.13.act': '{click} Click on your group in Ashwood, then on Stormcrown',
+    'Take the enemy capital and you win at once. If nobody does, the most **victory points** win, and every city you hold earns them.',
+  'tutorial.attack.11': 'Take **Stormcrown**, the enemy capital.',
+  'tutorial.attack.11.act': '{click} Click on your group, then on Stormcrown',
   // Chapter V: Defence (tut-defence).
   'tutorial.defence.name': 'Defence',
   'tutorial.defence.why':
@@ -831,20 +817,16 @@ export const en = {
   'tutorial.defence.goal1': 'Fortify Flatford’s road to Eastfield',
   'tutorial.defence.goal2': 'Hold Flatford',
   'tutorial.defence.length': 'About a minute',
-  'tutorial.defence.1':
-    'Terrain changes a fight for a defender that has a charge. In the **mountains** it gets one bonus shot; on the **plains** it loses one charge as the fight starts. The chevron at its city points up for the bonus and down for the loss.',
-  'tutorial.defence.2': 'A bigger enemy group is coming for **Highcrag**, up in the mountains.',
-  'tutorial.defence.3':
-    'Highcrag held against a bigger group and lost no unit: the bonus shot from the mountains cancelled one of the attacker’s shots, so the attacker ran out of charges first and turned back.',
+  'tutorial.defence.1': 'A bigger enemy group is coming for **Highcrag**.',
+  'tutorial.defence.2': 'In the **mountains**, the defender gets one bonus shot.',
+  'tutorial.defence.3': 'The attackers ran out of charges first, so Highcrag held.',
   'tutorial.defence.4':
-    'An enemy planned order is coming for **Flatford**, and a warning at the top of the screen tells you so. A **road fort** takes charges from the attackers as they cross it on their way in.',
-  'tutorial.defence.4.act': '{click} Click on Flatford to open its menu',
-  'tutorial.defence.5': 'Choose Fortify road, then click on the road to Eastfield.',
-  'tutorial.defence.6':
-    'Send Millbrook’s group to Flatford, so that Flatford has more units and charges to defend with.',
-  'tutorial.defence.6.act': '{click} Click on Millbrook’s group, then on Flatford',
-  'tutorial.defence.7':
-    'The fort took charges from the attackers. With Millbrook’s group there, Flatford still has charges to fight with after the plains take one.',
+    'The enemy plans to attack **Flatford**. A **road fort** takes charges from attackers who cross it.',
+  'tutorial.defence.4.act':
+    '{click} Click on Flatford, choose Fortify road, then click on the road to Eastfield',
+  'tutorial.defence.5': 'Now send help to Flatford.',
+  'tutorial.defence.5.act': '{click} Click on Millbrook’s group, then on Flatford',
+  'tutorial.defence.6': 'On the **plains**, the defender loses one charge when a fight starts.',
   // Advanced I: Group orders (tut-group).
   'tutorial.group-orders.name': 'Group orders',
   'tutorial.group-orders.why': 'Send two groups with one order, so that they arrive together.',

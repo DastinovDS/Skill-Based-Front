@@ -33,11 +33,56 @@ export function tipPlacement(
   size: { readonly width: number; readonly height: number },
   view: { readonly width: number; readonly height: number },
   clear: Clear | null = null,
+  card: Card | null = null,
 ): TipSpot {
   // Which way the tag turns is decided from the pointer; with a circle to keep clear of, the tag's
   // corner starts at the circle's diagonal on that side instead of at the pointer.
   const right = point.x + TIP.dx + size.width <= view.width - TIP.margin;
   const above = point.y - TIP.dy - size.height >= TIP.margin;
+  const first = turned(point, size, view, clear, right, above);
+  if (card === null || !onCard(first, size, card)) return first;
+  // The card of the tutorial keeps its place, so the tag turns away from it (#1092).
+  for (const [r, a] of [
+    [!right, above],
+    [right, !above],
+    [!right, !above],
+  ] as const) {
+    const spot = turned(point, size, view, clear, r, a);
+    if (!onCard(spot, size, card)) return spot;
+  }
+  return first;
+}
+
+/** A card on the page the tag never covers (window px). */
+export interface Card {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+function onCard(
+  spot: TipSpot,
+  size: { readonly width: number; readonly height: number },
+  card: Card,
+): boolean {
+  return (
+    spot.left < card.right &&
+    spot.left + size.width > card.left &&
+    spot.top < card.bottom &&
+    spot.top + size.height > card.top
+  );
+}
+
+/** The tag to the right or the left of the point, above or below it. */
+function turned(
+  point: { readonly x: number; readonly y: number },
+  size: { readonly width: number; readonly height: number },
+  view: { readonly width: number; readonly height: number },
+  clear: Clear | null,
+  right: boolean,
+  above: boolean,
+): TipSpot {
   const at =
     clear === null
       ? point

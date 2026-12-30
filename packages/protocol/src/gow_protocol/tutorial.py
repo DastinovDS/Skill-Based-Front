@@ -203,12 +203,22 @@ class ViewFact(TutorialModel):
     """An enemy group is seen on a road that touches the node."""
     enemy_plan: NodeName | None = None
     """An enemy planned intent targets the node."""
+    left: NodeName | None = None
+    """No own group stands in the node (a planned order has set off)."""
 
     @model_validator(mode="after")
     def _one_fact(self) -> Self:
         _one_of(
             self,
-            ("own", "starving", "warehouse_full", "group_full", "enemy_road", "enemy_plan"),
+            (
+                "own",
+                "starving",
+                "warehouse_full",
+                "group_full",
+                "enemy_road",
+                "enemy_plan",
+                "left",
+            ),
             "a view fact",
         )
         return self
@@ -233,11 +243,8 @@ class Trigger(TutorialModel):
     Exactly one kind: ``start`` (the chapter start), ``event`` (an event the player receives,
     with filters), ``accepted`` (an own command the server accepted, by its pattern; the places
     are those at the moment it was sent), ``view`` (a fact of the own view), ``continued``
-    (Continue on that beat), ``ui`` (client only: a selection or an open city menu) or ``any``
-    (the first of several that fires).
-
-    ``ui`` is ``select`` (a selection: ``group`` the node the own group stands in) or ``menu`` (the
-    city menu of ``node`` opens, III.2).
+    (the click of that stop), ``ui`` (client only: ``select``, a selection; ``group`` the node the
+    own group stands in) or ``any`` (the first of several that fires).
 
     ``after`` (a beat's trigger, not ``start``, ``ui``, an inner trigger of ``any`` or a goal
     condition): the beat begins that many ticks after its trigger fired, so the map has drawn
@@ -249,7 +256,7 @@ class Trigger(TutorialModel):
     event: str | None = None
     """An event kind of ``gow_protocol.convert.EVENT_FIELDS``."""
     node: NodeName | None = None
-    """The event's ``node``; with ``ui = "menu"``: the city whose menu opens."""
+    """The event's ``node``."""
     to: NodeName | None = None
     """The event's ``to_node`` (``packet_sent``)."""
     edge: tuple[NodeName, NodeName] | None = None
@@ -270,7 +277,7 @@ class Trigger(TutorialModel):
     after: NonNegInt = 0
     """Ticks from the trigger to the beginning of the beat (with ``continued``: after the
     Continue)."""
-    ui: Literal["select", "menu"] | None = None
+    ui: Literal["select"] | None = None
     group: NodeName | None = None
     """With ``ui``: the own group standing in this node; ``None``: any own group."""
     any: tuple["Trigger", ...] | None = None
@@ -286,8 +293,6 @@ class Trigger(TutorialModel):
         _one_of(self, _TRIGGERS, "a trigger")
         if self.event is None:
             used = [name for name in _EVENT_FILTERS if getattr(self, name) is not None]
-            if self.ui == "menu" and "node" in used:
-                used.remove("node")
             if used:
                 raise ValueError(f"event filters without an event: {used}")
         elif self.event not in EVENT_FIELDS:
@@ -299,8 +304,6 @@ class Trigger(TutorialModel):
                 raise ValueError("after goes on the outer trigger of any")
         if self.group is not None and self.ui != "select":
             raise ValueError("group goes with ui select")
-        if self.ui == "menu" and self.node is None:
-            raise ValueError("ui menu names the node whose menu opens")
         if self.any is not None and not self.any:
             raise ValueError("any lists at least one trigger")
         return self
@@ -316,20 +319,30 @@ _MARKS: Final = (
     "node",
     "group",
     "road",
+    "order",
     "hud",
     "menu",
+    "stance",
     "vp_badge",
     "capacity",
     "warehouse",
+    "warning",
     "count",
     "enemy",
+    "bonus",
+    "fight",
+    "recruit",
 )
 
 
 class Mark(TutorialModel):
     """The goal mark (Compass) of a beat: a place, an own group, a road, a HUD piece, a menu item
-    of a node or the VP badge of a city; or the element of a place the card names, lit itself
-    (review 4, P3): its capacity ring, its warehouse row, the count under its group."""
+    of a node, an item of the stance menu or the VP badge of a city; or the element of a place the
+    card names, lit itself (review 4, P3): the figure of its room, its warehouse row, its warning
+    sign, the count under its group.
+
+    The same model names what a card is about without lighting it (``Beat.subject``): the card
+    keeps clear of it as of a mark."""
 
     node: NodeName | None = None
     ring: bool = False
@@ -337,20 +350,37 @@ class Mark(TutorialModel):
     group: NodeName | None = None
     """The own group standing in this node."""
     road: tuple[NodeName, NodeName] | None = None
+    """The charges moving on this road."""
+    order: tuple[NodeName, NodeName] | None = None
+    """The road between the two places, ruled, with an arrow from the first to the second: the way
+    of the order the card asks for, or the road to click."""
     hud: HudPiece | None = None
     menu: MenuItem | None = None
     at: NodeName | None = None
     """With ``menu``: the node whose menu holds the item."""
+    stance: Stance | None = None
+    """The item of the stance menu."""
     vp_badge: NodeName | None = None
     capacity: NodeName | None = None
-    """The segments of the place's capacity ring."""
+    """The figure of the place's room ("5/8")."""
     warehouse: NodeName | None = None
     """The row of lozenges under the place (its warehouse)."""
+    warning: NodeName | None = None
+    """The warning in the warehouse row of the place: it still waits for charges."""
     count: NodeName | None = None
     """The number or range under the group in the place (an enemy's ``1-2``)."""
     enemy: NodeName | None = None
     """The enemy figure seen on a road that touches this place (the fact of ``enemy_road``),
-    followed as it walks (II.4: the raid on Coldwell)."""
+    followed as it walks (II.5: the raid on Coldwell)."""
+    bonus: NodeName | None = None
+    """The bonus number over the target of a planned order."""
+    fight: NodeName | None = None
+    """The line-up of the fight at the place."""
+    recruit: NodeName | None = None
+    """The units being recruited beside the city."""
+    click: Annotated[int, Field(ge=1, le=3)] | None = None
+    """Client only, an order of several clicks: the mark is lit while this click is the next one
+    (#1092); ``None``: all the time."""
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -362,8 +392,8 @@ class Mark(TutorialModel):
         return self
 
 
-class Turn(TutorialModel):
-    """One group of places the marks in turn ring (I.7), with the word of the card it lights."""
+class Area(TutorialModel):
+    """The land of one terrain a card speaks of (I.7), outlined with its name."""
 
     word: Annotated[str, StringConstraints(pattern=r"^[a-z]{1,24}$")]
     nodes: Annotated[tuple[NodeName, ...], Field(min_length=1)]
@@ -374,15 +404,21 @@ type Pause = Literal["continue", "action"]
 
 class Beat(TutorialModel):
     """One hint card (section 4.0): it shows when its trigger fires (``on.after`` ticks later)
-    and stays until the next, or until the player did what it asks (review 4, P2). A ``focus``
+    and stays until the next, until the player did what it asks (review 4, P2), or, for a text
+    beside the running game, until its own end (``until``, ``lasts``, #1092). A ``focus``
     beat has no card: for that many ticks the game runs with no text and its marks light the
     places to watch (P5)."""
 
     id: BeatId
     on: Trigger
     pause: Pause | None = None
-    """``continue``: the simulation waits for Continue; ``action``: for the first accepted
+    """``continue``: the simulation waits for a click anywhere; ``action``: for the first accepted
     command of ``allow``; ``None``: it runs."""
+    until: Trigger | None = None
+    """The text of a beat without a pause goes when this fires; the beat stays the current one
+    (its ``allow`` and its HUD pieces) until the next."""
+    lasts: PosInt | None = None
+    """The text of a beat without a pause goes after this many ticks at the latest."""
     allow: tuple[Allow, ...] | None = None
     """The commands the beat allows; ``None``: the ``allow`` of the beat before it (its counts
     too); ``()``: none."""
@@ -391,10 +427,15 @@ class Beat(TutorialModel):
     hide: tuple[UiFlag, ...] = ()
     """HUD pieces the beat hides again."""
     mark: tuple[Mark, ...] = ()
-    turns: tuple[Turn, ...] = ()
-    """Client only: the marks in turn (I.7)."""
-    slides: Annotated[int, Field(ge=1, le=3)] = 1
-    """Client only: the slides of the card (IV.2: 3), keys ``tutorial.<id>.<beat>.<n>``."""
+    subject: tuple[Mark, ...] = ()
+    """Client only: what the card is about without a mark on it. The card never covers it, and its
+    leader points at the first one when the card has no mark."""
+    areas: tuple[Area, ...] = ()
+    """Client only: the terrains the card speaks of, outlined and named (I.7)."""
+    still: NonNegInt | None = None
+    """Client only, with ``pause = "continue"``: the picture runs on this many ticks past the stop
+    and then stands, so that the shot the card speaks of stays in view (IV.3). ``None``: whatever
+    is under way is played to its end."""
     with_goal: bool = False
     """The beat fires with the goal (A1.5): the client keeps its card, with Continue, before the
     result."""
@@ -424,8 +465,10 @@ class Beat(TutorialModel):
                 self.pause is not None
                 or self.allow is not None
                 or self.on.ui is not None
-                or self.turns
-                or self.slides != 1
+                or self.areas
+                or self.subject
+                or self.until is not None
+                or self.lasts is not None
                 or self.with_goal
                 or self.optional
                 or self.acts != 1
@@ -433,8 +476,21 @@ class Beat(TutorialModel):
             )
             if card:
                 raise ValueError(f"beat {self.id}: a focus beat is no card (no pause, allow, ...)")
-        if self.on.since is not None or self.on.count != 1:
-            raise ValueError(f"beat {self.id}: since and count are for the goal")
+        ends = self.until is not None or self.lasts is not None
+        if ends and (self.pause is not None or self.client_only):
+            raise ValueError(f"beat {self.id}: only a text beside the running game ends by itself")
+        if self.until is not None and (
+            self.until.ui is not None
+            or self.until.start is not None
+            or self.until.continued is not None
+            or self.until.after
+        ):
+            raise ValueError(f"beat {self.id}: until is an event, an order or a view fact")
+        if self.still is not None and self.pause != "continue":
+            raise ValueError(f"beat {self.id}: still goes with a stop")
+        for trigger in (self.on, self.until):
+            if trigger is not None and (trigger.since is not None or trigger.count != 1):
+                raise ValueError(f"beat {self.id}: since and count are for the goal")
         return self
 
     @property
@@ -570,6 +626,8 @@ def _triggers(chapter: Chapter) -> list[Trigger]:
 
     for beat in (*chapter.beats, *chapter.fails):
         walk(beat.on)
+        if beat.until is not None:
+            walk(beat.until)
     for cond in chapter.goal.all:
         walk(cond)
     return out
@@ -622,7 +680,7 @@ def _names(chapter: Chapter) -> list[str]:
     for beat in (*chapter.beats, *chapter.fails):
         for allow in beat.allow or ():
             pattern(allow)
-        for mark in beat.mark:
+        for mark in (*beat.mark, *beat.subject):
             names += [
                 n
                 for n in (
@@ -632,14 +690,18 @@ def _names(chapter: Chapter) -> list[str]:
                     mark.vp_badge,
                     mark.capacity,
                     mark.warehouse,
+                    mark.warning,
                     mark.count,
                     mark.enemy,
+                    mark.bonus,
+                    mark.fight,
+                    mark.recruit,
                 )
                 if n is not None
             ]
-            names += list(mark.road or ())
-        for turn in beat.turns:
-            names += list(turn.nodes)
+            names += [*(mark.road or ()), *(mark.order or ())]
+        for area in beat.areas:
+            names += list(area.nodes)
     for step in chapter.opponent:
         names += [step.move.from_, step.move.to]
         if step.when is not None:
@@ -661,10 +723,11 @@ def check_chapter(chapter: Chapter, mapdef: MapDef, cp_cap: int) -> None:
     pairs = (
         [pair for trigger in _triggers(chapter) if (pair := trigger.edge) is not None]
         + [
-            mark.road
+            pair
             for beat in (*chapter.beats, *chapter.fails)
-            for mark in beat.mark
-            if mark.road is not None
+            for mark in (*beat.mark, *beat.subject)
+            for pair in (mark.road, mark.order)
+            if pair is not None
         ]
         + [
             (a.fortify_road.node, a.fortify_road.toward)

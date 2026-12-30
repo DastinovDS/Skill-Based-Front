@@ -221,6 +221,24 @@ export class EntityView implements EnemyAnchors {
     return token?.view.visible === true ? { x: token.view.x, y: token.view.y } : undefined;
   }
 
+  /** The piece `id` stands before a fight and waits for its turn (`LinePlaces.held`). */
+  waits(id: string): boolean {
+    return this.lined.held.has(id);
+  }
+
+  /** The enemy figures drawn on roads now: where, and how wide each is, world units. */
+  enemyFigures(): { id: string; edge: number; at: Point; width: number }[] {
+    return this.figures
+      .spots()
+      .filter((spot) => spot.view.visible)
+      .map(({ id, edge, at, token, view }) => ({
+        id,
+        edge,
+        at,
+        width: token.width * view.scale.x,
+      }));
+  }
+
   /** The first enemy figure drawn on one of `edges`, or null (#1054: a coach mark follows it). */
   enemyFigureOn(edges: readonly number[]): Point | null {
     for (const spot of this.figures.spots()) {

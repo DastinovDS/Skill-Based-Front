@@ -31,8 +31,6 @@ export interface RichKeys {
   readonly shift: string;
   /** The readable name of Esc (it lets go of the selection). */
   readonly esc: string;
-  /** The victory points of the player's capital, which shows none on the map: `{capital_vp}`. */
-  readonly capitalVp?: number;
 }
 
 /** The segments of `source`; an unknown placeholder stays as text. */
@@ -56,8 +54,6 @@ export function richText(source: string, keys: RichKeys): Segment[] {
     else if (name === 'warn_sign') push({ kind: 'warn' });
     else if (name === 'shift') push({ kind: 'key', text: keys.shift });
     else if (name === 'esc') push({ kind: 'key', text: keys.esc });
-    else if (name === 'capital_vp' && keys.capitalVp !== undefined)
-      push({ kind: 'text', text: String(keys.capitalVp) });
     else if (name !== undefined && Object.hasOwn(KEY_PLACEHOLDERS, name)) {
       push({ kind: 'key', text: keys.label(KEY_PLACEHOLDERS[name] as KeyAction) });
     } else push({ kind: 'text', text: match[0] });

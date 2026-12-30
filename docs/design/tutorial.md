@@ -15,7 +15,9 @@ where it had to differ. The player feedback of 2026-11-14 (review 5) is built in
 order, maps, scripts, chapter IV's clock) in #1054 (section 7.15), its presentation in #1053. The player feedback of
 2026-11-15 (review 6: complete sentences, builds in two steps, no lit supply after chapter II) is built in by #1059
 (section 7.16). The attention review of 2026-11-16 (approved by the owner 2026-11-18: the Complete screen keeps
-the result only, repeated cards and sentences go) is built in by #1075 (section 7.18). The mockup is
+the result only, repeated cards and sentences go) is built in by #1075 (section 7.18). The rewrite of chapters I to V
+(accepted by the owner 2026-12-29: about half the text, a click anywhere goes on, no card over the interface) is built in
+by #1092 (section 7.19); section 1 and the as-built sections 7.11 to 7.18 tell the history with the beat ids of their time. The mockup is
 [`mockups/tutorial.html`](mockups/tutorial.html) (the chosen look); the whole tutorial, screen by screen with the final
 copy and the gating, is the walkthrough [`mockups/tutorial-walkthrough.html`](mockups/tutorial-walkthrough.html)
 (section 8). The texts of section 4 and section 5 are the final copy; the walkthrough shows them on the real frames.
@@ -334,29 +336,32 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
   chapter waits at a card the map plays out to the newest snapshot. A beat whose card names something the map
   animates over time begins a few ticks after its trigger (`after`, section 7.3): a capture 12 ticks (its flood, 1 s),
   a round of a fight 10 (its shots), a capture after a fight 25 (the last shots, the winner's walk in, the flood).
-- **A card goes once the player did what it asks** (review 4, P2): after Continue on a card that asks for nothing
-  more, or once the orders it asks for stand (`acts`, one by default; a cancel takes one back, so I.5 comes back when
-  the army is called back). Its marks go with it; nothing is written on the screen while the army walks. This holds
-  for a card without a pause too (owner, 2026-11-14): the card that answers the player's order (its beat begins on
-  the order accepted, or on the walk the order starts: IV.9, A1.3, A2.3) is never shown, because the order it answers
-  stands already; those beats stay in the chapter file for the server (their `allow` and the chain of triggers). A card
-  that only comments on what happens (no order of the player's, no pause: IV.6, IV.10, V.2, V.7) stays until the next
-  beat.
-- **A focus phase** (review 4, P5; since review 6 only in chapter II and Advanced 2, the chapters about supply)
+- **A card goes once the player did what it asks** (review 4, P2): after the click on a stop, or once the orders it
+  asks for stand (`acts`, one by default; a cancel takes one back, so I.4 comes back when the army is called back). Its
+  marks go with it: no text and no mark stands while the player's own army walks. The one exception is accepted (IV.6,
+  which says to wait while the group goes back and recharges); a text about an enemy march may stand (II.5, V.1).
+- **The kinds of step** of chapters I to V (#1092): an **order** (the game stands still until the order is given; a
+  step with two or three clicks keeps one text, and the highlight moves to the next thing to click: `click` in section
+  7.3); a **stop** (the game stands still until a click anywhere); **no stop** (the game runs, the text stands from its
+  moment to its end: `until`, `lasts`). A stop is made only where there is something to look at.
+- **A click anywhere goes on** (#1092): the last line of a stop is "Click anywhere to continue". A click, Enter or Space
+  goes on and does nothing else: it selects no group, opens no menu, gives no order and starts no drag of the map. A
+  click within 350 ms after the card came does not count (it was meant for something else). The buttons that are no part
+  of the game (leave, sound, settings) keep working and do not go on, and an open menu (the stance) is used or closed first.
+- **The picture of a stop** (#1092): a stop inside a fight holds the game but not the picture: the map runs on for the
+  few ticks of `still`, so the shots of the round the card speaks of have been fired when the card comes, and then it
+  holds there.
+- **A focus phase** (review 4, P5; since #1092 only in Advanced 2, a chapter about supply)
   follows a card that explains how charges or CP are made or carried: for a set
   number of ticks the game runs with no card, the map is dimmed but for the places, roads and warehouse rows that
   make and carry them (a HUD piece by its outline), so the player watches it happen; then the next card. Its length is
   what must be seen: at least one CP income, one delivery, one refill. It is a beat of its own (`<n>W`, after beat
   `n`) without a card, a text or a step lozenge.
-- **A wait is a card** (review 6): from chapter III on, a wait the player must sit out (IV's first refill) is a card
-  without a pause, mark or action that says what to wait for (IV.6); it stands until the next beat. The second refill
-  (after Ashwood, 3.3 s) has none since #1075: IV.11's Continue is followed by IV.13 when the group is full.
-- **A build in two steps** (review 6, P13): one asked action per card. A card says why and asks to open the place's
-  menu ("Click on <place> to open its menu"); a UI beat on the open menu (`ui: menu`) names the item ("Choose **X** to
-  build it"): the barracks (III.1, III.2), the factory (III.5, III.6), the road fort (V.4, V.5). A click anywhere in
-  the area of a city opens its menu (section 4.3, "The click target").
-- **Complete sentences** (review 6, P12; owner 2026-11-15, replacing review 5's "cut, do not add"): every card and
-  action line says fully what happens: who gains or loses what, and why it matters. Still no number the UI shows, no
+- **A build in one card** (#1092, replacing review 6's two steps): the card says why and names both clicks ("Click on
+  Fernhill, then choose Barracks"), and the mark moves from the city to the item of its open menu (III.1, III.3, III.5,
+  V.4, III.7 with the stance menu). A click in the land of a city opens its menu (section 4.3, "The click target").
+- **Complete sentences** (review 6, P12; owner 2026-11-15; #1092): one short full sentence at the moment the rule is
+  seen on the map, never cut so far that the meaning suffers. Still no number the UI shows, no
   duplicate pointer, one idea per sentence. A cut (#1075) takes a whole card or a whole sentence, never a clause.
 - **The element a card names is lit itself** (review 4, P3): the figure of the room (no chapter since #1075), the warehouse row
   under a place, the count under a group ("1-2"), each in an ivory rim; a Compass ring around the place never covers
@@ -366,17 +371,9 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
   the player something the card and the screen do not, what to click or press: never "watch" or "look at" (the Compass
   mark points), never a repeat of the card; a target is named "Click on <place>" (round 5). **No number** the HUD, a
   menu or a mark shows, and none a newcomer does not need (round 4).
-- **Slides** (round 5, IV.2; no chapter uses them since review 5, the client keeps them): a card may have two or three slides; "Next" at its foot pages them in the client (no
-  command, no server message), the step lozenges stay those of the beat, and a small "1 of 3" sits beside "Next". The
-  beat's pause and `allow` hold for all its slides; the action line is on the last slide only. A command the beat allows
-  given on an earlier slide is accepted as on the last one.
-- **Marks in turn** (round 5, I.7; review 4, P4; review 5, P9): a beat may name several terrains one after another,
-  a page each, turned by the player with "Next" as slides are ("1 of 3" beside it; no timer): the area of the terrain
-  of the page (the territory cells of its places) flashes twice when the page shows and stays outlined, the matching
-  word of the card is underlined (the words before it stay, dimmer), and its label comes up over its first place and
-  stays; no ring on the places, beside the beat's own mark. Continue and the action line are on the last page; a
-  command the beat allows is accepted on any page. With "Less motion" nothing flashes. Every card that names a
-  terrain uses it (I.6, I.7, V.1; a card with one terrain has one page).
+- **Terrain areas** (#1092, replacing the marks in turn and their pages; I.7): a beat may name several terrains
+  (`areas`): the area of each (the territory cells of its places) is outlined with its label over its first place, all at
+  once, for as long as the card stands. No page, no "Next"; slides are gone too.
 - **Shown (`ui`).** A chapter starts with the HUD of the chapters before it, and its beats unlock more (section 4.9,
   the table). A piece not yet unlocked is **hidden**: a top-bar piece, a map mark, a tooltip line. An item of a menu
   the player can open (the city menu, the group menu) whose concept is not unlocked, or whose command the beat does
@@ -387,27 +384,27 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
   client (a click on a target that is not allowed does nothing but pulse the card's action line) and refused by the
   server (section 7.6). A beat triggered by a selection keeps the `allow` of the beat before it.
 - **Paused (`pause`).** A card that explains pauses the simulation at the end of the tick its trigger fired:
-  - `continue`: the card has a "Continue" button; the simulation resumes on it and the card goes (review 4, P2; a
-    failure card that asks for an order stays until it is given);
+  - `continue`: a stop; the simulation resumes on a click anywhere and the card goes (review 4, P2; a failure card that
+    asks for an order stays until it is given);
   - `action`: the card asks for a command; the simulation resumes when the server accepts the first allowed command of
     the beat, so the player is never rushed and nothing happens behind the card;
   - none: the simulation runs (a card that only comments on what is happening).
   Nothing on the screen says "Paused" (review 5: the card holds the player; the plate of PR 2 is gone). A pause adds
   no tick: the "Verified" ticks below are the simulation's, with the player acting on the tick after each pause.
 - **Failures.** Since review 5 no chapter has a failure branch: chapter IV's ordinary attack that bounces is its main
-  path (IV.4, IV.5), the lesson of the plan shown rather than told. Every other mistake is prevented: by `allow` (no wrong target, no wrong group, a bounded number
+  path (IV.1 to IV.5), the lesson of the plan shown rather than told. Every other mistake is prevented: by `allow` (no wrong target, no wrong group, a bounded number
   of cancels, recruits, orders), by `pause: action` (no time pressure: a cut-off place, a coming strike), by the chapter
   data (chapter I's capital starts with an empty warehouse, so no unexplained refill). A failure card (the format keeps
   `fails`) shows "Try again" in its head instead of the step lozenges.
 - **Always allowed** (review 5, P10): what an earlier chapter taught stays usable unless it breaks the script. From
   chapter IV on the stance is allowed at every beat (`always`, section 7.3); it never ends a card's pause and counts
-  against no `max`. Chapter III's stance card (III.8) takes any stance (review 6: War was locked there and players
-  did not understand why); it suggests Economy. Recruiting and forts stay locked outside their chapters.
-- **The chapter's clock** (review 5, IV.11 since review 6): a beat may start a clock (`clock`); the match timer then shows the time
+  against no `max`. Chapter III's stance card (III.7) takes any stance (review 6: War was locked there and players
+  did not understand why); the mark suggests Economy. Recruiting and forts stay locked outside their chapters.
+- **The chapter's clock** (review 5; IV.10): a beat may start a clock (`clock`); the match timer then shows the time
   left to it until the chapter ends, and when it runs out before the goal, the chapter ends as won by VP (the Seal says
   so). Only chapter IV has one.
 - **A beat that fires with the goal** (A1.5) would be hidden at once by the Seal: when the goal holds, the client keeps
-  the last frame and that card, with a "Continue" button, and shows the Seal on Continue. Other chapters go to the Seal
+  the last frame and that card as a stop, and shows the Seal on the click. Other chapters go to the Seal
   at once.
 - **In the rules reference** whole seconds are written without a decimal ("20 s", not "20.0 s"), CP with one ("0.5 CP").
 - **The intro** of each chapter: the sentence and the goals below (**Intro**, **Goal**).
@@ -416,14 +413,17 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
   * 30 / 100)`), every border point at 500.
 - **Verified** lines give the ticks of the real simulation (10 ticks = 1 s) for the commands named there, the player
   acting on the tick after each paused card.
-- **Beat ids** (#1075): the ids of review 6 are kept, so a cut beat leaves a gap (chapter I has no I.3, IV no IV.2,
-  IV.3 and IV.12, Advanced 1 no A1.4); the step lozenges count the cards, not the ids, and the keys of the texts stay
-  the same.
+- **Beat ids** (#1092): chapters I to V are numbered through, 1 to the number of cards. The Advanced chapters keep the ids
+  of review 6, so a cut beat leaves a gap there (Advanced 1 has no A1.4); the step lozenges count the cards, not the ids.
+- **Moments in words** (#1092): the tables of chapters I to V give the moment of a card in words, and the tests check it
+  in words. The ticks of the "Verified" lines are what the simulation of today makes of them, not a value to keep.
 
-The beat tables: **Trigger**; **The card says** (bold as on the card); **Action** (the italic line; "none": the card has
-no action line); **Pause** (`continue`, `action`, or none); **Allowed** (the commands the beat allows; "as before": the
-beat before it; "none": nothing but selecting, the camera, help and leaving); **Unlocks** (the `ui` pieces the beat
-adds, section 4.9).
+The beat tables of chapters I to V: **Kind** (order, stop, no stop: above); **Moment**; **The card says** (bold as on the
+card); **Action** (the italic line; a stop has "Click anywhere to continue"; "none": no such line); **Marks** (what the
+Compass, a ring or an outline lights; 1, 2, 3 the clicks they belong to; "subject" is what the card keeps clear without
+lighting it); **Allowed** (the commands besides selecting, the camera, help and leaving); **Unlocks** (the `ui` pieces the
+beat adds, section 4.9). The tables of the Advanced chapters have **Trigger** and **Pause** (`continue`, `action`, or
+none) instead.
 
 ### 4.1 Chapter I: Units and movement (about 1 minute)
 
@@ -449,47 +449,41 @@ Reedwick-Fordham 68, Elmstead-Kestrel 82, Fordham-Kestrel 75, Fordham-Thornby 72
 Kestrel-Stormcrown 70, Thornby-Stormcrown 98, Brackenfold-Stormcrown 104.
 
 **Chapter data:** `cp_start` = `cp.cap` (5 CP: the three orders of the chapter, and the optional cancel and order again
-of I.5, never meet a refusal while CP are hidden). The army is 3 units, all charged, and the capital's warehouse starts
+of I.4, never meet a refusal while CP are hidden). The army is 3 units, all charged, and the capital's warehouse starts
 **empty**: the three captures spend the army's three charges, and no charge reaches it during the chapter (the capital's
-first charge comes at 40 s and stays in its warehouse), so the helmet's fill only drops, as beat I.4 says. 3 units fit a
+first charge comes at 40 s and stays in its warehouse), so the helmet's fill only drops, as I.3 says. 3 units fit a
 province (capacity 3), so no split comes up (splitting is left to the client's own tip, R-list note). Kestrel (plains)
 and Brackenfold (mountains) are the two enemy towns the player sees from Elmstead (forest): one as a range, one as "an
-enemy is there".
+enemy is there" (I.6); from Fordham (plains) Kestrel is exact (I.8).
 
 **Shown at the start:** the map, the top bar's sound, help and Leave. Nothing else (section 4.9).
 
-| Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
-|---|---|---|---|---|---|---|
-| I.1 | chapter start | "This is your **group**: units that march together. The number on its helmet is how many units the group has." | "Click on the helmet to select your group" | `action` | move Highhold to Ashford | |
-| I.2 | the group is selected (UI) | "To march, click on a **city** (a large circle) or a **province** (a small one). Press {esc} to clear your selection." | "Click on Ashford" | (as before) | as before | |
-| I.4 | `node_captured` Ashford by you, 12 ticks later | "Each unit carries one **charge** or none, and your units fight with their charges. The helmet's fill shows how many units of the group are charged. Taking a city or province costs one charge, so the fill is lower now." | none | `continue` | none | |
-| I.5 | Continue on I.4 | "Next, take **Elmstead**. If you change your mind on the way, press {cancel_key} and your group turns back to Ashford." | "Click on your group, then on Elmstead" | `action` | move Ashford to Elmstead; cancel that order (once); after a cancel, move Ashford to Elmstead again | |
-| I.6 | `node_captured` Elmstead by you, 12 ticks later | "You see only the places next to your group, and how much you see depends on the ground. From Elmstead, a **forest**, you see only **a range** for the enemy units in Kestrel, and in Brackenfold only **that an enemy is there**." Marks: the count under Kestrel's group, Brackenfold; in turn: the forest (Elmstead) | none | `continue` | none | |
-| I.7 | Continue on I.6 | "**Terrain** sets how fast your group marches: fast across **plains**, at normal speed through **forest**, and slowly in the **mountains**." Marks in turn (the areas flash): the plains (Ashford, Fordham, Kestrel), the forests (Elmstead, Reedwick, Thornby), the mountains (Highhold, Brackenfold, Stormcrown); then Fordham | "Click on your group, then on Fordham" | `action` | move Elmstead to Fordham | terrain mode (`{terrain_key}`) |
-| done | Ashford, Elmstead and Fordham are yours (`NodeView.owner` of each) | Seal | | | | |
+| Beat | Kind | Moment | The card says | Action | Marks | Allowed | Unlocks |
+|---|---|---|---|---|---|---|---|
+| I.1 | order | at the start | "This is your **group**. The number shows how many units it has." | "Click on the helmet" | the group at Highhold | move Highhold to Ashford |  |
+| I.2 | order | the group is selected (UI) | "Send it to **Ashford**." | "Click on Ashford" | Ashford, the order arrow Highhold to Ashford | as before |  |
+| I.3 | stop | Ashford is taken and the fill of the helmet has dropped | "Taking a place costs one **charge**. The fill of the helmet shows how many units still have one." | "Click anywhere to continue" | none; subject: the group in Ashford | none |  |
+| I.4 | order | after the click | "Now take the city of **Elmstead**." | "Click on your group, then on Elmstead. To turn back on the way, press {cancel_key}" | 1 the group in Ashford; 2 Elmstead, the order arrow | move Ashford to Elmstead; cancel that order (once), then move again |  |
+| I.5 | stop | Elmstead is taken | "You see only the places next to your group." | "Click anywhere to continue" | Ashford, Kestrel, Brackenfold | none |  |
+| I.6 | stop | after the click | "From a **forest**, you see only a range for enemy units, and in the **mountains** only that an enemy is there." | "Click anywhere to continue" | Kestrel, Brackenfold | none |  |
+| I.7 | order | after the click | "Plains are fast to cross, forests are slower, and mountains are the slowest. Take **Fordham**." | "Click on your group, then on Fordham" | the terrain areas: plains (Ashford, Fordham, Kestrel), forest (Elmstead, Reedwick, Thornby), mountains (Highhold, Brackenfold, Stormcrown); 1 the group in Elmstead; 2 Fordham, the order arrow (through Ashford) | move Elmstead to Fordham | terrain mode (`{terrain_key}`) |
+| I.8 | stop | Fordham is taken and the number in Kestrel has become exact | "From the **plains**, you see exactly how many units stand in Kestrel." | "Click anywhere to continue" | Kestrel | none |  |
+| done |  | Ashford, Elmstead and Fordham are yours (`NodeView.owner` of each) and no stop is up | Seal |  |  |  |  |
 
-`{esc}` (review 5) is Esc, a fixed key: it drops the selection (the player asked how to deselect). No card stands
-between the march to Ashford and I.4 (#1075): the capacity card I.3 was cut, since no place of chapter I goes over its
-ring; the first match's hint H2 says what the ring means when a place first does (section 5), and the rules reference
-has it. I.1's `allow` stays while the group walks (its order no longer matches a group that left Highhold). I.7's action line names the clicks (review 6: "Now take Fordham" did not say that the army,
-let go after each order, must be selected first). `{cancel_key}` is the player's `cancel` binding (default X). With nothing selected it undoes the last order; with the
-marching group selected it cancels that group's order (`help.key.cancel`): both turn the army back here, so the card
-names neither. Round 5: the cancel is offered on the way to a goal, never asked for, so no beat sends the army
-somewhere only to call it back (the owner: "go to Elmstead, cancel, go there again" read strangely); a player who
-tries it turns back to Ashford and sends the army again, and the card stays until Elmstead is taken.
+I.8 stands at the moment the goal holds: the server ends a chapter only once no stop is up (section 7.5). I.1's `allow`
+stays while the group walks (its order no longer matches a group that left Highhold). `{cancel_key}` is the player's
+`cancel` binding (default X). With nothing selected it undoes the last order; with the marching group selected it cancels
+that group's order (`help.key.cancel`): both turn the army back here. The cancel is offered on the way to a goal, never
+asked for; a player who tries it turns back to Ashford, and I.4 comes back until Elmstead is taken.
 
 **Opponent script:** none (its towns stand still).
 
-**Verified** (`mvp-7`, `cp.start` 500; review 4: I.4 and I.6 begin 12 ticks after their captures; #1075, again without
-I.3: the same ticks): the move at tick 1, no card on the way: Ashford taken at 65 (the group 3/2), beat I.4 at 77. Continue, then beat I.5 at 77; the move to Elmstead at 78:
-Elmstead at 131 (3/1), beat I.6 at 143. From Elmstead the view shows Kestrel at `range` and Brackenfold at `presence`.
-Fordham (ordered at 144) at 253 (3/0); from Fordham Kestrel is `exact`. CP: 5, 4 (tick 1), 3 (78), 3.5 (the income at
-100), 2.5 (144), 3 (200). **With the optional cancel:** X at 99 (the group a third of the way): back in Ashford at 119
-(`group_arrived`, `back`); sent again at 120: Elmstead at 173 (I.6 at 185), Fordham (ordered at 186) at 295; CP down
-to 1.5, never short of an order. No packet moves during the chapter (the capital's first charge comes at 400).
-(Before review 4: I.4 and I.5 at 65, I.6 at 119, Fordham at 229.)
-(PR 1: the CP figures were corrected on the simulation; the earlier "5, 4, 3.5, 3" and "down to 2" missed that the first
-0.5 CP comes at tick 100. The ticks of the orders and captures were right.)
+**Verified** (`mvp-7`, `cp.start` 500): the move at tick 1: Ashford taken at 65 (the group 3/2), I.3 at 77; the move to
+Elmstead at 78: Elmstead at 131 (3/1), I.5 at 143. From Elmstead the view shows Kestrel at `range` and Brackenfold at
+`presence`. Fordham (ordered at 144) at 253 (3/0), I.8 at 265; from Fordham Kestrel is `exact`. CP: 5, 4 (tick 1), 3 (78),
+3.5 (the income at 100), 2.5 (144), 3 (200). **With the optional cancel:** X at 99 (the group a third of the way): back in
+Ashford at 119 (`group_arrived`, `back`); sent again at 120: Elmstead at 173, Fordham (ordered at 186) at 295; CP down to
+1.5, never short of an order. No packet moves during the chapter (the capital's first charge comes at 400).
 
 ### 4.2 Chapter II: Map and economy (about 1 minute)
 
@@ -518,38 +512,35 @@ Coldwell, so a raid on Coldwell cuts it off. No order is allowed before the cut,
 (fights are chapter IV).
 
 **Chapter data:** `cp_ticks_start` = 70 (review 5): the player's CP progress starts 70 ticks into its period (100 ticks
-in Balance on this map), so the first CP income comes at tick 30, 3 s after Continue on II.1, and II.1W watches it.
+in Balance on this map), so the first CP income comes at tick 30, 3 s after the click on II.1, whose text says that they
+come back.
 
 **Shown at the start:** chapter I's, plus the CP gauge and the notices (toasts).
 
-| Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
-|---|---|---|---|---|---|---|
-| II.1 | chapter start | "These are your **command points** (CP). Every order costs some, and you get new ones over time, up to a limit." | none | `continue` | none | CP gauge, notices |
-| II.1W | Continue on II.1 | focus, 35 ticks: the CP gauge outlined, the map dimmed; the first income comes at 30 | | | as before | |
-| II.2 | Continue on II.1, after II.1W | "Your **capital**, the city with the star, makes charges. Your roads carry them to your cities and provinces by themselves; the small diamonds on the roads are charges on their way." Mark: Highhold | none | `continue` | none | charges on roads |
-| II.2W | Continue on II.2 | focus, 60 ticks: Highhold, the roads Highhold-Coldwell and Coldwell-Westmarch, Westmarch | | | as before | |
-| II.3 | the first own `packet_delivered` at Westmarch, after II.2W | "Each city or province has a **warehouse** of charges, shown as the diamonds under it; an empty diamond is room for one more. Units standing there take charges from it to recharge. {warn_sign} marks a place that is still waiting for charges." Mark: Westmarch's warehouse row | none | `continue` | none | warehouses |
-| II.3W | Continue on II.3 | focus, 80 ticks: Westmarch's warehouse row and the road to it, the group refilling | | | as before | |
-| II.4 | an enemy group seen on a road into Coldwell (`enemy_road`), after II.3W | "The enemy is marching on **Coldwell**. The only road that brings your charges to Westmarch runs through it." Mark: the enemy figure on the road, followed as it walks (`enemy`) | none | none | none | |
-| II.5 | Westmarch has `starve_in` set (the enemy took Coldwell), 12 ticks later | "The enemy took Coldwell, so Westmarch is cut off: no new charges reach it. Soon it starts **starving** and loses its charges, first from its warehouse, then from its units." Marks: Millbrook's group (the card stands by it), Coldwell, Westmarch | "Click on Millbrook's group, then on Coldwell" | `action` | move Millbrook to Coldwell | pocket and starvation marks |
-| done | `node_captured` Coldwell by you after II.5 | Seal | | | | |
+| Beat | Kind | Moment | The card says | Action | Marks | Allowed | Unlocks |
+|---|---|---|---|---|---|---|---|
+| II.1 | stop | at the start | "Every order costs **command points**. They come back over time." | "Click anywhere to continue" | the CP gauge | none | CP gauge, notices |
+| II.2 | no stop | from the first charge that leaves the capital, for a few seconds (`lasts` 85) | "Your **capital** makes charges, and your roads carry them to your places." | none | none; subject: Highhold, its two roads, the road to Westmarch | none | charges on roads |
+| II.3 | stop | the first charge has reached Westmarch | "Charges go into the **warehouse** of a place, and the units there take them from it." | "Click anywhere to continue" | the warehouse row of Westmarch | none | warehouses |
+| II.4 | no stop | a second after the click, until the group in Westmarch is full (or the raid comes) | "{warn_sign} means that a place is still waiting for charges." | none | the warning sign at Westmarch | none |  |
+| II.5 | no stop | an enemy group is on the road to Coldwell, until it has taken it | "The enemy is marching on **Coldwell**. All charges for Westmarch pass through it." | none | none; subject: the enemy group, Coldwell, the road to Westmarch | none |  |
+| II.6 | order | the enemy has taken Coldwell, and Westmarch is cut off (`starve_in`) | "Westmarch is cut off and will soon lose the charges it has. Take **Coldwell** back." | "Click on Millbrook’s group, then on Coldwell" | 1 Millbrook's group; 2 Coldwell, the order arrow | move Millbrook to Coldwell |  |
+| done |  | `node_captured` Coldwell by you after II.6 | Seal |  |  |  |  |
 
-`{warn_sign}` in II.3 is the amber "waiting for charges" sign of the map, drawn inline in the card: the client shows it
+`{warn_sign}` in II.4 is the amber "waiting for charges" sign of the map, drawn inline in the card: the client shows it
 at an own place with an empty warehouse where units short of charges stand, or at the front with nothing on the way
-(`render/flowLayout.ts`, `starvingNodes`). II.4 (review 5) lights the raid as it sets off, so the player sees who cuts
-Westmarch off before II.5 says so; it comments and does not stop the game. II.5's card stands by Millbrook's group, the
-one the player must send (the starving group draws the eye by its own mark).
+(`render/flowLayout.ts`, `starvingNodes`). The mark of II.4 is a ring round the sign itself, which hangs under the
+helmet. #1092 dropped the focus phases of review 4: the cards that run beside the game (II.2, II.4) stand while the thing
+they name happens.
 
 **Opponent script:** at tick 200 the group of Ridgeway to Coldwell (an ordinary order); when Coldwell becomes its own,
 that group goes back to Ridgeway (a step with a `when`, section 7.4).
 
-**Verified** (`mvp-7`; review 5: `cp_ticks_start` 70, II.1W 35 ticks, II.4 the march): the first packets leave Highhold
-at tick 10; the first CP income comes at 30 (3 to 3.5 CP); II.1W runs from 0 to 35, beat II.2 at 35, II.2W to 95; the
-first charge reaches Westmarch at 124 (its group 3/1; 3/3 at 244), so beat II.3 begins at 124, II.3W to 204. The raid
-leaves Ridgeway at 200 (seen at once, during II.3W: II.4 at 204) and captures Coldwell at 267: Westmarch is a pocket at
-once (`flow_pocket = true`, `starve_in = 100`), the raiders leave at 268; beat II.5 at 279. The player's order at 280
-retakes the empty Coldwell at 340, before any `starvation` (the first would come at 367). (Review 4: II.2 at 105, II.3 at
-165; before review 4: II.2 at 30, II.3 at 124, II.4 at 267, Coldwell retaken at 328.)
+**Verified** (`mvp-7`): the first packets leave Highhold at tick 10 (II.2, to 94); the first CP income comes at 30 (3 to
+3.5 CP); the first charge reaches Westmarch at 124 (its group 3/1; 3/3 at 244), so II.3 stands at 124 and II.4 from 134.
+The raid leaves Ridgeway at 200 (seen at once: II.5) and captures Coldwell at 267: Westmarch is a pocket at once
+(`flow_pocket = true`, `starve_in = 100`), the raiders leave at 268; II.6 at 279. The player's order at 280 retakes the
+empty Coldwell at 340, before any `starvation` (the first would come at 367).
 
 ### 4.3 Chapter III: Building (about 1 minute)
 
@@ -574,36 +565,26 @@ Fernhill-Lowfield 74, Wyre-Ashwood 81, Lowfield-Ashwood 77, Ashwood-Stormcrown 6
 
 The warehouses of Millbrook and Fernhill start empty (only a capital keeps its stock, DEC-41 item 9), so the barracks
 is paid by the units standing in Fernhill: that is the lesson of progressive payment. Fernhill starts 3/3 since review
-5 (2/2 before), so its units pay the whole barracks at once and it is built 10 s later, while the card and the focus
-after it run; Fernhill holds 4, so the recruit fits.
+5 (2/2 before), so its units pay the whole barracks at once and it is built 10 s later; Fernhill holds 4, so the recruit
+fits.
 
 **Shown at the start:** chapter II's (CP, notices, charges on roads, warehouses, pocket marks). The city menu shows
 only the item the beat allows; the others are locked (section 4.0).
 
-| Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
-|---|---|---|---|---|---|---|
-| III.1 | chapter start | "A city needs **barracks** to recruit new units, and Fernhill has none yet. Only your capital has them from the start." Mark: the Barracks item of Fernhill (Fernhill until its menu is open) | "Click on Fernhill to open its menu" (a click on the helmet selects the group) | `action` | build a barracks in Fernhill | buildings (marks, the menu's Factory and Barracks) |
-| III.2 | Fernhill's city menu opens (UI, `ui: menu`) | "Choose Barracks to start building." Mark: the Barracks item | none | (as before) | as before | |
-| III.3 | the first own `build_paid` with `units > 0`, 20 ticks later | "A building costs charges, and Fernhill's warehouse was empty, so the units there paid for the barracks with their own charges." Mark: Fernhill's group | none | `continue` | none | |
-| III.4 | `barracks_built` | "Fernhill can recruit now. New units start without charges and recharge over time." | "Click on Fernhill and press {recruit_key}" | `action` | recruit in Fernhill (once) | recruiting (the menu item, the key, the queue marks) |
-| III.5 | `recruited` | "A **factory** makes charges just like your capital does, so you get more of them." Mark: the Factory item of Millbrook (Millbrook until its menu is open) | "Click on Millbrook to open its menu" | `action` | build a factory in Millbrook (once) | |
-| III.6 | Millbrook's city menu opens (UI, `ui: menu`) | "Choose Factory to start building." Mark: the Factory item | none | (as before) | as before | |
-| III.7 | `factory_built` | "This counter shows how many factories you have, your capital included, and the most you can have." Mark: the factory counter (#1075: Millbrook's mark went with the sentence about it, so the card stands by the counter) | none | `continue` | none | the factory counter |
-| III.8 | Continue on III.7 | "Your **stance** decides what your economy makes more of. **Economy** makes more charges and fewer CP, **War** more CP and fewer charges, and **Balance**, where every game starts, sits between them. The line under the stance button fills until your capital makes its next charge." | "Press {stance_key} and pick a stance, for example Economy" | `action` | set any stance | the stance chip with its supply rail (#1067) and menu |
-| done | `barracks_built` Fernhill, a `recruited`, `factory_built` Millbrook, a `stance_changed` | Seal | | | | |
+| Beat | Kind | Moment | The card says | Action | Marks | Allowed | Unlocks |
+|---|---|---|---|---|---|---|---|
+| III.1 | order | at the start | "Only a city with **barracks** can recruit units. Build them in **Fernhill**." | "Click on Fernhill, then choose Barracks" | 1 Fernhill; 2 the Barracks item of its menu | build a barracks in Fernhill | buildings (marks, the menu's Factory and Barracks) |
+| III.2 | stop | the barracks is paid for, 2 s later (the emptied helmet and the build mark are seen first) | "A building costs charges. The warehouse was empty, so your units paid with theirs." | "Click anywhere to continue" | none; subject: the units in Fernhill | none |  |
+| III.3 | order | the barracks is ready | "Now recruit a unit in Fernhill." | "Click on Fernhill and press {recruit_key}" | 1 Fernhill; 2 the Recruit item of its menu | recruit in Fernhill (once) | recruiting (the menu item, the key, the queue marks) |
+| III.4 | no stop | while the unit is made (from the recruit order to `recruited`) | "The unit is ready when its helmet has all three parts." | none | none; subject: the recruiting helmet at Fernhill (ui-style, section 87) | none |  |
+| III.5 | order | the unit is recruited | "A **factory** makes charges, like your capital does. Build one in **Millbrook**." | "Click on Millbrook, then choose Factory" | 1 Millbrook; 2 the Factory item of its menu | build a factory in Millbrook (once) |  |
+| III.6 | stop | the factory is ready | "Here you see how many factories you have and how many you can have." | "Click anywhere to continue" | the factory counter | none | the factory counter |
+| III.7 | order | after the click | "Your **stance** sets what you get more of: **Economy** gives more charges and fewer command points, and **War** does the opposite." | "Press {stance_key} and pick a stance" | 1 the stance button; 2 the Economy item of its menu | set any stance | the stance chip with its supply rail (#1067) and menu |
+| done |  | `barracks_built` Fernhill, a `recruited`, `factory_built` Millbrook, a `stance_changed` | Seal |  |  |  |  |
 
-Review 5 put the barracks and the recruit first, the factory last and the stance at the end; the first build card is
-two steps, why (III.1, which asks to open the menu) and the item (III.2, a UI beat on the open menu); the payment card
-waits 20 ticks so the emptied helmet and the build mark are seen first (P1). Review 6 (P13) builds the factory the same
-way (III.5 why and the menu, III.6 the item: before, one card asked for both and stayed the same while the menu was
-open, so the player read it twice), drops the focus phases III.3W and III.5W (the player knows how charges travel by
-now, and the dimming at the factory build was unwanted: the build marks show the progress), and opens every stance at
-III.8 (War was locked, and players did not understand why); the card still suggests Economy. No failure branch: every
-command the beats ask for is the only one allowed, and its place is fixed. III.1 says nothing about the price: the menu
-and the payment marks show it. "barracks" is written without an article (round 5). #1075 cut III.3's last sentence
-(recharging is chapter II's, and III.4 says it of the new units), III.7's "Nice job! Millbrook's factory now makes
-charges." (III.5 and the toast of that moment say it) and the end of III.8's act line ("which makes the most charges",
-the card right above it says so).
+No failure branch: every command the beats ask for is the only one allowed, and its place is fixed. III.1 says nothing
+about the price: the menu and the payment marks show it. "barracks" is written without an article (round 5). Every stance
+is open at III.7 (review 6); the mark suggests Economy.
 
 **The click target (review 6).** The act line said "Click on the ring around Fernhill"; a click anywhere in the area
 of a city opens its menu: `render/pick.ts` (`pickAt`) maps a click on the city circle, on a road inside its area or on
@@ -614,11 +595,10 @@ selects the group instead (it is lit as a group). No code change: the act lines 
 
 **Opponent script:** none.
 
-**Verified** (`mvp-7`; review 6): `BuildBarracks(Fernhill)` at tick 1: `build_paid` at once with `units = 3` and
-`owed = 0` (the group 3/0), beat III.3 at 21; `barracks_built` at 101 (III.4). `Recruit(Fernhill)` at 102:
-`recruited` at 131 (III.5). `BuildFactory(Millbrook)` at 132: `build_paid` at once with `units = 2`, `owed = 0`
-(Millbrook's warehouse had the rest); `factory_built` at 232 (III.7). `SetStance(economy)` or `SetStance(war)` at 233,
-the chapter ends at 234. (Review 5: the same ticks, with the focus phases III.3W 21 to 81 and III.5W 132 to 232.) (Before review 5: the factory first, built at 166; the barracks at 170; the recruit at 200.)
+**Verified** (`mvp-7`): `BuildBarracks(Fernhill)` at tick 1: `build_paid` at once with `units = 3` and `owed = 0` (the
+group 3/0), III.2 at 21; `barracks_built` at 101 (III.3). `Recruit(Fernhill)` at 102: III.4 stands to 130, `recruited` at
+131, III.5 at 138. `BuildFactory(Millbrook)` at 139: `build_paid` at once; `factory_built` at 239, III.6 at 247.
+`SetStance(economy)` at 248, the chapter ends at 249.
 
 ### 4.4 Chapter IV: Attack and fight (about 1.5 minutes)
 
@@ -649,67 +629,49 @@ is chapter V; the terrain marks stay hidden). The chapter ends by itself: taking
 (`match_ended`, `reason = capital`), or the chapter's clock runs out (review 5, below).
 
 **Chapter data:** `always` = the stance (review 5, P10: what chapter III taught stays usable; it never ends a card's
-pause). IV.11 starts the chapter's clock (`clock` 600 ticks, one minute): the match timer shows the time left to it
+pause). IV.10 starts the chapter's clock (`clock` 600 ticks, one minute): the match timer shows the time left to it
 until the chapter ends, and when it runs out before the capital falls, the chapter is done all the same, won by VP
 (the director ends it like a reached goal; the Seal says "Time ran out, and you won on victory points.").
 
 **Shown at the start:** chapter III's (the stance chip open).
 
-| Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
-|---|---|---|---|---|---|---|
-| IV.1 | chapter start | "In a fight, each charge is one **shot**, and the fight runs in **rounds**: in each round, each side fires one shot. A shot cancels one enemy shot; a shot that has no enemy shot to cancel kills an enemy unit, the uncharged ones first." Mark: Fernhold's group | none | `continue` | none | |
-| IV.4 | Continue on IV.1 | "Try an ordinary attack first: send your group in Fernhold against **Ashwood**. Once a group is in a fight, it cannot leave until the fight ends." Marks: Fernhold's group, Ashwood | "Click on your group, then on Ashwood" | `action` | an ordinary move Fernhold to Ashwood | |
-| IV.5 | `fight_ended` at Ashwood lost by you, 10 ticks later | "Your group ran out of charges before Ashwood fell. The defenders' shots cancelled some of its own, and a group without charges cannot take a place, so it turned back." Mark: Ashwood | none | `continue` | none | |
-| IV.6 | Continue on IV.5 | "Your group is going back to Fernhold to recharge. Wait until it is fully charged again." No mark (the card stands at the top right) | none | none | none | |
-| IV.7 | your group in Fernhold is full (`group_full`) | "Your group is fully charged again. This time, give it a planned order." | "Click on your group in Fernhold" | `action` | a planned move Fernhold to Ashwood | |
-| IV.8 | the group is selected (UI) | "A **planned order** waits before it sets off and turns charges from the warehouse where it stands into **bonus shots**, one at a time. In the fight, bonus shots fire before your group's own charges." | "Point at Ashwood, hold {planned_key}, turn the mouse wheel to +3, then click" | (as before) | as before | planned orders (`{planned_key}`, the wheel) |
-| IV.9 | your planned order accepted | "Your group gathers its bonus shots from Fernhold's warehouse, then sets off on its own." (not shown: P2, the army walks) | none | none | none | |
-| IV.10 | the enemy's planned intent appears | "That arrow is an enemy planned order. You see its target, but not its bonus shots until the fight starts, and the enemy sees yours the same way. An ordinary order hides its target." Mark: Old Mill (the arrow is the map's, no road mark, P8) | none | none (#1075) | none | |
-| IV.11 | `node_captured` Ashwood by you, 25 ticks later | "Take the enemy capital to win at once, or have more **victory points** (VP) than the enemy when the clock runs out. Every city you hold earns VP over time. The gold number at a city's upper right shows how many; your capital earns {capital_vp}." | none | `continue` | none | VP (rail and badges); the match clock, to the end of the chapter (`clock` 600) |
-| IV.13 | your group in Ashwood is full (`charged = units`) | "Your group is fully charged again. Take **Stormcrown**, the enemy capital." | "Click on your group in Ashwood, then on Stormcrown" | `action` | a move Ashwood to Stormcrown, ordinary or planned | |
-| done | `match_ended`, winner you (the capital), or the clock runs out (won by VP) | Seal | | | | |
+| Beat | Kind | Moment | The card says | Action | Marks | Allowed | Unlocks |
+|---|---|---|---|---|---|---|---|
+| IV.1 | order | at the start | "Attack **Ashwood** with your group." | "Click on your group, then on Ashwood" | 1 the group in Fernhold; 2 Ashwood, the order arrow | an ordinary move Fernhold to Ashwood |  |
+| IV.2 | stop | the two groups have met and stand in line | "Each charge is one **shot**." | "Click anywhere to continue" | none; subject: the fight at Ashwood | none |  |
+| IV.3 | stop | the first round | "Two shots cancel each other out." | "Click anywhere to continue" | none; subject: the fight | none |  |
+| IV.4 | stop | the round in which a defender falls (the third; the second passes without text) | "A shot that meets none kills a unit." | "Click anywhere to continue" | none; subject: the fight | none |  |
+| IV.5 | stop | the own group turns back | "Your group has no charges left, so it cannot take Ashwood and turns back." | "Click anywhere to continue" | none; subject: the own group on the road | none |  |
+| IV.6 | no stop | while the group goes back and recharges | "Wait until your group is fully charged again." | none | none; subject: Fernhold and the road back | none |  |
+| IV.7 | order | the group in Fernhold is fully charged (`group_full`) | "This time, give a **planned order**: it waits and gathers bonus shots." | "Click on your group. Point at Ashwood, hold {planned_key} and turn the wheel to +3, then click" | 1 the group in Fernhold; 2 Ashwood, the planned order arrow, the bonus number | a planned move Fernhold to Ashwood | planned orders (`{planned_key}`, the wheel) |
+| IV.8 | no stop | from the first bonus shot gathered until the group sets off (`left`) | "Each bonus shot takes one charge from the warehouse." | none | none; subject: Fernhold with its warehouse and the bonus shots | none |  |
+| IV.9 | stop | the first round of the second fight | "Bonus shots fire first, so your own charges stay." | "Click anywhere to continue" | none; subject: the fight | none |  |
+| IV.10 | stop | Ashwood is taken; the VP rail and the clock appear | "Take the enemy capital and you win at once. If nobody does, the most **victory points** win, and every city you hold earns them." | "Click anywhere to continue" | the VP badges of the cities (subject also: the VP rail, the clock) | none | VP (rail and badges); the match clock, to the end of the chapter (`clock` 600) |
+| IV.11 | order | the group in Ashwood is fully charged | "Take **Stormcrown**, the enemy capital." | "Click on your group, then on Stormcrown" | 1 the group in Ashwood; 2 Stormcrown, the order arrow | a move Ashwood to Stormcrown, ordinary or planned |  |
+| done |  | `match_ended`, winner you (the capital), or the clock runs out (won by VP) | Seal |  |  |  |  |
 
-Review 5, show do not tell (owner decision 1): the three slides of the old IV.2 (the math of the attack) are gone. The
-player first attacks Ashwood head-on, the only order IV.4 allows; the group bounces, and one short card (IV.5) says
-why. The bounce is the main path now, not a failure branch: no chapter has a failure beat any more. IV.7 waits until
-the group is full again, so the plan gathers on a full group. The enemy's plan (IV.10) comes at tick 230, while the
-player's plan gathers, so its arrow is seen next to the player's own. IV.13 allows both orders on the capital (owner
-decision 2): the ordinary one takes it at once; a plan there finds Ashwood's warehouse empty (the chapter's charges
-went into the first attack, the refill and the plan), so it gathers until the clock runs out and the chapter ends as
-won by VP (the player leads 14 to 13).
+Show, do not tell (owner decision 1 of review 5): the player attacks Ashwood head-on, the only order IV.1 allows, and the
+fight itself is the lesson: three stops inside it, each on the picture it speaks of (section 7.3, `still`), then the way
+back. The bounce is the main path, not a failure branch. IV.7 waits until the group is full again, so the plan gathers on
+a full group. IV.8 is `optional`: an order with a bonus of 1 may leave before its card has come. IV.11 allows both orders
+on the capital (owner decision 2 of review 5): the ordinary one takes it at once; a plan there finds Ashwood's warehouse
+empty, so it gathers until the clock runs out and the chapter ends as won by VP (the player leads 14 to 13).
 
-Review 6: the rounds (IV.2) and no leaving a fight (IV.3) are told before the first fight, so the head-on attack shows
-them (before, they came at the second fight, IV.8 and IV.9 of review 5, after the player had already seen one). "Bonus
-shots first" is told once, by IV.8, and no card comes at the second fight. The two refills have no focus phase and no
-mark (the player knows how charges travel by now; the lit packets and the lit group were unwanted): a card without a
-pause that says to wait (IV.6, IV.12) stands until the group is full, and the next card asks for the attack.
-
-IV.11 marks Ashwood's VP badge (the laurel at the upper right of the city's edge, `laurelAt`, ui-style 93)
-besides the VP rail and the clock.
-
-#1075 (the attention review): IV opened with three Continue cards before the first order; now one. The rounds join
-the shot in IV.1 (one subject, how a fight goes), and no leaving a fight joins IV.4, read right before the player
-commits to the fight ("your other groups can still join" went: IV has no other group; V.6 and Advanced 1 show help
-arriving). IV.10 no longer pauses the player's own gathering plan: it stands from 230 while the plan gathers, marches
-and fights, until IV.11 at 469 (the enemy's arrow is on the map until Old Mill falls at 333). IV.11 drops "Ashwood is
-yours." (the capture's flood and toast say it), and IV.12 is gone: it stood 3.3 s, and IV.13 says "fully charged
-again"; after IV.11's Continue no card stands until IV.13.
+What an enemy planned order shows and hides, and that a group cannot leave a fight, left the chapter with #1092: the hints
+of any match say it at the first case (section 5). The opponent's planned order to Old Mill stays in the script: its
+arrow is on the map while the player's own plan gathers, and no card speaks of it.
 
 **Opponent script:** at tick 230 the group of Thornwick, a planned order to Old Mill with a bonus of 1. Nothing else.
 
-**Verified** (`mvp-7`; review 6): the ordinary order at tick 1: contact at Ashwood at 78, rounds 98, 118, 138,
-`fight_ended` at 138 lost (one defender dies, the group bounces home empty; IV.5 at 148, IV.6 at 148 on Continue).
-Home and full at 218 (IV.7); the plan at 219 with a bonus of 3 (IV.9): +1 at 266, 296, 326. The enemy plan at 230
-(IV.10), Old Mill taken at 333. Contact at Ashwood at 404; rounds at 424 and 444: Ashwood taken at 444, the group 3/2;
-IV.11 at 469 (the clock ends at 1069); full at 502 (IV.13: 3.3 s after the card, Q6). The card IV.1 pauses at tick 0
-and adds no tick; IV.10 (230) does not pause (#1075: the same ticks, without IV.2, IV.3 and IV.12). Ordered at 503 to
-Stormcrown: contact at 601, rounds 621 (cancel) and 641 (a kill), the capital taken at 641 and `match_ended`
-(`winner = 0`, `reason = capital`). **A plan on the capital** at 503: with a bonus of 1 it gathers at 902 and takes
-Stormcrown at 1041; with 2 or 3 it is still gathering at 1069, the clock runs out and the chapter ends at 1070
-(`reason = forfeit`, VP 14 to 13). **In War** (the stance open): the refill is slower, IV.13 at 902, the capital at 1041.
-(Review 5: the same ticks; IV.8 rounds at 404 and IV.9 no leaving at 454, the focus IV.10W 469 to 499.)
-(Before review 5: the plan first, Ashwood at 278, IV.9 at 502 after a refill of 22 s; the head-on path was the failure
-branch IV.F.)
+**Verified** (`mvp-7`): the ordinary order at tick 1: contact at Ashwood at 78 (IV.2 at 90), rounds 98 (IV.3), 118, 138
+(IV.4: one defender dies), `fight_ended` at 138 lost, the group bounces home empty (IV.5 at 158, IV.6 from 159). Home and
+full at 218 (IV.7); the plan at 219 with a bonus of 3: +1 at 266, 296, 326 (IV.8, 266 to 326). The enemy plan at 230, Old
+Mill taken at 333. Contact at Ashwood at 404; rounds at 424 (IV.9) and 444: Ashwood taken at 444, the group 3/2; IV.10 at
+469 (the clock ends at 1069); full at 502 (IV.11). Ordered at 503 to Stormcrown: contact at 601, rounds 621 (cancel) and
+641 (a kill), the capital taken at 641 and `match_ended` (`winner = 0`, `reason = capital`). **A plan on the capital** at
+503: with a bonus of 1 it gathers at 902 and takes Stormcrown at 1041; with 2 or 3 it is still gathering at 1069, the
+clock runs out and the chapter ends at 1070 (`reason = forfeit`, VP 14 to 13). **In War** (the stance open): the refill is
+slower, IV.11 at 902, the capital at 1041.
 
 ### 4.5 Chapter V: Defence (about 1 minute)
 
@@ -738,42 +700,32 @@ town (Flatford). Eastfield is a city so the group of 4 passes it (a province hol
 
 **Shown at the start:** chapter IV's without the clock (VP shown, the stance chip open; the recruit item locked).
 
-| Beat | Trigger | The card says | Action | Pause | Allowed | Unlocks |
-|---|---|---|---|---|---|---|
-| V.1 | chapter start (in turn: the mountains, Highcrag; the plains, Flatford) | "Terrain changes a fight for a defender that has a charge. In the **mountains** it gets one bonus shot; on the **plains** it loses one charge as the fight starts. The chevron at its city points up for the bonus and down for the loss." Marks: the groups of Highcrag and Flatford (their chevrons) | none | `continue` | none | terrain marks |
-| V.2 | an enemy group on a road toward Highcrag (the view) | "A bigger enemy group is coming for **Highcrag**, up in the mountains." | none | none (#1075) | none | |
-| V.3 | `fight_ended` at Highcrag, not captured, 10 ticks later | "Highcrag held against a bigger group and lost no unit: the bonus shot from the mountains cancelled one of the attacker's shots, so the attacker ran out of charges first and turned back." | none | `continue` (#1075) | none | |
-| V.4 | the enemy's planned intent to Flatford appears | "An enemy planned order is coming for **Flatford**, and a warning at the top of the screen tells you so. A **road fort** takes charges from the attackers as they cross it on their way in." Marks: the Fortify road item of Flatford (Flatford until its menu is open), the warnings | "Click on Flatford to open its menu" | `action` | fortify Flatford's road to Eastfield | the warnings at the top; road forts (`{fortify_key}`, the menu item, the marks) |
-| V.5 | Flatford's city menu opens (UI, `ui: menu`) | "Choose Fortify road, then click on the road to Eastfield." Mark: the Fortify road item | none | (as before) | as before | |
-| V.6 | your `FortifyRoad` on that road accepted | "Send Millbrook's group to Flatford, so that Flatford has more units and charges to defend with." Mark: Millbrook's group | "Click on Millbrook's group, then on Flatford" | `action` | move Millbrook to Flatford | |
-| V.7 | your `toll_taken` | "The fort took charges from the attackers. With Millbrook's group there, Flatford still has charges to fight with after the plains take one." | none | none | none | |
-| done | your `road_fort_built` on Flatford-Eastfield, and Flatford yours after a `fight_ended` at Flatford | Seal | | | | |
+| Beat | Kind | Moment | The card says | Action | Marks | Allowed | Unlocks |
+|---|---|---|---|---|---|---|---|
+| V.1 | no stop | while the enemy marches on Highcrag | "A bigger enemy group is coming for **Highcrag**." | none | none; subject: the enemy group, Highcrag and the road | none | terrain marks |
+| V.2 | stop | the first round at Highcrag | "In the **mountains**, the defender gets one bonus shot." | "Click anywhere to continue" | Highcrag | none |  |
+| V.3 | stop | the attacker has turned back | "The attackers ran out of charges first, so Highcrag held." | "Click anywhere to continue" | none; subject: Highcrag and the retreating group | none |  |
+| V.4 | order | the enemy planned order appears | "The enemy plans to attack **Flatford**. A **road fort** takes charges from attackers who cross it." | "Click on Flatford, choose Fortify road, then click on the road to Eastfield" | 1 Flatford; 2 the Fortify road item; 3 the road to Eastfield (subject also: the warnings) | fortify Flatford's road to Eastfield | the warnings at the top; road forts (`{fortify_key}`, the menu item, the marks) |
+| V.5 | order | the fort is ordered | "Now send help to Flatford." | "Click on Millbrook’s group, then on Flatford" | 1 Millbrook's group; 2 Flatford, the order arrow | move Millbrook to Flatford |  |
+| V.6 | stop | the fight at Flatford starts (the burn of the plains is the tick of contact, DEC-45, #1083) | "On the **plains**, the defender loses one charge when a fight starts." | "Click anywhere to continue" | none; subject: the fight at Flatford | none |  |
+| done |  | your `road_fort_built` on Flatford-Eastfield, and Flatford yours after a `fight_ended` at Flatford | Seal |  |  |  |  |
 
-Review 5: the terrain chevrons are shown from the chapter start and explained before the fight at Highcrag (V.1, the
-card of the old V.2 moved ahead of the march), so the player sees Highcrag's chevron point up and Flatford's down
-before anything happens; the march (V.2) comes on Continue. The road fort is told as weakening the attacker; no card
-says "toll". No failure branch: V.4 and V.6 wait for their commands, so the fort always works before the strike
-crosses it and the help always arrives (Flatford fell in round 2 when the player was late). Review 6 (P13): the fort
-is built in two steps like the barracks (V.4 why and the menu, V.5 the item and the road; before, one card asked for
-the three clicks), and V.1, V.3 and the Seal say what the terrain does (an extra shot in the mountains, a charge lost
-on the plains, DEC-45 and the terrain table of `mvp-7`: `terrain.defense_mod` +1 and -1, forest 0) instead of "help"
-and "hurt". #1075 swaps two pauses: V.2 only says what is starting, so it stands while the march runs (16 s, to V.3);
-V.3 is the one card that explains the fight just watched, and V.4 replaced it after 2.8 s, so it now waits for
-Continue.
+The terrain chevrons are shown from the start, before anything happens; what they mean is told in the fight, where the
+bonus shot of the mountains and the charge lost on the plains are seen (the terrain table of `mvp-7`:
+`terrain.defense_mod` +1 and -1, forest 0). No card says "toll". No failure branch: V.4 and V.5 wait for their commands,
+so the fort always works before the strike crosses it and the help always arrives.
 
 **Opponent script:** at tick 10 the group of Ridgeway to Highcrag (an ordinary order). At 200 the group of
 Stormcrown, a planned order to Flatford with a bonus of 1. When Flatford becomes its own, that group goes back to
 Stormcrown (never fires now).
 
-**Verified** (`mvp-7`; review 6; review 5: V.1 at the start, the march card V.2 at 10): from the start Highcrag's
-`terrain_mark` is 1 and Flatford's -1. The attack leaves Ridgeway at 10 (V.2), reaches Highcrag at 99; rounds at 119
-(the mountain bonus, `virtual_0 = 1`), 139, 159; `fight_ended` at 159 with no losses, the attacker bounces home (V.3
-at 169, waiting for Continue since #1075; V.2 no longer waits). The strike is planned at 200 (V.4: the planned intent is in the view of tick 200); the fort at 201 (V.6;
-V.5 is the client's menu beat between), works at 301; Millbrook's group sent at 202, in Flatford at 267 (4/4). The
-strike gathers its bonus at 258, pays `toll_paid` 2 charges at the fort's point at 384 (4 units: 2 started threes;
-V.7), contact at Flatford at 415, where the plains burn a defender's charge (`burned_0 = 1`, DEC-45), the fight ends at 475
-with no losses, `winner = 0`; the chapter ends at 476. (Review 6: the same ticks, the beats after V.4 renumbered.
-Before review 5: V.1 the march at 10, V.2 the terrain card at 129.)
+**Verified** (`mvp-7`): from the start Highcrag's `terrain_mark` is 1 and Flatford's -1. The attack leaves Ridgeway at 10
+(V.1), reaches Highcrag at 99; rounds at 119 (V.2; the mountain bonus, `virtual_0 = 1`), 139, 159; `fight_ended` at 159
+with no losses, the attacker bounces home (V.3 at 176). The strike is planned at 200 (V.4: the planned intent is in the
+view of tick 200); the fort at 201 (V.5), works at 301; Millbrook's group sent at 202, in Flatford at 267 (4/4). The strike
+gathers its bonus at 258, pays `toll_paid` 2 charges at the fort's point at 384 (4 units: 2 started threes), contact at
+Flatford at 415, where the plains burn a defender's charge (`burned_0 = 1`, DEC-45; V.6 at 424), the fight ends at 475
+with no losses, `winner = 0`; the chapter ends at 476.
 
 ### 4.6 Advanced 1: Group orders (about 40 s)
 
@@ -909,15 +861,15 @@ chapter starts with it. "Locked" is shown but disabled (section 4.0).
 | `terrainMode` | the terrain mode (`{terrain_key}`) and its banner | from I.7 | on | on | on | on | on |
 | `cp` | the CP gauge; every CP price (menus, tips, the order ghost) | | from II.1 | on | on | on | on |
 | `notices` | the toasts of events | | from II.1 | on | on | on | on |
-| `supply` | charges on roads; the pocket and starvation marks (from II.4, when they happen) | | from II.2 | on | on | on | on |
+| `supply` | charges on roads; the pocket and starvation marks (when they happen) | | from II.2 | on | on | on | on |
 | `warehouse` | the warehouse diamonds, the amber "waiting for charges" sign, warehouse lines in tips | | from II.3 | on | on | on | on |
 | `buildings` | building marks on cities, builds under way, the Factory and Barracks items of the city menu | | | from III.1 | on | on | on |
-| `factories` | the factory counter of the top bar | | | from III.7 | on | on | on |
-| `recruit` | the Recruit item and key, the queue marks | | | from III.4 | locked | locked | locked (A2: allowed) |
-| `stance` | the stance chip and its menu (`{stance_key}`) | | | from III.8 | on (`always`) | on (`always`) | on (`always`) |
-| `planned` | planned orders (`{planned_key}`, the wheel, the bonus pill) | | | | from IV.8 | locked | locked |
-| `vp` | the VP rail, the VP badges of cities | | | | from IV.11 | on | on |
-| `clock` | the match timer (in IV the chapter's clock) | | | | from IV.11 to the end of IV | | |
+| `factories` | the factory counter of the top bar | | | from III.6 | on | on | on |
+| `recruit` | the Recruit item and key, the queue marks | | | from III.3 | locked | locked | locked (A2: allowed) |
+| `stance` | the stance chip and its menu (`{stance_key}`) | | | from III.7 | on (`always`) | on (`always`) | on (`always`) |
+| `planned` | planned orders (`{planned_key}`, the wheel, the bonus pill) | | | | from IV.7 | locked | locked |
+| `vp` | the VP rail, the VP badges of cities | | | | from IV.10 | on | on |
+| `clock` | the match timer (in IV the chapter's clock) | | | | from IV.10 to the end of IV | | |
 | `terrainMarks` | the terrain chevrons of defenders (DEC-45) | | | | | from V.1 | on |
 | `alerts` | the warnings at the top (attacks on you, `{alert_key}`) | | | | | from V.4 | on |
 | `fort` | road forts (`{fortify_key}`, the menu item, the marks) | | | | | from V.4 | locked |
@@ -944,8 +896,8 @@ match** (queue, invite, lobby, bot, the first match); a tutorial chapter shows n
 (kept in the progress, 7.8), never pauses the match, goes away by itself after 12 s or by its close button, and "Turn
 off hints" is one click on every hint. One card at a time: of two cases at once the more urgent shows, and the other
 waits for its next case; so does a case that comes while a card stands. Without the account's progress (it did not
-load) no hint shows. The look is the chapter card (Leader) without the step lozenges. The first match is still a
-normal bot match (`@easy`, `narrows`, unrated, one pause, the full HUD, no locks).
+load) no hint shows. The look is the chapter card (Leader) without the step lozenges, and its place is found by the
+rule of the chapter card (section 8.1). The first match is still a normal bot match (`@easy`, `narrows`, unrated, one pause, the full HUD, no locks).
 
 The hints, the most urgent first:
 
@@ -954,7 +906,7 @@ The hints, the most urgent first:
 | H6 | No way back | the player gives an order to a group a fight holds (DEC-40), which the client does not send: a click on a place, `X`, a group order | "A group in a **fight** cannot leave it. You can send it help." | the fight |
 | H8 | Cut off | the first own `starvation` event (DEC-43, item H) | "**{node}** is cut off from your capital and loses charges, first from its **warehouse**, then from its units." | that node |
 | H2 | Over its capacity | the first own node with `attrition_in` set | "**{node}** holds more units than it has room for, so it is losing them one by one. Move some out." | that node |
-| H7 | Enemy planned order | the first enemy planned order in the view | "This arrow is an enemy **planned order**. You see its target, but its bonus shots only when the fight starts. An ordinary order shows no arrow." | its target |
+| H7 | Enemy planned order | the first enemy planned order in the view | "This arrow is an enemy **planned order**. You see its target, but its bonus shots only when the fight starts. An ordinary order shows no arrow." | the arrow; the ring at its target |
 | H4 | Strike together | Advanced 1 not done, and an own group joins a fight that already had a round | "Your groups arrived one by one. A **group order** brings them in together (Advanced I)." Key line: "Shift-click to select several" | the arena |
 | H3 | Full warehouses / CP at their limit | the first own `charge_burned` or `cp_burned` | Charges: "Your warehouses are full, so new charges are lost. Spend some on buildings or planned orders, or switch to **War**, which makes fewer." CP: "Your CP are at their limit, so new ones are lost. Spend them on orders, or switch to **Economy**, which makes fewer." | the stance chip; the CP gauge for CP |
 | H9 | New recruits | the first own `recruited` event | "A new recruit has no **charge** yet and takes one from the **warehouse** of its city." | that city |
@@ -1057,28 +1009,45 @@ as it is in the code:
 
 ```json
 {
-  "id": "units", "road": "main", "number": 1, "map": "tut-move",
+  "id": "units",
+  "road": "main",
+  "number": 1,
+  "map": "tut-move",
   "cp_start": "cap",
   "ui": [],
   "opponent": [],
   "beats": [
     {"id": "1", "on": {"start": true}, "pause": "action",
-     "allow": [{"move": {"from": "Highhold", "to": "Ashford", "planned": false}}], "mark": [{"group": "Highhold"}]},
-    {"id": "2", "on": {"ui": "select", "group": "Highhold"}, "mark": [{"node": "Ashford"}]},
-    {"id": "4", "on": {"event": "node_captured", "node": "Ashford", "by": "you"}, "pause": "continue",
-     "allow": [], "mark": [{"group": "Ashford"}]},
-    {"id": "5", "on": {"continued": "4"}, "pause": "action",
-     "allow": [{"move": {"from": "Ashford", "to": "Elmstead", "planned": false}, "max": 2},
-               {"cancel_order": {}, "max": 1}],
-     "mark": [{"node": "Elmstead"}]},
-    {"id": "6", "on": {"event": "node_captured", "node": "Elmstead", "by": "you"}, "pause": "continue",
-     "allow": [], "mark": [{"node": "Kestrel"}]},
+     "allow": [{"move": {"from": "Highhold", "to": "Ashford", "planned": false}}],
+     "mark": [{"group": "Highhold"}],
+     "subject": [{"node": "Highhold"}, {"order": ["Highhold", "Ashford"]}, {"node": "Ashford"}]},
+    {"id": "2", "on": {"ui": "select", "group": "Highhold"},
+     "mark": [{"node": "Ashford"}, {"order": ["Highhold", "Ashford"]}],
+     "subject": [{"node": "Highhold"}]},
+    {"id": "3", "on": {"event": "node_captured", "node": "Ashford", "by": "you", "after": 12}, "pause": "continue",
+     "allow": [],
+     "subject": [{"group": "Ashford"}, {"node": "Ashford"}]},
+    {"id": "4", "on": {"continued": "3"}, "pause": "action",
+     "allow": [{"move": {"from": "Ashford", "to": "Elmstead", "planned": false}, "max": 2}, {"cancel_order": {}, "max": 1}],
+     "mark": [{"group": "Ashford", "click": 1}, {"node": "Elmstead", "click": 2}, {"order": ["Ashford", "Elmstead"], "click": 2}]},
+    {"id": "5", "on": {"event": "node_captured", "node": "Elmstead", "by": "you", "after": 12}, "pause": "continue",
+     "allow": [],
+     "mark": [{"node": "Ashford"}, {"node": "Kestrel"}, {"node": "Brackenfold"}],
+     "subject": [{"node": "Elmstead"}]},
+    {"id": "6", "on": {"continued": "5"}, "pause": "continue", "allow": [],
+     "mark": [{"node": "Kestrel"}, {"node": "Brackenfold"}],
+     "subject": [{"node": "Elmstead"}]},
     {"id": "7", "on": {"continued": "6"}, "pause": "action", "ui": ["terrainMode"],
      "allow": [{"move": {"from": "Elmstead", "to": "Fordham", "planned": false}}],
-     "turns": [{"word": "plains", "nodes": ["Ashford", "Fordham", "Kestrel"]},
+     "areas": [{"word": "plains", "nodes": ["Ashford", "Fordham", "Kestrel"]},
                {"word": "forest", "nodes": ["Elmstead", "Reedwick", "Thornby"]},
                {"word": "mountains", "nodes": ["Highhold", "Brackenfold", "Stormcrown"]}],
-     "mark": [{"node": "Fordham"}]}
+     "mark": [{"group": "Elmstead", "click": 1}, {"node": "Fordham", "click": 2},
+              {"order": ["Elmstead", "Ashford"], "click": 2}, {"order": ["Ashford", "Fordham"], "click": 2}]},
+    {"id": "8", "on": {"event": "node_captured", "node": "Fordham", "by": "you", "after": 12}, "pause": "continue",
+     "allow": [],
+     "mark": [{"node": "Kestrel"}],
+     "subject": [{"node": "Fordham"}]}
   ],
   "fails": [],
   "goal": {"all": [{"view": {"own": "Ashford"}}, {"view": {"own": "Elmstead"}}, {"view": {"own": "Fordham"}}]}
@@ -1102,29 +1071,39 @@ as it is in the code:
   `build_factory`, `build_barracks`, `recruit`, `set_stance`, `fortify_road`, `group_move`, `set_rally_point`) and its
   places by name (`from` the group's node, `to`, `node`, `toward` the road's other end, `groups` by their nodes,
   `stance`, `planned`: `true`, `false` or absent for either; an absent field matches any); `max` bounds how often the
-  pattern is accepted while the beat lasts. Every `move` of the chapters is `"planned": false` except IV.7 and IV.9's
-  trigger (planned) and IV.13 (either; review 5; the ids of review 6). `forfeit` (leaving) is always allowed. A beat without `allow` keeps the one before it
+  pattern is accepted while the beat lasts. Every `move` of chapters I to V is `"planned": false` except IV.7 (planned)
+  and IV.11 (either). `forfeit` (leaving) is always allowed. A beat without `allow` keeps the one before it
   with its counts (a UI beat must not have one; A2.3 keeps A2.2's); `[]` allows nothing. Split, merge, releasing a plan,
   cancelling a recruit and the leaf shift have no pattern: never allowed in a chapter.
 - **`pause`**: `"continue"`, `"action"` or absent (section 4.0). A UI beat must not pause (the server does not see it).
-- **`turns`** (optional, client only): the marks in turn of section 4.0, groups of places with the word of the card each
-  one lights (review 4: the areas of those places flash). **`slides`** (optional, client only): the number of slides of the card (IV.2: 3); the texts are the keys
-  `tutorial.<chapter>.<beat>.<n>`. **`with_goal`** (client only): the beat fires with the goal (A1.5): the client keeps
-  its card with Continue before the Seal. **`optional`**: the beat after it may begin first, and this one is then passed
-  over (IV.5, see the failure path of section 4.4).
-- **`clock`** (review 5, IV.11): the chapter's clock starts with this beat and runs out that many ticks after the beat
+- **`until`**, **`lasts`** (#1092): the own end of a text beside the running game: a trigger (an event, an accepted order,
+  a view fact; no `after`), a number of ticks, or the first of both. The text goes, the beat stays the current one with its
+  locks and its HUD until the next begins (`TutorialMsg.ended`).
+- **`still`** (client only, with `pause = "continue"`): the picture runs on so many ticks past the stop and then holds, so
+  the shot the card speaks of is in view (the stops inside a fight: IV.3, IV.4, IV.9, V.2). Absent: whatever is under way
+  is played to its end.
+- **`areas`** (optional, client only): the terrains the card speaks of, each with the word of the card and its places
+  (I.7), outlined and named all at once. **`subject`** (optional, client only): what the card is about without a mark on
+  it, written like the marks; the card never covers it (section 8.1), and the leader points at the first one when the card
+  has no mark. **`with_goal`** (client only): the beat fires with the goal (A1.5): the client keeps
+  its card as a stop before the Seal. **`optional`**: the beat after it may begin first, and this one is then passed
+  over (IV.8).
+- **`clock`** (review 5; IV.10): the chapter's clock starts with this beat and runs out that many ticks after the beat
   began; the chapter is then done, won by VP, unless its goal came first. At most one beat of a chapter has one.
 - **`focus`** (review 4, P5): a focus beat, `<n>W` after beat `n`: no card, no text, no step lozenge, no pause, no
   `allow` of its own; for that many ticks its marks light the places, roads and warehouse rows where charges are made
   and carried over a dimmed map (a `hud` mark outlines the HUD piece). The beat after it begins when its trigger has
   fired and the focus is over. **`acts`** (client only, default 1): the orders of the beat's `allow` the card asks for;
   once that many stand (a cancel takes one back) the card goes.
-- **`mark`**: the Compass marks of the beat, each one of: `{"node": X}` (with `"ring": true` the wide ring of capacity
+- **`mark`**: the marks of the beat, each with an optional `click` (1 to 3, #1092: in an order of several clicks the mark is
+  lit while that click is the next one; absent: all the time) and one of: `{"node": X}` (with `"ring": true` the wide ring of capacity
   and fights), `{"group": X}` (the own group standing in X), `{"road": [A, B]}`, `{"hud": "cp" | "stance" | "vp" |
   "clock" | "alerts" | "factories"}`, `{"menu": "factory" | "barracks" | "recruit" | "fortify" | "rally", "at": X}` (the
-  item of X's menu), `{"vp_badge": X}`, `{"enemy": X}` (review 5: the enemy figure seen on a road that touches X, the fact of
-`enemy_road`, followed as it walks: II.4); and since review 4 (P3) the element of a place, lit itself:
-  `{"capacity": X}` (the figure of its room), `{"warehouse": X}` (its warehouse row), `{"count": X}` (the
+  item of X's menu), `{"stance": S}` (the item of the stance menu), `{"vp_badge": X}`, `{"order": [A, B]}` (the road from A to
+  B, ruled, with an arrow: the way of the order asked for, or the road to click), `{"bonus": X}` (the bonus number over the
+  target of a planned order), `{"fight": X}` (the line-up of the fight at X), `{"recruit": X}` (the units being recruited there), `{"enemy": X}` (review 5: the enemy figure seen on a road that touches X, the fact of
+`enemy_road`, followed as it walks: II.5); and since review 4 (P3) the element of a place, lit itself:
+  `{"capacity": X}` (the figure of its room), `{"warehouse": X}` (its warehouse row), `{"warning": X}` (the amber sign in that row), `{"count": X}` (the
   number or range under the group there).
 - **`on`** (triggers), exactly one kind: `start`; `event` with its filters (`node`, `to` the `to_node`, `edge` by its two
   ends, `by` and `winner` as `you` or `enemy`, `where` exact fields, `min` integer fields at least, `group_of` "the
@@ -1132,9 +1111,9 @@ as it is in the code:
   pattern as in `allow`, its places as they were when it was sent); `view`, one fact of the own view: `own` (the node is
   yours), `starving` (`starve_in` set), `warehouse_full` (A3.4), `group_full` (an own group stands in the own node, every
   unit charged), `enemy_road` (an enemy group seen on a road touching the node: the view says where a figure is, never
-  where it goes), `enemy_plan` (an enemy planned intent targets the node); `continued` (Continue on that beat); `any` (the first of several that fires: A3.3's `packet_lost` or Lowfield taken by the enemy; IV.7's
-  round with a loss on either side); `ui` (client only: `select` of a group, `group` the node it stands in or absent for
-  any; or, since review 5, `menu` with `node`: the city menu of that node opens, III.2). **`after`** (review 4, P1) on any trigger the server fires (not `start`, `ui`, an inner trigger of `any` or a
+  where it goes), `enemy_plan` (an enemy planned intent targets the node), `left` (no own group
+  stands in the node: a planned order has set off, #1092); `continued` (Continue on that beat); `any` (the first of several that fires: A3.3's `packet_lost` or Lowfield taken by the enemy); `ui` (client only: `select` of a group, `group` the node it stands in or absent for
+  any). **`after`** (review 4, P1) on any trigger the server fires (not `start`, `ui`, an inner trigger of `any` or a
   goal condition): the beat begins that many ticks after its trigger fired.
 - **`goal`**: `{"all": [...]}`, every condition at once; an `event` condition holds once its event came (`since` a beat,
   `count` times), a `view` condition while it is
@@ -1174,14 +1153,13 @@ disagree).
   beat; the main beats go on after it.
 - **Waits** (review 4, #1047). A beat whose trigger fired before its time (`after`, a focus beat not over, a beat armed
   before it) is armed with the tick it begins; the beats after it go on being tried in order and are armed in turn,
-  so each begins when its time has come and the beat before it has been continued (the failure path of IV: IV.7 and
-  IV.8 both fire at 442; IV.7 begins at 452, IV.8 at 467 after IV.7's Continue). An armed beat holds the goal back, so
-  its card shows before the result (A1.5). A failure beat with `after` begins that many ticks after its trigger. An `action` card's pause ends
+  so each begins when its time has come and the beat before it has been continued. An armed beat and a stop that is up
+  hold the goal back, so their cards show before the result (A1.5; I.8, #1092). A failure beat with `after` begins that many ticks after its trigger. An `action` card's pause ends
   when the server admits a command of its `allow` (in `submit`); if the simulation then rejects it, the card waits
   again.
-- **The client** gets the beat in a new server message `tutorial` (`{chapter, beat, paused, used, done, tick,
+- **The client** gets the beat in a new server message `tutorial` (`{chapter, beat, ended, paused, used, done, tick,
   clock_end, by_clock}`: `clock_end` (review 5) is the tick the chapter's clock runs out, `by_clock` that it ran out; `beat`
-  is `null` before the first one, `used` counts the accepted commands of each `allow` entry against its
+  is `null` before the first one, `ended` (#1092) that the text of the beat had its own end, `used` counts the accepted commands of each `allow` entry against its
   `max`, `done` says the goal holds, `tick` (review 4) is the tick the beat began; sent on every change, after the
   tick's acks and events, and after `welcome`); it shows that beat's card, mark, `ui` and `allow`, the card once its
   map has drawn `tick`. Only the UI beats (a selection) are walked by the client itself, between two
@@ -1233,11 +1211,11 @@ disagree).
   "Chapters", the detail with Start, "First match" and "Rules"; the menu icons of `hud/icons.ts`); the stone and the
   rule frame of ui-style 69.
 - **In a chapter:** the match screen as it is, without the start banner (`hud/StartBanner.svelte`: beat 1 replaces
-  it), plus a `TutorialCoach` (HTML over the map): the Leader card with Continue on a `continue` beat (no "Paused"
-  plate since review 5). The Compass mark of a place on the map is drawn by PixiJS in the effects layer (a baked
+  it), plus a `TutorialCoach` (HTML over the map): the Leader card, on a `continue` beat with the line "Click anywhere to
+  continue" (#1092; no "Paused" plate since review 5). The Compass mark of a place on the map is drawn by PixiJS in the effects layer (a baked
   sprite, `render/bake.ts`, one texture; the compass points turn once), the card and its leader are HTML (`AGENTS.md`
   7.2). A mark on the HUD (the CP gauge, the VP rail, the stance chip) is an HTML outline. The exit dialog reads "Leave
-  the chapter". Continue sends `resume`.
+  the chapter". The click of a stop sends `resume`.
 - **Gating** (`tutorial/gate.ts`, plain TypeScript): the set of `ui` flags of the current beat (the chapter's start
   set, plus the beats' `ui`, minus their `hide`). The HUD reads it from the coach state (`$state.raw`, replaced on a
   beat change only): `TopBar` hides the CP gauge, the factory counter, the stance chip, the VP rail and the clock by
@@ -1253,10 +1231,10 @@ disagree).
   not allowed pulses the card's action line.
 - **All strings** through `t()`, keys `tutorial.*`; every rule number of the reference from `ruleset_public` (formatted
   by the existing `hud/format.ts`), every key from the player's bindings (`keyLabel`).
-- **Hints of the first match:** `hud/HintCoach.svelte` fed by the event stream and the view (section 5), on only in the
+- **Hints of the first match:** `hud/HintCard.svelte` fed by the event stream and the view (section 5), on only in the
   match the tutorial started (a flag of the session); the gate is "everything" there.
 - Reduced motion: the compass points do not turn and the glow does not breathe; the card appears without the burin
-  stroke; marks in turn (I.7) show at once with their labels; a seal on Charter is pressed without the stamp.
+  stroke; a seal on Charter is pressed without the stamp.
 
 ### 7.8 Progress
 
@@ -1594,6 +1572,33 @@ The owner's decisions of section 1, "Attention review".
 - **Every chapter was played to its end in a headless browser** against an agents' stack; the walkthrough page is not
   regenerated.
 
+### 7.19 The rewrite of chapters I to V as built (#1092)
+
+The texts, the moments and the marks of the owner's decision of 2026-12-29 are the tables of sections 4.1 to 4.5; the
+Advanced chapters keep their texts and take over the card, its place and the click that goes on.
+
+- **Chapter files:** the beats of I to V are numbered through (8, 6, 7, 11, 6). New in the format: `subject`, `areas`,
+  `until`, `lasts`, `still`, the marks `order`, `stance`, `warning`, `bonus`, `fight`, `recruit`, the `click` of a mark and
+  the view fact `left`; gone: `turns`, `slides` and the UI trigger `menu`. `TutorialMsg.ended` says that a text had its own
+  end. `PROTOCOL_VERSION` was raised. No rule, map or script of an opponent changed, so the ticks of the simulation are
+  those of before.
+- **Server** (`gow_server.tutorial`): the end of a text (`until`, `lasts`), and a chapter does not end while a stop is up:
+  I.8 comes in the moment the last goal holds.
+- **Clicks of an order.** The mark of an order goes on with the player: the group, then the place; the city, then the item
+  of its menu, then the road. The coach counts them from the selection and the open menu, so a step back (a menu closed, a
+  selection dropped) lights the click before again; I.2 goes back to I.1 when the group is let go and no order came of it.
+- **A stop in a fight** (`net/snapshotBuffer.ts`, `hold`, `runOn`): the map plays on to the tick of the stop and `still`
+  ticks past it, then holds. The shot of the round is on its way or has just struck while the text stands, and goes on
+  from there with the click.
+- **A click anywhere** (`hud/TutorialCoach.svelte`): press, release and click are taken before the map and the interface
+  see them; so are Enter and Space. The line of the card is a real button for a reading aid.
+- **The place of the cards:** section 8.1. The hint card of a match is placed by the same code.
+- **The rings of the Compass** lie under the places and their names (the bottom of the `groups` layer), so a ring never
+  cuts a name.
+- **Tests:** `test_tutorial_chapters.py` plays I to V and compares every moment with the event or the state the tables name,
+  never with a number of ticks; `cards.spec.ts` checks the place of every card (section 8.1).
+
+
 ---
 
 ## 8. The look [accepted 2026-11-13]
@@ -1608,7 +1613,7 @@ piece and per moment; the state is in the address (`#el=card&m=IV.5`).
 
 | Piece | Chosen | Round 1 alternatives (dropped) |
 |---|---|---|
-| Hint card of a chapter | **Leader**: a plate tied to its place by a ruled leader, the chapter and its step lozenges in the head, the action under a rule; Continue at its foot on a `continue` beat | Tablet, Banner |
+| Hint card of a chapter | **Leader**: a plate tied to its place by a ruled leader, the chapter and its step lozenges in the head, the action under a rule; "Click anywhere to continue" as the last line of a stop (#1092) | Tablet, Banner |
 | Goal mark on the map | **Compass**: a double ring, the four compass points turn once and stop; on a road two rails and a chevron (since review 5 only for the first match's hints: a chapter's road lights its moving charges, 7.14); on the HUD an outline with corner lozenges | Lantern, Burin |
 | Chapter intro | **Sheet**: a stone sheet on the blurred main screen, the goal list and a crop of the chapter map with the goals ringed; no row of chapters (round 5) | Plinth |
 | Chapter result | **Seal**: a stone window over the chapter's last moment, the seal (a lozenge with the chapter numeral), ~~three lessons~~ (removed by #1075), two buttons: All chapters (primary) and Replay chapter (secondary; round 4) | Page |
@@ -1636,6 +1641,44 @@ with the gating of section 4.9 (hidden pieces hidden, locked controls in the loc
 committed); the hint frames are a `narrows` match of a bot against `smart_turtle@easy`; the frames are WebP
 (`assets/tutorial-walk/`). The cards are placed where they cover no place and no name. The walkthrough follows this
 document; where they differ, this document is right and the page is fixed.
+
+### 8.1 Where a card stands (#1092)
+
+The owner's criterion: **the text windows must not cover the interface.** One rule for the chapter cards and the hints of
+a match (`tutorial/cardPlace.ts`, `cardPlacer.ts`, `cardScene.ts`, `cardPlaceState.svelte.ts`).
+
+**Never covered**, at any step, at any size of the window, also after the camera moved, a menu opened, a notice or a
+fight came in under a standing card:
+
+- the interface: the top bar, every panel, the banner, the warnings, the notices with room for the next one, the signs at
+  the edge of the screen, the band of the own capital in danger (ui-style, #1089), the renderer's plate;
+- an open menu of a city, a group or the stance;
+- what the player must click: every click of the order, not only the next one;
+- what the text is about (`mark`, `subject`, `areas`): the place with its helmet, name, badges, warehouse row and
+  recruiting stack, the road, the arrow of a planned order, the enemy group on the road, the terrain labels;
+- every fight on the map with its line-ups and the groups that wait before it.
+
+The card is always whole inside the window.
+
+**What gives way**, in this order, when there is little room:
+
+1. the closeness: the card may stand further off, the leader still points at its target;
+2. the places and roads the text does not name may be covered (as few of them as can be);
+3. the card takes another shape (wider and lower, or narrower): 340, 268, 460 or 620 px; the type never gets smaller;
+4. while the match stands still and the camera shows the whole map, the camera draws the map up from the lower edge;
+5. the card goes to a strip along the lower edge, and the view of the map shrinks by the strip.
+
+Room is also kept for the menu the next click will open, as long as some shape of the card has a spot beside it.
+
+**A card is still.** A good place that stands is worth more than the best one: a card moves only when something it must not
+cover has been under it for 150 ms. It looks for a place once the map has come to rest. The room made by steps 4 and 5
+stays until no card shows, so the map does not jump between two cards.
+
+**The check** is automatic: `e2e/tests/cards.spec.ts` plays every chapter through by its cards and at every step compares
+the rectangle of the card with those of the interface, of everything the beat marks or is about, and of the fights, at
+960 x 600, 1280 x 720 and 1920 x 1080 px. The rectangles of the map come from the page (`window.cardRects`,
+`tutorial/cardRects.ts`); the list of what counts as interface is the test's own.
+
 
 ---
 

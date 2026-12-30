@@ -18,25 +18,14 @@ export class TutorialSource implements RenderSource {
   readonly #session: RenderSource;
   readonly #coach: TutorialCoach;
   readonly #map: MapFile;
-  /** The node whose city menu is open now, or null (a menu mark then marks the item, not the place). */
-  readonly #menuAt: () => number | null;
   readonly #gate = new FrameGate();
   #marks: CoachMarks | null = null;
   #marksKey = '';
-  /** The page of the card the marks were made for, and when it showed. */
-  #turn = -1;
-  #turnSince = 0;
 
-  constructor(
-    session: RenderSource,
-    coach: TutorialCoach,
-    map: MapFile,
-    menuAt: () => number | null = () => null,
-  ) {
+  constructor(session: RenderSource, coach: TutorialCoach, map: MapFile) {
     this.#session = session;
     this.#coach = coach;
     this.#map = map;
-    this.#menuAt = menuAt;
   }
 
   get rules(): RenderSource['rules'] {
@@ -75,27 +64,21 @@ export class TutorialSource implements RenderSource {
     // The result (Seal) stands over the last frame: no marks under it; a card that went (the
     // player did what it asks) takes its marks with it.
     if (marks === null || this.#coach.sealed) return null;
-    const menuAt = this.#menuAt();
-    const page = this.#coach.slide;
-    const key = `${String(view.seq)}:${String(menuAt)}:${String(page)}`;
+    const key = `${String(view.seq)}:${String(card?.click ?? 0)}`;
     if (key === this.#marksKey) return this.#marks;
-    const sameCard = this.#marks !== null && this.#marks.seq === view.seq;
-    // A new page of the marks in turn (P9) flashes its terrain from now.
-    if (!sameCard || page !== this.#turn) {
-      this.#turn = page;
-      this.#turnSince = performance.now();
-    }
     this.#marksKey = key;
     const id = (name: string | null | undefined): number | undefined =>
       name === null || name === undefined ? undefined : nodeNamed(this.#map, name);
     const nodes: { id: number; ring: boolean }[] = [];
     const groupsAt: number[] = [];
     const charges: (readonly [number, number])[] = [];
+    const roads: (readonly [number, number])[] = [];
     const enemies: number[] = [];
     const vpBadges: number[] = [];
     const capacities: number[] = [];
     const warehouses: number[] = [];
     const counts: number[] = [];
+    const warnings: number[] = [];
     const add = (into: number[], name: string | null | undefined): void => {
       const node = id(name);
       if (node !== undefined) into.push(node);
@@ -109,40 +92,40 @@ export class TutorialSource implements RenderSource {
       add(capacities, mark.capacity);
       add(warehouses, mark.warehouse);
       add(counts, mark.count);
-      // A road: the charges moving on it are lit, not the road (review 5, P8).
-      if (mark.road != null) {
-        const a = id(mark.road[0]);
-        const b = id(mark.road[1]);
-        if (a !== undefined && b !== undefined) charges.push([a, b]);
+      add(warnings, mark.warning);
+      // A road: the charges moving on it are lit, not the road (review 5, P8). An order: its way.
+      for (const [pair, into] of [
+        [mark.road, charges],
+        [mark.order, roads],
+      ] as const) {
+        const a = id(pair?.[0]);
+        const b = id(pair?.[1]);
+        if (a !== undefined && b !== undefined) into.push([a, b]);
       }
-      // A menu item: the place until its menu is open, then the HTML marks the item itself.
-      const at = id(mark.at);
-      if (mark.menu != null && at !== undefined && menuAt !== at)
-        nodes.push({ id: at, ring: false });
+      // A menu item is marked in the HTML (`TutorialCoach.svelte`).
     }
-    const turns =
-      card?.turns?.map((turn) => ({
-        label: TERRAINS.some((x) => x === turn.word)
-          ? t(`terrain.${turn.word as Terrain}`)
-          : turn.word,
-        nodes: turn.nodes.map((name) => id(name)).filter((n): n is number => n !== undefined),
-      })) ?? null;
+    const areas = (card?.areas ?? []).map((area) => ({
+      label: TERRAINS.some((x) => x === area.word)
+        ? t(`terrain.${area.word as Terrain}`)
+        : area.word,
+      nodes: area.nodes.map((name) => id(name)).filter((n): n is number => n !== undefined),
+    }));
     this.#marks = {
       seq: view.seq,
-      // A menu opening keeps the card's motion where it is.
-      since: sameCard && this.#marks !== null ? this.#marks.since : performance.now(),
+      // The next click lights another thing: its motion begins then.
+      since: performance.now(),
       nodes,
       groupsAt,
       enemies,
-      roads: [],
+      roads,
       charges,
       vpBadges,
       capacities,
       warehouses,
       counts,
-      turns,
-      turn: page,
-      turnSince: this.#turnSince,
+      warnings,
+      bonus: marks.some((mark) => mark.bonus != null),
+      areas,
       focus: card === null,
     };
     return this.#marks;

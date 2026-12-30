@@ -54,6 +54,14 @@ interface Flight {
 
 const flat = (points: readonly Point[]): number[] => points.flatMap((p) => [p.x, p.y]);
 
+/** A ribbon on the map: the place it points at, the line along its middle and its width. */
+export interface DrawnArrow {
+  readonly own: boolean;
+  readonly target: number;
+  readonly axis: readonly Point[];
+  readonly body: number;
+}
+
 /**
  * What the players intend, on the map, in the Engraved style (#851, part 3 of #829; ui-style 53 to
  * 55, mockup `in-game-style-r5.html`, Combined view):
@@ -89,6 +97,8 @@ export class IntentView {
   private readonly ownHatch = new HatchTile(RIBBON_ENGRAVED.own);
   private readonly enemyHatch = new HatchTile(RIBBON_ENGRAVED.enemy);
   private bonusUsed = 0;
+  /** The ribbons drawn this frame (`arrows`). */
+  private drawn: DrawnArrow[] = [];
   private resolution = 1;
   private deviceResolution = 1;
   private cameraScale = 1;
@@ -175,6 +185,7 @@ export class IntentView {
     this.rings.clear();
     this.flights.clear();
     this.bonusUsed = 0;
+    this.drawn = [];
     const gathering = new Set<string>();
     for (const intent of intents) {
       if (intent.target === null) continue;
@@ -199,6 +210,11 @@ export class IntentView {
       const pill = this.bonusPills[i];
       if (pill !== undefined) pill.view.visible = false;
     }
+  }
+
+  /** The ribbons of the planned orders of both sides, as they are drawn now (world units). */
+  arrows(): readonly DrawnArrow[] {
+    return this.drawn;
   }
 
   /** The places a tutorial card rings now and how far each Compass reaches (world units). */
@@ -264,6 +280,7 @@ export class IntentView {
     );
     if (shape === null) return null;
     const { axis, ribbon, bend, body } = shape;
+    this.drawn.push({ own, target: intent.target, axis, body });
     const color = ownerColor(this.colours, intent.owner);
     // DEC-41, item 10: an own plan that gathers its bonus fills as the bonus grows (the server's
     // `bonus` of the requested `plan`), eased step by step.

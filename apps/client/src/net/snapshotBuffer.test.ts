@@ -192,10 +192,10 @@ describe('SnapshotBuffer', () => {
     for (const tick of [100, 101, 102]) buffer.push(moving(tick));
     buffer.sample();
     // A chapter waits at a card: no snapshot comes, the map reaches the card's tick.
-    buffer.held = true;
+    buffer.hold(true);
     vi.advanceTimersByTime(10_000);
     expect(buffer.sample()?.base.tick).toBe(102);
-    buffer.held = false;
+    buffer.hold(false);
     buffer.push(moving(103));
     vi.advanceTimersByTime(100);
     expect(buffer.sample()?.tick).toBe(102);
@@ -205,6 +205,20 @@ describe('SnapshotBuffer', () => {
     buffer.push(moving(105));
     vi.advanceTimersByTime(100);
     expect(buffer.sample()?.tick).toBe(104);
+  });
+
+  it('stands still where a stop says, with the shot of its round in the air (#1092)', () => {
+    const buffer = new SnapshotBuffer({ delayTicks: 2 });
+    for (const tick of [100, 101, 102]) buffer.push(moving(tick));
+    buffer.sample();
+    buffer.hold(true, 3);
+    vi.advanceTimersByTime(10_000);
+    // The world stands at its last tick, the picture of the round ran on by 3 ticks and no more.
+    const stopped = buffer.sample();
+    expect(stopped?.tick).toBe(102);
+    expect(stopped?.over).toBe(3);
+    vi.advanceTimersByTime(10_000);
+    expect(buffer.sample()?.over).toBe(3);
   });
 
   it('jumps into the window after a long pause of rendering', () => {

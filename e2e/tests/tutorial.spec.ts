@@ -15,9 +15,18 @@ async function shot(page: Page, name: string, settle = 900): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
-/** The card on screen says `text`. */
+/** The card on screen says `text`; it has its place, so it is to be seen. */
 async function card(page: Page, text: string | RegExp, timeout = 30_000): Promise<void> {
-  await expect(page.locator('.coach .plate')).toContainText(text, { timeout });
+  await expect(page.locator('.coach .plate.placed')).toContainText(text, { timeout });
+}
+
+/** The card on screen is a stop: the game goes on with a click (its line is the button). */
+async function goOn(page: Page): Promise<void> {
+  const line = page.getByRole('button', { name: 'Click anywhere to continue' });
+  await expect(line).toBeVisible();
+  // A click right after the card came is taken for one meant for something else.
+  await page.waitForTimeout(400);
+  await line.click();
 }
 
 /** The group standing in `from` to `to`: select it, then click the place. */
@@ -70,9 +79,9 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   await expect(page.locator('[data-coach="clock"]')).toHaveCount(0);
   await shot(page, '03-card-compass');
 
-  // I.1 -> I.2 (a selection) -> the march to Ashford, no card on the way (#1075) -> I.4 (Continue).
+  // I.1 -> I.2 (a selection) -> the march to Ashford, no card on the way -> I.3, a stop.
   await player.clickNode(map, 0);
-  await card(page, 'To march');
+  await card(page, 'Send it to Ashford');
   await shot(page, '04-card-selected');
   // A click on a place the beat does not allow does nothing: the group stays selected.
   const reedwick = map.nodes.find((n) => n.name === 'Reedwick');
@@ -82,33 +91,41 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   const ashford = map.nodes.find((n) => n.name === 'Ashford');
   if (ashford === undefined) throw new Error('Ashford');
   await player.clickNode(map, ashford.id);
-  await card(page, 'Each unit carries one charge');
+  await card(page, 'Taking a place costs one charge');
   await shot(page, '05-card-continue');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await card(page, 'Next, take Elmstead');
+  // A click on the own group goes on and selects nothing (#1092): a stop takes the click whole.
+  await page.waitForTimeout(400);
+  await player.clickNode(map, ashford.id);
+  await card(page, 'Now take the city of Elmstead');
+  await expect(page.locator('.hud')).not.toHaveAttribute('data-selection', /^group:/);
+  // The order is taken back on the way, and the card comes back with it.
   await march(player, map, 'Ashford', 'Elmstead');
+  await expect(page.locator('.coach .plate')).toHaveCount(0);
+  await page.keyboard.press('x');
+  await card(page, 'Now take the city of Elmstead');
+  await expect(async () => {
+    await march(player, map, 'Ashford', 'Elmstead');
+    await expect(page.locator('.coach .plate')).toHaveCount(0, { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await card(page, 'You see only the places next to your group');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await card(page, 'Terrain sets how fast');
-  // The marks in turn: a page a terrain, turned by the player (review 5, P9); the action line
-  // comes with the last one.
-  const plate = page.locator('.coach .plate');
-  await expect(plate).toContainText('1 of 3');
-  await expect(plate).not.toContainText('Click on your group, then on Fordham');
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(plate).toContainText('2 of 3');
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(plate).toContainText('3 of 3');
-  await expect(plate).toContainText('Click on your group, then on Fordham');
-  await shot(page, '06-card-turns');
+  // The keyboard goes on too.
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Enter');
+  await card(page, 'From a forest, you see only a range');
+  await goOn(page);
+  await card(page, 'Plains are fast to cross');
+  await expect(page.locator('.coach .plate')).toContainText('Click on your group, then on Fordham');
+  await shot(page, '06-card-areas');
 
   // A reload in the middle of the chapter returns to it, at its card.
   await page.reload();
   await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', /^\d+$/, {
     timeout: 60_000,
   });
-  await card(page, 'Terrain sets how fast');
+  await card(page, 'Plains are fast to cross');
   await march(player, map, 'Elmstead', 'Fordham');
+  await card(page, 'From the plains, you see exactly', 60_000);
+  await goOn(page);
 
   // The goal: the result (Seal) over the last frame, the result and two buttons, no lessons (#1075).
   const seal = page.getByRole('dialog').filter({ hasText: 'Complete' });
@@ -133,7 +150,7 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   await player.close();
 });
 
-test('the chapter select in progress, the head-on attack of IV.4 and leaving a chapter', async ({
+test('the chapter select in progress, the first card of chapter IV and leaving a chapter', async ({
   browser,
   baseURL,
 }) => {
@@ -157,14 +174,8 @@ test('the chapter select in progress, the head-on attack of IV.4 and leaving a c
   await expect(page.getByRole('heading', { name: 'Attack and fight' })).toBeVisible();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
 
-  // The shot and the rounds in one card (#1075), told before the first fight (review 6).
-  await card(page, 'the fight runs in rounds');
-  await shot(page, '11-shot');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  // Review 5 (#1054): show, do not tell. The head-on attack first, no slides of math; no leaving a
-  // fight is told with it (#1075).
-  await card(page, 'Try an ordinary attack first');
-  await expect(page.locator('.coach .plate')).toContainText('it cannot leave until the fight ends');
+  // Show, do not tell (#1054): the head-on attack first, the shots are told in the fight (#1092).
+  await card(page, 'Attack Ashwood with your group');
   await expect(page.locator('.coach .plate')).toContainText('Click on your group, then on Ashwood');
   await shot(page, '12-head-on');
 
@@ -279,7 +290,7 @@ test('the rules from the chapter select, and the first match with its hints acro
   await player.close();
 });
 
-test('the cards that answer an order show nothing while the army walks (P2: A1.3, IV.9)', async ({
+test('no card stands while the army walks (P2: A1.3, and IV between its orders)', async ({
   browser,
   baseURL,
 }) => {
@@ -318,35 +329,35 @@ test('the cards that answer an order show nothing while the army walks (P2: A1.3
   // No card comments on the fight (#1075, A1.4 cut): the next one is A1.5, after the capture. It
   // fires with the goal, so the chapter ends through its Continue and the result.
   await card(page, 'gathers', 60_000);
-  await plate.getByRole('button', { name: 'Continue' }).click();
+  await goOn(page);
   const seal = page.getByRole('dialog').filter({ hasText: 'Complete' });
   await expect(seal).toBeVisible({ timeout: 30_000 });
   await seal.getByRole('button', { name: 'All chapters' }).click();
   await expect(page.getByRole('radio', { name: /Chapter I:/ })).toBeVisible({ timeout: 30_000 });
 
-  // IV.9: the head-on attack bounces (IV.5), the planned order is given, the card "gathers its
-  // bonus" is not shown.
+  // IV: the head-on attack, its stops in the fight, the way back; no card on the way there.
   await page.getByRole('button', { name: 'How to play' }).click();
   await page.getByRole('radio', { name: /Chapter IV/ }).click();
   await page.getByRole('button', { name: /^(Replay|Play again)$/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   const attack = await mapOf('tut-attack');
-  await card(page, 'each charge is one shot');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await card(page, 'Try an ordinary attack first');
+  await card(page, 'Attack Ashwood with your group');
   await march(player, attack, 'Fernhold', 'Ashwood');
-  await card(page, 'ran out of charges', 60_000);
+  await page.waitForTimeout(1500);
+  await expect(plate).toHaveCount(0);
+  await shot(page, '15-iv-walking', 0);
+  await card(page, 'Each charge is one shot', 60_000);
+  await goOn(page);
+  await card(page, 'Two shots cancel each other out');
+  await goOn(page);
+  await card(page, 'A shot that meets none kills a unit');
+  await goOn(page);
+  await card(page, 'so it cannot take Ashwood and turns back');
   await shot(page, '16-iv-bounce');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  // The refill: a card says to wait, nothing is lit (review 6).
-  await card(page, 'Wait until it is fully charged again');
-  await card(page, 'This time, give it a planned order', 60_000);
-  await player.clickNode(attack, node(attack, 'Fernhold'));
-  await card(page, 'into bonus shots');
-  await player.clickNode(attack, node(attack, 'Ashwood'), ['KeyE']);
-  await page.waitForTimeout(1200);
-  await expect(plate.filter({ hasText: 'gathers its bonus shots' })).toHaveCount(0);
-  await shot(page, '17-iv-walking', 0);
+  await goOn(page);
+  // The one text beside the own army on its way: it says to wait.
+  await card(page, 'Wait until your group is fully charged again');
+  await card(page, 'give a planned order', 60_000);
   expect(errors).toEqual([]);
   await player.close();
 });

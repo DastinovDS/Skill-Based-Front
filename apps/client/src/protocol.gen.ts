@@ -1497,6 +1497,11 @@ export interface TutorialMsg {
    */
   beat: string | null;
   /**
+   * The text of ``beat`` had its own end (``until``, ``lasts``) and is gone: no card until the
+   * next beat; the locks and the HUD of ``beat`` stay.
+   */
+  ended: boolean;
+  /**
    * The simulation waits: for ``resume`` (Continue) on a ``continue`` beat, for an allowed
    * command on an ``action`` beat. No tick passes meanwhile.
    */
@@ -1737,7 +1742,8 @@ export interface OpponentMove {
 }
 /**
  * One hint card (section 4.0): it shows when its trigger fires (``on.after`` ticks later)
- * and stays until the next, or until the player did what it asks (review 4, P2). A ``focus``
+ * and stays until the next, until the player did what it asks (review 4, P2), or, for a text
+ * beside the running game, until its own end (``until``, ``lasts``, #1092). A ``focus``
  * beat has no card: for that many ticks the game runs with no text and its marks light the
  * places to watch (P5).
  */
@@ -1745,10 +1751,19 @@ export interface Beat {
   id: string;
   on: Trigger;
   /**
-   * ``continue``: the simulation waits for Continue; ``action``: for the first accepted
+   * ``continue``: the simulation waits for a click anywhere; ``action``: for the first accepted
    * command of ``allow``; ``None``: it runs.
    */
   pause?: Pause | null;
+  /**
+   * The text of a beat without a pause goes when this fires; the beat stays the current one
+   * (its ``allow`` and its HUD pieces) until the next.
+   */
+  until?: Trigger | null;
+  /**
+   * The text of a beat without a pause goes after this many ticks at the latest.
+   */
+  lasts?: number | null;
   /**
    * The commands the beat allows; ``None``: the ``allow`` of the beat before it (its counts
    * too); ``()``: none.
@@ -1764,13 +1779,20 @@ export interface Beat {
   hide?: UiFlag[];
   mark?: Mark[];
   /**
-   * Client only: the marks in turn (I.7).
+   * Client only: what the card is about without a mark on it. The card never covers it, and its
+   * leader points at the first one when the card has no mark.
    */
-  turns?: Turn[];
+  subject?: Mark[];
   /**
-   * Client only: the slides of the card (IV.2: 3), keys ``tutorial.<id>.<beat>.<n>``.
+   * Client only: the terrains the card speaks of, outlined and named (I.7).
    */
-  slides?: number;
+  areas?: Area[];
+  /**
+   * Client only, with ``pause = "continue"``: the picture runs on this many ticks past the stop
+   * and then stands, so that the shot the card speaks of stays in view (IV.3). ``None``: whatever
+   * is under way is played to its end.
+   */
+  still?: number | null;
   /**
    * The beat fires with the goal (A1.5): the client keeps its card, with Continue, before the
    * result.
@@ -1805,11 +1827,8 @@ export interface Beat {
  * Exactly one kind: ``start`` (the chapter start), ``event`` (an event the player receives,
  * with filters), ``accepted`` (an own command the server accepted, by its pattern; the places
  * are those at the moment it was sent), ``view`` (a fact of the own view), ``continued``
- * (Continue on that beat), ``ui`` (client only: a selection or an open city menu) or ``any``
- * (the first of several that fires).
- *
- * ``ui`` is ``select`` (a selection: ``group`` the node the own group stands in) or ``menu`` (the
- * city menu of ``node`` opens, III.2).
+ * (the click of that stop), ``ui`` (client only: ``select``, a selection; ``group`` the node the
+ * own group stands in) or ``any`` (the first of several that fires).
  *
  * ``after`` (a beat's trigger, not ``start``, ``ui``, an inner trigger of ``any`` or a goal
  * condition): the beat begins that many ticks after its trigger fired, so the map has drawn
@@ -1823,7 +1842,7 @@ export interface Trigger {
    */
   event?: string | null;
   /**
-   * The event's ``node``; with ``ui = "menu"``: the city whose menu opens.
+   * The event's ``node``.
    */
   node?: string | null;
   /**
@@ -1866,7 +1885,7 @@ export interface Trigger {
    * Continue).
    */
   after?: number;
-  ui?: ('select' | 'menu') | null;
+  ui?: 'select' | null;
   /**
    * With ``ui``: the own group standing in this node; ``None``: any own group.
    */
@@ -1924,11 +1943,19 @@ export interface ViewFact {
    * An enemy planned intent targets the node.
    */
   enemy_plan?: string | null;
+  /**
+   * No own group stands in the node (a planned order has set off).
+   */
+  left?: string | null;
 }
 /**
  * The goal mark (Compass) of a beat: a place, an own group, a road, a HUD piece, a menu item
- * of a node or the VP badge of a city; or the element of a place the card names, lit itself
- * (review 4, P3): its capacity ring, its warehouse row, the count under its group.
+ * of a node, an item of the stance menu or the VP badge of a city; or the element of a place the
+ * card names, lit itself (review 4, P3): the figure of its room, its warehouse row, its warning
+ * sign, the count under its group.
+ *
+ * The same model names what a card is about without lighting it (``Beat.subject``): the card
+ * keeps clear of it as of a mark.
  */
 export interface Mark {
   node?: string | null;
@@ -1940,16 +1967,28 @@ export interface Mark {
    * The own group standing in this node.
    */
   group?: string | null;
+  /**
+   * The charges moving on this road.
+   */
   road?: [string, string] | null;
+  /**
+   * The road between the two places, ruled, with an arrow from the first to the second: the way
+   * of the order the card asks for, or the road to click.
+   */
+  order?: [string, string] | null;
   hud?: HudPiece | null;
   menu?: MenuItem | null;
   /**
    * With ``menu``: the node whose menu holds the item.
    */
   at?: string | null;
+  /**
+   * The item of the stance menu.
+   */
+  stance?: Stance | null;
   vp_badge?: string | null;
   /**
-   * The segments of the place's capacity ring.
+   * The figure of the place's room ("5/8").
    */
   capacity?: string | null;
   /**
@@ -1957,19 +1996,40 @@ export interface Mark {
    */
   warehouse?: string | null;
   /**
+   * The warning in the warehouse row of the place: it still waits for charges.
+   */
+  warning?: string | null;
+  /**
    * The number or range under the group in the place (an enemy's ``1-2``).
    */
   count?: string | null;
   /**
    * The enemy figure seen on a road that touches this place (the fact of ``enemy_road``),
-   * followed as it walks (II.4: the raid on Coldwell).
+   * followed as it walks (II.5: the raid on Coldwell).
    */
   enemy?: string | null;
+  /**
+   * The bonus number over the target of a planned order.
+   */
+  bonus?: string | null;
+  /**
+   * The line-up of the fight at the place.
+   */
+  fight?: string | null;
+  /**
+   * The units being recruited beside the city.
+   */
+  recruit?: string | null;
+  /**
+   * Client only, an order of several clicks: the mark is lit while this click is the next one
+   * (#1092); ``None``: all the time.
+   */
+  click?: number | null;
 }
 /**
- * One group of places the marks in turn ring (I.7), with the word of the card it lights.
+ * The land of one terrain a card speaks of (I.7), outlined with its name.
  */
-export interface Turn {
+export interface Area {
   word: string;
   /**
    * @minItems 1
@@ -1987,7 +2047,7 @@ export interface Goal {
   all: [Trigger, ...Trigger[]];
 }
 
-export const PROTOCOL_VERSION = 59;
+export const PROTOCOL_VERSION = 60;
 export const CLOSE_PROTOCOL_VERSION = 4001;
 export const CLOSE_REPLACED = 4009;
 export const CLOSE_NO_MATCH = 4004;
