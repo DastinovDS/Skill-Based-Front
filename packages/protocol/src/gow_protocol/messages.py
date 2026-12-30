@@ -121,14 +121,7 @@ class ReachQueryMsg(WireModel):
 
 
 type ClientMsg = Annotated[
-    HelloMsg
-    | CommandMsg
-    | PingMsg
-    | ResyncMsg
-    | PauseMsg
-    | ResumeMsg
-    | ShownMsg
-    | ReachQueryMsg,
+    HelloMsg | CommandMsg | PingMsg | ResyncMsg | PauseMsg | ResumeMsg | ShownMsg | ReachQueryMsg,
     Field(discriminator="type"),
 ]
 
