@@ -636,7 +636,7 @@ The ribbon arrow (HOI4, Mini Motorways):
   to the left of the direction a → b, the half of end `b` to the right. There is no position and direction in the memory.
 - **An enemy figure** on a half (DEC-33): moves smoothly by `pos` between two snapshots (without extrapolation); a new `id`
   (an exit from the fog) is a new figure, the line is not drawn across a gap. **EF2 "Pointer" (#354):** a ▽ token (as a group), a solid
-  red **pointer head** with a light outline in front of it, 30 units from the centre along the road toward the nearest node it goes to (`toward_b`),
+  red **pointer head** with a light outline in front of it, its tip 39 units from the centre, **aimed from where the figure is drawn at the middle of the city it goes to** (`toward_b`, #1158; not along the road, which the figure walks beside; it turns as the figure moves),
   and a **plate with the level** under it: «4 · 3●» (EXACT: units and charged), «3-5» (RANGE, «21+» open); at PRESENCE there is no plate, the token is
   dashed with its «?». The level reads without the hue: head (direction), plate (numbers), dashes (unknown). **Dissolve and marks:** the figure is over the haze and its
   opacity goes from 0 to 1 over 24 units from the border point inside the visible half (`FIGURE.dissolve`), so it never pops out of the fog;
