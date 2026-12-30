@@ -1,9 +1,10 @@
 /**
- * The films of the dev scenes: real `mvp-7` matches on the map `ridge`, tick by tick. The fights `fight_*`
+ * The films of the dev scenes: real `mvp-7` matches on the map `ridge` (`bounce_longest`: `highway`), tick by tick. The fights `fight_*`
  * (#1077, `fightFilms.json`, written by `scripts/fight_films.py`), the recruiting cities `recruit_*` (#1084,
  * `recruitFilms.json`, `scripts/recruit_films.py`), the threatened cities `edge_*` (#1100, `edgeFilms.json`,
  * `scripts/edge_films.py`), the own capital in danger `capital_*` (#1089, `capitalFilms.json`,
- * `scripts/capital_films.py`), and `crowd`, the worst case of the frame time.
+ * `scripts/capital_films.py`), the ways home after a bounce `bounce_*` (#1160, `bounceFilms.json`,
+ * `scripts/bounce_films.py`), and `crowd`, the worst case of the frame time.
  */
 import { interpolateFrame } from '../net/interpolate.ts';
 import type {
@@ -16,6 +17,7 @@ import type {
 import { renderRules } from '../render/renderRules.ts';
 import type { RenderSource } from '../render/source.ts';
 import { arterySnapshot } from './arteryScene.ts';
+import bounces from './bounceFilms.json';
 import capitals from './capitalFilms.json';
 import edges from './edgeFilms.json';
 import fights from './fightFilms.json';
@@ -53,7 +55,8 @@ export type FilmName =
   | keyof typeof fights.films
   | keyof typeof recruits.films
   | keyof typeof edges.films
-  | keyof typeof capitals.films;
+  | keyof typeof capitals.films
+  | keyof typeof bounces.films;
 
 /** What a file of films holds: the first snapshot of the first one, the rules, the films by name. */
 interface Reels {
@@ -61,7 +64,7 @@ interface Reels {
   readonly rules: unknown;
   readonly films: Readonly<Record<string, unknown>>;
 }
-const FILES: readonly Reels[] = [fights, recruits, edges, capitals];
+const FILES: readonly Reels[] = [fights, recruits, edges, capitals, bounces];
 
 const loaded = new Map<FilmName, Film>();
 

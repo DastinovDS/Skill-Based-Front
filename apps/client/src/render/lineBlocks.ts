@@ -10,7 +10,7 @@ import { ribbonShape, tailStart } from './intentLayout.ts';
 import { nodePoint } from './layout.ts';
 import type { Block } from './lineGround.ts';
 import type { Box } from './lineWait.ts';
-import { edgeLines, edgeRadius, laurelAt, plateWidth, starAt } from './placeLayout.ts';
+import { edgeLines, edgeRadius, laurelAt, plateWidth, shieldAt, starAt } from './placeLayout.ts';
 import { FIGURE, FINE_RING, RIBBON_ENGRAVED } from './style.ts';
 
 /** How bad a covered px is. */
@@ -62,6 +62,38 @@ function signOf(node: MapFile['nodes'][number], radius: number, zoom: number): B
   return { x0: x - size, y0: y - size, x1: x + size, y1: y + size };
 }
 
+/** The room of the figure at the foot of a place ("8/8"), whether it shows now or not. */
+function figureRoom(province: boolean, radius: number, capacity: number, zoom: number): Box {
+  const kind = province ? 'province' : 'city';
+  const middle = edgeLines({ kind, side: 'enemy', radius }, zoom).outer + FIGURE.drop;
+  const half = plateWidth(`${String(capacity)}/${String(capacity)}`) / 2;
+  return {
+    x0: -half,
+    y0: middle - FIGURE.size / 2,
+    x1: half,
+    y1: middle + FIGURE.size / 2,
+  };
+}
+
+/**
+ * The room every place keeps for its signs, whatever shows there now, CSS px round its middle: the figure at
+ * its foot, the laurel or the star, the shield of the ground (#1160).
+ */
+export function signRoom(
+  place: MapFile['nodes'][number],
+  radius: number,
+  capacity: number,
+  zoom: number,
+): Box[] {
+  const sign = signOf(place, radius, zoom);
+  const { x, y, size } = shieldAt(radius, zoom);
+  return [
+    figureRoom(place.kind === 'province', radius, capacity, zoom),
+    ...(sign === null ? [] : [sign]),
+    { x0: x - size, y0: y - size, x1: x + size, y1: y + size },
+  ];
+}
+
 /**
  * The room of the figure at the foot of a place ("8/8", whether it shows now or not), and with it the
  * laurel or the star, the name and the recruit stack: what a helmet beside the place keeps clear of (#1136). CSS px round
@@ -78,16 +110,7 @@ export function placeSigns(
   const place = map.nodes[id];
   const node = view.nodes[id];
   const radius = signs.radiusOf(id);
-  const kind = place?.kind === 'province' ? 'province' : 'city';
-  const middle = edgeLines({ kind, side: 'enemy', radius }, zoom).outer + FIGURE.drop;
-  const room = String(node?.capacity ?? 0);
-  const half = plateWidth(`${room}/${room}`) / 2;
-  const figure = {
-    x0: -half,
-    y0: middle - FIGURE.size / 2,
-    x1: half,
-    y1: middle + FIGURE.size / 2,
-  };
+  const figure = figureRoom(place?.kind === 'province', radius, node?.capacity ?? 0, zoom);
   const sign = place === undefined ? null : signOf(place, radius, zoom);
   const name = node === undefined ? null : signs.fixedNameBox(node, zoom, true, ownAt(view, id));
   const stack = node === undefined ? null : signs.fixedStack(node, zoom, road);

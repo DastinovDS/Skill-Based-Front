@@ -57,6 +57,8 @@ class Case:
     A garrison takes a charge a tick from its own warehouse and none in a fight (DEC-24, item H1),
     so a tired garrison beside charges is what a packet that comes in during the fight leaves.
     """
+    map: str = "ridge"
+    """A map of the pool; the mockup itself plays only this one."""
     builds: dict[int, tuple[str, int]] = field(default_factory=dict[int, tuple[str, int]])
     """Node to a paid build of its owner and the tick of the film it was paid in (it takes 100)."""
     ids: dict[str, int] = field(default_factory=dict[str, int])
@@ -73,7 +75,7 @@ def diff(old: object, new: object) -> object:
 
 
 def play(case: Case) -> dict[str, object]:
-    mapdef = load_map(ROOT / "maps" / "ridge.json")
+    mapdef = load_map(ROOT / "maps" / f"{case.map}.json")
     rules = load_ruleset(ROOT / "rulesets" / "mvp-7.toml")
     match = Match(mapdef, rules, KEY)
     state = match.state

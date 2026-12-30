@@ -953,6 +953,28 @@ export const REWIND = {
 } as const;
 
 /**
+ * A bounce, Line (#1160, ui-style 98.3; mockup `bounce-sweep.html`): an arrow round the helmet that was
+ * thrown back, from below it over the side of the city to home, with the three ticks of a blow where it
+ * struck. The line is that of the attack arc, the head that of an undo. Lengths in px at a scale of 1, which
+ * follows the zoom within `scale`; angles in half turns.
+ */
+export const BOUNCE = {
+  scale: { least: 0.8, most: 1.5 },
+  /** The ring stands this far off the brim of the helmet; where it begins, and how far past the middle it ends. */
+  gap: 3,
+  from: 0.52,
+  tip: 0.4,
+  casing: 2.6,
+  blow: { spread: 0.3, gap: 3.6, length: 3.8, casing: 3.4, casingAlpha: 0.8, ink: 1.4 },
+  /** The way round and the blow as it passes the side of the city, ticks. */
+  grow: { ticks: 6, blowFrom: 3, blowTicks: 1.5 },
+  /** How slowly it fades at first: the power of the share of the way home done (1: evenly). */
+  fade: 1.5,
+  /** It keeps this far off stores, figures and laurels, px; it may reach this far into the edge of a place. */
+  air: { full: 1.5, edge: 6 },
+} as const;
+
+/**
  * The scheduled order's ribbon in the Engraved material (`ribbonAt`, 53e, 54e): a dark plate under
  * the owner's hatch (own horizontal, `own`; the enemy's at 45 degrees, `enemy`), the prepared share
  * solid behind a burin front, an ink outline; the enemy's has a second contour inside (`inner`, a

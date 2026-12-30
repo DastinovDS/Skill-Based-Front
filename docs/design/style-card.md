@@ -32,6 +32,8 @@ is zoom 0.55 to 0.8, close is 1.7.
 - **Roads.** Own (Inlay, `ROAD_OWN`, #1160, §98): 3.4 of the player's colour on a dark bed of 6.4 at 0.75, no light in it; the colour at 0.62, the darker
   ones more (`roadTone`: Minium 0.7, Violet 0.83, Madder 0.88). Between sides: grey dashes (`ROAD_BUFFER`). In fog: dots (`ROAD_FOG`).
 - **Fight** (`lineInk.ts`, `RIBBON_ENGRAVED.attack`, §84 to §86): thin shot lines of 1.9, short strike ticks, a thin arc at the side attacked.
+- **Bounce** (`BOUNCE`, §98.3): the line of that arc, 1.8, round the helmet that was thrown back, the barbed head of an undo towards home, three
+  short ink ticks where it struck. It gets weaker all the way home; it is quieter than an own order.
 - **Fog** (`RULED_VEIL`, `engraving.ts`): the ground goes grey under level dark rules; what is remembered is dim and in beads.
 
 **Colours** (`apps/client/src/theme/tokens.ts`): a player's colour (Lapis `#86a6ea`, Minium `#e5785e`, four more) only for what belongs to that player; ink for
