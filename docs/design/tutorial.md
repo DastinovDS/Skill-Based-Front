@@ -1388,7 +1388,7 @@ What the third PR built, and where it differs from sections 5, 6, 7.7 or the wal
   `artery` (`?hint=<id>[,<node>]`, `src/dev/hintPin.ts`); `screen-rules.png` is the reference page. The e2e test
   opens Rules from Charter and plays the first match to H1, across a reload, to "Turn off hints" and its end.
 
-This answers Q2 as its default (the hints only in the first match) and leaves the other questions as they are.
+This answered Q2 as its default (the hints only in the first match; since #1092 they show in any match, section 5) and leaves the other questions as they are.
 
 ### 7.13 Review 4 as built (#1047)
 
@@ -1729,9 +1729,8 @@ The defaults are in force until the owner changes them.
 
 - **Q1.** The first match on `narrows` (29 nodes, the smallest pool map)? **Default: yes.** Alternative: a generated
   small map.
-- ~~**Q2.** Hints only in the first match? **Default: yes.**~~ **Settled 2026-12-29 [accepted], not implemented yet
-  (#1092):** a hint shows at the first case in any match, once per account (section 5). Until #1092 the game shows hints
-  in the first match only.
+- ~~**Q2.** Hints only in the first match? **Default: yes.**~~ **Settled 2026-12-29 [accepted], implemented (#1092):**
+  a hint shows at the first case in any match, once per account (section 5).
 - **Q3 (changed in round 5).** Who gets the entry popup? **Default: every player who has played no match and has no
   tutorial progress**, a guest or an account, at each entry until a chapter is done, the first match played or "Don't
   show again" ticked. Alternative: guests only (round 1's forced entry), or once only (no repeat after "Not now").

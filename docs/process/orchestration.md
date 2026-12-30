@@ -28,8 +28,8 @@ An executor needs only the brief and `AGENTS.md`; it does not need to read this 
 
 | Model | For what |
 |---|---|
-| Opus | simulation, rules, protocol, bots, DEC documents where design is still needed (open questions, new rule models) |
-| Sonnet | the client (interface, PixiJS, Svelte), documents with decisions already accepted, recording accepted DECs, a small server task, merging, cleanup, fixing tests |
+| Opus | simulation, rules, protocol, bots, DEC documents where design is still needed (open questions, new rule models), all design: mockups, visual variants, new effects and their code in the client (owner, 2026-11-07) |
+| Sonnet | the client where there is no design work (fixes, interface), documents with decisions already accepted, recording accepted DECs, a small server task, merging, cleanup, fixing tests |
 | Haiku | trivial edits of issues and checklists, renames, small text edits, rebuilding the stack from instructions, read-only analysis (replays, brainstorms) |
 
 Parallelism is limited by machine load and by file conflicts between agents, not by token cost.
@@ -57,7 +57,7 @@ new issues; then QUESTIONS (questions you are waiting for a decision on) and RIS
 Brief rules:
 
 - **One Opus agent: one task and one PR.** Cut big packages up instead of handing them to one agent.
-- **A rules change:** simulation, protocol and bots are done by Opus; the **client part** of the change is done by a separate Sonnet agent **after the merge** of the server part.
+- **A rules change:** simulation, protocol and bots are done by Opus; the **client part** of the change is done by a separate agent (Sonnet, Opus where it designs) **after the merge** of the server part.
 - **Early push.** The agent pushes WIP early and often, so a limit cut-off erases nothing.
 - **A note in the PR.** On every WIP push the agent updates the block "done / left / next step" in the PR description. A new agent continues from this note.
 - **Idle agent.** Do not resume an agent that has been idle for more than an hour: launch a new one with the note from the PR.
@@ -67,7 +67,7 @@ Brief rules:
 - If a brief has several issues, the agent does them strictly one after another, each in its own PR.
 - **A task that changes the look:** the brief names the scenes of `visual/scenes.ts` the agent looks at before and after (`mise run shots`) and requires links to the frames in the PR (`AGENTS.md`, section 7.5). A major visual decision does not go into a brief until the owner has chosen a variant (section 6).
 - **A task that moves something:** the brief gives the message, how often it happens, how many at once, and what cuts it short ([`motion.md`](../design/motion.md), section 1).
-- **Design skills:** if the session has the `design:*` skills, a look-changing task names them in the brief: `design:design-critique` on the before/after shots, `design:accessibility-review` before merge. Skills are per-account, not part of the repository: a task must not fail when they are missing. SpriteCook (generative art) is not used until the owner's decision changes `ui-style.md` section 22.
+- **Design skills:** if the session has the `design:*` skills, a look-changing task names them in the brief: `design:design-critique` on the before/after shots, `design:accessibility-review` before merge. Skills are per-account, not part of the repository: a task must not fail when they are missing. SpriteCook (generated art) may be used for icon and art candidates on the conditions of `ui-style.md` section 22 (owner, 2026-10-30).
 
 ---
 
@@ -128,7 +128,7 @@ The agent does everything that can be automated or checked locally (scripts, a l
 - Earlier decisions are not brought back: if a new idea cancels an old DEC, it is a new DEC with the status `[superseded by DEC-N]` on the old one.
 - **A major visual decision:** a simple schematic first, then a detailed mockup, then an issue, then the owner's choice, then code. Where a design needs texts, they come already placed in the simple schematic, in one step, not as a separate text list first. The rules are in [`ui-style.md`](../design/ui-style.md), section 23.
 - **After the mechanics are frozen** new ideas go to the queue after the release, bugs are fixed at once.
-- After a rules change no tournament gates the merge: the required CI is the gate (golden replays, determinism and property tests, `py-slow` catch crashes). While the owner is still iterating the mechanics through playtests, tournaments are skipped. Once the owner declares the mechanics settled: one batched smoke `mise run tournament:gh --seeds 3` (crashes and gross imbalance), then the field run of 16 bots x 20 seeds (`tournament:gh`) for the ruleset numbers. Tournaments run on GitHub runners (`tournament:gh`), not on the owner's laptop; a local `mise run tournament -- --seeds 3` (at most 3 seeds) only when GitHub is unavailable (owner decision 2026-11-03). A full tournament (default seeds) only before a release playtest (BAL-02) (`AGENTS.md`, section 8).
+- **Tournaments:** the rule is in `AGENTS.md`, section 8, and only there.
 
 ---
 
