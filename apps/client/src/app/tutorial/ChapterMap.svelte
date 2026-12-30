@@ -45,8 +45,8 @@
     })),
   );
   const byId = $derived(new Map(nodes.map((n) => [n.id, n])));
-  // Narrows shows its shape, not its places: smaller marks, no names.
-  const small = $derived(match ? 0.62 : 1);
+  // Narrows shows its shape, not its places: smaller marks, on a small card smaller still, no names.
+  const small = $derived(match ? 0.62 * Math.min(1, width / 300) : 1);
   const radius = (n: { capital: boolean; city: boolean }): number =>
     (n.capital ? 11 : n.city ? 8.5 : 5) * k * small;
 </script>

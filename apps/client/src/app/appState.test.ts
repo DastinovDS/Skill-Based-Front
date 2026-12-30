@@ -8,7 +8,7 @@ import {
   type PlayerProfile,
 } from '../api/http.ts';
 import { GUEST_STORAGE_KEY } from '../api/guestStore.ts';
-import type { MatchEndMsg, PlayerColour } from '../protocol.gen.ts';
+import type { ChapterId, MatchEndMsg, PlayerColour } from '../protocol.gen.ts';
 import { AppState } from './appState.svelte.ts';
 
 const invite = (code: string): Invite => ({
@@ -739,5 +739,128 @@ describe('AppState', () => {
       app.closeReplay();
       expect(app.screen).toEqual({ name: 'profile', back: { name: 'menu' } });
     });
+  });
+});
+
+/** The tutorial's screens (#1104, docs/design/tutorial.md, section 1, round 7). */
+describe('AppState: chapters', () => {
+  const me = () =>
+    Promise.resolve({ player_id: 1, nick: 'Me', has_password: false, colour: 'lapis' as const });
+  const wire = (done: ChapterId[] = []) => ({
+    done,
+    offer_off: false,
+    first_match: false,
+    first_match_id: null,
+    hints: [],
+    hints_off: false,
+  });
+  const chapterMatch = vi.fn((_token: string, chapter: ChapterId) =>
+    Promise.resolve({ match_id: `m-${chapter}`, map_id: 'tut-move', chapter }),
+  );
+
+  async function open(api: Partial<Api> = {}, tutorialTimeoutMs?: number): Promise<AppState> {
+    const app = new AppState({
+      api: {
+        me,
+        activeMatch: () => Promise.resolve(null),
+        tutorialProgress: () => Promise.resolve(wire()),
+        saveTutorialFlags: vi.fn(() => Promise.resolve(wire())),
+        createTutorialMatch: chapterMatch,
+        ...api,
+      } as unknown as Api,
+      storage: () => memory({ [GUEST_STORAGE_KEY]: '{"token":"t","nick":"Me"}' }),
+      location: { search: '', pathname: '/', hash: '' },
+      replaceUrl: vi.fn(),
+      ...(tutorialTimeoutMs === undefined ? {} : { tutorialTimeoutMs }),
+    });
+    await app.start();
+    return app;
+  }
+
+  it('the popup starts chapter I at once, without the chapter select', async () => {
+    const app = await open();
+    app.offer = true;
+    expect(await app.acceptOffer(true)).toBeNull();
+    expect(app.offer).toBe(false);
+    expect(app.tutorial.current.offerOff).toBe(true);
+    expect(app.screen).toEqual({
+      name: 'match',
+      matchId: 'm-units',
+      mapId: 'tut-move',
+      chapter: 'units',
+    });
+  });
+
+  it('the popup stays with the line of a failure, and "Not now" still closes it', async () => {
+    const app = await open({
+      createTutorialMatch: () => Promise.reject(new ApiError('full', 503)),
+    });
+    app.offer = true;
+    expect(await app.acceptOffer(false)).toBe('error.api.full');
+    expect(app.offer).toBe(true);
+    expect(app.screen.name).toBe('menu');
+    app.dismissOffer(false);
+    expect(app.offer).toBe(false);
+    expect(app.tutorial.current.offerOff).toBe(false);
+  });
+
+  it('a failed start stays on its screen: the network, a match that still runs', async () => {
+    let error = new ApiError('network', 0);
+    const app = await open({ createTutorialMatch: () => Promise.reject(error) });
+    app.openTutorial('units');
+    expect(await app.startSeat('units')).toBe('error.api.network');
+    error = new ApiError('conflict', 409);
+    expect(await app.startSeat('units')).toBe('error.tutorial.running');
+    expect(app.screen).toEqual({ name: 'tutorial', sel: 'units' });
+  });
+
+  it('gives up a start that hangs', async () => {
+    const app = await open(
+      {
+        createTutorialMatch: (_token, _chapter, signal) =>
+          new Promise((_resolve, reject) => {
+            signal?.addEventListener('abort', () => {
+              reject(new ApiError('network', 0));
+            });
+          }),
+      },
+      20,
+    );
+    app.openTutorial();
+    expect(await app.startSeat('units')).toBe('error.api.network');
+    expect(app.screen.name).toBe('tutorial');
+  });
+
+  it('"All chapters" tells a chapter done for the first time, once', async () => {
+    const app = await open();
+    await app.startChapter('units');
+    app.chapterDone('units');
+    app.leaveChapter('units');
+    expect(app.screen).toEqual({ name: 'tutorial', justDone: 'units' });
+    // The rules and back: the seal is not pressed again.
+    app.openPage('rules');
+    app.closePage();
+    expect(app.screen).toEqual({ name: 'tutorial' });
+    // Played again: nothing new opened, so nothing is told.
+    await app.startChapter('units');
+    app.chapterDone('units');
+    app.leaveChapter('units');
+    expect(app.screen).toEqual({ name: 'tutorial' });
+  });
+
+  it('a chapter left or lost on the way is chosen again', async () => {
+    const app = await open({ tutorialProgress: () => Promise.resolve(wire(['units'])) });
+    await app.startChapter('economy');
+    app.leaveChapter('economy');
+    expect(app.screen).toEqual({ name: 'tutorial', sel: 'economy' });
+  });
+
+  it('the rules come back to the chapter that was chosen', async () => {
+    const app = await open();
+    app.openTutorial();
+    app.chooseSeat('defence');
+    app.openAccountPage('profile');
+    app.closePage();
+    expect(app.screen).toEqual({ name: 'tutorial', sel: 'defence' });
   });
 });

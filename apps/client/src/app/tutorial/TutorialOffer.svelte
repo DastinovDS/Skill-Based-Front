@@ -87,7 +87,7 @@
 
   .offer {
     width: min(560px, 100%);
-    padding: 40px 46px 34px;
+    padding: 40px min(46px, 9vw) 34px;
     text-align: center;
     animation: offer-in 0.5s var(--ease-settle) both;
   }
@@ -190,7 +190,7 @@
 
   /* The word changes while the match is made, the button does not. */
   .start {
-    min-width: 284px;
+    min-width: min(284px, 100%);
   }
 
   .acts {

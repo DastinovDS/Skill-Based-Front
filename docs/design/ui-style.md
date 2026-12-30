@@ -2888,7 +2888,7 @@ The style-fit list, the variants dropped before the page, the table with estimat
 >
 > **Changed by #1092 (texts and method: the owner, 2026-12-29):** a stop has "Click anywhere to continue" as its last line, with no button beside it; slides, pages and marks in turn are gone, the terrains of I.7 are outlined all at once with their labels; the road of an order is ruled with an arrow head at its end; an order of several clicks lights the next one only. Where a card stands: `tutorial.md`, section 8.1.
 >
-> **The result and the chapter select, form А on every screen (owner, 2026-12-29; #1104, not in the client yet):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals. The finished look: section 95.
+> **The result and the chapter select, form А on every screen (owner, 2026-12-29; built by #1104):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals. The finished look: section 95.
 
 The look of the playable tutorial (`docs/design/tutorial.md`: the five main chapters, the first match and the Advanced
 side road, owner 2026-11-13). Mockup [`mockups/tutorial.html`](mockups/tutorial.html), round 2: the chosen variants
@@ -3701,7 +3701,7 @@ Placing and drawing three piles takes 0.1 ms. Each sign takes a click or a tap i
 
 No DEC, protocol or simulation change.
 
-## 95. The chapter result and the chapter select (#1104) **[accepted: Slab, the owner, 2026-12-29; no client code yet]**
+## 95. The chapter result and the chapter select (#1104) **[accepted: Slab, the owner, 2026-12-29]** **[implemented, #1104]**
 
 > **The owner, 2026-12-29:** **Slab**, and the rest as the page opens: the play sign on open seals, `Opens after ...` in the panel of a locked chapter.
 
@@ -3771,4 +3771,8 @@ A locked chapter says what opens it (`Opens after Defence.`) where the others sa
 - the play sign in the corner of an open seal;
 - `Opens after ...` in the panel of a locked chapter, not under the seals.
 
+- `Opens after ...` in the panel of a locked chapter, not under the seals.
+
 No DEC, protocol, server or simulation change.
+
+**As built (#1104)**, where the client differs from the page: `tutorial.md`, section 7.20.

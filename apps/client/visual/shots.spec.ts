@@ -676,6 +676,28 @@ for (const id of MENU_SCENES) {
   });
 }
 
+// The forms of the chapter screens (#1104, ui-style 95): a phone upright and sideways, the smallest
+// window and a large one.
+for (const id of ['tutorial-charter-progress', 'tutorial-charter-match', 'tutorial-seal-match']) {
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [960, 600],
+    [1920, 1080],
+  ] as const) {
+    test(`shot of the screen ${id} at ${String(width)}x${String(height)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/?menu=${id}`);
+      await expect(page.locator('.backdrop[data-map="ready"]')).toBeAttached();
+      await page.evaluate('document.fonts.ready.then(() => true)');
+      await page.waitForTimeout(1800);
+      await page.screenshot({
+        path: join(OUT, `screen-${id}-${String(width)}x${String(height)}.png`),
+      });
+    });
+  }
+}
+
 // The in-match status bars (#602, `/?scene=overflow&status=<state>`, src/dev/statusScenes.ts):
 // `status-<id>.png` and the same in grey scale. `overflow` has two alerts at the top, so the shot
 // shows that the bar does not stand on the alert stack.

@@ -4,9 +4,17 @@
 // Expected values come from tutorial.md, not from the code.
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '../i18n/en.ts';
-import type { Chapter, Command, MapFile, TutorialMsg, UiFlag } from '../protocol.gen.ts';
+import type { Chapter, ChapterId, Command, MapFile, TutorialMsg, UiFlag } from '../protocol.gen.ts';
 import { commandAllowed, type AllowContext } from './allow.ts';
-import { chapterMap, chapterOf, CHAPTER_IDS, GOAL_COUNT, nodeNamed } from './chapters.ts';
+import {
+  ADVANCED_CHAPTERS,
+  chapterMap,
+  chapterOf,
+  CHAPTER_IDS,
+  GOAL_COUNT,
+  MAIN_CHAPTERS,
+  nodeNamed,
+} from './chapters.ts';
 import { BEAT_FALLBACK_MS, LET_GO_MS, standingOrders, TutorialCoach } from './coach.svelte.ts';
 import { allowOf, FULL_GATE, gateOf, UI_FLAGS } from './gate.ts';
 import {
@@ -16,6 +24,7 @@ import {
   offerAllowed,
   sealStates,
   toFlags,
+  wayOn,
   type TutorialProgress,
 } from './progress.ts';
 import { richText } from './rich.ts';
@@ -845,14 +854,14 @@ describe('progress (section 7.8) and Charter (section 3)', () => {
     expect(offerAllowed({ ...EMPTY_PROGRESS, offerOff: true })).toBe(false);
   });
 
-  it('opens the seals as the walkthrough shows them (R.1 to R.3)', () => {
+  it('opens the seals one by one, the first match and Advanced after V (section 1, round 7)', () => {
     expect(sealStates(EMPTY_PROGRESS)).toEqual({
       units: 'next',
       economy: 'locked',
       building: 'locked',
       attack: 'locked',
       defence: 'locked',
-      match: 'open',
+      match: 'locked',
       'group-orders': 'locked',
       'supply-distribution': 'locked',
     });
@@ -865,19 +874,54 @@ describe('progress (section 7.8) and Charter (section 3)', () => {
       building: 'done',
       attack: 'next',
       defence: 'locked',
-      match: 'open',
+      match: 'locked',
     });
+    const main: TutorialProgress = { ...EMPTY_PROGRESS, done: MAIN_CHAPTERS };
+    expect(sealStates(main)).toMatchObject({
+      defence: 'done',
+      match: 'next',
+      'group-orders': 'open',
+      'supply-distribution': 'open',
+    });
+    expect(defaultSeat(main)).toBe('match');
     const finished: TutorialProgress = {
       ...EMPTY_PROGRESS,
-      done: ['units', 'economy', 'building', 'attack', 'defence', 'group-orders'],
+      done: [...MAIN_CHAPTERS, 'group-orders'],
       firstMatch: true,
     };
     expect(sealStates(finished)).toMatchObject({
-      defence: 'done',
       match: 'done',
       'group-orders': 'done',
       'supply-distribution': 'next',
     });
     expect(defaultSeat(finished)).toBe('supply-distribution');
+    const all: TutorialProgress = {
+      ...EMPTY_PROGRESS,
+      done: [...MAIN_CHAPTERS, ...ADVANCED_CHAPTERS],
+      firstMatch: true,
+    };
+    expect(new Set(Object.values(sealStates(all)))).toEqual(new Set(['done']));
+    expect(defaultSeat(all)).toBe('match');
+  });
+
+  it('keeps a first match open that was played before chapter V', () => {
+    const early: TutorialProgress = { ...EMPTY_PROGRESS, done: ['units'], firstMatch: true };
+    expect(sealStates(early)).toMatchObject({
+      economy: 'next',
+      match: 'done',
+      'group-orders': 'locked',
+    });
+    expect(defaultSeat(early)).toBe('economy');
+  });
+
+  it('leads from a result to the next chapter, after V to the first match, else to all', () => {
+    const on = (chapter: ChapterId) => wayOn(chapter, EMPTY_PROGRESS);
+    expect(MAIN_CHAPTERS.slice(0, 4).map(on)).toEqual(['economy', 'building', 'attack', 'defence']);
+    expect(on('defence')).toBe('match');
+    expect(on('group-orders')).toBe('supply-distribution');
+    expect(on('supply-distribution')).toBeNull();
+    // A replayed chapter leads on in the same way; a first match already played is not offered.
+    expect(wayOn('units', { ...EMPTY_PROGRESS, done: MAIN_CHAPTERS })).toBe('economy');
+    expect(wayOn('defence', { ...EMPTY_PROGRESS, firstMatch: true })).toBeNull();
   });
 });

@@ -17,7 +17,8 @@ order, maps, scripts, chapter IV's clock) in #1054 (section 7.15), its presentat
 (section 7.16). The attention review of 2026-11-16 (approved by the owner 2026-11-18: the Complete screen keeps
 the result only, repeated cards and sentences go) is built in by #1075 (section 7.18). The rewrite of chapters I to V
 (accepted by the owner 2026-12-29: about half the text, a click anywhere goes on, no card over the interface) is built in
-by #1092 (section 7.19); section 1 and the as-built sections 7.11 to 7.18 tell the history with the beat ids of their time. The mockup is
+by #1092 (section 7.19). The chapter screens of round 7 (accepted 2026-12-29: no intro, the next chapter from the result,
+the first match after V) are built in by #1104 (section 7.20); section 1 and the as-built sections 7.11 to 7.18 tell the history with the beat ids of their time. The mockup is
 [`mockups/tutorial.html`](mockups/tutorial.html) (the chosen look); the whole tutorial, screen by screen with the final
 copy and the gating, is the walkthrough [`mockups/tutorial-walkthrough.html`](mockups/tutorial-walkthrough.html)
 (section 8). The texts of section 4 and section 5 are the final copy; the walkthrough shows them on the real frames.
@@ -193,9 +194,8 @@ into a fragment. Not decided, left as it is: II and Advanced 2 ask for one order
 (the intro, the cards a player sees with their act lines, the Seal): 2,128 to 1,431 (-33%), Continue and Next 24 to
 20; the table per chapter is in #1075's PR.
 
-**Round 7 (2026-12-29), the chapter screens [accepted, not implemented yet: #1104].** The owner answered a schematic
-of the two screens: **form А on every screen**. The code comes after #1092.
-The text of sections 3 and 8 describes the game until then.
+**Round 7 (2026-12-29), the chapter screens [accepted, implemented: #1104].** The owner answered a schematic
+of the two screens: **form А on every screen**. Sections 3 and 8 describe the result.
 
 1. **The chapter result (Seal):** `Next chapter` is the primary button, beside it `All chapters`, and a small third
    button, `Play again` (not `Replay`: a replay is a recording elsewhere in the game). After V the primary is
@@ -266,36 +266,34 @@ capital (item L2).
 
 ## 3. The screens and the flow
 
-> Round 7 (section 1) changes the Seal, the chapter select and the intro below; not implemented yet (#1104).
-
 ```
-first entry (no tutorial progress, no match) ─> main screen + popup ─┬─ Start the tutorial ─> Intro I (Sheet)
+first entry (no tutorial progress, no match) ─> main screen + popup ─┬─ Start the tutorial ─> chapter I
                                                                       └─ Not now ───────────> main screen
                                                                          ("Don't show again" ticked: never again)
 "?" > Tutorial (any time) ─> Charter (chapter select)
 
-Intro (Sheet) ─┬─ Start ─> the chapter ─> Seal ─┬─ All chapters ──> Charter
-               └─ All chapters ─> Charter        └─ Replay chapter ─> the chapter again
+Charter ─> Start: any open chapter (I ... V; Advanced I and II after V) ─> the chapter ─> Seal
+        ─> Play: the first match (after V)
+        ─> the main menu (the brand in the top bar, or the arrow of the narrow bar)
 
-Charter ─> any open intro (II ... V; Advanced I and II after V) ─> the chapter ─> Seal ─> ...
-        ─> the first match (always open: its seal, or "First match" beside Start)
-        ─> the main menu (the brand in the top bar)
+Seal ─┬─ Next chapter ─> the next chapter on its road at once; after V: First match
+      ├─ All chapters ─> Charter, on the next chapter
+      └─ Play again ───> the same chapter
 ```
 
 | Screen | What is on it | Comes from | Goes to |
 |---|---|---|---|
-| **Popup (first entry)** | over the main screen, the stone dialog of the client (the stone window of `theme/primitives.css` on a dim that keeps the main screen in view, as the walkthrough's E.1; PR 2, section 7.11): eyebrow "How to play", title "New to the game?", one line "A short tutorial teaches the basics, one chapter at a time.", "Start the tutorial" (primary), "Not now" (secondary), the checkbox "Don't show again" | the main screen of an entry (section "Entry") | the intro of chapter I, the main screen |
-| **Chapter intro (Sheet)** | "Tutorial · Chapter N of V" (Advanced: "Advanced · N of III"), the name, one sentence, the goal list, a crop of the chapter map with the goals ringed, Start and "All chapters"; no row of chapters (round 5) | the popup; Charter | the chapter, Charter |
-| **Chapter** | the match screen with only the unlocked HUD (section 4, "Shown"), the hint card (Leader), the goal mark (Compass); no start banner (beat 1 takes its place); the exit button reads "Leave the chapter" | intro | Seal, or Charter (leave) |
-| **Result (Seal)** | a stone window over the chapter's last moment: the seal, "Chapter N · name", "Complete", chapter IV's "Time ran out, and you won on victory points." when its clock decided it, two buttons: "All chapters" (primary) and "Replay chapter" (secondary); no lessons since #1075 | the goal of the chapter | Charter, the chapter again |
-| **Chapter select (Charter)** | the client's top bar (the brand, the way back to the main menu; "Tutorial"; help; the player) over a stone sheet of seals: the main rule I to V ending in an arrow at the first match's seal (the enemy star in a minium rim, always open), the Advanced rule dropping from it after V to its three seals ("Advanced"). A seal is the result screen's seal with the chapter's menu icon and numeral: an empty dashed seat with a lock while closed ("After II"), a dark seal while open, the Compass on the next one, pressed in ivory with the check lozenge when done; the chosen one carries the plinth's way marker. Under the seals the detail of the chosen one: eyebrow, name, one line, then Start (Replay, Play, Play again; "Locked" with "Opens after ..." for a closed one), **"First match"** (a secondary button with the star, on every chapter but the first match itself) and "Rules". A main chapter opens when the one before it is done; the Advanced chapters open when V is done (Q8) | "?" on the main screen; "All chapters" | any open intro, the first match, the rules reference, the main menu |
+| **Popup (first entry)** | over the main screen, the stone dialog of the client (the stone window of `theme/primitives.css` on a dim that keeps the main screen in view, as the walkthrough's E.1; PR 2, section 7.11): eyebrow "How to play", title "New to the game?", one line "A short tutorial teaches the basics, one chapter at a time.", "Start the tutorial" (primary), "Not now" (secondary), the checkbox "Don't show again" | the main screen of an entry (section "Entry") | chapter I, the main screen |
+| **Chapter** | the match screen with only the unlocked HUD (section 4, "Shown"), the hint card (Leader), the goal mark (Compass); no start banner (beat 1 takes its place); the exit button reads "Leave the chapter" | the popup; Charter; the Seal of the chapter before it | Seal, or Charter (leave) |
+| **Result (Seal)** | a stone window over the chapter's last moment: the seal in ivory, "Chapter N · name", "Complete", chapter IV's "Time ran out, and you won on victory points." when its clock decided it; "Next chapter" (primary), "All chapters" (secondary) and a small "Play again". After V the primary is "First match" with its star, or "All chapters" when it was already played; after the last Advanced chapter "All chapters" | the goal of the chapter | the next chapter, the first match, Charter, the chapter again |
+| **Chapter select (Charter)** | the client's top bar over a stone sheet: the road of seals I to V ending at the first match, the Advanced road leaving after V to its two seals. A seal shows its state without a caption (done, open, next, locked, chosen: `ui-style.md`, section 95). The chosen seal and its chapter are one slab: eyebrow and length, name, one line, the goals, a crop of the chapter map with the goals ringed, then Start (Play again, Play) and "Rules". A locked chapter is dimmed, says "Opens after ..." and has a lock on Start. A main chapter opens when the one before it is done, the Advanced chapters and the first match when V is done (Q8); a first match already played stays open. On a low window the list stands beside the chapter, on a phone the chosen chapter opens in the list | "?" on the main screen; "All chapters"; a chapter left or lost | any open chapter, the first match, the rules reference, the main menu |
 | **First match** | a normal bot match (`@easy`, `narrows`) with the full HUD and the hints of section 5 | Charter | the normal result screen |
 | **Rules reference** | one page of short rules with live numbers (section 6) | Charter | back |
 
 **Entry** (round 5). The popup shows on the main screen of an entry (the first time the main screen appears after the
 app loads) while all of these hold: the account's progress has no done chapter and `firstMatch` false, `offerOff` is not set
 (section 7.8), and the player has played no match (the profile's count; a guest and an account alike, Q3). "Start the
-tutorial" opens the intro of chapter I; "Not now" or Esc closes it and the main screen stays as it was; with "Don't
+tutorial" begins chapter I at once; "Not now" or Esc closes it and the main screen stays as it was; with "Don't
 show again" ticked either button sets `offerOff`. So a player who says "Not now" sees it again at the next entry, and
 never once a chapter is done, the first match played or the box ticked. It never starts a match and never blocks the
 main button: nothing is forced. The tutorial stays under "?" > Tutorial.
@@ -303,13 +301,18 @@ main button: nothing is forced. The tutorial stays under "?" > Tutorial.
 **Skip everywhere.** The popup has "Not now"; a chapter has "Leave the chapter" (the exit dialog, worded like the
 match's: eyebrow the chapter, title "Leave the chapter?", "You can come back at any time, but the chapter will start over.", buttons
 "Leave the chapter" and "Keep playing" (primary); leaving goes to Charter, nothing is lost: a chapter always restarts
-from its start); Charter offers the first match at any time. Replaying a chapter is a fresh match every time.
+from its start). Before the first match opens, a bot is played from the main menu. Playing a chapter again is a fresh
+match every time.
 
-**After any chapter** (round 4). The Seal has two buttons only: "All chapters" (primary) goes to Charter, where the
-next chapter is the selected seal, and "Replay chapter" (secondary, a real button) starts the chapter again at once.
-The Seal offers neither the next chapter nor the first match: the player goes on from Charter, which keeps the first
-match open from the start (its seal and the "First match" button), and leaves to the main menu from there. After the
-first match the tutorial counts as finished (`firstMatch: true`); the Advanced seals stay on Charter.
+**A start** (round 7). "Start", "Next chapter", "First match", "Play again" and the popup's "Start the tutorial" make the
+match at once: the button reads "Starting…" and nothing else on the screen can be pressed. When the match cannot be made
+(the server is full, the network, another match still runs) the screen stays with a line that says why, and every way is
+open again; a request without an answer is given up after 20 s.
+
+**After any chapter** (round 7). "Next chapter" goes on without the chapter select; "All chapters" goes to Charter, where
+the next chapter is chosen and, after a chapter done for the first time, its seal is pressed and the road opens. A
+chapter left or lost on the way comes back to Charter with that chapter chosen. After the first match the tutorial counts
+as finished (`firstMatch: true`); the Advanced seals stay on Charter.
 
 ---
 
@@ -1199,10 +1202,8 @@ disagree).
 
 - **Screens** (Svelte, `app/tutorial/`): the entry popup (`TutorialOffer.svelte` on `theme/StoneOverlay.svelte` with
   `LapisButton`, as `app/LogoutDialog.svelte`; the checkbox a native `input type="checkbox"` drawn as an engraved box),
-  shown by the main screen (`app/PlayScreen.svelte`) on the conditions of section 3; the intro (Sheet), the result
-  (Seal), the chapter select (Charter: `FrontTop.svelte` over a stone sheet, one SVG of seals, the seals a radio group
-  "Chapters", the detail with Start, "First match" and "Rules"; the menu icons of `hud/icons.ts`); the stone and the
-  rule frame of ui-style 69.
+  shown by the main screen (`app/PlayScreen.svelte`) on the conditions of section 3; the result (Seal) and the chapter
+  select (Charter), section 7.20; the stone and the rule frame of ui-style 69.
 - **In a chapter:** the match screen as it is, without the start banner (`hud/StartBanner.svelte`: beat 1 replaces
   it), plus a `TutorialCoach` (HTML over the map): the Leader card, on a `continue` beat with the line "Click anywhere to
   continue" (#1092; no "Paused" plate since review 5). The Compass mark of a place on the map is drawn by PixiJS in the effects layer (a baked
@@ -1587,12 +1588,34 @@ Advanced chapters keep their texts and take over the card, its place and the cli
 - **Tests:** `test_tutorial_chapters.py` plays I to V and compares every moment with the event or the state the tables name,
   never with a number of ticks; `cards.spec.ts` checks the place of every card (section 8.1).
 
+### 7.20 The chapter screens as built (#1104)
+
+The result and the chapter select of round 7 in the look of `ui-style.md`, section 95. Client only: no protocol, server or
+simulation change.
+
+- **Files:** `app/tutorial/Charter.svelte` (the three forms, the slab, the keyboard), `CharterSeal.svelte`,
+  `CharterDetail.svelte`, `ChapterMap.svelte`; the geometry and the movement of the slab in `charterRoad.ts`, the map
+  crops in `crops.ts` (`crops.test.ts`: no place is cut on any card); `hud/ChapterSeal.svelte`. `ChapterSheet.svelte` and
+  the screen `chapter` are gone. The map of the first match (`maps/narrows.json` and its ground) is bundled with the client.
+- **Where a result leads:** `wayOn` (`tutorial/progress.ts`): the next chapter on its road, done or not; after V the first
+  match unless it was played; else the chapter select.
+- **A start** is one function (`AppState.startSeat`) for every button. The screen that asked shows "Starting…" and its
+  other ways rest, so an answer never takes the player away from a screen they have gone to since. It answers with the
+  line of a failure; a match that still runs has a line of its own that points to the main menu.
+- **The way back:** the seal is pressed and the road opens only when the chapter was done for the first time, and once: the
+  rules and the profile come back to the chapter select at rest, on the chapter that was chosen.
+- **Progress that did not load** is asked for again when the chapter select opens; what was reached meanwhile is kept.
+- **Different from the page:** the button of the first match is named "Play: First match" for a screen reader (its caption
+  is "Play"); a failure in the narrow forms takes the place of the goals or stands over the button, so `Start` stays in
+  view; the focus ring on the chosen seal shows only to somebody at the keyboard; the Compass turns once per visit.
+- **Tests:** seal states, `wayOn`, starts, failures and the way back (`tutorial.test.ts`, `appState.test.ts`), the screens
+  (`Charter.svelte.test.ts`, `ChapterSeal.svelte.test.ts`), the flow in a browser (`e2e/tests/tutorial.spec.ts`).
 
 ---
 
 ## 8. The look [accepted 2026-11-13]
 
-> Round 7 (section 1) drops the chapter intro (Sheet) and changes the buttons of the Seal and Charter; not implemented yet (#1104).
+> Round 7 (section 1, built by #1104) dropped the chapter intro (Sheet) and changed the Seal and Charter; their look since then is `ui-style.md`, section 95.
 
 [`mockups/tutorial.html`](mockups/tutorial.html): self-contained (the fonts are the client's own, SIL OFL), on frames
 of the real client: every chapter frame is the chapter map of section 4 (baked like a pool map) played on the
@@ -1604,7 +1627,7 @@ piece and per moment; the state is in the address (`#el=card&m=IV.5`).
 |---|---|---|
 | Hint card of a chapter | **Leader**: a plate tied to its place by a ruled leader, the chapter and its step lozenges in the head, the action under a rule; "Click anywhere to continue" as the last line of a stop (#1092) | Tablet, Banner |
 | Goal mark on the map | **Compass**: a double ring, the four compass points turn once and stop; on a road two rails and a chevron (since review 5 only for the first match's hints: a chapter's road lights its moving charges, 7.14); on the HUD an outline with corner lozenges | Lantern, Burin |
-| Chapter intro | **Sheet**: a stone sheet on the blurred main screen, the goal list and a crop of the chapter map with the goals ringed; no row of chapters (round 5) | Plinth |
+| Chapter intro (removed in round 7) | **Sheet**: a stone sheet on the blurred main screen, the goal list and a crop of the chapter map with the goals ringed; no row of chapters (round 5) | Plinth |
 | Chapter result | **Seal**: a stone window over the chapter's last moment, the seal (a lozenge with the chapter numeral), ~~three lessons~~ (removed by #1075), two buttons: All chapters (primary) and Replay chapter (secondary; round 4) | Page |
 | Chapter select (round 5) | **Charter** (`mockups/tutorial-roadmap.html`): a stone sheet of seals under the client's top bar; the main rule I to V ending in an arrow at the first match's seal (the enemy star, a minium rim), the Advanced rule dropping from it after V to its three seals; a seal is an empty dashed seat with a lock while closed, a dark seal while open, the Compass on the next, pressed in ivory with the check lozenge when done; the detail under the seals with Start, "First match" and "Rules" | Road (accepted in round 2, replaced), Campaign, March, Cards |
 | Entry popup (round 5) | the client's stone dialog: "How to play", "New to the game?", one line, "Start the tutorial" (primary), "Not now", the checkbox "Don't show again" (an engraved box, an ivory check) | the forced intro of round 1 |
@@ -1697,8 +1720,8 @@ The defaults are in force until the owner changes them.
   group is full 3.3 s after IV.10 (no map change needed).
 - **Q7.** Chapter III asks for four things (factory, barracks, recruit, stance). Keep all four in one chapter, or move
   the stance to chapter II? **Default: keep** (the stance is the throttle of what III builds).
-- **Q8 (changed in round 3; the first match changed by round 7, #1104: locked until V is done).** On Charter a main chapter opens when the one before it is done; the first match is open
-  from the start; **the Advanced chapters open when V is done** (round 2: from the start), since they use CP, fights and
+- **Q8 (changed in round 3; the first match changed by round 7, #1104).** On Charter a main chapter opens when the one before it
+  is done; the first match opens when V is done; **the Advanced chapters open when V is done** (round 2: from the start), since they use CP, fights and
   recruits (Advanced 2: fights and the warehouses of II). Alternative: every chapter open from the start, each starting
   with the HUD of the chapters before it whatever was played.
 - **Q9 (new).** Chapter I starts at the CP cap (`cp_start`), so the hidden CP never refuse its orders (at the ruleset's
