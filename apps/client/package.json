@@ -15,6 +15,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings && tsc -p tsconfig.node.json",
     "test": "vitest run",
     "test:visual": "playwright test",
+    "test:webkit": "playwright test -c playwright.webkit.config.ts",
     "test:visual:update": "playwright test --update-snapshots",
     "shots": "playwright test -c playwright.shots.config.ts",
     "perf": "playwright test -c playwright.perf.config.ts",

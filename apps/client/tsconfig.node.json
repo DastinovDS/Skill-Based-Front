@@ -27,6 +27,7 @@
     "playwright.config.ts",
     "playwright.shots.config.ts",
     "playwright.perf.config.ts",
+    "playwright.webkit.config.ts",
     "visual/*.ts"
   ]
 }

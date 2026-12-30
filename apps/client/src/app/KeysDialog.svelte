@@ -37,7 +37,12 @@
   const told = (other: KeyAction | null): other is KeyAction =>
     other !== null && !UNLISTED_ACTIONS.has(other);
 
-  function start(action: KeyAction): void {
+  /**
+   * The keys of a capture are heard on the key button itself, and its `blur` cancels it. Safari does
+   * not focus a clicked button, so the capture takes the focus itself.
+   */
+  function start(action: KeyAction, button: HTMLButtonElement): void {
+    button.focus();
     if (capturing === action) return;
     capturing = action;
     message = tf('keys.capture', { action: name(action) });
@@ -128,8 +133,8 @@
           class:capturing={capturing === action}
           aria-label={tf('keys.cap', { action: name(action), key: label })}
           aria-pressed={capturing === action}
-          onclick={() => {
-            start(action);
+          onclick={(event) => {
+            start(action, event.currentTarget);
           }}
           onkeydown={(event) => {
             capture(event, action);
