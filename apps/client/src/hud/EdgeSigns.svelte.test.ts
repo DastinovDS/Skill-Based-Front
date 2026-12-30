@@ -44,9 +44,9 @@ describe('EdgeSigns', () => {
         top: 50,
         names: name,
         alarm: () => false,
-        onshow: (node) => shown.push(node),
+        onshow: (node: number) => shown.push(node),
         anchors: {
-          node: (id) => {
+          node: (id: number) => {
             reads++;
             const at = map.nodes[id];
             return at === undefined
