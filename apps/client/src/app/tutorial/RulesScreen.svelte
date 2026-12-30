@@ -48,7 +48,7 @@
 <svelte:window {onkeydown} />
 
 <!-- The rules reference (#806, docs/design/tutorial.md section 6, walkthrough R.4): one stone sheet
-     of short sections in two columns, the numbers from the main ruleset. -->
+     of five short sections in two columns, the numbers from the main ruleset. -->
 <SheetFrame
   {map}
   label={t('rules.title')}
@@ -115,9 +115,10 @@
 
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 24px;
+    gap: 8px 24px;
     margin-bottom: 16px;
   }
 

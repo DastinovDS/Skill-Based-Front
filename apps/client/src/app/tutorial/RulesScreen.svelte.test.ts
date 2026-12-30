@@ -21,8 +21,6 @@ const MVP7: RulesetPublic = {
   orders: { plan_ticks_per_bonus: 30 },
   victory: { vp_period_ticks: 300 },
   fort: { cost: 150, build_ticks: 100, toll_units: 3, toll_charges: 1 },
-  recruit: { ...DEV_RULES.recruit, rally_point: true, rally_cost: 50 },
-  group_order: { max_groups: 16, rally_pct: 50 },
 };
 
 describe('RulesScreen', () => {
@@ -55,54 +53,63 @@ describe('RulesScreen', () => {
     return head?.nextElementSibling?.textContent ?? '';
   }
 
-  it('reads the endpoint and quotes the numbers a player looks up', async () => {
+  it('reads the endpoint and shows the five sections of section 6, in order', async () => {
     const load = vi.fn(() => Promise.resolve(MVP7));
     const target = await open(load);
     expect(load).toHaveBeenCalledTimes(1);
     expect(target.querySelector('h2')?.textContent).toBe('Rules');
     const titles = [...target.querySelectorAll('h3')].map((h) => h.textContent);
     expect(titles).toEqual([
-      'Units and charges',
-      'Capture and capacity',
-      'Vision and speed',
-      'CP and supply',
-      'Supply in detail',
-      'Buildings and stances',
-      'Fights and planned orders',
-      'Winning',
+      'Supply',
+      'Order of a fight',
       'Terrain and forts',
-      'Group orders',
-      'Capacity and attrition',
-      'Bigger maps are faster',
-      'Also',
+      'Numbers',
+      'Rare cases',
     ]);
-    const nb = ' ';
-    expect(section(target, 'CP and supply')).toContain(
-      `CP come 0.5 every 5${nb}s, up to 5, and your capital makes a charge every 20${nb}s.`,
-    );
-    expect(section(target, 'Fights and planned orders')).toContain(`one every 2${nb}s`);
-    expect(section(target, 'Fights and planned orders')).toContain('No retreat.');
-    expect(section(target, 'Fights and planned orders')).toContain(`a bonus shot every 3${nb}s`);
-    expect(section(target, 'Winning')).toContain(
-      `every 30${nb}s your cities score VP, and the most VP after 15${nb}minutes wins.`,
-    );
-    expect(section(target, 'Terrain and forts')).toContain(
-      `takes 1${nb}charge for every 3${nb}units, rounded up`,
-    );
-    expect(section(target, 'Group orders')).toContain(`0.5${nb}CP a walk`);
   });
 
-  it('leaves out what the ruleset does not have', async () => {
-    const target = await open(() =>
-      Promise.resolve({
-        ...MVP7,
-        combat: { ...MVP7.combat, retreat: 'round' },
-        group_order: null,
-        recruit: { ...MVP7.recruit, rally_point: false, rally_cost: 0 },
-      }),
+  it('quotes the numbers of the ruleset', async () => {
+    const target = await open(() => Promise.resolve(MVP7));
+    const nb = '\u00a0';
+    const numbers = section(target, 'Numbers');
+    expect(numbers).toContain(
+      `0.5${nb}CP every 5${nb}s, up to 5, and each factory makes a charge every 20${nb}s.`,
     );
-    expect(section(target, 'Fights and planned orders')).not.toContain('No retreat');
-    expect(target.textContent).not.toContain('Group orders');
+    expect(numbers).toContain('Bigger maps are faster.');
+    expect(numbers).toContain(`Fight rounds come every 2${nb}s`);
+    expect(numbers).toContain(`a bonus shot every 3${nb}s`);
+    expect(numbers).toContain(`VP every 30${nb}s`);
+    expect(numbers).toContain(`most VP wins after 15${nb}minutes.`);
+    expect(section(target, 'Terrain and forts')).toContain(
+      `gets 1${nb}bonus shot in mountains and loses 1${nb}charge on the plains`,
+    );
+    expect(section(target, 'Terrain and forts')).toContain(
+      `takes 1${nb}charge per 3${nb}units, rounded up`,
+    );
+    expect(section(target, 'Order of a fight')).toContain(`fires 1${nb}shot, bonus shots first`);
+  });
+
+  it('names only the capital when the other factories do not follow the stance', async () => {
+    const target = await open(() =>
+      Promise.resolve({ ...MVP7, stances: { ...MVP7.stances, factories_follow: false } }),
+    );
+    expect(section(target, 'Numbers')).toContain('your capital makes a charge');
+  });
+
+  it('holds 200 to 250 words, the capital sentence among them', async () => {
+    const target = await open(() => Promise.resolve(MVP7));
+    const text = [...target.querySelectorAll('h3')]
+      .map((h) => h.nextElementSibling?.textContent ?? '')
+      .join(' ');
+    const words = text.split(/\s+/).filter((word) => word !== '').length;
+    expect(words).toBeGreaterThanOrEqual(200);
+    expect(words).toBeLessThanOrEqual(250);
+    expect(text).toContain(
+      'On the roads of your own capital you always see that an enemy is there, even with no group nearby.',
+    );
+    for (const gone of ['retreat', 'rally', 'capacity', 'esc']) {
+      expect(text.toLowerCase()).not.toMatch(new RegExp(`\\b${gone}\\b`));
+    }
   });
 
   it('says when the rules cannot be read, and tries again', async () => {
@@ -119,7 +126,7 @@ describe('RulesScreen', () => {
     await Promise.resolve();
     await Promise.resolve();
     flushSync();
-    expect(target.querySelectorAll('h3')).toHaveLength(13);
+    expect(target.querySelectorAll('h3')).toHaveLength(5);
   });
 
   it('"Back to chapters" and Esc go back', async () => {

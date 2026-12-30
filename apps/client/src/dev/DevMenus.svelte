@@ -127,8 +127,8 @@
     onprofile={nothing}
   />
 {:else if id === 'rules'}
-  <!-- The rules reference on the numbers of the main ruleset (mvp-7: CP 0.5 every 5 s in Balance,
-       rally walks 0.5 CP, group orders); the server answers `GET /api/ruleset` with them. -->
+  <!-- The rules reference on the numbers of the main ruleset (mvp-7: CP 0.5 every 5 s in Balance);
+       the server answers `GET /api/ruleset` with them. -->
   <RulesScreen
     nick="Ember"
     hasPassword={false}
@@ -141,8 +141,6 @@
           ...DEV_RULES.stances,
           cp_period_ticks: { ...DEV_RULES.stances.cp_period_ticks, balance: 50 },
         },
-        recruit: { ...DEV_RULES.recruit, rally_point: true, rally_cost: 50 },
-        group_order: { max_groups: 16, rally_pct: 50 },
         combat: { ...DEV_RULES.combat, retreat: 'none' as const },
       })}
     onprofile={nothing}

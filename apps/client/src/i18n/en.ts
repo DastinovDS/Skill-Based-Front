@@ -677,55 +677,35 @@ export const en = {
   'rules.loading': 'Reading the rules…',
   'rules.failed': 'The rules could not be loaded.',
   'rules.retry': 'Try again',
-  'rules.seconds': '{n} s',
-  'rules.minutes': '{n} minutes',
-  'rules.charges.one': '{n} charge',
-  'rules.charges.other': '{n} charges',
-  'rules.units.one': '{n} unit',
-  'rules.units.other': '{n} units',
-  'rules.units.title': 'Units and charges',
-  'rules.units.text':
-    'The number on a helmet is its units; its fill is their charges. Every order costs CP. Cancelling one is free, and a marching group turns back.',
-  'rules.capture.title': 'Capture and capacity',
-  'rules.capture.text':
-    'Taking a place costs a charge; without one, the group turns back. A place holds only so many units; a bigger group splits off what fits.',
-  'rules.vision.title': 'Vision and speed',
-  'rules.vision.text':
-    'You see only the places next to your groups, and how much depends on the ground on both sides. Plains are seen exactly from plains or mountains but only as a range from a forest; a forest is always a range; mountains show only that an enemy is there, except from other mountains, which see a range. Units are faster on plains, slower in mountains.',
-  'rules.supply.title': 'CP and supply',
+  'rules.seconds': '{n}\u00a0s',
+  'rules.minutes': '{n}\u00a0minutes',
+  'rules.charges.one': '{n}\u00a0charge',
+  'rules.charges.other': '{n}\u00a0charges',
+  'rules.units.one': '{n}\u00a0unit',
+  'rules.units.other': '{n}\u00a0units',
+  'rules.shots.one': '{n}\u00a0shot',
+  'rules.shots.other': '{n}\u00a0shots',
+  'rules.bonusShots.one': '{n}\u00a0bonus shot',
+  'rules.bonusShots.other': '{n}\u00a0bonus shots',
+  'rules.supply.title': 'Supply',
   'rules.supply.text':
-    'In Balance, CP come {cp} every {cpEvery}, up to {cap}, and your capital makes a charge every {chargeEvery}. The line under the stance button fills until the next one. Your roads carry charges to the front on their own. A place cut off from your capital gets no new charges, and soon it starts losing the charges it has, first from its warehouse, then from its units.',
-  'rules.flow.title': 'Supply in detail',
-  'rules.flow.text':
-    'The front is your places that touch an enemy (before contact, the farthest from your capital). Places with room call the nearest spare charges, the front first; an army short of charges, an unpaid building and a gathering plan call before the others. Charges move one road at a time between your own places; a lost road loses its charge. A full factory sends its new charge to the nearest room. A factory cut off from your capital stops making charges, but its pocket does not starve.',
-  'rules.build.title': 'Buildings and stances',
-  'rules.build.text':
-    'A factory makes charges like your capital; a barracks lets a city recruit. The warehouse pays for a building first, then the units standing there. Economy: more charges, fewer CP. War: the other way. Balance: between. Switching is free.',
-  'rules.fights.title': 'Fights and planned orders',
+    'Charges move by themselves, one road at a time. Groups short of charges, unpaid buildings and gathering plans are served first, then the front: your places next to the enemy or, before contact, those farthest from your capital. A charge on a road you lose is lost. A full factory sends its charge to the nearest place with room. Cut off from your capital, factories stop, and areas without factories slowly lose charges.',
+  'rules.fights.title': 'Order of a fight',
   'rules.fights.text':
-    'Each charge is one shot. A fight runs in rounds, one every {round}: the sides fire, bonus shots first, and two shots cancel out. A shot that meets none kills a unit, empty ones first.',
-  'rules.fights.noRetreat': 'No retreat.',
-  'rules.fights.plan':
-    'A planned order waits and gathers a bonus shot every {bonus} from the warehouse, then sets off; the enemy sees where, not how strong.',
-  'rules.win.title': 'Winning',
-  'rules.win.text':
-    'Take the enemy capital and you win at once. Otherwise every {vp} your cities score VP, and the most VP after {length} wins.',
+    'Each charge is one shot. Every round, each side fires {shots}, bonus shots first. Opposing shots cancel out. An unopposed shot kills a unit, uncharged ones first.',
   'rules.terrain.title': 'Terrain and forts',
   'rules.terrain.text':
-    'For a defender with a charge, mountains give a bonus shot, plains take a charge as the fight starts, forest neither. A road fort takes {charges} for every {units}, rounded up, from an enemy crossing it; a capture destroys it.',
-  'rules.group.title': 'Group orders',
-  'rules.group.text':
-    'One order for several groups: to an enemy place they arrive together; to your own place they rally for less.',
-  'rules.group.rally':
-    'A rally point sends a city’s recruits to one of your places, {cost} CP a walk.',
-  'rules.capacity.title': 'Capacity and attrition',
-  'rules.capacity.text': 'A place above its capacity keeps losing units.',
-  'rules.tempo.title': 'Bigger maps are faster',
-  'rules.tempo.text':
-    'The economy runs faster on bigger maps and slower on small ones; the times above are for a middle-sized map.',
-  'rules.also.title': 'Also',
-  'rules.also.text':
-    'A defender that just left a place is caught in the fight there. Your capital counts toward the factory limit.',
+    'A defender with a charge gets {bonus} in mountains and loses {burn} on the plains as the fight starts; forest changes nothing. A road fort takes {charges} per {units}, rounded up, from an enemy crossing it towards the fort’s place. Capturing that place destroys the fort.',
+  'rules.numbers.title': 'Numbers',
+  'rules.numbers.factories':
+    'In Balance on a middle-sized map, you get {cp}\u00a0CP every {cpEvery}, up to {cap}, and each factory makes a charge every {chargeEvery}. Bigger maps are faster.',
+  'rules.numbers.capital':
+    'In Balance on a middle-sized map, you get {cp}\u00a0CP every {cpEvery}, up to {cap}, and your capital makes a charge every {chargeEvery}. Bigger maps are faster.',
+  'rules.numbers.rest':
+    'Fight rounds come every {round}, a plan gathers a bonus shot every {bonus}, and cities score VP every {vp}. Taking the enemy capital wins at once; otherwise most VP wins after {length}.',
+  'rules.rare.title': 'Rare cases',
+  'rules.rare.text':
+    'A defender that just left a place is caught in the fight there. On the roads of your own capital you always see that an enemy is there, even with no group nearby.',
   // Chapter I: Units and movement (tut-move).
   'tutorial.units.name': 'Units and movement',
   'tutorial.units.why':
