@@ -413,6 +413,63 @@ export function helmetChipSpec(
   };
 }
 
+/** The fallen (ui-style 91): shares of the colour in the dark plate, and the strokes, px. */
+const FALLEN_LOOK = {
+  inside: 0.3,
+  outline: 0.9,
+  edge: 1.2,
+  gear: 1.13,
+  /** The thin dark rim that lifts it off the ground, not the casing of a living unit. */
+  rim: { width: 3.4, alpha: 0.8 },
+  /** Half the cross, its middle over the origin, the ink and the dark cut it lies in. */
+  cross: { half: 3.6, y: -1.8, ink: 1.5, cut: 3.8 },
+} as const;
+
+/**
+ * A unit lost in a fight, C Struck (#1110): the helmet of `helmetChipSpec` gone dim, without an ink edge, a
+ * casing or a hatch, and a small ink cross on it. Not the refusal of a move (`overlayView.ts`): that
+ * is a cross on a dark lozenge, on an arrow.
+ */
+export function fallenSpec(enemy: boolean, color: number): BakeSpec {
+  const L = FALLEN_LOOK;
+  const kind: HelmetKind = enemy ? 'enemy' : 'own';
+  const h = helmet(kind, CHIP_HELMET_WIDTH);
+  const box = helmetBox(h);
+  const dome = flat(h.dome);
+  const grow = L.rim.width / 2;
+  const outline = shade(color, L.outline);
+  return {
+    key: `fallen:${kind}:${String(color)}`,
+    box: {
+      x: box.x - grow,
+      y: box.y - grow,
+      width: box.width + 2 * grow,
+      height: box.height + 2 * grow,
+    },
+    draw(into, tools) {
+      // The rim is one shape of one strength: its strokes lie over each other.
+      const rim = graphics(into);
+      rim.alpha = L.rim.alpha;
+      under(rim, h, CASING, 3, tools, L.gear);
+      rim.poly(dome).stroke({ width: L.rim.width, color: CASING, join: 'round' });
+      const g = graphics(into);
+      g.poly(dome).fill(shade(color, L.inside));
+      under(g, h, outline, 0, tools, L.gear);
+      g.poly(dome).stroke({ width: tools.hair(L.edge), color: outline, join: 'round' });
+      const { half, y, ink, cut } = L.cross;
+      for (const [width, tint] of [
+        [cut, CASING],
+        [tools.hair(ink), INK],
+      ] as const)
+        g.moveTo(-half, y - half)
+          .lineTo(half, y + half)
+          .moveTo(half, y - half)
+          .lineTo(-half, y + half)
+          .stroke({ width, color: tint, cap: 'square' });
+    },
+  };
+}
+
 /** The squares of the head of a bonus shot (#812): `outer` is the larger, `inner` carries the middle one. */
 export type OctaPart = 'outer' | 'inner';
 

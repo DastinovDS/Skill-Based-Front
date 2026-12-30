@@ -570,6 +570,12 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('fight_held', 'held', 2512, near(510, 870)),
   filmScene('fight_bounce', 'bounce', 2512, near(700, 1010)),
   filmScene('fight_unpaid', 'unpaid', 2500, near(580, 250)),
+  // The fallen (#1110): of both sides at a city, on a road beside a province, of three fights from far
+  // out, and of an own attack whose place has gone back into the fog.
+  filmScene('fallen_city', 'both', 2630, near(690, 212)),
+  filmScene('fallen_road', 'road', 2521, near(590, 710)),
+  filmScene('fallen_far', 'front', 2555, undefined),
+  filmScene('fallen_fog', 'beaten', 2550, near(700, 380)),
   {
     id: 'fights_many',
     map: 'artery',

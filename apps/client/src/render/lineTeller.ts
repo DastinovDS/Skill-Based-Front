@@ -14,6 +14,7 @@
  */
 import { EDGE_LENGTH, type RenderFrame } from '../net/interpolate.ts';
 import type { EventMsg, MapFile, PlayerId, SnapshotMsg } from '../protocol.gen.ts';
+import { fallenGone } from './fallenLayout.ts';
 import { Drill, type Slot } from './lineDrill.ts';
 import {
   PLAYERS,
@@ -71,6 +72,8 @@ const FIGHT_EVENTS: ReadonlySet<string> = new Set(['fight_started', 'fight_round
 
 export class LineTeller {
   private told: Story[] = [];
+  /** Over, but their fallen still lie there (#1110). */
+  private past: Story[] = [];
   private readonly desks = new Map<Story, Desk>();
   /** Fights already told or over: an id is told once. */
   private readonly seen = new Set<string>();
@@ -93,6 +96,11 @@ export class LineTeller {
   /** The stories on the picture, the oldest first. */
   get stories(): readonly Story[] {
     return this.told;
+  }
+
+  /** The fights that are over but for their fallen, the oldest first. */
+  get lying(): readonly Story[] {
+    return this.past;
   }
 
   /** The clock of the frame told last. */
@@ -150,6 +158,7 @@ export class LineTeller {
   /** Forgets everything; the fights of the snapshot are told as under way. */
   private reset(frame: RenderFrame): void {
     this.told = [];
+    this.past = [];
     this.desks.clear();
     this.seen.clear();
     this.movers = [];
@@ -257,6 +266,7 @@ export class LineTeller {
       rounds: [],
       fallen: [],
       lastShot: null,
+      cleared: Infinity,
       ending: null,
       end: null,
       endTick: Infinity,
@@ -278,6 +288,9 @@ export class LineTeller {
       for (const h of last.helms)
         if (h.keys.at(-1)?.spot.at === 'centre') h.gone = Math.min(h.gone, t);
     }
+    // The ground is the new fight's: who fell there before is gone at once.
+    for (const s of [...this.told, ...this.past])
+      if (s.node === wire.node && s.edge === wire.edge) s.cleared = Math.min(s.cleared, t);
     // A helmet on its way whose group is in the next fight already gives it up to it.
     for (const s of this.told)
       for (const h of s.helms)
@@ -1019,6 +1032,8 @@ export class LineTeller {
 
   private prune(): void {
     const over = this.told.filter((s) => s.over <= this.clock);
+    if (over.length + this.past.length > 0)
+      this.past = [...this.past, ...over].filter((s) => !fallenGone(s, this.clock));
     if (over.length === 0) return;
     this.told = this.told.filter((s) => s.over > this.clock);
     for (const s of over) this.desks.delete(s);

@@ -1692,6 +1692,16 @@ const STRIPS = [
   { name: 'bounce', scene: 'fight_bounce', from: 2499, ticks: [2, 5, 8, 11, 14, 17, 22] },
   { name: 'unpaid', scene: 'fight_unpaid', from: 2478, ticks: [6, 11, 15, 18, 22, 25, 30] },
   { name: 'taken-still', scene: 'fight_won', from: 2493, ticks: [4, 10, 15, 24], still: true },
+  // The fallen (#1110): the last hit (5), they come (10 to 13.5) and go (55 to 58); a new fight in the
+  // province takes its own away at once (34) while those on the road have gone by themselves.
+  {
+    name: 'fallen',
+    scene: 'fallen_city',
+    from: 2600,
+    ticks: [5, 10, 11, 12, 13, 14, 30, 55, 56, 57, 58],
+  },
+  { name: 'fallen-again', scene: 'fallen_road', from: 2492, ticks: [9, 14, 30, 33, 34, 35] },
+  { name: 'fallen-still', scene: 'fallen_city', from: 2600, ticks: [9, 10, 54, 55], still: true },
 ] as const;
 for (const strip of STRIPS) {
   test(`strip of a fight: ${strip.name}`, async ({ page }) => {
