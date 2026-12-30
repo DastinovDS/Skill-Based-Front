@@ -499,6 +499,11 @@
       {colours}
       {backgroundUrl}
       {geo}
+      onshown={chapterFile === null
+        ? undefined
+        : () => {
+            session?.shown();
+          }}
       onerror={(error: unknown) => {
         console.error(error);
         rendererFailed = true;

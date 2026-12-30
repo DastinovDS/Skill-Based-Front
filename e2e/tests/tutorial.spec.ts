@@ -337,6 +337,37 @@ test('the rules from the chapter select, and the first match with its hints acro
   await player.close();
 });
 
+test('chapter V waits for a page that freezes while it loads', async ({ browser, baseURL }) => {
+  const player = await Player.create(browser, baseURL ?? '', nick('tutslow'));
+  const { page } = player;
+  // The page stands still for longer than the first card of chapter V lasts (it does not stop the
+  // game), just as the match answers: nothing of the match is drawn meanwhile.
+  await page.addInitScript(() => {
+    const Native = window.WebSocket;
+    window.WebSocket = class extends Native {
+      constructor(url: string | URL, protocols?: string | string[]) {
+        super(url, protocols);
+        this.addEventListener(
+          'message',
+          () => {
+            const until = Date.now() + 20_000;
+            while (Date.now() < until);
+          },
+          { once: true },
+        );
+      }
+    };
+  });
+  await player.enter();
+  await expect(page.getByRole('radio', { name: 'Invite a friend' })).toBeVisible();
+  await showDone(page, ['units', 'economy', 'building', 'attack']);
+  await page.reload();
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await page.getByRole('button', { name: 'Start Defence' }).click();
+  await card(page, 'A bigger enemy group is coming for Highcrag.', 60_000);
+  await player.close();
+});
+
 test('no card stands while the army walks (P2: A1.3, and IV between its orders)', async ({
   browser,
   baseURL,

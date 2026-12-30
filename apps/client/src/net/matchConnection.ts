@@ -175,6 +175,8 @@ export class MatchConnection {
   /** The match is paused: the server sends no snapshots, only the answers to pings. */
   #paused = false;
   #unhook: (() => void) | null = null;
+  /** `shown` was called: every new connection says it. */
+  #shown = false;
 
   #nextSeq = 1;
   /** Commands sent (or waiting to be sent) and not yet acknowledged, by `seq`. */
@@ -253,6 +255,15 @@ export class MatchConnection {
   /** End a pause early (only the player who paused may). */
   resume(): void {
     if (this.#status === 'ready') this.#write({ type: 'resume' });
+  }
+
+  /**
+   * The map of the match is on screen: a tutorial chapter (#806) waits for this before its first
+   * tick. Said again after a reconnect, in case the drop took it.
+   */
+  shown(): void {
+    this.#shown = true;
+    if (this.#status === 'ready') this.#write({ type: 'shown' });
   }
 
   /** Ask where an own group can go (DEC-20); not queued: a stale question is worth nothing. */
@@ -356,6 +367,7 @@ export class MatchConnection {
       }
     }
     this.#setStatus('ready');
+    if (this.#shown) this.#write({ type: 'shown' });
     for (const msg of this.#pending.values()) this.#write(msg);
     this.#startPing();
   }

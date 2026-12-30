@@ -33,7 +33,7 @@ from gow_protocol.tutorial import BeatId, ChapterId
 from gow_protocol.view import View
 from gow_sim.state import Detail
 
-PROTOCOL_VERSION: Final = 60
+PROTOCOL_VERSION: Final = 61
 """Bumped on every change of the message schema."""
 
 CLOSE_PROTOCOL_VERSION: Final = 4001
@@ -102,6 +102,13 @@ class ResumeMsg(WireModel):
     type: Literal["resume"] = "resume"
 
 
+class ShownMsg(WireModel):
+    """The page has the map of the match on screen. A tutorial chapter (#806) steps no tick before
+    it; any other match ignores it."""
+
+    type: Literal["shown"] = "shown"
+
+
 class ReachQueryMsg(WireModel):
     """Ask where an own standing group can be ordered to and how long it takes (DEC-20, D5).
 
@@ -114,7 +121,14 @@ class ReachQueryMsg(WireModel):
 
 
 type ClientMsg = Annotated[
-    HelloMsg | CommandMsg | PingMsg | ResyncMsg | PauseMsg | ResumeMsg | ReachQueryMsg,
+    HelloMsg
+    | CommandMsg
+    | PingMsg
+    | ResyncMsg
+    | PauseMsg
+    | ResumeMsg
+    | ShownMsg
+    | ReachQueryMsg,
     Field(discriminator="type"),
 ]
 

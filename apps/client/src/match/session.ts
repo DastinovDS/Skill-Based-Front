@@ -159,6 +159,11 @@ export class MatchSession implements RenderSource {
     this.#connection.resume();
   }
 
+  /** The map is on screen (a chapter's server waits for it before its first tick). */
+  shown(): void {
+    this.#connection.shown();
+  }
+
   /** Ask where an own group can go (DEC-20); the `reach` answer goes to `onServerMessage`. */
   queryReach(group: string): void {
     this.#connection.queryReach(group);
