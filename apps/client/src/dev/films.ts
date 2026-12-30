@@ -1,6 +1,7 @@
 /**
- * The fights of the dev scenes `fight_*` (#1077): real `mvp-7` fights on the map `ridge`, tick by tick
- * (`fightFilms.json`, written by `scripts/fight_films.py`), and `crowd`, the worst case of the frame time.
+ * The films of the dev scenes: real `mvp-7` matches on the map `ridge`, tick by tick. The fights `fight_*`
+ * (#1077, `fightFilms.json`, written by `scripts/fight_films.py`), the recruiting cities `recruit_*` (#1084,
+ * `recruitFilms.json`, `scripts/recruit_films.py`), and `crowd`, the worst case of the frame time.
  */
 import { interpolateFrame } from '../net/interpolate.ts';
 import type {
@@ -13,7 +14,8 @@ import type {
 import { renderRules } from '../render/renderRules.ts';
 import type { RenderSource } from '../render/source.ts';
 import { arterySnapshot } from './arteryScene.ts';
-import data from './fightFilms.json';
+import fights from './fightFilms.json';
+import recruits from './recruitFilms.json';
 
 /** A match from tick `first` to `last`: a snapshot of every tick and all events in their order. */
 export interface Film {
@@ -43,7 +45,10 @@ function apply(old: unknown, diff: Diff): unknown {
   return next;
 }
 
-export type FilmName = keyof typeof data.films;
+type FightName = keyof typeof fights.films;
+export type FilmName = FightName | keyof typeof recruits.films;
+
+const isFight = (name: FilmName): name is FightName => name in fights.films;
 
 const loaded = new Map<FilmName, Film>();
 
@@ -51,10 +56,14 @@ const loaded = new Map<FilmName, Film>();
 export function film(name: FilmName): Film {
   const known = loaded.get(name);
   if (known !== undefined) return known;
-  const { first, steps, events } = data.films[name] as unknown as {
+  const data = isFight(name) ? fights : recruits;
+  const { first, steps, events, rules } = (isFight(name)
+    ? fights.films[name]
+    : recruits.films[name]) as unknown as {
     first: Diff;
     steps: (Diff | null)[];
     events: EventMsg[];
+    rules?: RulesetPublic;
   };
   const shots = [apply(data.base, first) as SnapshotMsg];
   for (const step of steps) {
@@ -65,7 +74,7 @@ export function film(name: FilmName): Film {
   const made: Film = {
     first: start,
     last: start + steps.length,
-    rules: data.rules as unknown as RulesetPublic,
+    rules: rules ?? (data.rules as unknown as RulesetPublic),
     events,
     snapshot: (tick) => {
       const i = Math.min(Math.max(0, Math.floor(tick) - start), steps.length);

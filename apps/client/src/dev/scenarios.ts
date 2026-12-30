@@ -576,6 +576,21 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('fallen_road', 'road', 2521, near(590, 710)),
   filmScene('fallen_far', 'front', 2555, undefined),
   filmScene('fallen_fog', 'beaten', 2550, near(700, 380)),
+  // The recruit stack (#1084, ui-style 87): one unit, three queued, no room, a rally point, a factory built
+  // beside it, the capital, a road where the stack would stand, many at once near and from far out; a
+  // city that holds, one that is lost, an attack over the side of the stack.
+  filmScene('recruit_one', 'recruit_quiet', 2424, near(660, 1000)),
+  filmScene('recruit_three', 'recruit_quiet', 2428, near(816, 900)),
+  filmScene('recruit_full', 'recruit_quiet', 2560, near(467, 880)),
+  filmScene('recruit_rally', 'recruit_rally', 2584, near(500, 598)),
+  filmScene('recruit_build', 'recruit_quiet', 2604, near(770, 340)),
+  filmScene('recruit_capital', 'recruit_quiet', 2615, near(180, 577)),
+  filmScene('recruit_road', 'recruit_quiet', 2616, near(1000, 600)),
+  filmScene('recruit_many', 'recruit_quiet', 2716, near(740, 960, 1.4)),
+  filmScene('recruit_far', 'recruit_quiet', 2716, undefined),
+  filmScene('recruit_fight', 'recruit_held', 2478, near(800, 380)),
+  filmScene('recruit_lost', 'recruit_lost', 2474, near(640, 214)),
+  filmScene('recruit_side', 'recruit_side', 2442, near(790, 880)),
   {
     id: 'fights_many',
     map: 'artery',
@@ -653,9 +668,8 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
     cityUpgrades: true,
   },
   {
-    // The barracks on its foundation (#1005, D2): queues with and without a factory, a factory
-    // being built, the capital, a rally point, a unit dropping into the ring, no room, a fight
-    // on a road next to a recruiting city.
+    // Recruiting (#1084): queues with and without a factory, a factory being built, the capital, a
+    // rally point, a unit on its way into its city, no room, a fight on a road next to a recruiting city.
     id: 'recruit',
     map: 'artery',
     snapshot: recruitSnapshot(bundledMap('artery')),
@@ -707,8 +721,8 @@ export const FIXTURE_SCENES: readonly FixtureScene[] = [
     rules: DEV_RULES_GROUP,
   },
   {
-    // #930: walks to the rally point due (the earmarks, the fuse, the marks on the ring, the walks
-    // the CP do not pay), a recruit that stayed home for want of CP, and the ruled VP rail.
+    // #930: walks to the rally point due (the earmarks, the fuse, the mark of a walk the CP do
+    // not pay), a recruit that stayed home for want of CP, and the ruled VP rail.
     id: 'rally_due',
     map: 'artery',
     snapshot: rallyDueSnapshot(bundledMap('artery')),

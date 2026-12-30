@@ -161,7 +161,7 @@ describe('what a line-up should not cover', () => {
   const signs: PlaceSigns = {
     radiusOf: () => 30,
     nameBox: (node) => (node === 18 ? { x0: 10, y0: 20, x1: 60, y1: 34 } : null),
-    pieceBoxes: () => [],
+    stackBoxes: () => [],
   };
 
   it('is the names, the signs and the other cities, never the city that fights', () => {

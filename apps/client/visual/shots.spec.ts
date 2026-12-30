@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { DRAWN_MAP_VARIANCE, columnLuminance, mapVariance } from './mapPixels.ts';
 import {
   DOCK_CLICKS,
@@ -1199,84 +1199,66 @@ test('shot of the progress cells with a selected city', async ({ page }) => {
   await page.locator('canvas').screenshot({ path: join(OUT, 'progress-selected.png') });
 });
 
-// The barracks on its foundation (#1005, D2 "Foundation"): the scene `recruit` zoomed in, the map
-// alone. `recruit-<city>-near.png` four notches in on each recruiting city (and `-gray` in grey
-// scale), `recruit-selected.png` Meadowvale selected (its free sockets dashed) and Watchpost
-// selected (`recruit-selected-queue.png`), `recruit-normal.png` the whole scene at its own zoom with
-// Watchpost selected, `recruit-far.png` zoomed out to the minimum.
-const RECRUIT_SPOTS = [
-  { name: 'centre', x: 640, y: 450 },
-  { name: 'capital', x: 366, y: 452 },
-  { name: 'wood-hollow', x: 513, y: 190 },
-  { name: 'watchhouse', x: 755, y: 283 },
-  { name: 'ford', x: 755, y: 620 },
-] as const;
-for (const spot of RECRUIT_SPOTS) {
-  test(`shot of the recruit foundation near ${spot.name}`, async ({ page }) => {
-    await page.goto('/?scene=recruit');
-    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '2400');
-    await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
-    await page.addStyleTag({ content: '.hud { display: none !important; }' });
-    await page.mouse.move(spot.x, spot.y);
-    for (let i = 0; i < 4; i++) {
-      await page.mouse.wheel(0, -112);
-      await page.waitForTimeout(150);
-    }
-    await page.mouse.move(5, 5);
-    await page.waitForTimeout(800);
-    await page.locator('canvas').screenshot({ path: join(OUT, `recruit-${spot.name}-near.png`) });
-    await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
-    await page.locator('canvas').screenshot({ path: join(OUT, `recruit-${spot.name}-gray.png`) });
-  });
-}
-
-test('shot of the recruit foundation selected and far', async ({ page }) => {
-  await page.goto('/?scene=recruit');
-  await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '2400');
+// The recruit stack (#1084, ui-style 87) in the recorded matches of the scenes `recruit_*`, the map alone:
+// `recruit-<scene>-gray.png`; `recruit-colour-<id>.png` the part under way in every colour of a player; at
+// ratio 2 `recruit-<scene>-2x.png`; `recruit-<scene>-signs.png` without the names and with the capacity of
+// every city; `recruit-phone.png`.
+const RECRUIT_TICKS = {
+  three: 2455,
+  full: 2560,
+  capital: 2615,
+  fight: 2478,
+  many: 2716,
+  far: 2716,
+};
+const openRecruit = async (
+  page: Page,
+  scene: keyof typeof RECRUIT_TICKS,
+  { query = '', style = '' } = {},
+): Promise<void> => {
+  const tick = String(RECRUIT_TICKS[scene]);
+  await page.goto(`/?scene=recruit_${scene}&at=${tick}${query}`);
+  await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', tick);
   await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
-  await page.addStyleTag({ content: '.hud { display: none !important; }' });
-  await page.mouse.click(555, 452);
+  await page.addStyleTag({ content: `.hud { display: none !important; } ${style}` });
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(600);
-  await page.locator('canvas').screenshot({ path: join(OUT, 'recruit-normal.png') });
-  await page.mouse.click(513, 715);
-  await page.mouse.move(513, 715);
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, -112);
-    await page.waitForTimeout(150);
-  }
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(800);
-  await page.locator('canvas').screenshot({ path: join(OUT, 'recruit-selected.png') });
-  await page.keyboard.press('Escape');
-  for (let i = 0; i < 12; i++) {
-    await page.mouse.wheel(0, 250);
-    await page.waitForTimeout(120);
-  }
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(800);
-  await page.locator('canvas').screenshot({ path: join(OUT, 'recruit-far.png') });
-});
-
-// A unit made at Watchhouse 3 ticks before the frame (`recruited`), frozen at a run of render ticks
-// (`?at=`): it leaves its socket, drops into the capacity ring, the ring's cell flashes; the queue
-// slides one socket on. `recruit-drop-<tick>.png`, four notches in, the map alone.
-for (const at of [2397.5, 2398.5, 2399.5, 2400.5, 2401.5, 2402.5, 2403.5, 2405]) {
-  test(`shot of the recruit drop at tick ${String(at)}`, async ({ page }) => {
-    await page.goto(`/?scene=recruit&at=${String(at)}`);
-    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', String(at));
-    await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
-    await page.addStyleTag({ content: '.hud { display: none !important; }' });
-    await page.mouse.move(755, 283);
-    for (let i = 0; i < 6; i++) {
-      await page.mouse.wheel(0, -112);
-      await page.waitForTimeout(150);
-    }
-    await page.mouse.move(5, 5);
-    await page.waitForTimeout(800);
-    await page.locator('canvas').screenshot({ path: join(OUT, `recruit-drop-${String(at)}.png`) });
+  await page.waitForTimeout(400);
+};
+for (const scene of ['three', 'full', 'fight', 'far'] as const) {
+  test(`shot of the recruit stack in grey: ${scene}`, async ({ page }) => {
+    await openRecruit(page, scene, { style: 'html { filter: grayscale(1); }' });
+    await page.screenshot({ path: join(OUT, `recruit-${scene}-gray.png`) });
   });
 }
+for (const colour of ['lapis', 'minium', 'glacier', 'shell', 'violet', 'madder']) {
+  test(`shot of the recruit stack in ${colour}`, async ({ page }) => {
+    await openRecruit(page, 'three', { query: `&colour=${colour}` });
+    await page.screenshot({ path: join(OUT, `recruit-colour-${colour}.png`) });
+  });
+}
+for (const scene of ['three', 'full', 'capital'] as const) {
+  test(`shot of the recruit stack with the other signs: ${scene}`, async ({ page }) => {
+    await page.addInitScript(
+      `window.localStorage.setItem('sbf.settings', JSON.stringify({ cityNames: false, cityCapacity: true }));`,
+    );
+    await openRecruit(page, scene);
+    await page.screenshot({ path: join(OUT, `recruit-${scene}-signs.png`) });
+  });
+}
+test('shot of the recruit stack on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await openRecruit(page, 'many');
+  await page.screenshot({ path: join(OUT, 'recruit-phone.png') });
+});
+test.describe('the recruit stack at ratio 2', () => {
+  test.use({ deviceScaleFactor: 2 });
+  for (const scene of ['three', 'full', 'fight', 'many', 'far'] as const) {
+    test(`shot of the recruit stack at ratio 2: ${scene}`, async ({ page }) => {
+      await openRecruit(page, scene);
+      await page.screenshot({ path: join(OUT, `recruit-${scene}-2x.png`) });
+    });
+  }
+});
 
 // The same scene in grey scale at 60% of the map scale (#439): every state of the cells must read without the hue and
 // by its pattern at a small size. `progress-gray-60.png`, the map alone.
@@ -1702,9 +1684,56 @@ const STRIPS = [
   },
   { name: 'fallen-again', scene: 'fallen_road', from: 2492, ticks: [9, 14, 30, 33, 34, 35] },
   { name: 'fallen-still', scene: 'fallen_city', from: 2600, ticks: [9, 10, 54, 55], still: true },
+  // Recruiting (#1084): a unit part by part and into the city, the next one comes forward; one taken off; a
+  // fight comes and goes; the city is lost; the walk to the rally point; with less motion.
+  {
+    name: 'recruit',
+    scene: 'recruit_three',
+    from: 2441,
+    ticks: [
+      1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 28.5, 29, 30, 31, 32, 33, 34, 35, 36,
+    ],
+  },
+  {
+    name: 'recruit-cancel',
+    scene: 'recruit_lost',
+    from: 2415,
+    ticks: [2, 3, 4, 5, 6, 30, 31, 32, 34],
+  },
+  {
+    name: 'recruit-held',
+    scene: 'recruit_fight',
+    from: 2511,
+    ticks: [3, 4, 5, 6, 7, 8, 20, 22, 24, 27],
+  },
+  {
+    name: 'recruit-lost',
+    scene: 'recruit_lost',
+    from: 2522,
+    ticks: [2, 4, 8, 12, 16, 18, 20, 22, 24, 30],
+  },
+  {
+    name: 'recruit-walk',
+    scene: 'recruit_rally',
+    from: 2577,
+    ticks: [3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15],
+  },
+  {
+    name: 'recruit-room',
+    scene: 'recruit_full',
+    from: 2535,
+    ticks: [2, 3, 5, 8, 12, 35, 36, 37, 38, 42],
+  },
+  {
+    name: 'recruit-still',
+    scene: 'recruit_three',
+    from: 2441,
+    ticks: [5, 9, 15, 19, 25, 29, 31],
+    still: true,
+  },
 ] as const;
 for (const strip of STRIPS) {
-  test(`strip of a fight: ${strip.name}`, async ({ page }) => {
+  test(`strip of a film: ${strip.name}`, async ({ page }) => {
     if ('still' in strip) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     await page.goto(`/?scene=${strip.scene}&at=${String(strip.from)}`);

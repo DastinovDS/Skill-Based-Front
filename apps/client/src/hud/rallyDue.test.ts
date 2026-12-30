@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { rallyDueSnapshot } from '../dev/groupScene.ts';
 import { BUNDLED_MAPS } from '../map/bundledMaps.ts';
 import type { MapFile, NodeView } from '../protocol.gen.ts';
-import { cityDues, rallyDues } from './rallyDue.ts';
+import { rallyDues } from './rallyDue.ts';
 
 const artery = BUNDLED_MAPS.find((m) => m.meta.name === 'artery') as MapFile;
 
@@ -71,15 +71,5 @@ describe('rallyDues (#930, W10: every queued walker is earmarked, owner answer 1
     expect(rallyDues(none, 0, 1000, UNIT, COST)).toEqual([]);
     expect(rallyDues(nodes, 0, 1000, UNIT, 0)).toEqual([]);
     expect(rallyDues(nodes, 1, 1000, UNIT, COST)).toEqual([]);
-  });
-
-  it('gives the walks of one city by slot', () => {
-    const dues = rallyDues(nodes, 0, 125, UNIT, COST, [{ node: 0 }]);
-    expect(cityDues(dues, 0).map((d) => [d.slot, d.short])).toEqual([
-      [-1, false],
-      [0, false],
-      [1, true],
-      [2, true],
-    ]);
   });
 });

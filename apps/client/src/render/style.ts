@@ -408,8 +408,7 @@ export const HELMET_ENGRAVED = {
  * on a dark casing with a fine ink edge, dark openings; own under level rules that close up towards
  * the ground, the opponent's under rules at 45 degrees with an inner contour. In px of the icon box.
  *
- * `casing` is the width of the dark casing in the boxes that keep clear of an icon (`iconBox`); the numbers of
- * the corner ticks and of the barracks' foundation are for an icon of `ref` px.
+ * The numbers of the corner ticks are for an icon of `ref` px.
  */
 export const BUILDING = {
   box: 26,
@@ -432,7 +431,6 @@ export const BUILDING = {
     inner: { width: 0.8, alpha: 0.9 },
     flag: { pole: 1.4, casing: 0.7, line: 0.8 },
   },
-  casing: 4.2,
   /** Half the drawn extent of an icon, casing included, as a share of its box. */
   half: 0.44,
 } as const;
@@ -516,41 +514,73 @@ export const BUILD_TICKS = {
   ink: { width: 1.3 },
 } as const;
 /**
- * The recruit queue (#1005, D2 "Foundation", ui-style 76): while a city recruits, its barracks
- * stands on a flat foundation of `queue_max` sockets, the barracks' ground line on the foundation's
- * top rule (one silhouette). Sizes are for the 16 px icon (`BUILDING.ref`) and scale with it. A
- * socket `cell` square: a unit ordered is the owner's hatch, the unit under way the owner's colour
- * sweeping left to right behind an ivory `head` line, past the queue a dark recess (dashed, a free
- * slot, when the city is selected); with no room the foundation's rim turns amber and dashed
- * (`alert`, pulsing down to `alert.low`). Motion: the foundation comes and goes over `fadeMs`;
- * a made unit drops from its socket to the foot of the edge over `drop.ms`, where an arc
- * flashes for `drop.flashMs`; the queue slides one socket left over `drop.slideMs`; a unit that
- * walks to the rally point leaves its socket over `drop.walkMs`. The CP marks of the queued walks
- * (#930, W4) are a row under the foundation (`marks`).
+ * The recruit stack over a city (#1084, ui-style 87): the unit under way in front, the queued ones on
+ * steps behind it. CSS px at the normal zoom; times in ticks (10 a second).
+ *
+ * `size`: the width of every helmet; it grows with the zoom by `grow`, less than the map does. The stack
+ * stands `gap` px off the edge; the next helmet is `step` of a width aside and up. A queued helmet has a
+ * dark `blank` inside and a `dots` outline. The unit under way comes together from three real `parts`:
+ * the brim with its strap from the side, the lining (`lining` of the shell) and the shell from above; the
+ * shares are of the second of a part. The part under way is `light` until it lies in its place.
+ *
+ * `fight`: nothing is made while the city fights: a row of smaller helmets at the edge, `stone` instead
+ * of the colour, two bars at its end; for an attack over its side it moves `aside` along the edge.
+ * `full`: a made unit without room is amber before a barrier and asks `nudge.times` to be let in.
  */
-export const FOUNDATION = {
-  cell: 4.1,
-  gap: 0.9,
-  padX: 1.3,
-  padY: 1.2,
-  casing: 1.5,
-  chamfer: 1,
-  rim: { width: 1, inset: 0.5, chamfer: 0.7, alpha: 0.95 },
-  plate: { top: 0x2c261d, bottom: 0x0b0907 },
-  socket: {
-    rule: 0.5,
-    inset: 0.25,
-    dash: 1.3,
-    gap: 1,
-    hatch: { pitch: 1.5, width: 0.55, queued: 0.95, under: 0.7 },
-    ruleAlpha: { empty: 0.2, free: 0.8, filled: 0.55 },
-    plateAlpha: 0.8,
+export const RECRUIT = {
+  size: 27,
+  grow: { power: 0.42, least: 0.84, most: 1.3 },
+  gap: { at1: 8.5, least: 0.62, most: 1.7 },
+  /** The room a helmet keeps for its casing. */
+  pad: 3,
+  step: { x: 0.44, y: 0.28 },
+  light: 0xfffaf0,
+  blank: { inside: 0x14120f, casing: 0.8 },
+  dots: { dash: 2.3, space: 1.9, width: 1.1, queued: 0.75 },
+  lining: 0.72,
+  parts: {
+    count: 3,
+    seen: [0.02, 0.22],
+    dark: [0.9, 1.3],
+    brim: { x: 12, y: -1.44, moves: [0.2, 0.65] },
+    strap: { turn: (-95 * Math.PI) / 180, moves: [0.4, 0.9] },
+    lining: { y: -7.8, moves: [0.3, 0.9] },
+    shell: { y: -10.2, moves: [0.3, 0.92] },
   },
-  head: { casing: 2.1, casingAlpha: 0.8, width: 1.1, over: 0.5, glow: 3.2, glowAlpha: 0.14 },
-  alert: { casing: 1.2, width: 1.25, dash: 2.2, gap: 1.5, low: 0.45 },
-  fadeMs: 320,
-  marks: { size: 7.2, pitch: 8.2, gap: 1.8 },
-  drop: { ms: 560, flashMs: 520, slideMs: 300, walkMs: 260 },
+  fight: {
+    size: 22,
+    step: 0.59,
+    gap: 2,
+    stone: { color: 0xc4bba6, share: 0.85, lift: 0.2 },
+    dots: { front: 1, queued: 0.5 },
+    aside: { over: 16, beside: 5 },
+    bars: { off: 8, apart: 2.6, half: 4, width: 2.2, casing: 5.4 },
+  },
+  full: {
+    bar: { width: 4.4, air: 2, casing: 1.6, share: 0.42 },
+    apart: 6,
+    nudge: { by: 2.5, ticks: 10, times: 3 },
+  },
+  /** A made unit goes into the city, or round its edge to the road of its rally point. */
+  enter: { ticks: 6, fades: 0.86 },
+  walk: { ticks: 11, clear: 12 },
+  /** The next one comes forward; one more, one less; the stack shrinks and comes back; the city is lost. */
+  slide: 3.5,
+  join: { ticks: 2.5, by: 8 },
+  leave: { ticks: 3, by: 9 },
+  shrink: 3.5,
+  lost: { ticks: 6, sinks: 8 },
+  /** The mark of a walk the CP do not pay, beside the front helmet. */
+  short: { size: 13, x: 9, y: -4 },
+  /** The door of a barracks at work, and the light round it (radius, alpha), px of the icon box. */
+  door: {
+    color: 0xfff3d6,
+    alpha: 0.9,
+    glow: [
+      [7.5, 0.1],
+      [5.5, 0.16],
+    ],
+  },
 } as const;
 /**
  * Fine rings (55p): every city highlight on one weight system, a 1 px ink line on a 2.6 px casing at

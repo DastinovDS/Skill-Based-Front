@@ -2,7 +2,7 @@
  * The walks to a rally point the CP will pay (#930, W10 "Plan, due, pay"; DEC-48, item H3): every
  * recruit queued in an own city that has a rally point walks there when it is made and pays
  * `recruit.rally_cost` as it leaves (the tick after it appears). The CP gauge earmarks each of
- * them, the nearest first, and the city ring marks each queued recruit with the CP mark.
+ * them, the nearest first, and the recruit stack marks a next walk they do not pay (#1084).
  *
  * Only the view's numbers: the queue, the production of its first unit and the rally point of each
  * own city (`NodeView.recruit_queue`, `recruit_progress`, `recruit_waiting`, `rally_point`), the
@@ -79,9 +79,4 @@ export function rallyDues(
   }
   walks.sort((a, b) => a.ticks - b.ticks || a.node - b.node || a.slot - b.slot);
   return walks.map((walk, k) => ({ ...walk, short: (k + 1) * cost > cp }));
-}
-
-/** The walks due of one city, by slot (`-1` first): what its ring marks. */
-export function cityDues(dues: readonly DueWalk[], node: number): DueWalk[] {
-  return dues.filter((d) => d.node === node).sort((a, b) => a.slot - b.slot);
 }

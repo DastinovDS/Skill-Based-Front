@@ -100,7 +100,6 @@ describe('the formats (#905)', () => {
     });
     const player = new ReplayPlayer(SAMPLE_BUILDINGS);
     expect(player.rules.recruitTicks).toBe(30);
-    expect(player.rules.recruitQueueMax).toBe(3);
     expect(player.rules.fortBuildTicks).toBe(100);
     expect(player.rules.buildings).toEqual({
       barracks: { ticks: 100, charges: 3 },

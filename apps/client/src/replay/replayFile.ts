@@ -421,7 +421,6 @@ export function replayRenderRules(file: ReplayFile): RenderRules {
     tickHz: file.tick_hz,
     roundTicks: rules?.round_ticks ?? DEFAULT_ROUND_TICKS,
     recruitTicks: kept?.unit_ticks ?? null,
-    recruitQueueMax: kept?.queue_max ?? null,
     rallyCost: rules?.rally_cost ?? 0,
     provinceWarehouse: rules?.province_warehouse ?? 0,
     fortBuildTicks: kept?.fort_ticks ?? 0,

@@ -54,13 +54,11 @@ export interface RenderRules {
   readonly roundTicks: number;
   /** The countdown on order arrows; `null`: no countdown. */
   readonly orderDelays: OrderDelays | null;
-  /** `recruit.unit_ticks` (DEC-25): the progress of a recruit queue; `null`: no queue marks. */
+  /** `recruit.unit_ticks` (DEC-25): the parts of the unit under way; `null`: no recruit stacks. */
   readonly recruitTicks: number | null;
-  /** `recruit.queue_max` (DEC-25): the free slots of the selected city; `null`: none shown. */
-  readonly recruitQueueMax: number | null;
   /**
-   * `recruit.rally_cost` under `recruit.rally_point` (DEC-48, item H3), hundredths: the CP mark of
-   * each queued walk on the ring (#930, W4); 0: no walk marks.
+   * `recruit.rally_cost` under `recruit.rally_point` (DEC-48, item H3), hundredths: the mark of
+   * a next walk the CP do not pay (#930, #1084); 0: none.
    */
   readonly rallyCost: number;
   /** `city_upgrades.warehouse_province` (DEC-41, item 13); 0: a province shows no stock. */
@@ -84,7 +82,6 @@ export const NO_RENDER_RULES: RenderRules = {
   roundTicks: DEFAULT_ROUND_TICKS,
   orderDelays: null,
   recruitTicks: null,
-  recruitQueueMax: null,
   rallyCost: 0,
   provinceWarehouse: 0,
   buildings: null,
@@ -112,7 +109,6 @@ export function renderRules(rules: RulesetPublic): RenderRules {
     // A plan has no fixed delay, it gathers its bonus (DEC-41, item 10; #894).
     orderDelays: { planned: 0 },
     recruitTicks: rules.recruit.unit_ticks,
-    recruitQueueMax: rules.recruit.queue_max,
     rallyCost: rules.recruit.rally_point ? rules.recruit.rally_cost : 0,
     provinceWarehouse: rules.city_upgrades.warehouse_province,
     buildings: buildingRules(rules),
