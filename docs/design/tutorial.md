@@ -1181,6 +1181,13 @@ disagree).
   start-up (`ChapterBook`): a broken one stops the server; a server without `maps/tutorial/` (a test's map folder) has the
   tutorial off (503). `GET /api/me/active-match` says `chapter` for a running chapter, so a reload can return to it as a
   chapter.
+- **The page first.** A chapter steps no tick until its player's page has the map on screen: the client sends `shown`
+  once the first snapshot is drawn, the baked background is in (or failed) and two more frames have passed, and says it
+  again on every new connection (the server ignores it then). So a page that freezes while loading misses no card
+  (chapter V, whose first card does not stop, ran on without the player). The hold cannot last for ever: a page that
+  never says it has `SHOW_TIMEOUT_S` (60 s) from its first connection, then the chapter runs without it; a chapter
+  nobody joins is dropped by the connect timeout, a page that goes away loses by the reconnect window (DEC-05), and
+  leaving ends the chapter at once. A reload in the middle of a chapter changes nothing.
 - **Locks.** `MatchRunner.submit` hands every command of player 0 to the director (PR 1: in `submit` rather than in
   `step`, so a refusal is answered while a card waits): a command the current beat does not allow never reaches the
   simulation and is answered at once with an `ack` whose `reject_code` is `INVALID_ARGUMENT` and `applied_tick` the next
@@ -1271,6 +1278,7 @@ is a fresh tutorial and a player keeps the progress across browsers).
 | The server message `tutorial` (`chapter`, `beat`, `paused`, `used`, `done`) | `PROTOCOL_VERSION`++ (53 to 54), `regen:protocol`, in PR 1 |
 | Its `tick` (review 4, #1047) | `PROTOCOL_VERSION`++ (54 to 55), `regen:protocol` |
 | Its `clock_end` and `by_clock` (review 5, #1054) | `PROTOCOL_VERSION`++ (55 to 56), `regen:protocol` |
+| The client message `shown` (a chapter waits for its page) | `PROTOCOL_VERSION`++ (60 to 61), `regen:protocol` |
 | A locked command | none: an `ack` with the existing `INVALID_ARGUMENT` (Q10) |
 | Pause and resume of a chapter | none on the wire beyond `tutorial`: the existing `resume` message; the runner's existing `pause()` and `resume()`. A line in DEC-05 (mechanics.md 19: "a tutorial chapter pauses at its cards, no limit") in PR 1, no new DEC: pauses are server settings, not rules |
 | Chapter files (new Pydantic model) | the schema and `protocol.gen.ts` by `regen` (no WebSocket message carries them) |

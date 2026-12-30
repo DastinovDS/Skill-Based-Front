@@ -27,7 +27,8 @@
      reconnect (``CLOSE_REPLACED`` is final for it, ``matchConnection.ts``);
    - ``pause`` / ``resume`` go to the match (private matches, DEC-05): a refusal is ``error``
      ``PAUSE_DENIED``. In a tutorial chapter (#806) ``resume`` is the Continue of a card and
-     ``pause`` is refused; the chapter's ``tutorial`` message follows ``welcome``.
+     ``pause`` is refused; the chapter's ``tutorial`` message follows ``welcome``, and no tick
+   passes before the page says ``shown``.
 5. A dropped connection starts the player's reconnect window in the match (``MatchRunner``, SRV-04):
    the same token reconnects within it and gets ``welcome`` with ``last_seq`` and a full
    ``snapshot`` again; otherwise the match applies a ``Forfeit`` for the player.
@@ -61,6 +62,7 @@ from gow_protocol.messages import (
     ReachQueryMsg,
     ResumeMsg,
     ResyncMsg,
+    ShownMsg,
     WelcomeMsg,
 )
 from gow_protocol.ruleset import RulesetPublic
@@ -307,6 +309,8 @@ async def _read(
                 outbox.put(PongMsg(id=ping_id))
             case ResyncMsg():
                 outbox.put_snapshot(runner.snapshot(player))
+            case ShownMsg():
+                runner.show(player)
             case ReachQueryMsg(group=group):
                 outbox.put(runner.reach(player, group))
             case PauseMsg():

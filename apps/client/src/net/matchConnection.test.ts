@@ -223,6 +223,20 @@ describe('commands', () => {
     expect(t.conn.pendingSeqs).toEqual([2, 3]);
   });
 
+  it('says the map is shown, and says it again on every new connection', () => {
+    const t = setup();
+    const first = ready(t);
+    expect(first.sent.map((m) => m.type)).toEqual(['hello']);
+    t.conn.shown();
+    first.drop();
+    vi.advanceTimersByTime(500);
+    const second = t.server.last();
+    second.accept();
+    second.reply(welcome(0));
+    expect(first.sent.at(-1)).toEqual({ type: 'shown' });
+    expect(second.sent.map((m) => m.type)).toEqual(['hello', 'shown']);
+  });
+
   it('continues numbering after welcome.last_seq (a reloaded page, the same token)', () => {
     const t = setup();
     ready(t, 7);

@@ -36,7 +36,13 @@ const fakes = vi.hoisted(() => {
       readonly app: unknown,
       readonly map: unknown,
       readonly insets: unknown,
-      readonly options: { sprites?: unknown; player?: number; backgroundUrl?: string | null },
+      readonly options: {
+        sprites?: unknown;
+        player?: number;
+        backgroundUrl?: string | null;
+        onsnapshot?: (tick: number) => void;
+        onbackground?: (state: 'loaded' | 'failed') => void;
+      },
     ) {
       FakeMapScene.instances.push(this);
     }
@@ -184,6 +190,39 @@ describe('GameCanvas', () => {
   // #617: switching the viewing player (the replay's "View as") rebuilds the scene; the background
   // the old scene loaded is the very texture the new one gets from the `Assets` cache, so it must
   // not be unloaded, and the baked shapes of the Application must outlive the scenes.
+  it('says the map is shown once: the first tick drawn, the background in, two frames later', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+      frames.push(callback),
+    );
+    const frame = (): void => {
+      for (const callback of frames.splice(0)) callback(0);
+    };
+    const onshown = vi.fn();
+    const component = mount(GameCanvas, {
+      target,
+      props: { map: mapNamed('a'), backgroundUrl: '/bg.webp', onshown },
+    });
+    flushSync();
+    last(FakeApplication.instances).resolveInit();
+    await settle();
+    const { options } = last(FakeMapScene.instances);
+    options.onsnapshot?.(0);
+    frame();
+    frame();
+    expect(onshown).not.toHaveBeenCalled(); // the background is still on its way
+    options.onbackground?.('loaded');
+    frame();
+    expect(onshown).not.toHaveBeenCalled();
+    frame();
+    options.onsnapshot?.(1);
+    frame();
+    frame();
+    expect(onshown).toHaveBeenCalledTimes(1);
+    await unmount(component);
+    vi.unstubAllGlobals();
+  });
+
   it('keeps the background and the baked shapes alive while the player switches', async () => {
     const props = $state<{ map: MapFile; player: 0 | 1; backgroundUrl: string | null }>({
       map: mapNamed('a'),

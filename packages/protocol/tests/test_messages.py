@@ -35,6 +35,7 @@ CLIENT_TYPES = {
     "resync",
     "pause",
     "resume",
+    "shown",
     "reach_query",
 }
 SERVER_TYPES = {

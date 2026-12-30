@@ -74,6 +74,7 @@ def test_roots_are_named_definitions(schema: dict[str, Any]) -> None:
                 "resync",
                 "pause",
                 "resume",
+                "shown",
                 "reach_query",
             },
         ),

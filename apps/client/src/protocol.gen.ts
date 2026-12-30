@@ -5,7 +5,7 @@
  */
 export type Protocol = ClientMsg | ServerMsg | MapFile | Chapter;
 export type ClientMsg =
-  HelloMsg | CommandMsg | PingMsg | ResyncMsg | PauseMsg | ResumeMsg | ReachQueryMsg;
+  HelloMsg | CommandMsg | PingMsg | ResyncMsg | PauseMsg | ResumeMsg | ShownMsg | ReachQueryMsg;
 export type Command =
   | MoveCmd
   | SplitCmd
@@ -312,6 +312,13 @@ export interface PauseMsg {
  */
 export interface ResumeMsg {
   type: 'resume';
+}
+/**
+ * The page has the map of the match on screen. A tutorial chapter (#806) steps no tick before
+ * it; any other match ignores it.
+ */
+export interface ShownMsg {
+  type: 'shown';
 }
 /**
  * Ask where an own standing group can be ordered to and how long it takes (DEC-20, D5).
@@ -2047,7 +2054,7 @@ export interface Goal {
   all: [Trigger, ...Trigger[]];
 }
 
-export const PROTOCOL_VERSION = 60;
+export const PROTOCOL_VERSION = 61;
 export const CLOSE_PROTOCOL_VERSION = 4001;
 export const CLOSE_REPLACED = 4009;
 export const CLOSE_NO_MATCH = 4004;

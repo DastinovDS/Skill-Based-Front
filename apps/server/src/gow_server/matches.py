@@ -55,6 +55,11 @@ player is the Continue of a card. When the chapter's goal holds the runner queue
 side's ``Forfeit``. A chapter keeps no replay. A paused chapter still runs the connect timeout of
 a bot match and the reconnect window.
 
+A chapter steps no tick until its player's page has the map on screen (``show``, the client's
+``shown``), so a page that freezes while loading misses no card. A page that never says it holds
+the chapter for ``SHOW_TIMEOUT_S`` from its first connection, then the chapter runs without it;
+the connect timeout, the reconnect window and leaving end the hold as before.
+
 A runner given a ``ReplayWriter`` writes the command log of its match tick by tick (SRV-07);
 ``MatchManager`` hands a finished match to ``ReplayService`` for the frames file. A failing log
 (a full disk) stops the recording and never the match.
@@ -139,6 +144,12 @@ about 1 % at worst; a bot over this share is thinned out."""
 BOT_BURST_S: Final = 0.025
 """Most time a bot may save up, and most one decision is charged: a single stall (a GC pause, a
 suspended VM) costs at most this, so one outlier never skips a call by itself."""
+
+SHOW_TIMEOUT_S: Final = 60.0
+"""Longest a chapter waits for ``show`` after its player first connected."""
+
+_HOLD_POLL_S: Final = 0.5
+"""How often a held chapter looks at its two timeouts."""
 
 _EPS: Final = 1e-9
 """Float slack of the schedule: ten steps of 0.1 s are due at exactly 1.0 s."""
@@ -346,6 +357,11 @@ class MatchRunner:
         self._pause_timer: asyncio.Task[None] | None = None
         self.tutorial: Final = tutorial
         """The beats of a tutorial chapter (#806); ``None``: any other match."""
+        self._shown = asyncio.Event()
+        """Clear while a chapter is held before its first tick for its page (``show``)."""
+        if tutorial is None:
+            self._shown.set()
+        self._first_attach: float | None = None
         self._admitted: dict[int, tuple[Admission, CommandFacts]] = {}
         """Commands of the tutorial player the director admitted, by ``seq``, until applied."""
         self._tutorial_sent: TutorialMsg | None = None
@@ -379,6 +395,8 @@ class MatchRunner:
         box = outbox or Outbox()
         self._outboxes[player] = box
         self._seen.add(player)
+        if self._first_attach is None:
+            self._first_attach = self.clock.now()
         self._cancel_forfeit_timer(player)
         if self.finished:
             box.close()
@@ -444,6 +462,15 @@ class MatchRunner:
         director = self.tutorial
         return None if director is None or player != director.player else director.message()
 
+    def show(self, player: int) -> None:
+        """``player``'s page has the map on screen (``shown``): a chapter held for it may step.
+        Every later call, and any other match, ignores it."""
+        held = not self._shown.is_set()
+        if held and self.tutorial is not None and player == self.tutorial.player:
+            waited = 0.0 if self._first_attach is None else self.clock.now() - self._first_attach
+            log.info("chapter page shown after %.1f s", waited, extra={"match_id": self.match_id})
+            self._shown.set()
+
     def _admit(self, seq: int, cmd: wire.Command) -> bool:
         """A command of the chapter's player: ``False``, refused by the beat (answered here, at
         once, with ``INVALID_ARGUMENT``); ``True``, queued (an ``action`` card's pause ends)."""
@@ -451,6 +478,7 @@ class MatchRunner:
         assert director is not None
         if isinstance(cmd, wire.ForfeitCmd):  # leaving is always allowed, also from a card
             self._leaving = True
+            self._shown.set()
             self.resume()
             return True
         player = director.player
@@ -638,6 +666,9 @@ class MatchRunner:
                 self._start_forfeit_timer(player)
         try:
             while not self.finished:
+                if not self._shown.is_set():
+                    await self._wait_shown(run_started)
+                    start, ticks = self.clock.now(), 0
                 if self.paused:
                     await self._wait_resumed(run_started)
                     start, ticks = self.clock.now(), 0
@@ -678,6 +709,29 @@ class MatchRunner:
             for box in self._outboxes.values():
                 box.close()
 
+    async def _wait_shown(self, run_started: float) -> None:
+        """Hold a chapter until ``show`` (or leaving), ``SHOW_TIMEOUT_S`` after its player first
+        connected, or the connect timeout while nobody has, which the loop then checks."""
+        while not self._shown.is_set():
+            now = self.clock.now()
+            if self._nobody_came(now - run_started):
+                return
+            if self._first_attach is not None and now - self._first_attach >= SHOW_TIMEOUT_S:
+                log.warning("chapter started unseen", extra={"match_id": self.match_id})
+                self._shown.set()
+                return
+            await self._wait(self._shown, _HOLD_POLL_S)
+
+    async def _wait(self, event: asyncio.Event, seconds: float) -> None:
+        """Wait for ``event``, at most ``seconds`` of the match clock."""
+        waiting = asyncio.ensure_future(event.wait())
+        timer = asyncio.ensure_future(self.clock.sleep(seconds))
+        try:
+            await asyncio.wait((waiting, timer), return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            waiting.cancel()
+            timer.cancel()
+
     async def _wait_resumed(self, run_started: float) -> None:
         """Wait for ``resume()``; while a bot match nobody connected to is paused (a chapter's
         first card), at most until its connect timeout, which the loop then checks."""
@@ -687,13 +741,7 @@ class MatchRunner:
         if left is None:
             await self._resumed.wait()
             return
-        resumed = asyncio.ensure_future(self._resumed.wait())
-        timer = asyncio.ensure_future(self.clock.sleep(left))
-        try:
-            await asyncio.wait((resumed, timer), return_when=asyncio.FIRST_COMPLETED)
-        finally:
-            resumed.cancel()
-            timer.cancel()
+        await self._wait(self._resumed, left)
 
     def _nobody_came(self, waited_s: float) -> bool:
         """A bot match that no player connected to within ``connect_timeout_s`` of its start."""

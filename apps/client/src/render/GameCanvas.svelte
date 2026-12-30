@@ -31,6 +31,11 @@
     onerror?: (error: unknown) => void;
     /** Frames per second, reported twice a second (not every frame) for the dev HUD. */
     onfps?: (fps: number) => void;
+    /**
+     * Called once, when the player sees the map: its first snapshot is drawn, the baked background
+     * is in (or failed) and two more frames of the page have passed. A tutorial chapter waits for it.
+     */
+    onshown?: () => void;
   }
 
   let {
@@ -44,6 +49,7 @@
     viewRect = null,
     onerror,
     onfps,
+    onshown,
   }: Props = $props();
 
   const FPS_REPORT_MS = 500;
@@ -60,6 +66,18 @@
   // map gets the same cached texture, #617): it is unloaded here once no scene shows it.
   let heldBackground: string | null = null;
   let insets: Insets = NO_INSETS;
+  let shown = false;
+
+  function checkShown(): void {
+    const { tick, background } = host.dataset;
+    if (shown || tick === undefined || background === 'pending') return;
+    shown = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (app !== null) onshown?.();
+      });
+    });
+  }
 
   /** "Fit map": show the whole map. Called by the HUD button through `bind:this`. */
   export function fitMap(): void {
@@ -158,6 +176,7 @@
           geo,
           onbackground: (state: 'loaded' | 'failed') => {
             host.dataset.background = state;
+            checkShown();
           },
           onframefailure: (error: unknown) => {
             onerror?.(error);
@@ -165,6 +184,7 @@
           onsnapshot: (tick: number) => {
             // A plain attribute: end-to-end tests wait for it before taking a screenshot.
             host.dataset.tick = String(tick);
+            checkShown();
           },
         }),
     );

@@ -151,6 +151,7 @@ function describeClientMsg(msg: ClientMsg): string {
       return 'resync';
     case 'pause':
     case 'resume':
+    case 'shown':
       return msg.type;
     case 'reach_query':
       return `reach of ${msg.group}`;

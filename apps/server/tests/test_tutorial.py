@@ -34,6 +34,7 @@ from gow_protocol.messages import (
     PauseMsg,
     ResumeMsg,
     ServerMsg,
+    ShownMsg,
     SnapshotMsg,
     TutorialMsg,
     WelcomeMsg,
@@ -44,7 +45,7 @@ from gow_server.app import create_app
 from gow_server.cli import WS_MAX_SIZE
 from gow_server.clock import ManualClock
 from gow_server.maps import MapCatalog, choose_map
-from gow_server.matches import BOT_ACCOUNT, MatchManager, MatchRunner
+from gow_server.matches import BOT_ACCOUNT, SHOW_TIMEOUT_S, MatchManager, MatchRunner
 from gow_server.models import Match
 from gow_server.settings import Settings
 from gow_server.tutorial import ChapterBook, TutorialDirector, chapter_rules
@@ -97,6 +98,7 @@ def test_no_tick_passes_while_a_card_waits() -> None:
         runner = chapter_runner("units", clock)
         task = asyncio.create_task(runner.run())
         box = runner.attach(0)
+        runner.show(0)
         ids = {n.name: n.id for n in runner.match.state.map.nodes}
 
         async def advance(seconds: float) -> None:
@@ -146,6 +148,78 @@ def test_a_chapter_nobody_joins_is_dropped_while_its_first_card_waits() -> None:
             await asyncio.sleep(0)
         await asyncio.wait_for(task, TIMEOUT_S)
         assert runner.never_started and runner.match.tick == 0
+
+    asyncio.run(scenario())
+
+
+async def advance_clock(clock: ManualClock, seconds: float) -> None:
+    for _ in range(round(seconds / DT)):
+        clock.advance(DT)
+        await asyncio.sleep(0)
+
+
+@pytest.mark.parametrize("chapter_id", sorted(CHAPTERS))
+def test_no_tick_passes_before_the_page_shows_the_map(chapter_id: str) -> None:
+    """Every chapter waits for ``show``, however long its page takes to come up; a chapter whose
+    first card does not stop (V) then runs, a reload changes nothing."""
+
+    async def scenario() -> None:
+        clock = ManualClock()
+        runner = chapter_runner(chapter_id, clock, connect_timeout_s=15.0)
+        task = asyncio.create_task(runner.run())
+        box = runner.attach(0)
+        await advance_clock(clock, 20.0)  # a page that freezes while loading
+        assert runner.match.tick == 0 and not runner.finished
+        runner.show(1)  # not the chapter's player
+        await advance_clock(clock, 1.0)
+        assert runner.match.tick == 0
+        runner.show(0)
+        card = runner.tutorial_msg(0)
+        assert card is not None
+        stops = card.paused
+        await advance_clock(clock, 2.0)
+        assert runner.match.tick == 0 if stops else runner.match.tick >= 15
+        # a reload: the new connection is not held again
+        ticks = runner.match.tick
+        runner.detach(0, box)
+        runner.attach(0)
+        await advance_clock(clock, 2.0)
+        assert runner.match.tick == ticks if stops else runner.match.tick >= ticks + 15
+        runner.technical_defeat(0)
+        await advance_clock(clock, 0.5)
+        await asyncio.wait_for(task, TIMEOUT_S)
+
+    asyncio.run(scenario())
+
+
+def test_a_page_that_never_shows_the_map_does_not_hold_the_chapter_for_ever() -> None:
+    async def scenario() -> None:
+        clock = ManualClock()
+        runner = chapter_runner("defence", clock, connect_timeout_s=15.0)
+        task = asyncio.create_task(runner.run())
+        runner.attach(0)
+        await advance_clock(clock, SHOW_TIMEOUT_S - 1.0)
+        assert runner.match.tick == 0
+        await advance_clock(clock, 3.0)
+        assert runner.match.tick > 0
+        runner.technical_defeat(0)
+        await advance_clock(clock, 0.5)
+        await asyncio.wait_for(task, TIMEOUT_S)
+
+    asyncio.run(scenario())
+
+
+def test_leaving_a_chapter_still_held_ends_it() -> None:
+    async def scenario() -> None:
+        clock = ManualClock()
+        runner = chapter_runner("defence", clock)
+        task = asyncio.create_task(runner.run())
+        runner.attach(0)
+        await advance_clock(clock, 1.0)
+        assert runner.submit(0, 1, wire.ForfeitCmd())
+        await advance_clock(clock, 2.0)
+        await asyncio.wait_for(task, TIMEOUT_S)
+        assert runner.finished
 
     asyncio.run(scenario())
 
@@ -283,6 +357,7 @@ def test_a_chapter_over_http_and_the_websocket(tutorial_settings: Settings) -> N
                 snapshot = await recv(ws)
                 assert isinstance(snapshot, SnapshotMsg)
                 assert snapshot.view.me.cp == RULES.cp.cap  # cp_start = cap
+                await ws.send(encode(ShownMsg()))
                 await ws.send(encode(PauseMsg()))
                 assert await recv(ws) == ErrorMsg(code="PAUSE_DENIED")
                 await ws.send(encode(ResumeMsg()))  # an action card has no Continue
