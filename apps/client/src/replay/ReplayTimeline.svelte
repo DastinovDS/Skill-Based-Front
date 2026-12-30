@@ -90,7 +90,6 @@
     top: 24px;
     height: 6px;
     border: 1px solid var(--neutral);
-    border-radius: 4px;
     background: var(--bg);
     box-sizing: content-box;
     transform: translateY(-4px);
@@ -100,7 +99,6 @@
   .fill {
     position: absolute;
     inset: 0 auto 0 0;
-    border-radius: 3px;
     background: var(--ink);
   }
 

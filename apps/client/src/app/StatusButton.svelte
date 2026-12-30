@@ -44,7 +44,7 @@
     box-sizing: border-box;
     padding: 0 6px;
     border: 1px solid currentcolor;
-    border-radius: 2px;
+    border-radius: 0;
     font: 500 12px / 1 var(--font-text);
     letter-spacing: 0;
     text-transform: none;

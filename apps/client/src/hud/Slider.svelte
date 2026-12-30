@@ -48,7 +48,9 @@
     --thumb: 22px;
     position: relative;
     display: block;
-    width: 100%;
+    /* The scale starts where the controls above it start: the lozenge at zero overhangs. */
+    margin-left: calc(var(--thumb) / -2);
+    width: calc(100% + var(--thumb) / 2);
     height: 28px;
   }
   .strokes,

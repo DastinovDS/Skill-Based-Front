@@ -79,8 +79,7 @@ A new sign says which step it is on and is no louder than what stands there. Lou
 
 ## An older hand: do not copy
 
-Still in the client, drawn before this style; not a neighbour to match: round corners of the replay viewer and its timeline, of the status bar, of the
-failure panel and of `.card`.
+Still in the client, drawn before this style; not a neighbour to match: the colour fills, system font and round thumb of the replay viewer.
 
 ---
 
