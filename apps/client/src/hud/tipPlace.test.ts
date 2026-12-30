@@ -47,4 +47,21 @@ describe('tipPlacement (Leader)', () => {
     const spot = tipPlacement({ x: 1250, y: 300 }, SIZE, VIEW, helmet);
     expect(spot.left + SIZE.width).toBeLessThan(helmet.x);
   });
+
+  it('turns away from the card of the tutorial, which keeps its place (#1092)', () => {
+    const at = { x: 400, y: 300 };
+    const free = tipPlacement(at, SIZE, VIEW);
+    const card = {
+      left: free.left + 5,
+      top: free.top + 5,
+      right: free.left + 300,
+      bottom: free.top + 20,
+    };
+    const spot = tipPlacement(at, SIZE, VIEW, null, card);
+    expect(spot.left + SIZE.width).toBeLessThanOrEqual(at.x);
+    expect(spot.top).toBe(free.top);
+    // A card elsewhere changes nothing.
+    const far = { left: 900, top: 600, right: 1200, bottom: 760 };
+    expect(tipPlacement(at, SIZE, VIEW, null, far)).toEqual(free);
+  });
 });

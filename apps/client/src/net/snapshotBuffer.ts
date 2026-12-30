@@ -35,6 +35,8 @@ export class SnapshotBuffer {
   #delayTicks: number;
   #finished = false;
   #held = false;
+  /** How long the picture runs on in this hold, ticks. */
+  #runOn = RUN_ON_TICKS;
   readonly #capacity: number;
   readonly #tickMs: number;
   readonly #now: () => number;
@@ -112,10 +114,13 @@ export class SnapshotBuffer {
    * until it resumes, so the render time may run on up to the newest one, like after `finish()`,
    * and the card is seen over the frame of its own tick (review 4, P1). After the hold the render
    * time waits there until the snapshots are `delayTicks` ahead again (the window's upper bound is
-   * at least the held tick then): it never runs back.
+   * at least the held tick then): it never runs back. `runOn`: the picture stands still so many ticks
+   * past that frame (#1092: with the shot a card speaks of in the air); null: whatever is under way
+   * is played to its end.
    */
-  set held(on: boolean) {
+  hold(on: boolean, runOn: number | null = null): void {
     this.#held = on;
+    this.#runOn = runOn ?? RUN_ON_TICKS;
   }
 
   get held(): boolean {
@@ -135,7 +140,7 @@ export class SnapshotBuffer {
     const last = this.#finished || this.#held;
     const latest = last ? newest : Math.min(newest, earliest + 1);
     if (last && this.#renderTick > latest) {
-      const ran = Math.min(this.#renderTick - latest, RUN_ON_TICKS - this.#waited);
+      const ran = Math.min(this.#renderTick - latest, Math.max(0, this.#runOn - this.#waited));
       this.#waited += ran;
       this.#over += ran;
     }

@@ -14,7 +14,6 @@ from gow_protocol.messages import TutorialMsg
 from gow_protocol.schema import protocol_json_schema
 from gow_protocol.tutorial import (
     CHAPTER_IDS,
-    Beat,
     Chapter,
     ChapterError,
     chapter_paths,
@@ -73,8 +72,15 @@ type Change = Callable[[dict[str, Any]], object]
 BROKEN: Final[list[tuple[Change, str]]] = [
     (lambda d: d["beats"][1].update(pause="continue"), "a UI beat"),
     (lambda d: d["beats"][1].update(clock=600), "a UI beat"),
-    (lambda d: d["beats"][1].update(on={"ui": "menu"}), "ui menu names the node"),
-    (lambda d: d["beats"][1]["on"].update(ui="menu", node="Ashford"), "group goes with ui select"),
+    (lambda d: d["beats"][1].update(on={"ui": "menu"}), "select"),
+    (lambda d: d["beats"][0].update(lasts=20), "only a text beside the running game"),
+    (lambda d: d["beats"][1].update(until={"start": True}), "only a text beside the running game"),
+    (
+        lambda d: d["beats"][2].update(pause=None, until={"continued": "1"}),
+        "until is an event, an order or a view fact",
+    ),
+    (lambda d: d["beats"][0].update(still=3), "still goes with a stop"),
+    (lambda d: d["beats"][0]["mark"][0].update(click=4), "click"),
     (
         lambda d: d.update(always=[{"set_stance": {}, "max": 1}]),
         "always-allowed command has no max",
@@ -140,6 +146,7 @@ def test_the_tutorial_message_and_the_schema() -> None:
     msg = TutorialMsg(
         chapter="attack",
         beat="10",
+        ended=False,
         paused=True,
         used=(),
         done=False,
@@ -154,6 +161,7 @@ def test_the_tutorial_message_and_the_schema() -> None:
                 "type": "tutorial",
                 "chapter": "nope",
                 "beat": "1",
+                "ended": False,
                 "paused": False,
                 "used": [],
                 "done": False,
@@ -168,79 +176,74 @@ def test_the_tutorial_message_and_the_schema() -> None:
     assert "required" not in defs["Mark"] or "ring" not in defs["Mark"]["required"]
 
 
-def test_the_waits_of_review_4() -> None:
-    """#1047: a beat may begin ``after`` its trigger, a focus beat has no card, a card may ask
-    for several orders, and a mark may name the element of a place."""
-    by_id = {c.id: c for c in chapters()}
-    units = by_id["units"]
-    assert units.beats[2].on.after == 12 and units.beats[2].card
-    economy = by_id["economy"]
-    focus = [b for b in economy.beats if not b.card]
-    assert [(b.id, b.focus) for b in focus] == [("1W", 35), ("2W", 60), ("3W", 80)]
-    assert economy.beats[4].mark[0].warehouse == "Westmarch"
-    assert by_id["group-orders"].number == 1 and by_id["supply-distribution"].number == 2
-    assert by_id["units"].beats[4].mark[0].count == "Kestrel"
+def test_a_mark_and_a_subject_are_checked_against_the_map() -> None:
+    mapdef = load_map(ROOT / "maps" / "tutorial" / "tut-move.json")
+    for change, message in (
+        ({"subject": [{"fight": "Atlantis"}]}, "Atlantis"),
+        ({"mark": [{"order": ["Highhold", "Fordham"]}]}, "no road"),
+        ({"areas": [{"word": "plains", "nodes": ["Atlantis"]}]}, "Atlantis"),
+    ):
+        data = raw("units")
+        data["beats"][0].update(change)
+        with pytest.raises(ChapterError, match=message):
+            check_chapter(Chapter.model_validate_json(json.dumps(data)), mapdef, CAP)
 
 
-def test_the_content_of_review_5() -> None:
-    """#1054: the CP progress at the start of II, the enemy mark, the menu beat of III, the clock
-    of IV and the stance open after III."""
+MAIN: Final = ("units", "economy", "building", "attack", "defence")
+
+
+def test_the_tables_of_the_chapters_one_to_five() -> None:
+    """#1092, ``docs/design/tutorial.md``, sections 4.1 to 4.5: how many cards, which of them stop
+    the game and which stand beside it."""
     by_id = {c.id: c for c in chapters()}
-    economy = by_id["economy"]
-    assert economy.cp_ticks_start == 70
-    assert economy.beats[6].mark[0].enemy == "Coldwell"
-    menu = by_id["building"].beats[1]
-    assert (menu.on.ui, menu.on.node, menu.client_only) == ("menu", "Fernhill", True)
+    kinds = {None: ".", "continue": "s", "action": "a"}
+    table = {
+        "units": "a.sassas",  # I.2 is the client's: the first click of the same order
+        "economy": "s.s..a",
+        "building": "asa.asa",
+        "attack": "assss.a.ssa",
+        "defence": ".ssaas",
+    }
+    for chapter_id, want in table.items():
+        beats = by_id[chapter_id].beats
+        assert "".join(kinds[b.pause] for b in beats) == want, chapter_id
+        assert [b.id for b in beats] == [str(n) for n in range(1, len(beats) + 1)]
+        for beat in beats:
+            # Every text beside the running game says when it goes.
+            ends = beat.until is not None or beat.lasts is not None
+            assert ends == (beat.pause is None and not beat.client_only), (chapter_id, beat.id)
+            assert beat.focus is None and not beat.with_goal
+
+
+def test_an_order_of_several_clicks_marks_each_of_them() -> None:
+    for chapter in chapters():
+        if chapter.id not in MAIN:
+            continue
+        for beat in chapter.beats:
+            clicks = {m.click for m in beat.mark if m.click is not None}
+            assert clicks == set(range(1, len(clicks) + 1)), (chapter.id, beat.id)
+            assert not clicks or beat.pause == "action"
+
+
+def test_what_the_chapters_leave_open() -> None:
+    """#1054: the CP progress at the start of II, the clock of IV and the stance after III."""
+    by_id = {c.id: c for c in chapters()}
+    assert by_id["economy"].cp_ticks_start == 70
     clocks = [(b.id, b.clock) for b in by_id["attack"].beats if b.clock is not None]
-    assert clocks == [("11", 600)]
+    assert clocks == [("10", 600)]
     for chapter_id in ("units", "economy", "building"):
         assert by_id[chapter_id].always == ()
     for chapter_id in CHAPTER_IDS[3:]:
         (entry,) = by_id[chapter_id].always
         assert entry.set_stance is not None and entry.set_stance.stance is None
-
-
-def test_the_content_of_review_6() -> None:
-    """#1059: every build is two steps (a card that opens the menu, then a UI beat on the open
-    menu), no focus phase from chapter III on (but Advanced 2, whose lesson is the supply flow),
-    any stance at the end of III, and the rules of a fight told before the first one."""
-    by_id = {c.id: c for c in chapters()}
-    for chapter_id, node in (
-        ("building", "Fernhill"),
-        ("building", "Millbrook"),
-        ("defence", "Flatford"),
-    ):
-        menus = [b for b in by_id[chapter_id].beats if b.on.ui == "menu" and b.on.node == node]
-        assert len(menus) == 1, (chapter_id, node)
-    for chapter_id in ("building", "attack", "defence", "group-orders"):
-        assert all(b.focus is None for b in by_id[chapter_id].beats), chapter_id
     allow = by_id["building"].beats[-1].allow
-    assert allow is not None and len(allow) == 1
-    assert allow[0].set_stance is not None and allow[0].set_stance.stance is None
-    attack = by_id["attack"].beats
-    assert not any(b.on.event == "fight_started" for b in attack)
+    assert allow is not None and allow[0].set_stance is not None
+    assert allow[0].set_stance.stance is None  # any stance ends III
+    assert by_id["group-orders"].number == 1 and by_id["supply-distribution"].number == 2
 
 
 def test_the_cuts_of_the_attention_review() -> None:
-    """#1075 (``docs/design/tutorial.md`` section 1, "Attention review"): I has no capacity card,
-    IV tells the shot and the rounds in one card and no leaving a fight with the head-on attack,
-    IV.10 and V.2 do not pause, V.3 does, and no card waits for a refill or comments on A1's
-    fight. The beat ids of review 6 are kept, so the gaps are the cut beats."""
-    by_id = {c.id: c for c in chapters()}
-
-    def ids(chapter_id: str) -> list[str]:
-        return [b.id for b in by_id[chapter_id].beats]
-
-    def beat(chapter_id: str, beat_id: str) -> Beat:
-        return next(b for b in by_id[chapter_id].beats if b.id == beat_id)
-
-    assert ids("units") == ["1", "2", "4", "5", "6", "7"]
-    assert ids("attack") == ["1", "4", "5", "6", "7", "8", "9", "10", "11", "13"]
-    assert ids("group-orders") == ["1", "2", "3", "5"]
-    head_on = beat("attack", "4")
-    assert head_on.on.continued == "1" and head_on.pause == "action"
-    assert beat("attack", "10").pause is None
-    assert beat("attack", "13").on.view is not None  # the refill ends with the attack card
-    assert beat("defence", "2").pause is None
-    assert beat("defence", "3").pause == "continue"
-    assert not any(b.on.event == "fight_started" for b in by_id["group-orders"].beats)
+    """#1075: no card comments on Advanced 1's fight. The gaps in its ids are the cut beats."""
+    group = next(c for c in chapters() if c.id == "group-orders")
+    assert [b.id for b in group.beats] == ["1", "2", "3", "5"]
+    assert not any(b.on.event == "fight_started" for b in group.beats)

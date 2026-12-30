@@ -1,12 +1,8 @@
 """Every tutorial chapter played on the real runner by its scripted opponent and a scripted
 student (#806, ``docs/design/tutorial.md``, section 4).
 
-The expected ticks are the "Verified" lines of section 4 (AGENTS.md, 0.4), with the corrections
-the implementation recorded there (V: the fort a tick earlier, A3.2 at 30) and the waits of review
-4 (#1047: a beat ``after`` its trigger, the focus phases) and of review 5 (#1054: chapter III's new
-order, chapter IV's head-on attack first and its clock, the stance open after chapter III) and of
-review 6 (#1059: no focus phase after chapter II, the fights' rules before the first fight, the
-two-step builds, any stance at III.8). The runner is stepped
+Chapters I to V (#1092) are checked by the moments their tables give in words; the ticks of the
+Advanced chapters are the "Verified" lines of section 4 (AGENTS.md, 0.4). The runner is stepped
 by hand (``MatchRunner.step``, no loop): the student acts between two steps, as a client between
 two ticks, and a pause stops the stepping (the loop itself: ``test_tutorial.py``).
 
@@ -305,333 +301,436 @@ def continues(p: Play, *beats: str) -> None:
         p.resume()
 
 
-# I. Units and movement ---------------------------------------------------------------------
+# Chapters I to V (#1092) ---------------------------------------------------------------------
+#
+# The tables of section 4 give the moment of every card in words; so do these tests. A tick is
+# compared only with the tick of the event the card waits for.
 
-UNITS_ALLOWED: Final[dict[str, Allowed]] = {
-    "1": only(("move", "Highhold", "Ashford", False)),
-    "5": lambda lb: lb == ("move", "Ashford", "Elmstead", False) or lb[0] == "cancel_order",
-    "7": only(("move", "Elmstead", "Fordham", False)),
+MAIN: Final = ("units", "economy", "building", "attack", "defence")
+
+ALLOWED: Final[dict[str, dict[str, Allowed]]] = {
+    "units": {
+        "1": only(("move", "Highhold", "Ashford", False)),
+        "4": lambda lb: lb == ("move", "Ashford", "Elmstead", False) or lb[0] == "cancel_order",
+        "7": only(("move", "Elmstead", "Fordham", False)),
+    },
+    "economy": {"6": only(("move", "Millbrook", "Coldwell", False))},
+    "building": {
+        "1": only(("build_barracks", "Fernhill")),
+        "3": only(("recruit", "Fernhill")),
+        "5": only(("build_factory", "Millbrook")),
+        "7": stance,  # every stance (review 6: War is not locked)
+    },
+    "attack": {
+        "1": only(("move", "Fernhold", "Ashwood", False)),
+        "7": only(("move", "Fernhold", "Ashwood", True)),
+        "11": lambda lb: lb[:3] == ("move", "Ashwood", "Stormcrown"),
+    },
+    "defence": {
+        "4": only(("fortify_road", "Flatford", "Eastfield")),
+        "5": only(("move", "Millbrook", "Flatford", False)),
+    },
 }
 
 
-def test_units_plays_at_the_documented_ticks() -> None:
-    def student(p: Play) -> None:
-        continues(p, "4", "6")
-        view = p.view()
-        assert not view.packets  # the capital's first charge stays home (tick 400)
-        if p.beat == "1" and p.runner.paused:
-            assert view.me.cp == RULES.cp.cap  # cp_start = cap
-            p.move("Highhold", "Ashford")
-        elif p.beat == "5" and p.runner.paused:
-            assert p.size("Ashford") == (3, 2)
-            p.move("Ashford", "Elmstead")
-        elif p.beat == "7" and p.runner.paused:
-            assert p.size("Elmstead") == (3, 1)
-            nodes = view.nodes
-            assert nodes[p.ids["Kestrel"]].detail is Detail.RANGE
-            assert nodes[p.ids["Brackenfold"]].detail is Detail.PRESENCE
-            p.move("Elmstead", "Fordham")
-        cps[p.tick] = view.me.cp
+def fort_road(p: Play) -> int:
+    flatford, eastfield = p.ids["Flatford"], p.ids["Eastfield"]
+    return next(
+        e for e in p.mapdef.incident[flatford] if p.mapdef.edges[e].other(flatford) == eastfield
+    )
 
-    cps: dict[int, int] = {}
-    p = Play("units", UNITS_ALLOWED)
+
+ORDERS: Final[dict[str, dict[str, Callable[[Play], None]]]] = {
+    "units": {
+        "1": lambda p: p.move("Highhold", "Ashford"),
+        "4": lambda p: p.move("Ashford", "Elmstead"),
+        "7": lambda p: p.move("Elmstead", "Fordham"),
+    },
+    "economy": {"6": lambda p: p.move("Millbrook", "Coldwell")},
+    "building": {
+        "1": lambda p: p.order(wire.BuildBarracksCmd(node=p.ids["Fernhill"])),
+        "3": lambda p: p.order(wire.RecruitCmd(node=p.ids["Fernhill"])),
+        "5": lambda p: p.order(wire.BuildFactoryCmd(node=p.ids["Millbrook"])),
+        "7": lambda p: p.order(wire.SetStanceCmd(stance=Stance.ECONOMY)),
+    },
+    "attack": {
+        "1": lambda p: p.move("Fernhold", "Ashwood"),
+        "7": lambda p: p.move("Fernhold", "Ashwood", bonus=3),
+        "11": lambda p: p.move("Ashwood", "Stormcrown"),
+    },
+    "defence": {
+        "4": lambda p: p.order(
+            wire.FortifyRoadCmd(node=p.ids["Flatford"], edge=fort_road(p)),
+        ),
+        "5": lambda p: p.move("Millbrook", "Flatford"),
+    },
+}
+"""What a player does who follows the cards."""
+
+
+@dataclass
+class Told:
+    """A chapter played by its cards: the ticks each text was on screen, and what the player saw."""
+
+    play: Play
+    shown: dict[str, list[int]] = field(default_factory=dict[str, list[int]])
+    """The ticks the text of a beat showed at; a stop has one."""
+    seen: dict[str, PlayerView] = field(default_factory=dict[str, PlayerView])
+    """The view when a beat began."""
+
+    def begins(self, beat: str) -> int:
+        return self.shown[beat][0]
+
+    def ends(self, beat: str) -> int:
+        return self.shown[beat][-1]
+
+    def group(self, beat: str, node: str) -> GroupView:
+        at = self.play.ids[node]
+        (group,) = [
+            g
+            for g in self.seen[beat].groups
+            if isinstance(g.location, AtNode) and g.location.node == at
+        ]
+        return group
+
+    def first(self, what: str, node: str | None = None, **data: object) -> EventMsg:
+        at = None if node is None else self.play.ids[node]
+        return next(
+            e for e in self.play.seen(what, None, **data) if at is None or e.data["node"] == at
+        )
+
+
+def tell(chapter_id: str, **orders: Callable[[Play], None]) -> Told:
+    """Plays ``chapter_id`` by its cards; ``orders`` replace those of a beat (``b7=...``)."""
+    acts = ORDERS[chapter_id] | {name[1:]: act for name, act in orders.items()}
+    beats = {b.id: b for b in CHAPTERS[chapter_id].beats}
+
+    def student(p: Play) -> None:
+        msg = p.director.message()
+        beat = p.beat
+        if beat is None:
+            return
+        told.seen.setdefault(beat, p.view())
+        runs = beats[beat].until is not None or beats[beat].lasts is not None
+        if (p.runner.paused or runs) and not msg.ended:
+            ticks = told.shown.setdefault(beat, [])
+            if p.tick not in ticks:
+                ticks.append(p.tick)
+        if not p.runner.paused:
+            return
+        if beat in acts:
+            acts[beat](p)
+        else:
+            p.resume()
+
+    free = stance if chapter_id in ("attack", "defence") else none
+    told = Told(Play(chapter_id, ALLOWED[chapter_id], free=free))
+    told.play.play(student)
+    return told
+
+
+@pytest.mark.parametrize("chapter_id", MAIN)
+def test_the_cards_come_in_the_order_of_the_table_and_the_chapter_is_won(chapter_id: str) -> None:
+    told = tell(chapter_id)
+    server = [b.id for b in CHAPTERS[chapter_id].beats if not b.client_only]
+    assert [beat for _, beat in told.play.beats if beat is not None] == server
+    assert set(told.shown) == set(server)  # every text was on screen
+    end = told.play.end
+    assert end is not None and end.winner == 0
+    assert not told.play.director.by_clock
+
+
+@pytest.mark.parametrize("chapter_id", MAIN)
+def test_no_text_while_the_own_army_walks(chapter_id: str) -> None:
+    """One exception, IV.6: the beaten group is on its way back while the card says to wait."""
+    beats = {b.id: b for b in CHAPTERS[chapter_id].beats}
+    walked: set[str] = set()
+
+    def look(p: Play) -> None:
+        beat = p.beat
+        if beat is None or p.runner.paused or p.director.message().ended:
+            return
+        state = p.runner.match.state
+        if beats[beat].pause is None and any(
+            g.owner == 0 and g.fight is None and not isinstance(g.location, AtNode)
+            for g in state.groups.values()
+        ):
+            walked.add(beat)
+
+    def walk(act: Callable[[Play], None] | None) -> Callable[[Play], None]:
+        return lambda p: act(p) if act is not None else p.resume()
+
+    p = Play(chapter_id, {})
+    p.probed.update((None, *beats))  # the refusals are looked at in `tell`
+
+    def student(p: Play) -> None:
+        look(p)
+        if p.runner.paused and p.beat is not None:
+            walk(ORDERS[chapter_id].get(p.beat))(p)
+
     p.play(student)
-    assert p.beats == [(0, "1"), (77, "4"), (77, "5"), (143, "6"), (143, "7")]  # no I.3 (#1075)
-    assert [a[0].applied_tick for s, a in sorted(p.acks.items()) if s not in p.refused] == [
-        1,
-        78,
-        144,
-    ]
-    assert [e.tick for e in p.seen("node_captured", player=0)] == [65, 131, 253]
-    # CP: 5, 4 (tick 1), 3 (78), 3.5 (the income at 100), 2.5 (144), 3 (200)
-    assert [cps[t] for t in (1, 78, 100, 144, 200)] == [400, 300, 350, 250, 300]
-    assert p.director.done
-    assert p.end is not None and p.end.tick == 254
-    assert (p.end.reason, p.end.winner) == (EndReason.FORFEIT, 0)
-    view = p.view()
-    assert p.size("Fordham") == (3, 0)
-    assert view.nodes[p.ids["Kestrel"]].detail is Detail.EXACT
+    assert walked == ({"6"} if chapter_id == "attack" else set())
+
+
+# I. Units and movement
+
+
+def test_units_the_cards_after_a_capture_wait_for_its_picture() -> None:
+    told = tell("units")
+    for beat, node, charged in (("3", "Ashford", 2), ("5", "Elmstead", 1), ("8", "Fordham", 0)):
+        taken = told.first("node_captured", node, player=0)
+        assert told.begins(beat) > taken.tick
+        # "Taking a place costs one charge": the helmet of three units shows one fewer each time.
+        group = told.group(beat, node)
+        assert (group.units, group.charged) == (3, charged)
+    assert told.begins("4") == told.ends("3")
+    assert told.begins("5") == told.begins("6") == told.begins("7")
+
+
+def test_units_what_the_ground_lets_you_see() -> None:
+    told = tell("units")
+    p = told.play
+
+    def detail(beat: str, node: str) -> Detail:
+        return told.seen[beat].nodes[p.ids[node]].detail
+
+    # I.6, from the forest of Elmstead: a range in Kestrel, only a presence in Brackenfold.
+    assert detail("6", "Kestrel") is Detail.RANGE
+    assert detail("6", "Brackenfold") is Detail.PRESENCE
+    # I.8, from the plains of Fordham: the exact number.
+    assert detail("8", "Kestrel") is Detail.EXACT
 
 
 def test_units_with_the_offered_cancel() -> None:
+    """I.4: X on the way turns the group back; the card waits, and the order is given again."""
     cps: list[int] = []
 
     def student(p: Play) -> None:
-        continues(p, "4", "6")
         cps.append(p.view().me.cp)
-        if p.beat == "1" and p.runner.paused:
-            p.move("Highhold", "Ashford")
-        elif p.beat == "5" and p.runner.paused:
-            p.move("Ashford", "Elmstead")
-        elif p.beat == "5" and p.tick == 98:  # X at 99: the group a third of the way
+        order = p.seen("group_arrived", back=True)
+        if p.runner.paused and p.beat is not None:
+            act = ORDERS["units"].get(p.beat)
+            if act is None:
+                p.resume()
+            else:
+                act(p)
+                p.notes.setdefault(p.beat, p.tick)
+        elif p.beat == "4" and p.tick == p.notes["4"] + 20 and p.once("cancel"):
             group = opaque_to_wire(p.groups()[0].id)
             p.order(wire.CancelOrderCmd(group=group))
             p.deny(wire.CancelOrderCmd(group=group))  # max 1
-        elif p.beat == "5" and p.groups("Ashford") and p.once("again"):
-            assert p.tick == 119
-            assert p.seen("group_arrived", 119, back=True)
+        elif p.beat == "4" and order and p.groups("Ashford") and p.once("again"):
             p.move("Ashford", "Elmstead")
-        elif p.beat == "7" and p.runner.paused:
-            p.move("Elmstead", "Fordham")
 
-    p = Play("units", UNITS_ALLOWED)
+    p = Play("units", ALLOWED["units"])
     p.play(student)
-    assert p.beats == [(0, "1"), (77, "4"), (77, "5"), (185, "6"), (185, "7")]
-    assert [e.tick for e in p.seen("node_captured", player=0)] == [65, 173, 295]
-    assert p.end is not None and p.end.tick == 296
-    assert min(cps) == 150  # 1.5 CP: never short of an order (the document said 2, corrected)
+    assert "again" in p.notes
+    assert [beat for _, beat in p.beats] == ["1", "3", "4", "5", "6", "7", "8"]
+    assert p.end is not None and p.end.winner == 0
+    assert min(cps) >= RULES.orders.cost.move  # never short of an order
 
 
-# II. Map and economy -----------------------------------------------------------------------
-
-ECONOMY_ALLOWED: Final[dict[str, Allowed]] = {"5": only(("move", "Millbrook", "Coldwell", False))}
+# II. Map and economy
 
 
-def test_economy_plays_at_the_documented_ticks() -> None:
-    def student(p: Play) -> None:
-        continues(p, "1", "2", "3")
-        view = p.view()
-        westmarch = view.nodes[p.ids["Westmarch"]]
-        if p.tick == 0:
-            assert p.runner.match.state.players[0].cp_ticks == 70  # cp_ticks_start
-        if p.tick == 30:
-            assert view.packets  # the first charges on the roads (shown from beat II.2)
-        if p.tick in (29, 30):
-            assert view.me.cp == {29: 300, 30: 350}[p.tick]  # II.1W sees the first income
-        if p.tick == 124:
-            assert p.size("Westmarch") == (3, 1)
-        if p.tick == 244:
-            assert p.size("Westmarch") == (3, 3)
-        if p.tick == 266:
-            assert westmarch.starve_in is None
-        if p.tick == 267:
-            assert westmarch.flow_pocket and westmarch.starve_in == 100
-        if p.beat == "5" and p.runner.paused:
-            assert p.tick == 279
-            p.move("Millbrook", "Coldwell")
+def test_economy_the_charges_are_seen_before_they_are_named() -> None:
+    told = tell("economy")
+    westmarch = "Westmarch"
+    assert told.begins("2") == told.first("packet_sent", player=0).tick
+    delivered = told.first("packet_delivered", westmarch, player=0).tick
+    assert told.ends("2") < delivered  # gone before the next text
+    assert told.begins("3") == delivered
+    # II.4 stands while Westmarch waits, and goes when its units are fully charged.
+    assert told.begins("4") > told.ends("3")
+    group = told.group("4", westmarch)
+    assert group.charged < group.units
+    assert told.ends("4") < told.begins("5")
 
-    p = Play("economy", ECONOMY_ALLOWED)
-    p.play(student)
-    assert p.beats == [
-        (0, "1"),
-        (0, "1W"),
-        (35, "2"),
-        (35, "2W"),
-        (124, "3"),
-        (124, "3W"),
-        (204, "4"),  # the raid set off at 200, seen during II.3W
-        (279, "5"),
+
+def test_economy_the_raid_and_the_pocket() -> None:
+    told = tell("economy")
+    p = told.play
+    fallen = told.first("node_captured", "Coldwell", player=1).tick
+    # II.5 comes with the first enemy on the road and goes when Coldwell falls.
+    assert told.begins("5") < fallen
+    assert told.ends("5") == fallen - 1
+    # II.6: Westmarch is cut off, and has not lost a charge yet.
+    pocket = told.seen["6"].nodes[p.ids["Westmarch"]]
+    assert told.begins("6") > fallen
+    assert pocket.flow_pocket and pocket.starve_in is not None
+    assert not p.seen("starvation")
+    assert p.end is not None
+    assert p.end.tick > told.first("node_captured", "Coldwell", player=0).tick
+
+
+# III. Building
+
+
+def test_building_the_payment_and_the_buildings() -> None:
+    told = tell("building")
+    p = told.play
+    paid = p.seen("build_paid")
+    assert [(e.data["kind"], e.data["units"], e.data["owed"]) for e in paid] == [
+        ("barracks", 3, 0),
+        ("factory", 2, 0),
     ]
-    assert min(e.tick for e in p.seen("packet_sent", player=0)) == 10
-    westmarch = p.ids["Westmarch"]
-    assert min(e.tick for e in p.seen("packet_delivered", player=0, node=westmarch)) == 124
-    assert p.seen("node_captured", 267, player=1, node=p.ids["Coldwell"])
-    assert p.seen("node_captured", 340, player=0, node=p.ids["Coldwell"])
-    assert not p.seen("starvation")  # the first would come at 367
-    assert p.end is not None and p.end.tick == 341 and p.end.winner == 0
-
-
-def test_economy_raiders_leave_at_once() -> None:
-    p = Play("economy", ECONOMY_ALLOWED)
-    raiders: list[int] = []
-
-    def student(p: Play) -> None:
-        continues(p, "1", "2", "3")
-        state = p.runner.match.state
-        for g in state.groups.values():
-            if g.owner == 1 and g.order is not None and 200 <= p.tick <= 270:
-                raiders.append(p.tick)
-        if p.beat == "5" and p.runner.paused:
-            p.move("Millbrook", "Coldwell")
-
-    p.play(student)
-    # the raid departs at 200 (its order is on the group after the step of 200) and the
-    # raiders leave the taken Coldwell at 268
-    assert raiders[0] == 200 and 268 in raiders and 267 not in raiders
-
-
-# III. Building ------------------------------------------------------------------------------
+    # III.2: the warehouse was empty and the units paid with theirs.
+    assert told.begins("2") > paid[0].tick
+    group = told.group("2", "Fernhill")
+    assert (group.units, group.charged) == (3, 0)
+    assert told.begins("3") == told.first("barracks_built", "Fernhill").tick
+    # III.4 stands from the order until the unit is ready.
+    recruited = told.first("recruited", player=0).tick
+    assert told.begins("4") == told.begins("3") + 1
+    assert told.ends("4") == recruited - 1
+    assert told.begins("5") > recruited
+    assert told.begins("6") > told.first("factory_built", "Millbrook").tick
+    factories = told.seen["6"].nodes[p.ids["Millbrook"]]
+    assert factories.factory
 
 
 @pytest.mark.parametrize("pick", [Stance.ECONOMY, Stance.WAR])
-def test_building_plays_at_the_documented_ticks(pick: Stance) -> None:
-    """III.8 takes any stance (review 6): the card suggests Economy, War is not locked."""
-
-    def student(p: Play) -> None:
-        continues(p, "3", "7")
-        if not p.runner.paused:
-            if p.tick == 21:
-                assert p.size("Fernhill") == (3, 0)  # the units paid the barracks
-            return
-        if p.beat == "1":
-            p.order(wire.BuildBarracksCmd(node=p.ids["Fernhill"]))
-        elif p.beat == "4":
-            p.order(wire.RecruitCmd(node=p.ids["Fernhill"]))
-            p.deny(wire.RecruitCmd(node=p.ids["Fernhill"]))  # once
-        elif p.beat == "5":
-            p.order(wire.BuildFactoryCmd(node=p.ids["Millbrook"]))
-            p.deny(wire.BuildFactoryCmd(node=p.ids["Millbrook"]))  # once
-        elif p.beat == "8":
-            p.order(wire.SetStanceCmd(stance=pick))
-
-    allowed = {
-        "1": only(("build_barracks", "Fernhill")),
-        "4": only(("recruit", "Fernhill")),
-        "5": only(("build_factory", "Millbrook")),
-        "8": stance,  # every stance (review 6: War is not locked)
-    }
-    p = Play("building", allowed)
-    p.play(student)
-    assert p.beats == [
-        (0, "1"),
-        (21, "3"),  # 20 ticks after the payment, so the empty helmet is seen
-        (101, "4"),  # no focus phase from chapter III on (review 6)
-        (131, "5"),
-        (232, "7"),  # the factory's menu beat (6) is the client's
-        (232, "8"),
-    ]
-    paid = [(e.tick, e.data["kind"], e.data["units"], e.data["owed"]) for e in p.seen("build_paid")]
-    assert paid == [(1, "barracks", 3, 0), (132, "factory", 2, 0)]
-    assert [e.tick for e in p.seen("barracks_built")] == [101]
-    assert [e.tick for e in p.seen("recruited", player=0)] == [131]
-    assert [e.tick for e in p.seen("factory_built")] == [232]
-    assert [e.tick for e in p.seen("stance_changed", player=0)] == [233]
-    assert p.end is not None and p.end.tick == 234 and p.end.winner == 0
+def test_building_ends_with_any_stance(pick: Stance) -> None:
+    told = tell("building", b7=lambda p: p.order(wire.SetStanceCmd(stance=pick)))
+    (changed,) = told.play.seen("stance_changed", player=0)
+    assert changed.tick == told.begins("7") + 1
+    assert told.play.runner.match.state.players[0].stance is pick
 
 
-# IV. Attack and fight -----------------------------------------------------------------------
-
-ATTACK_ALLOWED: Final[dict[str, Allowed]] = {
-    "4": only(("move", "Fernhold", "Ashwood", False)),
-    "7": only(("move", "Fernhold", "Ashwood", True)),
-    "13": lambda lb: lb[:3] == ("move", "Ashwood", "Stormcrown"),
-}
+# IV. Attack and fight
 
 
-def attack_student(stormcrown_bonus: int) -> Callable[[Play], None]:
-    def student(p: Play) -> None:
-        continues(p, "1", "5", "11")
-        if p.beat == "4" and p.runner.paused:
-            p.move("Fernhold", "Ashwood")  # head-on: it bounces, the lesson of the plan
-        elif p.beat == "7" and p.runner.paused:
-            assert p.size("Fernhold") == (3, 3)
-            p.move("Fernhold", "Ashwood", bonus=3)
-        elif p.beat == "13" and p.runner.paused:
-            assert p.size("Ashwood") == (3, 3)
-            p.move("Ashwood", "Stormcrown", bonus=stormcrown_bonus)
-        if p.tick == 444:
-            assert p.size("Ashwood") == (3, 2)
+def test_attack_every_stop_of_the_first_fight_has_its_shot() -> None:
+    told = tell("attack")
+    ashwood = told.play.ids["Ashwood"]
+    started = told.first("fight_started", "Ashwood").tick
+    first, second, third = told.play.seen("fight_round", node=ashwood)[:3]
+    # IV.2 between the contact and the first round: the lines stand, nobody has fired.
+    assert started < told.begins("2") < first.tick
+    # IV.3 at the first round: both sides fire and nobody falls.
+    assert told.begins("3") == first.tick
+    assert (first.data["shots_0"], first.data["shots_1"]) == (1, 1)
+    assert (first.data["losses_0"], first.data["losses_1"]) == (0, 0)
+    assert (second.data["losses_0"], second.data["losses_1"]) == (0, 0)
+    # IV.4 at the round where a shot met none and killed a unit.
+    assert told.begins("4") == third.tick
+    assert (third.data["shots_0"], third.data["shots_1"]) == (1, 0)
+    assert (third.data["losses_0"], third.data["losses_1"]) == (0, 1)
+    # IV.5: beaten, without a charge, on the way back.
+    lost = told.first("fight_ended", "Ashwood")
+    assert (lost.data["winner"], lost.data["captured"]) == (1, False)
+    assert told.begins("5") > lost.tick
+    assert all(g.charged == 0 for g in told.seen["5"].groups if not isinstance(g.location, AtNode))
 
-    return student
 
-
-def test_attack_plays_at_the_documented_ticks() -> None:
-    p = Play("attack", ATTACK_ALLOWED, free=stance)
-    p.play(attack_student(0))
-    assert p.beats == [
-        (0, "1"),  # the shot and the rounds, one card (#1075)
-        (0, "4"),  # no leaving a fight, with the head-on attack (#1075)
-        (148, "5"),
-        (148, "6"),  # wait for the refill: a card, no focus (review 6)
-        (218, "7"),
-        (219, "9"),
-        (230, "10"),  # no pause: it stands while the plan gathers (#1075)
-        (469, "11"),
-        (502, "13"),  # no wait card before it (#1075)
-    ]
-    ashwood, stormcrown = p.ids["Ashwood"], p.ids["Stormcrown"]
-    rounds = [e.tick for e in p.seen("fight_round", node=ashwood)]
-    assert rounds == [98, 118, 138, 424, 444]
-    (lost, won) = p.seen("fight_ended", node=ashwood)
-    assert (lost.tick, lost.data["winner"], lost.data["captured"]) == (138, 1, False)
-    assert (won.tick, won.data["winner"]) == (444, 0)
-    assert [e.tick for e in p.seen("plan_charged", player=0)] == [266, 296, 326]
-    assert p.seen("node_captured", 333, player=1, node=p.ids["Old Mill"])  # the enemy plan
-    assert p.seen("node_captured", 444, player=0, node=ashwood)
-    assert [e.tick for e in p.seen("fight_round", node=stormcrown)] == [621, 641]
-    assert p.director.message().clock_end == 1069  # IV.11 at 469, a minute
-    assert p.end is not None and p.end.tick == 641
+def test_attack_the_planned_order_wins() -> None:
+    told = tell("attack")
+    p = told.play
+    # IV.6 until the group is whole again, IV.7 then.
+    assert told.ends("6") < told.begins("7")
+    group = told.group("7", "Fernhold")
+    assert (group.units, group.charged) == (3, 3)
+    # IV.8 with the first charge taken, until the group sets off.
+    charged = [e.tick for e in p.seen("plan_charged", player=0)]
+    assert len(charged) == 3 and told.begins("8") == charged[0]
+    assert told.ends("8") >= charged[-1]
+    # IV.9 at the first round of the second fight: the bonus fires, the own charges stay.
+    rounds = [e for e in p.seen("fight_round", node=p.ids["Ashwood"]) if e.tick > charged[-1]]
+    assert told.begins("9") == rounds[0].tick
+    assert rounds[0].data["virtual_0"] == 1
+    assert sum(g.charged for g in told.seen["9"].groups) >= 3
+    # IV.10 after the capture; the clock of a minute starts with it.
+    taken = told.first("node_captured", "Ashwood", player=0).tick
+    assert told.begins("10") > taken
+    clock = next(b.clock for b in CHAPTERS["attack"].beats if b.id == "10")
+    assert clock is not None and p.director.message().clock_end == told.begins("10") + clock
+    # IV.11 with the group whole again, and the capital ends the chapter.
+    group = told.group("11", "Ashwood")
+    assert group.charged == group.units
+    assert p.end is not None
     assert (p.end.reason, p.end.winner) == (EndReason.CAPITAL_CAPTURED, 0)
-    assert not p.director.by_clock
+
+
+@pytest.mark.parametrize("bonus", [1, 2])
+def test_attack_a_smaller_bonus_wins_too(bonus: int) -> None:
+    """The card asks for +3; the lock takes any bonus, and no choice strands the player."""
+    told = tell("attack", b7=lambda p: p.move("Fernhold", "Ashwood", bonus=bonus))
+    assert told.play.seen("node_captured", player=0, node=told.play.ids["Ashwood"])
 
 
 def test_attack_plan_on_the_capital_ends_by_the_clock() -> None:
     """A planned order on Stormcrown is allowed (review 5): Ashwood's warehouse is empty, so the
     plan gathers nothing before the clock runs out, and the chapter ends as won by VP."""
-    p = Play("attack", ATTACK_ALLOWED, free=stance)
-    p.play(attack_student(3))
+    p = Play("attack", ALLOWED["attack"], free=stance)
+    p.probed.update(b.id for b in CHAPTERS["attack"].beats)
+
+    def student(p: Play) -> None:
+        if not p.runner.paused or p.beat is None:
+            return
+        if p.beat == "11":
+            p.move("Ashwood", "Stormcrown", bonus=3)
+        else:
+            ORDERS["attack"].get(p.beat, Play.resume)(p)
+
+    p.play(student)
     assert p.director.done and p.director.by_clock
     assert not p.seen("node_captured", player=0, node=p.ids["Stormcrown"])
-    assert p.end is not None and p.end.tick == 1070  # the Forfeit of the tick after 1069
+    clock_end = p.director.message().clock_end
+    assert p.end is not None and clock_end is not None and p.end.tick == clock_end + 1
     assert (p.end.reason, p.end.winner) == (EndReason.FORFEIT, 0)
     assert p.end.vp[0] > p.end.vp[1]  # the player leads on VP: the Seal says so truly
 
 
 def test_attack_stance_is_open_and_ends_no_pause() -> None:
     def student(p: Play) -> None:
-        if p.beat == "1" and p.runner.paused and p.once("stance"):
+        if p.beat == "1" and p.runner.paused:
             p.order(wire.SetStanceCmd(stance=Stance.ECONOMY))
             assert p.runner.paused  # no answer to the card: it still waits
-            p.resume()
-        elif p.beat == "4" and p.runner.paused:
             p.move("Fernhold", "Ashwood")
-        elif p.beat == "5":
+        elif p.beat == "2":
             p.order(wire.ForfeitCmd())
 
-    p = Play("attack", ATTACK_ALLOWED, free=stance)
+    p = Play("attack", ALLOWED["attack"], free=stance)
     p.play(student)
     assert [e.tick for e in p.seen("stance_changed", player=0)] == [1]
     assert p.runner.match.state.players[0].stance is Stance.ECONOMY
 
 
-# V. Defence ---------------------------------------------------------------------------------
+# V. Defence
 
 
-def test_defence_plays_at_the_documented_ticks() -> None:
-    def student(p: Play) -> None:
-        continues(p, "1", "3")  # V.2 runs, V.3 waits for Continue (#1075)
-        if p.beat == "1":
-            nodes = p.view().nodes
-            assert nodes[p.ids["Highcrag"]].terrain_mark == 1  # the chevrons the card names
-            assert nodes[p.ids["Flatford"]].terrain_mark == -1
-        if p.beat == "4" and p.runner.paused:
-            road = next(
-                e
-                for e in p.mapdef.incident[p.ids["Flatford"]]
-                if p.mapdef.edges[e].other(p.ids["Flatford"]) == p.ids["Eastfield"]
-            )
-            p.order(wire.FortifyRoadCmd(node=p.ids["Flatford"], edge=road))
-        elif p.beat == "6" and p.runner.paused:
-            p.move("Millbrook", "Flatford")
-        if p.tick == 267:
-            assert p.size("Flatford") == (4, 4)
-
-    allowed = {
-        "4": only(("fortify_road", "Flatford", "Eastfield")),
-        "6": only(("move", "Millbrook", "Flatford", False)),
-    }
-    p = Play("defence", allowed, free=stance)
-    p.play(student)
-    # the chevrons first, then the march on Highcrag
-    # the menu beat of the fort (5) is the client's
-    assert p.beats == [(0, "1"), (10, "2"), (169, "3"), (200, "4"), (201, "6"), (384, "7")]
-    highcrag, flatford = p.ids["Highcrag"], p.ids["Flatford"]
+def test_defence_the_mountains_hold() -> None:
+    told = tell("defence")
+    p = told.play
+    highcrag = p.ids["Highcrag"]
+    # V.1 while the enemy walks, until the fight.
+    started = told.first("fight_started", "Highcrag").tick
+    assert told.begins("1") < started and told.ends("1") == started - 1
+    # V.2 at the round where the bonus shot of the mountains fires.
     rounds = p.seen("fight_round", node=highcrag)
-    assert [e.tick for e in rounds] == [119, 139, 159] and rounds[0].data["virtual_0"] == 1
+    assert told.begins("2") == rounds[0].tick and rounds[0].data["virtual_0"] == 1
+    # V.3 after the fight: held, the bigger group is on its way home without a charge.
     (held,) = p.seen("fight_ended", node=highcrag)
-    assert held.tick == 159 and held.data["captured"] is False
-    assert (held.data["losses_0"], held.data["losses_1"]) == (0, 0)
-    assert [e.tick for e in p.seen("road_fort_built", player=0)] == [301]
+    assert held.data["winner"] == 0 and held.data["captured"] is False
+    assert told.begins("3") > held.tick
+
+
+def test_defence_the_fort_the_help_and_the_plains() -> None:
+    told = tell("defence")
+    p = told.play
+    flatford = p.ids["Flatford"]
+    # V.5 right after the order of the fort: the line is still being built.
+    assert told.begins("5") == told.begins("4") + 1
+    assert p.seen("road_fort_built", player=0)[0].tick > told.begins("5")
     (toll,) = p.seen("toll_taken", player=0)
-    assert (toll.tick, toll.data["charges"]) == (384, 2)
-    # the plains take a charge at contact (DEC-45), the shots start a round later
+    assert toll.data["charges"] == 2
+    # V.6 at the contact on the plains: a charge burns before the first shot (DEC-45).
     contact, first = p.seen("fight_round", node=flatford)[:2]
-    assert (contact.tick, contact.data["burned_0"], contact.data["shots_0"]) == (415, 1, 0)
-    assert (first.tick, first.data["burned_0"], first.data["shots_0"]) == (435, 0, 1)
+    assert (contact.data["burned_0"], contact.data["shots_0"]) == (1, 0)
+    assert contact.tick <= told.begins("6") < first.tick
     (ended,) = p.seen("fight_ended", node=flatford)
-    assert ended.tick == 475 and ended.data["winner"] == 0
-    assert (ended.data["losses_0"], ended.data["losses_1"]) == (0, 0)
-    assert p.end is not None and p.end.tick == 476 and p.end.winner == 0
+    assert ended.data["winner"] == 0
+    assert p.end is not None and p.end.tick == ended.tick + 1
 
 
 # Advanced -----------------------------------------------------------------------------------

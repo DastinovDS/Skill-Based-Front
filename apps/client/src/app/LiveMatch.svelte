@@ -33,11 +33,13 @@
   import { FULL_GATE } from '../tutorial/gate.ts';
   import { TutorialSource } from '../tutorial/tutorialSource.ts';
   import HintCard from '../hud/HintCard.svelte';
+  import { MapRects } from '../tutorial/cardScene.ts';
+  import { NO_ROOM, type CardRoom } from '../tutorial/cardPlaceState.svelte.ts';
   import { HintCoach, type HintProgress } from '../tutorial/hintCoach.svelte.ts';
   import { HintWatcher } from '../tutorial/hints.ts';
   import { HintSource } from '../tutorial/hintSource.ts';
   import { cardKicker } from './tutorial/texts.ts';
-  import type { Anchor, ScreenBox, SignHit } from '../render/anchors.ts';
+  import { anchorsOf, type AnchorSource } from '../render/anchors.ts';
   import { NO_INSETS, type Insets } from '../render/camera.ts';
   import GameCanvas from '../render/GameCanvas.svelte';
   import { renderRules } from '../render/renderRules.ts';
@@ -116,19 +118,18 @@
   const pauseState = new PauseState();
   let rendererFailed = $state(false);
   let canvas:
-    | {
+    | (AnchorSource & {
         fitMap: () => void;
-        setInsets: (insets: Insets) => void;
+        setInsets: (insets: Insets, glide?: boolean) => void;
         focusNode: (node: number) => void;
-        nodeAnchor: (node: number) => Anchor | null;
-        groupAnchor: (group: string) => Anchor | null;
-        fightBoxes: () => ScreenBox[];
-        signBoxes: () => ScreenBox[];
-        capitalBand: () => ScreenBox[];
-        signAt: (x: number, y: number) => SignHit | null;
-      }
+      })
     | undefined = $state.raw();
   let insets: Insets = $state.raw(NO_INSETS);
+  // The room a card of the tutorial or a hint asks of the map (#1092): a band at the lower edge the
+  // camera keeps free, and a strip under the map.
+  let cardRoom = $state.raw<CardRoom>(NO_ROOM);
+  // Where things of the map are on screen, for the HUD and the cards over it; read when needed.
+  const anchors = anchorsOf(() => canvas);
   let pauseLeft = $state(0);
   const chrome = new HudChrome();
 
@@ -247,6 +248,7 @@
         status = next;
       },
       onServerMessage: handle,
+      still: (msg) => coach?.stillOf(msg) ?? null,
     });
     session = current;
     current.start();
@@ -265,6 +267,24 @@
 
   $effect(() => {
     canvas?.setInsets(insets);
+  });
+
+  // End-to-end tests ask where the things on the map are while a card shows (e2e, `cards.spec.ts`).
+  $effect(() => {
+    if (coach === null && hintCoach === null) return undefined;
+    window.cardRects = new MapRects(map, anchors);
+    return () => {
+      delete window.cardRects;
+    };
+  });
+
+  // The band of a card: the camera glides away from it, and back when no card shows.
+  let banded = false;
+  $effect(() => {
+    const { room } = cardRoom;
+    if (room === 0 && !banded) return;
+    banded = room > 0;
+    untrack(() => canvas?.setInsets({ ...insets, bottom: insets.bottom + room }, true));
   });
 
   // The diagnostics name this match, and count its frames for stalls (#810).
@@ -339,12 +359,27 @@
     return state.listen(look);
   });
 
-  // A UI beat may begin on an open city menu (III.2, #1054): the coach looks at each one.
+  // What is selected or open says which click of a card's order comes next (#1092).
   $effect(() => {
     const tutor = coach;
-    const menu = orders?.cityMenu.current;
-    if (tutor === null || menu === undefined) return;
-    tutor.onMenu(menu.open ? menu.target : null);
+    const state = hud;
+    const ctl = orders;
+    if (tutor === null || state === null || ctl === null) return undefined;
+    const menu = ctl.cityMenu.current;
+    const stance = ctl.radial.current.open;
+    const fort = ctl.ui.current.fortFrom;
+    const look = (): void => {
+      const selection = state.selection;
+      const at = selection?.kind === 'group' ? state.ownGroup(selection.id)?.location : undefined;
+      tutor.onFacts({
+        group: at?.kind === 'node' ? at.node : null,
+        menu: menu.open ? menu.target : null,
+        fort,
+        stance,
+      });
+    };
+    look();
+    return state.listen(look);
   });
 
   // A new card closes a city menu it does not point into (review 6, pass 2, #1062: III.5 asked to
@@ -376,11 +411,7 @@
       return new HintSource(live, () => ({ hint: hinter.current, seq: hinter.seq }));
     }
     if (live === null || tutor === null) return live;
-    const ordersNow = orders;
-    return new TutorialSource(live, tutor, map, () => {
-      const menu = ordersNow?.cityMenu.current;
-      return menu?.open === true ? menu.target : null;
-    });
+    return new TutorialSource(live, tutor, map);
   });
   const gate = $derived(coach?.current.gate ?? FULL_GATE);
   const kicker = $derived(chapterFile === null ? null : cardKicker(chapterFile));
@@ -447,6 +478,7 @@
 <main
   class="match"
   class:player-sides={colours !== null}
+  style:--card-strip="{cardRoom.dock}px"
   style:--own={colours === null ? undefined : colourVar(colours[me])}
   style:--enemy={colours === null ? undefined : colourVar(colours[me === 0 ? 1 : 0])}
 >
@@ -482,13 +514,7 @@
       oninsets={(next: Insets) => {
         insets = next;
       }}
-      anchors={{
-        node: (id: number) => canvas?.nodeAnchor(id) ?? null,
-        group: (id: string) => canvas?.groupAnchor(id) ?? null,
-        signs: () => canvas?.signBoxes() ?? [],
-        capital: () => canvas?.capitalBand() ?? [],
-        signAt: (x: number, y: number) => canvas?.signAt(x, y) ?? null,
-      }}
+      {anchors}
     />
   {/if}
 
@@ -500,12 +526,9 @@
         {kicker}
         {map}
         {orders}
-        capitalVp={hud?.current?.vpNext.capital ?? 0}
-        anchors={{
-          node: (id: number) => canvas?.nodeAnchor(id) ?? null,
-          group: (id: string) => canvas?.groupAnchor(id) ?? null,
-          fights: () => canvas?.fightBoxes() ?? [],
-          signs: () => canvas?.signBoxes() ?? [],
+        {anchors}
+        onroom={(room: CardRoom) => {
+          cardRoom = room;
         }}
       />
     {:else if coach.sealed}
@@ -517,11 +540,9 @@
     <HintCard
       coach={hintCoach}
       {map}
-      anchors={{
-        node: (id: number) => canvas?.nodeAnchor(id) ?? null,
-        group: (id: string) => canvas?.groupAnchor(id) ?? null,
-        fights: () => canvas?.fightBoxes() ?? [],
-        signs: () => canvas?.signBoxes() ?? [],
+      {anchors}
+      onroom={(room: CardRoom) => {
+        cardRoom = room;
       }}
     />
   {/if}
@@ -538,6 +559,7 @@
 <style>
   .match {
     position: fixed;
-    inset: 0 0 var(--legal-footer-h);
+    /* Under the map: the legal footer, and the strip of a card that found no free spot (#1092). */
+    inset: 0 0 calc(var(--legal-footer-h) + var(--card-strip, 0px));
   }
 </style>

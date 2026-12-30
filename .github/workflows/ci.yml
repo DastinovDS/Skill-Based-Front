@@ -417,6 +417,16 @@ jobs:
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # The five chapters are played through in real time by their cards (#1092): a runner and a stack
+    # of their own, beside every other test.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: matches
+            args: --grep-invert "the cards of the chapter"
+          - part: cards
+            args: --grep "the cards of the chapter"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -441,7 +451,7 @@ jobs:
       - name: start the stack
         run: mise run e2e:up
       - name: e2e test
-        run: mise exec -- pnpm -C e2e test
+        run: mise exec -- pnpm -C e2e test ${{ matrix.args }}
         env:
           E2E_BASE_URL: http://localhost:18082
       - if: failure()
@@ -449,7 +459,7 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-results
+          name: e2e-results-${{ matrix.part }}
           path: e2e/test-results
           if-no-files-found: ignore
       - if: always()

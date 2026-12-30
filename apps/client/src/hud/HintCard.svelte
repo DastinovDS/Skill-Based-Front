@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import { t, tf, type MessageKey } from '../i18n/index.ts';
   import type { MapFile } from '../protocol.gen.ts';
@@ -6,17 +7,9 @@
   import { reducedMotion } from '../render/motion.ts';
   import type { HintCoach } from '../tutorial/hintCoach.svelte.ts';
   import type { HintShow } from '../tutorial/hints.ts';
-  import {
-    centreOf,
-    covers,
-    crossings,
-    leaderLine,
-    placeCard,
-    targetRect,
-    type Placement,
-    type Rect,
-    type Target,
-  } from '../tutorial/leader.ts';
+  import { CardPlace, type CardRoom } from '../tutorial/cardPlaceState.svelte.ts';
+  import { hudRect, outlined, type MapRects } from '../tutorial/cardScene.ts';
+  import type { Rect, Target } from '../tutorial/leader.ts';
   import { wideRing } from '../tutorial/hintSource.ts';
   import { richText, type Segment } from '../tutorial/rich.ts';
   import RichText from './RichText.svelte';
@@ -25,14 +18,11 @@
     coach: HintCoach;
     map: MapFile;
     anchors: MapAnchors;
+    /** The room the card asks of the map: a strip under it when no spot is free. */
+    onroom?: (room: CardRoom) => void;
   }
 
-  let { coach, map, anchors }: Props = $props();
-
-  /** The room kept under the last notice for the next one, px. */
-  const TOAST_ROOM = 52;
-  /** The card stands at most this far from its target, px: on a crowded map it may then lie over a far place. */
-  const REACH_PX = 260;
+  let { coach, map, anchors, onroom = () => undefined }: Props = $props();
 
   const hint = $derived(coach.current);
 
@@ -61,19 +51,24 @@
     hint === null || hint.id !== 'H4' ? [] : richText(t(`hint.${hint.id}.act`), keys),
   );
 
-  // --- Where the card stands (the chapter card's placement, tutorial/leader.ts) ---------------
+  // --- Where the card stands: by the rule of the chapter cards (tutorial/cardPlace.ts, #1092) ---
 
   let plate: HTMLElement | null = $state(null);
   let host: HTMLElement | null = $state(null);
-  let place = $state.raw<Placement | null>(null);
-  let leader = $state.raw<{ from: Placement; to: Placement } | null>(null);
   let hudBox = $state.raw<{ x: number; y: number; w: number; h: number } | null>(null);
+  // The map and the anchors of a match never change (LiveMatch makes both once).
+  // svelte-ignore state_referenced_locally
+  const spot = new CardPlace(map, anchors, onroom);
+  onDestroy(() => {
+    spot.destroy();
+  });
+  const place = $derived(spot.of(coach.seq));
+  const leader = $derived(spot.leader);
 
-  function hudRect(piece: string): DOMRect | null {
-    const el = document.querySelector(`[data-coach="${piece}"]`);
-    if (el === null) return null;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 ? rect : null;
+  /** The middle of the arrow of an enemy planned order to `node`. */
+  function enemyArrow(node: number | null): Rect | undefined {
+    const boxes = anchors.arrows?.().find((a) => !a.own && a.target === node)?.boxes ?? [];
+    return boxes[Math.floor(boxes.length / 2)];
   }
 
   function targetNow(h: HintShow): Target | null {
@@ -89,104 +84,38 @@
       if (a === null || b === null) return null;
       return { kind: 'circle', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: 6 };
     }
+    // H7 speaks of the arrow, not of the place it points at.
+    const arrow = h.id === 'H7' ? enemyArrow(h.node) : undefined;
+    if (arrow !== undefined) {
+      const [x0, y0, x1, y1] = arrow;
+      return { kind: 'circle', x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: (x1 - x0) / 2 };
+    }
     const a = h.node === null ? null : anchors.node(h.node);
     if (a === null) return null;
     return { kind: 'circle', x: a.x, y: a.y, r: a.r + (wideRing(h.id) ? 13 : 8) };
   }
 
-  /**
-   * What the card keeps clear of: every place and its name, the HUD, open menus (the line-ups of
-   * fights are kept clear harder, `placeCard`).
-   */
-  function obstacles(target: Target | null): Rect[] {
-    const out: Rect[] = [];
-    for (const node of map.nodes) {
-      const a = anchors.node(node.id);
-      if (a === null) continue;
-      // The place, its badges, the warehouse row and its name under it.
-      const r = Math.max(a.r, 16);
-      out.push([a.x - r - 26, a.y - r - 16, a.x + r + 26, a.y + r + 46]);
-    }
-    if (target !== null) out.push(targetRect(target));
-    for (const el of document.querySelectorAll(
-      '.radial svg, .hud .bar, [data-coach="alerts"] > *, .toasts > *',
-    )) {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0) out.push([r.x - 8, r.y - 8, r.right + 8, r.bottom + 8]);
-    }
-    // The notices and room for the next one (a hint stays 12 s).
-    const toasts = document.querySelector('.toasts')?.getBoundingClientRect();
-    if (toasts !== undefined && toasts.width > 0) {
-      out.push([toasts.x - 8, toasts.y - 8, toasts.right + 8, toasts.bottom + TOAST_ROOM]);
-    }
-    return out;
-  }
-
-  let placedFor = '';
-  let placedFights = '';
-  let placedSigns = '';
-  let lastTarget: Target | null = null;
-
-  function moved(a: Target | null, b: Target | null): boolean {
-    if (a === null || b === null) return a !== b;
-    const ca = centreOf(a);
-    const cb = centreOf(b);
-    return Math.hypot(ca.x - cb.x, ca.y - cb.y) > 14;
+  /** What the hint names: its place, its road, the marked piece of the interface. */
+  function namedBy(h: HintShow, rects: MapRects): Rect[] {
+    const rect = h.hud === null ? null : hudRect(h.hud);
+    return [
+      ...(rect === null ? [] : [outlined(rect)]),
+      ...(h.road === null ? [] : rects.road(h.road[0], h.road[1])),
+      ...(h.node === null ? [] : [...rects.place(h.node), ...rects.arrows(h.node)]),
+    ];
   }
 
   function frame(): void {
     const h = coach.current;
-    if (h === null || plate === null) {
-      place = null;
-      leader = null;
-      hudBox = null;
-      return;
-    }
-    const target = targetNow(h);
+    const target = h === null ? null : targetNow(h);
     hudBox = target?.kind === 'box' ? { x: target.x, y: target.y, w: target.w, h: target.h } : null;
-    const size = { w: plate.offsetWidth, h: plate.offsetHeight };
-    // A notice that comes in under the card moves it.
-    const notices = document.querySelectorAll('.toasts > *').length;
-    const key = `${String(coach.seq)}:${String(notices)}:${String(size.h)}:${String(window.innerWidth)}x${String(window.innerHeight)}`;
-    // The card never covers the line-up of a fight (review 5, P7): one that comes up under it moves
-    // it, once per change of the line-ups.
-    const fights = anchors.fights?.() ?? [];
-    const fightKey = fights.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
-    // Nor does its leader cross a sign or a name (#1133): the names and figures come in after the
-    // first frames, and the camera moves them.
-    const signs = anchors.signs?.() ?? [];
-    const signKey = signs.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
-    if (
-      key !== placedFor ||
-      moved(target, lastTarget) ||
-      place === null ||
-      (fightKey !== placedFights && covers(place, size, fights)) ||
-      (signKey !== placedSigns && target !== null && crossings(target, place, size, signs) > 0)
-    ) {
-      placedFor = key;
-      placedFights = fightKey;
-      placedSigns = signKey;
-      lastTarget = target;
-      const top = document.querySelector('.hud .bar')?.getBoundingClientRect().bottom ?? 56;
-      // The match ends above the legal footer.
-      const bottom = host?.getBoundingClientRect().bottom ?? window.innerHeight;
-      // Near the target: the least covered spot there, not a free one across the map.
-      const c = target === null ? null : centreOf(target);
-      const area: Rect =
-        c === null
-          ? [0, top + 8, window.innerWidth, bottom]
-          : [
-              Math.max(0, c.x - REACH_PX - size.w),
-              Math.max(top + 8, c.y - REACH_PX - size.h),
-              Math.min(window.innerWidth, c.x + REACH_PX + size.w),
-              Math.min(bottom, c.y + REACH_PX + size.h),
-            ];
-      place =
-        target === null
-          ? { x: window.innerWidth - size.w - 24, y: top + 24 }
-          : placeCard(target, size, area, [...obstacles(target), ...signs], fights, signs);
-    }
-    leader = target === null ? null : leaderLine(target, place, size);
+    spot.frame(
+      h === null
+        ? null
+        : { seq: coach.seq, target, named: (rects) => namedBy(h, rects), paused: false },
+      plate,
+      host,
+    );
   }
 
   // The card, its leader and its HUD outline follow the map and the HUD every frame.
@@ -248,6 +177,7 @@
       <section
         class="plate"
         class:placed={place !== null}
+        style:width={place === null ? undefined : `${String(place.w)}px`}
         style:left="{place?.x ?? -9999}px"
         style:top="{place?.y ?? -9999}px"
         aria-live="polite"
@@ -400,7 +330,7 @@
   .plate {
     position: absolute;
     box-sizing: border-box;
-    width: 330px;
+    width: 340px;
     max-width: calc(100vw - 32px);
     padding: 12px 15px;
     border: 1px solid rgb(236 228 209 / 60%);

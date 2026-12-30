@@ -4,24 +4,15 @@
 
   interface Props {
     segments: readonly Segment[];
-    /** The marks in turn (I.7): the index of the terrain a bold word names, or -1. */
-    turnOf?: (word: string) => number;
-    /** The terrain on the map now (its page, review 5 P9), or null (no marks in turn). */
-    phase?: number | null;
   }
 
-  let { segments, turnOf = () => -1, phase = null }: Props = $props();
+  let { segments }: Props = $props();
 </script>
 
 <!-- The text of a tutorial card (#806, `tutorial/rich.ts`): bold words, key caps, the mouse glyph
      and the amber sign drawn inline; no markup string reaches the page. -->
 {#each segments as segment, i (i)}
-  {#if segment.kind === 'text'}{segment.text}{:else if segment.kind === 'bold'}
-    {@const turn = turnOf(segment.text)}
-    <b
-      class:tw={turn >= 0}
-      class:tw-on={turn >= 0 && phase === turn}
-      class:tw-rest={turn >= 0 && phase !== null && turn < phase}>{segment.text}</b
+  {#if segment.kind === 'text'}{segment.text}{:else if segment.kind === 'bold'}<b>{segment.text}</b
     >{:else if segment.kind === 'key'}<kbd class="kbd">{segment.text}</kbd
     >{:else if segment.kind === 'mouse'}<span
       class="mouse"
@@ -45,23 +36,6 @@
   b {
     font-weight: 600;
     color: #fff6e2;
-  }
-
-  /* The word of the terrain the map lights now (I.7); the ones before it stay, dimmer. */
-  .tw {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-    text-decoration-color: transparent;
-    transition: text-decoration-color 0.2s linear;
-  }
-
-  .tw.tw-on {
-    text-decoration-color: var(--ink);
-  }
-
-  .tw.tw-rest {
-    text-decoration-color: var(--ink-dim);
   }
 
   .kbd {

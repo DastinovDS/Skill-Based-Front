@@ -27,9 +27,6 @@ export function hintMarks(hint: HintShow, seq: number, since: number): CoachMark
     capacities: [],
     warehouses: [],
     counts: [],
-    turns: null,
-    turn: 0,
-    turnSince: since,
     focus: false,
   };
 }

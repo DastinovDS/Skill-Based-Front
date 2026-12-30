@@ -28,6 +28,29 @@ export interface SignHit {
   readonly box: ScreenBox;
 }
 
+/** A piece of the map that walks a road: an own group, or a figure of the opponent. */
+export interface Walker {
+  readonly edge: number;
+  readonly own: boolean;
+  /** It stands before a fight and waits for its turn (#1138). */
+  readonly waiting: boolean;
+  readonly box: ScreenBox;
+}
+
+/** The arrow of a planned order of either side, as a row of boxes along it. */
+export interface PlanArrow {
+  readonly own: boolean;
+  /** The place it points at. */
+  readonly target: number;
+  readonly boxes: readonly ScreenBox[];
+}
+
+/** What the camera does now: whether it shows the whole map by itself, and whether it still moves. */
+export interface CameraState {
+  readonly fitted: boolean;
+  readonly easing: boolean;
+}
+
 export interface MapAnchors {
   /** The sign with a line under the page point; `null` or absent: none. */
   signAt?(x: number, y: number): SignHit | null;
@@ -50,6 +73,51 @@ export interface MapAnchors {
    * Absent: none known.
    */
   capital?(): readonly ScreenBox[];
+  /** The signs, the name and the recruits of one place (`signs` by place). */
+  signsOf?(node: number): readonly ScreenBox[];
+  /** A road as a row of boxes along it, wide enough for what is drawn on it. */
+  road?(edge: number): readonly ScreenBox[];
+  /** Who walks the roads now, also who waits before a fight. */
+  walkers?(): readonly Walker[];
+  /** The arrows of the planned orders drawn now. */
+  arrows?(): readonly PlanArrow[];
+  /** The bonus counter over the target of a planned order; `null`: none. */
+  bonus?(): ScreenBox | null;
+  camera?(): CameraState;
+}
+
+/** What the canvas component says of the things it draws (`GameCanvas.svelte`). */
+export interface AnchorSource {
+  nodeAnchor(node: number): Anchor | null;
+  groupAnchor(group: string): Anchor | null;
+  fightBoxes(): ScreenBox[];
+  signBoxes(): ScreenBox[];
+  capitalBand(): ScreenBox[];
+  signAt(x: number, y: number): SignHit | null;
+  signsOf(node: number): ScreenBox[];
+  roadBoxes(edge: number): ScreenBox[];
+  walkers(): Walker[];
+  planArrows(): PlanArrow[];
+  bonusBox(): ScreenBox | null;
+  cameraState(): CameraState;
+}
+
+/** The anchors of a canvas that may not be up yet: made once, read when needed. */
+export function anchorsOf(canvas: () => AnchorSource | undefined): Required<MapAnchors> {
+  return {
+    signAt: (x, y) => canvas()?.signAt(x, y) ?? null,
+    node: (id) => canvas()?.nodeAnchor(id) ?? null,
+    group: (id) => canvas()?.groupAnchor(id) ?? null,
+    fights: () => canvas()?.fightBoxes() ?? [],
+    signs: () => canvas()?.signBoxes() ?? [],
+    capital: () => canvas()?.capitalBand() ?? [],
+    signsOf: (node) => canvas()?.signsOf(node) ?? [],
+    road: (edge) => canvas()?.roadBoxes(edge) ?? [],
+    walkers: () => canvas()?.walkers() ?? [],
+    arrows: () => canvas()?.planArrows() ?? [],
+    bonus: () => canvas()?.bonusBox() ?? null,
+    camera: () => canvas()?.cameraState() ?? { fitted: true, easing: false },
+  };
 }
 
 export const NO_ANCHORS: MapAnchors = {

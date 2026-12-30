@@ -2886,6 +2886,8 @@ The style-fit list, the variants dropped before the page, the table with estimat
 
 > **Changed by the owner, 2026-12-29 (section 88):** hint H5 and the chapter "Rally points" leave with the rally point (#1099).
 >
+> **Changed by #1092 (texts and method: the owner, 2026-12-29):** a stop has "Click anywhere to continue" as its last line, with no button beside it; slides, pages and marks in turn are gone, the terrains of I.7 are outlined all at once with their labels; the road of an order is ruled with an arrow head at its end; an order of several clicks lights the next one only. Where a card stands: `tutorial.md`, section 8.1.
+>
 > **The result and the chapter select, form А on every screen (owner, 2026-12-29; #1104, not in the client yet):** `tutorial.md`, section 1, "Round 7". No intro screen (Sheet), no captions under the seals. The finished look: section 95.
 
 The look of the playable tutorial (`docs/design/tutorial.md`: the five main chapters, the first match and the Advanced
@@ -3598,7 +3600,7 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 - **Units too many without a countdown** (the grace, a fight): amber figure, hollow blocks.
 - **Far zoom.** The signs on the edge stand off the number of the helmet, and the blocks keep clear of the figure.
 - **The menu of a city** covers the figure, so it stands at the foot of the menu's hole. The menu of a group shows it only at a full place.
-- **The tutorial.** Names are always on and `City capacity` is not used; the figure still shows by itself. The Compass lies under the figure and the name. Chapter IV says what the capital earns, from `vp_gain`.
+- **The tutorial.** Names are always on and `City capacity` is not used; the figure still shows by itself. The Compass lies under the figure and the name. No chapter says what a city earns (#1092): the badge shows it.
 - **The strokes of a target** (the ticks, the dashed ring of a split) stay open at the foot, so they never cross the name of a place without a figure.
 - **Textures.** Figures and laurels are baked at density 2 on every screen, so small digits stay sharp; one per text and colour.
 

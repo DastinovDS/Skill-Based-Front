@@ -33,7 +33,7 @@ from gow_protocol.tutorial import BeatId, ChapterId
 from gow_protocol.view import View
 from gow_sim.state import Detail
 
-PROTOCOL_VERSION: Final = 59
+PROTOCOL_VERSION: Final = 60
 """Bumped on every change of the message schema."""
 
 CLOSE_PROTOCOL_VERSION: Final = 4001
@@ -540,6 +540,9 @@ class TutorialMsg(WireModel):
     beat: BeatId | None
     """The current beat of the chapter file (``F``: a failure beat); ``None`` before the first
     one."""
+    ended: bool
+    """The text of ``beat`` had its own end (``until``, ``lasts``) and is gone: no card until the
+    next beat; the locks and the HUD of ``beat`` stay."""
     paused: bool
     """The simulation waits: for ``resume`` (Continue) on a ``continue`` beat, for an allowed
     command on an ``action`` beat. No tick passes meanwhile."""

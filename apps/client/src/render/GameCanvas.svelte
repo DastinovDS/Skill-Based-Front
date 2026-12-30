@@ -4,7 +4,7 @@
   import { onMount, untrack } from 'svelte';
   import type { GeoFile } from '../map/geography.ts';
   import type { MapFile, PlayerId } from '../protocol.gen.ts';
-  import type { Anchor, ScreenBox, SignHit } from './anchors.ts';
+  import type { Anchor, CameraState, PlanArrow, ScreenBox, SignHit, Walker } from './anchors.ts';
   import { NO_INSETS, type Insets } from './camera.ts';
   import type { MapInteraction } from './interaction.ts';
   import { createSceneSprites, MapScene, type SceneSprites } from './mapScene.ts';
@@ -81,7 +81,7 @@
     return scene?.groupAnchor(group) ?? null;
   }
 
-  /** The line-ups of the fights on screen (client px): a hint card keeps clear of them. */
+  /** The signs and the names of the places on screen (client px). */
   export function signBoxes(): ScreenBox[] {
     return scene?.signBoxes() ?? [];
   }
@@ -91,6 +91,36 @@
     return scene?.signAt(x, y) ?? null;
   }
 
+  /** The signs, the name and the recruits of one place (client px). */
+  export function signsOf(node: number): ScreenBox[] {
+    return scene?.signsOf(node) ?? [];
+  }
+
+  /** A road as a row of boxes along it (client px). */
+  export function roadBoxes(edge: number): ScreenBox[] {
+    return scene?.roadBoxes(edge) ?? [];
+  }
+
+  /** Who walks the roads now (client px). */
+  export function walkers(): Walker[] {
+    return scene?.walkers() ?? [];
+  }
+
+  /** The arrows of the planned orders (client px). */
+  export function planArrows(): PlanArrow[] {
+    return scene?.planArrows() ?? [];
+  }
+
+  /** The bonus counter over the target of a planned order (client px); `null`: none. */
+  export function bonusBox(): ScreenBox | null {
+    return scene?.bonusBox() ?? null;
+  }
+
+  export function cameraState(): CameraState {
+    return scene?.cameraState() ?? { fitted: true, easing: false };
+  }
+
+  /** The line-ups of the fights on screen (client px): a hint card keeps clear of them. */
   export function fightBoxes(): ScreenBox[] {
     return scene?.fightBoxes() ?? [];
   }
@@ -100,10 +130,10 @@
     return scene?.capitalBand() ?? [];
   }
 
-  /** The screen margins the HUD covers: "fit map" keeps the map out of them. */
-  export function setInsets(next: Insets): void {
+  /** The screen margins the HUD covers: "fit map" keeps the map out of them; `glide`: in sight. */
+  export function setInsets(next: Insets, glide = false): void {
     insets = next;
-    scene?.setInsets(next);
+    scene?.setInsets(next, glide);
   }
 
   function show(next: MapFile, viewing: PlayerId, sides: ColourIds | null): void {
@@ -168,6 +198,7 @@
     let disposed = false;
     let stopWatchingDpr = (): void => undefined;
     let fpsTimer: ReturnType<typeof setInterval> | undefined;
+    let room: ResizeObserver | undefined;
 
     // A window moved to a screen with another pixel ratio: re-render at the new density.
     const watchDpr = (): void => {
@@ -199,6 +230,13 @@
           return;
         }
         app = pending;
+        // The renderer follows the window; the room of the map changes without it when a card docks.
+        if (typeof ResizeObserver !== 'undefined') {
+          room = new ResizeObserver(() => {
+            pending.queueResize();
+          });
+          room.observe(host);
+        }
         sprites = createSceneSprites(pending.renderer);
         show(map, player, colours);
         if (typeof window.matchMedia === 'function') {
@@ -217,6 +255,7 @@
     return () => {
       disposed = true;
       clearInterval(fpsTimer);
+      room?.disconnect();
       stopWatchingDpr();
       scene?.destroy();
       scene = null;

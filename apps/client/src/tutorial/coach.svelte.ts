@@ -2,31 +2,34 @@
  * The coach of a tutorial chapter (`docs/design/tutorial.md`, sections 4.0 and 7.7): which card
  * shows, what is shown and what is allowed, from the `tutorial` messages of the server. The server
  * walks the beats (triggers, pauses, locks, the goal); the client only walks the UI beats (a
- * selection, between two server beats), pages the slides of a card and keeps the last card of a
- * goal with Continue before the result. No rule is decided here (`AGENTS.md` 7.1).
+ * selection, between two server beats) and the clicks of an order (`UiFacts`), and keeps the last
+ * card of a goal before the result. No rule is decided here (`AGENTS.md` 7.1).
  *
  * `current` is replaced on a change only (a beat, a pause, a selection that starts a UI beat), not
  * per snapshot: the HUD and the map read it once per beat.
  *
  * Review 4 (#1047): a beat shows only once the map has drawn its tick (`TutorialMsg.tick`, P1: the
  * card speaks about what is seen; the map reports its tick through `onRender`); a card goes once
- * the player did what it asks (P2: Continue, or the orders it asks for standing); a focus beat
- * shows no card, only the places it lights (P5).
+ * the player did what it asks (P2: the click of a stop, or the orders it asks for standing); a
+ * focus beat shows no card, only the places it lights (P5).
  *
- * Review 5 (#1054): a UI beat may begin on an open city menu (III.2), the chapter's `always`
- * commands are allowed at every beat (the stance after chapter III), and the chapter's clock
- * (IV.10) is the tick it runs out (`clockEnd`).
+ * Review 5 (#1054): the chapter's `always` commands are allowed at every beat (the stance after
+ * chapter III), and the chapter's clock (IV.10) is the tick it runs out (`clockEnd`).
+ *
+ * #1092: a stop goes on with a click anywhere; an order of several clicks keeps one card, whose
+ * marks move to the next click; a text beside the running game goes at its own end (`ended`).
  */
 import type {
   Allow,
+  Area,
   Beat,
   Chapter,
   Command,
   HudPiece,
   Mark,
   MenuItem,
+  Stance,
   TutorialMsg,
-  Turn,
   UiFlag,
 } from '../protocol.gen.ts';
 import { admits, commandAllowed, type AllowContext, type CommandFacts } from './allow.ts';
@@ -44,19 +47,33 @@ export interface CoachCard {
   readonly steps: number;
   /** The failure card (IV.F): "Try again" in its head instead of the steps. */
   readonly fail: boolean;
-  /** Slides of the card (IV.2: 3), 1 for a plain card. */
-  readonly slides: number;
-  /**
-   * The pages "Next" walks (review 5, P9): its slides, or its terrains in turn (I.7: 3), one a page,
-   * so the player sets the pace; 1 for a plain card.
-   */
-  readonly pages: number;
+  /** What is lit now: the marks of the whole card and those of the next click of its order. */
   readonly marks: readonly Mark[];
-  /** The marks in turn (I.7), or null: the terrain of page `i` is `turns[i]`. */
-  readonly turns: readonly Turn[] | null;
-  /** The card has a Continue button: a `continue` pause, or the last card of a goal (A1.5). */
+  /** The marks of all its clicks: the card stays clear of the ones to come too. */
+  readonly allMarks: readonly Mark[];
+  /** What the card is about without a mark on it. */
+  readonly subjects: readonly Mark[];
+  /** The terrains it speaks of (I.7). */
+  readonly areas: readonly Area[];
+  /** The next click of an order of several, from 1. */
+  readonly click: number;
+  /** A click anywhere goes on: a `continue` pause, or the last card of a goal (A1.5). */
   readonly canContinue: boolean;
 }
+
+/** What the player has open or selected: which click of an order comes next (nodes by id). */
+export interface UiFacts {
+  /** The node the selected own group stands in; null: none, or it walks. */
+  readonly group: number | null;
+  /** The node whose menu is open. */
+  readonly menu: number | null;
+  /** The node a road is being picked for ("Fortify road"). */
+  readonly fort: number | null;
+  /** The stance menu is open. */
+  readonly stance: boolean;
+}
+
+const NO_FACTS: UiFacts = { group: null, menu: null, fort: null, stance: false };
 
 export interface CoachView {
   readonly card: CoachCard | null;
@@ -80,7 +97,7 @@ export interface CoachView {
 }
 
 export interface CoachOptions {
-  /** "Continue" of a `continue` card: the `resume` message. */
+  /** The click of a `continue` card: the `resume` message. */
   resume: () => void;
   /** The places of the chapter's map and the node an own group stands in. */
   context: AllowContext;
@@ -93,6 +110,8 @@ export interface CoachOptions {
 
 /** How long a beat waits for the map to draw its tick before it shows anyway (ms). */
 export const BEAT_FALLBACK_MS = 3000;
+/** An order lets its group go too: so long the server may take to say that it stands, ms. */
+export const LET_GO_MS = 700;
 
 /**
  * The orders of `allow` that stand: the accepted commands of every entry, a cancel taking one back
@@ -142,8 +161,6 @@ export class TutorialCoach {
     byClock: false,
     seq: 0,
   });
-  /** The page of the card on screen (0-based: its slide, or its terrain in turn); a new card starts at 0. */
-  slide = $state(0);
   /** Bumped when a control or a command was refused by the lock: the action line pulses. */
   pulse = $state(0);
   /** The result (Seal) shows: the goal held, the match ended and the last card was continued. */
@@ -157,7 +174,10 @@ export class TutorialCoach {
   /** The tick the map has drawn (the base snapshot of its frame). */
   #rendered = -Infinity;
   #fallback: ReturnType<typeof setTimeout> | undefined;
-  /** The UI beat shown between two server beats (a selection, an open menu), or null. */
+  #letGo: ReturnType<typeof setTimeout> | undefined;
+  /** What is open or selected now. */
+  #facts: UiFacts = NO_FACTS;
+  /** The UI beat shown between two server beats (a selection), or null. */
   #uiBeat: string | null = null;
   /** The last main beat the server named: a failure card does not move it. */
   #lastMain: string | null = null;
@@ -208,7 +228,10 @@ export class TutorialCoach {
     clearTimeout(this.#fallback);
     const beatChanged = this.#shown?.beat !== msg.beat;
     this.#shown = msg;
-    if (beatChanged) this.#uiBeat = null;
+    if (beatChanged) {
+      this.#uiBeat = null;
+      this.#keep();
+    }
     const at = beatAt(this.chapter, msg.beat);
     if (at !== null && !at.fail) this.#lastMain = msg.beat;
     if (at?.fail === true && beatChanged) this.#failUi = [...this.#failUi, ...(at.beat.ui ?? [])];
@@ -218,9 +241,22 @@ export class TutorialCoach {
   /**
    * The selection changed: a UI beat after the current one begins when the selected own group
    * stands where its trigger says (any own group when it names none). It stays until the server
-   * names another beat.
+   * names another beat, or until the group it names is let go and no order came of it: then the
+   * card before it asks for the group again.
    */
   onSelection(selected: SelectedGroup): void {
+    const named = this.chapter.beats.find((b) => b.id === this.#uiBeat)?.on.group;
+    if (named != null) {
+      if (selected?.node === nodeNamed(this.#o.context.map, named)) this.#keep();
+      else
+        this.#letGo ??= setTimeout(() => {
+          this.#letGo = undefined;
+          if (this.current.card === null) return;
+          this.#uiBeat = null;
+          this.#publish();
+        }, LET_GO_MS);
+      return;
+    }
     if (this.#uiBeat !== null || selected === null || this.#shown === null) return;
     const after = beatAt(this.chapter, this.#lastMain);
     if (after === null) return;
@@ -234,22 +270,53 @@ export class TutorialCoach {
     this.#publish();
   }
 
-  /**
-   * A city menu opened (`node`) or closed (null): a UI beat after the current one that waits for
-   * this city's menu begins (III.2). It stays until the server names another beat.
-   */
-  onMenu(node: number | null): void {
-    if (this.#uiBeat !== null || node === null || this.#shown === null) return;
-    const after = beatAt(this.chapter, this.#lastMain);
-    if (after === null) return;
-    const next = this.chapter.beats[after.index + 1];
-    if (next?.on.ui !== 'menu' || next.on.node == null) return;
-    if (nodeNamed(this.#o.context.map, next.on.node) !== node) return;
-    this.#uiBeat = next.id;
-    this.#publish();
+  /** The group of the UI beat is selected again, or another beat came. */
+  #keep(): void {
+    clearTimeout(this.#letGo);
+    this.#letGo = undefined;
   }
 
-  /** "Continue" on the card: the server resumes; on the last card of a goal the result shows. */
+  /** What is open or selected changed: the marks of an order of several clicks move on or back. */
+  onFacts(facts: UiFacts): void {
+    const was = this.#facts;
+    this.#facts = facts;
+    if (
+      was.group === facts.group &&
+      was.menu === facts.menu &&
+      was.fort === facts.fort &&
+      was.stance === facts.stance
+    )
+      return;
+    const card = this.current.card;
+    if (card !== null && this.#clickOf(card.allMarks) !== card.click) this.#publish();
+  }
+
+  /** The next click of an order: the first one whose thing is not selected or open yet. */
+  #clickOf(marks: readonly Mark[]): number {
+    const last = Math.max(1, ...marks.map((mark) => mark.click ?? 1));
+    let click = 1;
+    while (click < last && marks.some((mark) => mark.click === click && this.#clicked(mark)))
+      click += 1;
+    return click;
+  }
+
+  /** The thing of a mark was clicked: its group is selected, its menu open, its road being picked. */
+  #clicked(mark: Mark): boolean {
+    const facts = this.#facts;
+    const at = (name: string | null | undefined, node: number | null): boolean =>
+      name != null && node !== null && nodeNamed(this.#o.context.map, name) === node;
+    if (mark.group != null) return at(mark.group, facts.group);
+    if (mark.node != null) return at(mark.node, facts.menu) || at(mark.node, facts.fort);
+    if (mark.menu === 'fortify') return at(mark.at, facts.fort);
+    return mark.hud === 'stance' && facts.stance;
+  }
+
+  /** How long the picture runs on at the stop `msg` begins, ticks (`Beat.still`); null: to its end. */
+  stillOf(msg: TutorialMsg): number | null {
+    return beatAt(this.chapter, msg.beat)?.beat.still ?? null;
+  }
+
+  /** The click of a stop: the server resumes; on the last card of a goal the result shows. */
   continue(): void {
     const card = this.current.card;
     if (card === null || !card.canContinue) return;
@@ -261,12 +328,6 @@ export class TutorialCoach {
       return;
     }
     this.#o.resume();
-  }
-
-  /** "Next" on a card with pages (slides, or terrains in turn). */
-  nextSlide(): void {
-    const card = this.current.card;
-    if (card !== null && this.slide < card.pages - 1) this.slide += 1;
   }
 
   /**
@@ -325,6 +386,11 @@ export class TutorialCoach {
     return out;
   }
 
+  /** The item of the stance menu the card marks, or null. */
+  stanceMark(): Stance | null {
+    return this.current.card?.marks.find((mark) => mark.stance != null)?.stance ?? null;
+  }
+
   /** The menu items the card marks, with the node whose menu holds each. */
   menuMarks(): readonly { readonly item: MenuItem; readonly node: number }[] {
     const out: { item: MenuItem; node: number }[] = [];
@@ -337,13 +403,16 @@ export class TutorialCoach {
   }
 
   /**
-   * The city menu open on `node` stays when the card on screen points into it (III.2, the item
-   * of the open menu; III.1, the item of the menu it asks to open); any other card closes it (review
-   * 6, pass 2: III.5 asked to open Millbrook's menu while Fernhill's stayed open from the recruit).
+   * The city menu open on `node` stays when the card on screen asks for something in it; any other
+   * card closes it (review 6, pass 2: III.5 asked to open Millbrook's menu while Fernhill's stayed
+   * open from the recruit).
    */
   keepsMenu(node: number): boolean {
-    if (this.current.card === null) return true;
-    return this.menuMarks().some((mark) => mark.node === node);
+    const card = this.current.card;
+    if (card === null) return true;
+    return card.allMarks.some(
+      (mark) => mark.at != null && nodeNamed(this.#o.context.map, mark.at) === node,
+    );
   }
 
   #shownBeat(): { beat: Beat; index: number; fail: boolean } | null {
@@ -354,11 +423,13 @@ export class TutorialCoach {
   }
 
   /**
-   * The player did what the shown card asks (P2): Continue on a card that asks for nothing more,
-   * or the orders it asks for stand (`acts`, a cancel takes one back). Its marks go with it.
+   * The card goes: a text with its own end has reached it, or the player did what the card asks
+   * (P2): the click of a stop, or the orders it asks for stand (`acts`, a cancel takes one back).
+   * Its marks go with it.
    */
   #done(beat: Beat, msg: TutorialMsg): boolean {
     if (msg.paused || beat.with_goal === true) return false;
+    if (beat.until != null || beat.lasts != null) return msg.ended;
     // A card with no pause that answers the player's order is shown while the army walks: P2 hides
     // it, the same as the card that asked for the order (the orders it follows allow no cancel).
     if (beat.pause == null && answersOrder(beat)) return true;
@@ -392,18 +463,19 @@ export class TutorialCoach {
         const ui = this.#uiBeat !== null;
         const goalCard = beat.with_goal === true && msg.done && !this.#goalContinued;
         const cards = cardBeats(this.chapter);
-        const slides = Math.max(1, beat.slides ?? 1);
-        const turns = beat.turns !== undefined && beat.turns.length > 0 ? beat.turns : null;
+        const allMarks = beat.mark ?? [];
+        const click = this.#clickOf(allMarks);
         card = {
           id: beat.id,
           key: `tutorial.${this.chapter.id}.${beat.id}`,
           step: shown.fail ? 0 : cards.indexOf(beat) + 1,
           steps: cards.length,
           fail: shown.fail,
-          slides,
-          pages: Math.max(slides, turns?.length ?? 1),
-          marks: beat.mark ?? [],
-          turns,
+          marks: allMarks.filter((mark) => mark.click == null || mark.click === click),
+          allMarks,
+          subjects: beat.subject ?? [],
+          areas: beat.areas ?? [],
+          click,
           canContinue: (!ui && beat.pause === 'continue' && msg.paused) || goalCard,
         };
       }
@@ -413,7 +485,6 @@ export class TutorialCoach {
     if (showing !== this.#cardId) {
       this.#cardId = showing;
       this.#seq += 1;
-      this.slide = 0;
     }
     this.current = {
       card,

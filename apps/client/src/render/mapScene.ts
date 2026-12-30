@@ -58,7 +58,7 @@ import {
 } from './mapSigns.ts';
 import { reducedMotion } from './motion.ts';
 import type { RenderFrame } from '../net/interpolate.ts';
-import type { Anchor, ScreenBox, SignHit } from './anchors.ts';
+import type { Anchor, CameraState, PlanArrow, ScreenBox, SignHit, Walker } from './anchors.ts';
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
 import { JUMP_STEP_S, playerColours, type ColourIds } from './style.ts';
@@ -77,6 +77,12 @@ const HELMET_ROOM = 18;
 const COMPASS_CASING = 2;
 /** The room a hint card keeps from the line-up of a fight, px. */
 const FIGHT_PAD = 12;
+/** Half the width kept for a road with the pieces and the arrows on it: world units, and at least so many px. */
+const ROAD_ROOM = { half: 16, least: 14 } as const;
+/** Kept free beside the arrow of a planned order, px. */
+const ARROW_AIR = 3;
+/** Half the room of a piece on a road, with the number under it: a share of its width. */
+const WALKER_HALF = 0.75;
 /** Failed frames in a row before the player is told (a transient error is only skipped). */
 const FRAME_FAILURE_LIMIT = 3;
 
@@ -415,7 +421,6 @@ export class MapScene {
     });
   }
 
-  /** The signs and names of all places on the page (CSS px). */
   /** The sign with a line on hover under the page point `(px, py)`; `null`: none (#1092). */
   signAt(px: number, py: number): SignHit | null {
     for (const node of this.map.nodes) {
@@ -430,13 +435,91 @@ export class MapScene {
     return null;
   }
 
+  /** The signs and names of all places on the page (CSS px). */
   signBoxes(): ScreenBox[] {
-    return this.map.nodes.flatMap((node) => {
-      const { x, y } = this.anchorAt(node, 0);
-      return [...this.cities.signBoxes(node.id), ...this.stacks.boxesOf(node.id)].map(
-        (b) => [x + b.x0, y + b.y0, x + b.x1, y + b.y1] as const,
-      );
+    return this.map.nodes.flatMap((node) => this.signsOf(node.id));
+  }
+
+  /** The signs, the name and the recruits of one place on the page (CSS px). */
+  signsOf(id: number): ScreenBox[] {
+    const node = this.map.nodes[id];
+    if (node === undefined) return [];
+    const { x, y } = this.anchorAt(node, 0);
+    return [...this.cities.signBoxes(id), ...this.stacks.boxesOf(id)].map(
+      (b) => [x + b.x0, y + b.y0, x + b.x1, y + b.y1] as const,
+    );
+  }
+
+  /** The road `edge` on the page as a row of boxes along it, with room for the pieces and arrows on it. */
+  roadBoxes(edge: number): ScreenBox[] {
+    const road = this.map.edges[edge];
+    const [a, b] = [this.map.nodes[road?.a ?? -1], this.map.nodes[road?.b ?? -1]];
+    if (a === undefined || b === undefined) return [];
+    const from = this.anchorAt(a, 0);
+    const to = this.anchorAt(b, 0);
+    const half = Math.max(ROAD_ROOM.least, ROAD_ROOM.half * this.layers.world.scale.x);
+    const n = Math.max(1, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / half));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const x = from.x + ((to.x - from.x) * i) / n;
+      const y = from.y + ((to.y - from.y) * i) / n;
+      return [x - half, y - half, x + half, y + half] as const;
     });
+  }
+
+  /** The arrows of the planned orders on the page (CSS px). */
+  planArrows(): PlanArrow[] {
+    return this.intents.arrows().map(({ own, target, axis, body }) => {
+      // The head is wider than the body.
+      const half = body * this.layers.world.scale.x + ARROW_AIR;
+      return {
+        own,
+        target,
+        boxes: axis.map((point): ScreenBox => {
+          const { x, y } = this.anchorAt(point, 0);
+          return [x - half, y - half, x + half, y + half];
+        }),
+      };
+    });
+  }
+
+  /** Who walks the roads now, on the page (CSS px): the own groups and the figures of the opponent. */
+  walkers(): Walker[] {
+    const box = (at: Point, half: number): ScreenBox => {
+      const p = this.anchorAt(at, half);
+      return [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r];
+    };
+    const out: Walker[] = [];
+    for (const group of this.base?.view.groups ?? []) {
+      const spot = this.entities.roadGroupPoints().get(group.id);
+      if (spot === undefined || group.location.kind === 'node') continue;
+      out.push({
+        edge: group.location.edge,
+        own: true,
+        waiting: this.entities.waits(group.id),
+        box: box(spot, WALKER_HALF * spot.width * spot.scale),
+      });
+    }
+    for (const { id, edge, at, width } of this.entities.enemyFigures())
+      out.push({
+        edge,
+        own: false,
+        waiting: this.entities.waits(id),
+        box: box(at, WALKER_HALF * width),
+      });
+    return out;
+  }
+
+  /** The bonus counter over the target of a planned order, on the page (CSS px); `null`: none. */
+  bonusBox(): ScreenBox | null {
+    const b = this.overlay.bonusBox();
+    if (b === null) return null;
+    const from = this.anchorAt(b, 0);
+    const to = this.anchorAt({ x: b.x + b.w, y: b.y + b.h }, 0);
+    return [from.x, from.y, to.x, to.y];
+  }
+
+  cameraState(): CameraState {
+    return { fitted: this.controller.isFitted, easing: this.controller.easing };
   }
 
   private anchorAt(world: Point, radius: number): Anchor {
@@ -460,9 +543,9 @@ export class MapScene {
   }
 
   /** The part of the screen the HUD covers; while the camera is fitted, the map moves out of it. */
-  setInsets(insets: Insets): void {
+  setInsets(insets: Insets, glide = false): void {
     this.insets = insets;
-    this.controller.setInsets(insets);
+    this.controller.setInsets(insets, glide);
   }
 
   destroy(): void {
@@ -682,6 +765,7 @@ export class MapScene {
           ),
         cell: (node) => this.view.cells[node] ?? null,
         charges: (a, b) => this.entities.chargesOn(a, b),
+        bonusBox: () => this.overlay.bonusBox(),
         fights: () => this.lines.boxes(stories, now),
       },
       performance.now(),

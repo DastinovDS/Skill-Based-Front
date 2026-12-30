@@ -1,23 +1,16 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import { DICTIONARIES, getLocale, t, tf, type MessageKey } from '../i18n/index.ts';
   import type { OrderController } from '../match/orderController.ts';
-  import type { HudPiece, MapFile } from '../protocol.gen.ts';
+  import type { HudPiece, MapFile, Mark } from '../protocol.gen.ts';
   import type { MapAnchors } from '../render/anchors.ts';
   import { reducedMotion } from '../render/motion.ts';
+  import { CardPlace, type CardAbout, type CardRoom } from '../tutorial/cardPlaceState.svelte.ts';
+  import { hudRect, menuRoom, outlined, type MapRects } from '../tutorial/cardScene.ts';
   import { nodeNamed } from '../tutorial/chapters.ts';
-  import type { TutorialCoach } from '../tutorial/coach.svelte.ts';
-  import {
-    covers,
-    crossings,
-    leaderLine,
-    placeCard,
-    targetRect,
-    type Placement,
-    type Rect,
-    type Target,
-  } from '../tutorial/leader.ts';
+  import type { CoachCard, TutorialCoach } from '../tutorial/coach.svelte.ts';
+  import type { Rect, Target } from '../tutorial/leader.ts';
   import { richText, type Segment } from '../tutorial/rich.ts';
   import RichText from './RichText.svelte';
 
@@ -27,17 +20,15 @@
     kicker: string;
     map: MapFile;
     orders: OrderController;
-    /** What the player's capital earns at a credit (`HudData.vpNext.capital`). */
-    capitalVp: number;
     anchors: MapAnchors;
+    /** The room the card asks of the map: a band the camera keeps free, a strip under the map. */
+    onroom: (room: CardRoom) => void;
   }
 
-  let { coach, kicker, map, orders, capitalVp, anchors }: Props = $props();
+  let { coach, kicker, map, orders, anchors, onroom }: Props = $props();
 
   const view = $derived(coach.current);
   const card = $derived(view.card);
-  const slide = $derived(coach.slide);
-  const lastSlide = $derived(card === null || slide >= card.pages - 1);
 
   /** A dictionary key that may be missing (an optional action line). */
   function has(key: string): key is MessageKey {
@@ -48,95 +39,86 @@
     label: (action: Parameters<typeof keyBindings.label>[0]) => keyBindings.label(action),
     shift: t('tutorial.shift'),
     esc: t('tutorial.esc'),
-    capitalVp,
   });
 
-  const sayKey = $derived(
-    card === null ? null : card.slides > 1 ? `${card.key}.${String(slide + 1)}` : card.key,
-  );
-  const say = $derived<Segment[]>(sayKey !== null && has(sayKey) ? richText(t(sayKey), keys) : []);
-  const actKey = $derived(card === null ? null : `${card.key}.act`);
-  const act = $derived<Segment[]>(
-    actKey !== null && lastSlide && has(actKey) ? richText(t(actKey), keys) : [],
-  );
+  const text = (key: string | null): Segment[] =>
+    key !== null && has(key) ? richText(t(key), keys) : [];
+  const say = $derived(text(card?.key ?? null));
+  const act = $derived(text(card === null ? null : `${card.key}.act`));
 
-  // The marks in turn (I.7, review 5 P9): a page per terrain, the player turns them with "Next";
-  // the word of the terrain on the map now is underlined, the ones before it stay, dimmer.
-  const turns = $derived(card?.turns ?? null);
-  const phase = $derived(turns === null ? null : Math.min(slide, turns.length - 1));
-  function turnOf(word: string): number {
-    return turns?.findIndex((turn) => turn.word === word.toLowerCase()) ?? -1;
-  }
-
-  // --- Where the card stands -----------------------------------------------------------------
+  // --- Where the card stands (#1092) ---------------------------------------------------------
 
   let plate: HTMLElement | null = $state(null);
-  let place = $state.raw<Placement | null>(null);
-  let leader = $state.raw<{ from: Placement; to: Placement } | null>(null);
-  /** HUD outlines and menu-item rings, in client px. */
+  let host: HTMLElement | null = $state(null);
+  // The map and the anchors of a match never change (LiveMatch makes both once).
+  // svelte-ignore state_referenced_locally
+  const spot = new CardPlace(map, anchors, onroom);
+  onDestroy(() => {
+    spot.destroy();
+  });
+  /** HUD outlines and the rings of marked menu items, in client px. */
   let hudBoxes = $state.raw<{ piece: HudPiece; x: number; y: number; w: number; h: number }[]>([]);
   let itemRings = $state.raw<{ x: number; y: number; r: number }[]>([]);
 
-  /** The rectangle of a HUD piece the card marks, client px; null: not on screen. */
-  function hudRect(piece: HudPiece): DOMRect | null {
-    const host = document.querySelector(`[data-coach="${piece}"]`);
-    const el = piece === 'alerts' ? (host?.firstElementChild ?? null) : host;
-    if (el === null) return null;
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 ? rect : null;
-  }
-
-  /** The ring of a marked menu item while its menu is open, client px. */
-  function itemRing(item: string): { x: number; y: number; r: number } | null {
-    const el = document.querySelector(`.radial [data-coach-menu="${item}"] .glyph`);
+  /** The ring round the picture of a marked item of an open menu, client px (`r`: of the picture). */
+  function itemRing(selector: string, r = 16): { x: number; y: number; r: number } | null {
+    const el = document.querySelector(`.radial ${selector} .glyph`);
     if (el === null) return null;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0) return null;
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, r: 16 };
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, r };
   }
 
-  /** The target of the card: its first mark on screen. */
-  function targetNow(): Target | null {
-    const marks = card?.marks ?? [];
-    for (const mark of marks) {
-      if (mark.hud != null) {
-        const rect = hudRect(mark.hud);
-        if (rect !== null) {
-          return { kind: 'box', x: rect.x, y: rect.y, w: rect.width, h: rect.height };
-        }
-        continue;
-      }
-      if (mark.menu != null && mark.at != null) {
-        const node = nodeNamed(map, mark.at);
-        const open = orders.cityMenu.current;
-        if (node !== undefined && open.open && open.target === node) {
-          const ring = itemRing(mark.menu);
-          if (ring !== null) return { kind: 'circle', ...ring };
-        }
-        const a = node === undefined ? null : anchors.node(node);
-        if (a !== null) return { kind: 'circle', x: a.x, y: a.y, r: a.r + 8 };
-        continue;
-      }
-      if (mark.road != null) {
-        const a = nodeNamed(map, mark.road[0]);
-        const b = nodeNamed(map, mark.road[1]);
-        const pa = a === undefined ? null : anchors.node(a);
-        const pb = b === undefined ? null : anchors.node(b);
-        if (pa !== null && pb !== null) {
-          return { kind: 'circle', x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2, r: 6 };
-        }
-        continue;
-      }
-      const name =
-        mark.node ??
+  /** The numbers of a stance stand right under its picture: its ring is close and single. */
+  const STANCE_R = 9;
+
+  const id = (name: string | null | undefined): number | undefined =>
+    name == null ? undefined : nodeNamed(map, name);
+
+  /** The place a mark names, but for its roads. */
+  function placeOf(mark: Mark): number | undefined {
+    return id(
+      mark.node ??
         mark.group ??
         mark.vp_badge ??
         mark.capacity ??
         mark.warehouse ??
+        mark.warning ??
         mark.count ??
         mark.enemy ??
-        null;
-      const node = name === null ? undefined : nodeNamed(map, name);
+        mark.recruit ??
+        mark.fight ??
+        mark.bonus ??
+        mark.at,
+    );
+  }
+
+  /** The target of the card: the first thing on screen it marks, or else is about. */
+  function targetOf(shown: CoachCard): Target | null {
+    for (const mark of [...shown.marks, ...shown.subjects]) {
+      if (mark.hud != null) {
+        const rect = hudRect(mark.hud);
+        if (rect !== null)
+          return { kind: 'box', x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+        continue;
+      }
+      const ring =
+        mark.menu != null
+          ? itemRing(`[data-coach-menu="${mark.menu}"]`)
+          : mark.stance != null
+            ? itemRing(`[data-coach-menu="${mark.stance}"]`, STANCE_R)
+            : null;
+      if (ring !== null) return { kind: 'circle', ...ring };
+      const way = mark.road ?? mark.order;
+      if (way != null) {
+        const [a, b] = [id(way[0]), id(way[1])];
+        const pa = a === undefined ? null : anchors.node(a);
+        const pb = b === undefined ? null : anchors.node(b);
+        if (pa !== null && pb !== null)
+          return { kind: 'circle', x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2, r: 6 };
+        continue;
+      }
+      const node = placeOf(mark);
       const a = node === undefined ? null : anchors.node(node);
       if (a !== null)
         return { kind: 'circle', x: a.x, y: a.y, r: a.r + (mark.ring === true ? 13 : 8) };
@@ -144,115 +126,153 @@
     return null;
   }
 
-  /** The room kept under the last notice for the next one, px (as the hint card, `HintCard`). */
-  const TOAST_ROOM = 52;
+  /** The label of a terrain over a place reaches so far from its middle and over its ring, px. */
+  const LABEL = { half: 48, high: 36 } as const;
 
-  /**
-   * What the card keeps clear of: every place and its name, the marks, the HUD, open menus, the
-   * notices and room for the next one (a card without a pause stands while the game runs: IV.10,
-   * V.2, #1075; the line-ups of fights are kept clear harder, `placeCard`).
-   */
-  function obstacles(target: Target | null): Rect[] {
+  /** What the card names and marks: every click of its order, not only the next one. */
+  function namedBy(shown: CoachCard, rects: MapRects): Rect[] {
     const out: Rect[] = [];
-    for (const node of map.nodes) {
-      const a = anchors.node(node.id);
-      if (a === null) continue;
-      const r = Math.max(a.r, 16);
-      out.push([a.x - r - 22, a.y - r - 14, a.x + r + 22, a.y + r + 30]);
+    for (const mark of [...shown.allMarks, ...shown.subjects]) {
+      if (mark.hud != null) {
+        const rect = hudRect(mark.hud);
+        if (rect !== null) out.push(outlined(rect));
+      }
+      const way = mark.road ?? mark.order;
+      const [a, b] = [id(way?.[0]), id(way?.[1])];
+      if (a !== undefined && b !== undefined) out.push(...rects.road(a, b));
+      if (mark.order != null && b !== undefined) out.push(...rects.arrows(b));
+      const node = placeOf(mark);
+      if (node === undefined) continue;
+      out.push(...rects.place(node), ...rects.arrows(node));
+      if (mark.enemy != null) out.push(...rects.enemies(node));
+      if (mark.bonus != null) out.push(...rects.bonus());
     }
-    if (target !== null) out.push(targetRect(target));
-    for (const box of hudBoxes)
-      out.push([box.x - 14, box.y - 14, box.x + box.w + 14, box.y + box.h + 14]);
-    for (const el of document.querySelectorAll(
-      '.radial svg, .hud .bar, [data-coach="alerts"] > *, .toasts > *',
-    )) {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0) out.push([r.x - 8, r.y - 8, r.right + 8, r.bottom + 8]);
-    }
-    const toasts = document.querySelector('.toasts')?.getBoundingClientRect();
-    if (toasts !== undefined && toasts.width > 0) {
-      out.push([toasts.x - 8, toasts.y - 8, toasts.right + 8, toasts.bottom + TOAST_ROOM]);
+    for (const area of shown.areas)
+      for (const name of area.nodes) {
+        const node = id(name);
+        const a = node === undefined ? null : anchors.node(node);
+        if (node === undefined || a === null) continue;
+        const top = a.y - a.r - LABEL.high;
+        out.push(...rects.place(node, 8), [a.x - LABEL.half, top, a.x + LABEL.half, a.y]);
+      }
+    return out;
+  }
+
+  /** The menus the next clicks will open. */
+  function aheadOf(shown: CoachCard, area: Rect): Rect[] {
+    const out: Rect[] = [];
+    for (const mark of shown.allMarks) {
+      if (mark.stance != null)
+        out.push(menuRoom((area[0] + area[2]) / 2, (area[1] + area[3]) / 2, area));
+      const node = mark.menu == null ? undefined : id(mark.at);
+      const a = node === undefined ? null : anchors.node(node);
+      if (a !== null) out.push(menuRoom(a.x, a.y, area));
     }
     return out;
   }
 
-  let placedFor = '';
-  let placedFights = '';
-  let placedSigns = '';
-  let lastTarget: Target | null = null;
-
-  function moved(a: Target | null, b: Target | null): boolean {
-    if (a === null || b === null) return a !== b;
-    const ca = a.kind === 'circle' ? [a.x, a.y] : [a.x + a.w / 2, a.y + a.h / 2];
-    const cb = b.kind === 'circle' ? [b.x, b.y] : [b.x + b.w / 2, b.y + b.h / 2];
-    return Math.hypot((ca[0] ?? 0) - (cb[0] ?? 0), (ca[1] ?? 0) - (cb[1] ?? 0)) > 14;
+  function about(shown: CoachCard): CardAbout {
+    return {
+      seq: view.seq,
+      target: targetOf(shown),
+      named: (rects) => namedBy(shown, rects),
+      ahead: (_rects, area) => aheadOf(shown, area),
+      paused: view.paused,
+    };
   }
 
   function frame(): void {
     // The HUD outlines and the ring of a marked menu item follow their element.
-    const pieces = coach.hudMarks();
-    hudBoxes = pieces
+    hudBoxes = coach
+      .hudMarks()
       .map((piece) => {
         const r = hudRect(piece);
         return r === null ? null : { piece, x: r.x, y: r.y, w: r.width, h: r.height };
       })
       .filter((b): b is NonNullable<typeof b> => b !== null);
     const open = orders.cityMenu.current;
-    itemRings = coach
-      .menuMarks()
-      .filter((m) => open.open && open.target === m.node)
-      .map((m) => itemRing(m.item))
-      .filter((r): r is NonNullable<typeof r> => r !== null);
-    const target = targetNow();
-    if (plate === null || card === null) {
-      place = null;
-      leader = null;
-      return;
+    const stance = coach.stanceMark();
+    itemRings = [
+      ...coach
+        .menuMarks()
+        .filter((m) => open.open && open.target === m.node)
+        .map((m) => itemRing(`[data-coach-menu="${m.item}"]`)),
+      stance === null ? null : itemRing(`[data-coach-menu="${stance}"]`, STANCE_R),
+    ].filter((r): r is NonNullable<typeof r> => r !== null);
+    spot.frame(card === null ? null : about(card), plate, host);
+    if (place !== null && shownFor !== view.seq) {
+      shownFor = view.seq;
+      shownAt = performance.now();
     }
-    const size = { w: plate.offsetWidth, h: plate.offsetHeight };
-    // A notice that comes in under the card moves it (#1075).
-    const notices = document.querySelectorAll('.toasts > *').length;
-    const key = `${String(view.seq)}:${String(slide)}:${String(notices)}:${String(size.h)}:${String(window.innerWidth)}x${String(window.innerHeight)}`;
-    // The card never covers the line-up of a fight (review 5, P7): one that comes up under it moves it.
-    // (Once per change of the line-ups: a card with no free spot is not placed again every frame.)
-    const fights = anchors.fights?.() ?? [];
-    const fightKey = fights.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
-    // Nor does its leader cross a sign or a name (#1133): the names and figures come in after the
-    // first frames, and the camera moves them.
-    const signs = anchors.signs?.() ?? [];
-    const signKey = signs.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
-    if (
-      key !== placedFor ||
-      moved(target, lastTarget) ||
-      place === null ||
-      (fightKey !== placedFights && covers(place, size, fights)) ||
-      (signKey !== placedSigns && target !== null && crossings(target, place, size, signs) > 0)
-    ) {
-      placedFor = key;
-      placedFights = fightKey;
-      placedSigns = signKey;
-      lastTarget = target;
-      const top = document.querySelector('.hud .bar')?.getBoundingClientRect().bottom ?? 56;
-      const area: Rect = [0, top + 8, window.innerWidth, window.innerHeight];
-      place =
-        target === null
-          ? { x: window.innerWidth - size.w - 24, y: top + 24 }
-          : placeCard(target, size, area, [...obstacles(target), ...signs], fights, signs);
-    }
-    leader = target === null ? null : leaderLine(target, place, size);
   }
 
   // The card, its leader and the HUD outlines follow the map and the HUD every frame.
   $effect(() => {
-    let id = requestAnimationFrame(function loop(): void {
+    let request = requestAnimationFrame(function loop(): void {
       frame();
-      id = requestAnimationFrame(loop);
+      request = requestAnimationFrame(loop);
     });
     return () => {
-      cancelAnimationFrame(id);
+      cancelAnimationFrame(request);
     };
   });
 
+  // --- A click anywhere goes on (#1092) --------------------------------------------------------
+
+  /** A click so soon after the card came was meant for something else (a double click), ms. */
+  const TOO_SOON_MS = 350;
+  let shownFor = -1;
+  let shownAt = 0;
+  /** The press under way began on a card that goes on with a click. */
+  let pressed = false;
+
+  /** The buttons that are no part of the game: leave, sound, settings; the bar of a lost connection. */
+  function systemButton(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest('.hud .bar .icon-button, .dock, a') !== null;
+  }
+
+  /** A menu is open over the stop (the stance): it takes its own clicks and keys, and goes first. */
+  const menuOpen = (): boolean => document.querySelector('.radial svg[role="menu"]') !== null;
+
+  /** The click belongs to the card alone: nothing under it is selected or ordered. */
+  function swallow(event: Event): void {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  function goOn(): void {
+    if (shownFor === view.seq && performance.now() - shownAt >= TOO_SOON_MS) coach.continue();
+  }
+
+  function onPointer(event: PointerEvent): void {
+    if (event.type === 'pointerdown') {
+      pressed = false;
+      if (card?.canContinue !== true || event.button !== 0) return;
+      if (systemButton(event.target) || menuOpen()) return;
+      pressed = true;
+    } else if (!pressed) return;
+    swallow(event);
+  }
+
+  function onClick(event: MouseEvent): void {
+    const own = pressed;
+    pressed = false;
+    // A click without a press is made by the keyboard or by a reading aid on the card's button.
+    const made = event.detail === 0 && plate?.contains(event.target as Node | null) === true;
+    if (card?.canContinue !== true || (!own && !made)) return;
+    swallow(event);
+    goOn();
+  }
+
+  function onKey(event: KeyboardEvent): void {
+    if (card?.canContinue !== true || (event.key !== 'Enter' && event.key !== ' ')) return;
+    if (systemButton(event.target) || menuOpen()) return;
+    swallow(event);
+    if (event.type === 'keydown' && !event.repeat) goOn();
+  }
+
+  const leader = $derived(spot.leader);
+  const place = $derived(spot.of(view.seq));
   const leaderLen = $derived(
     leader === null ? 0 : Math.hypot(leader.to.x - leader.from.x, leader.to.y - leader.from.y),
   );
@@ -263,7 +283,14 @@
     `M${String(x)} ${String(y - r)}L${String(x + r)} ${String(y)}L${String(x)} ${String(y + r)}L${String(x - r)} ${String(y)}Z`;
 </script>
 
-<div class="coach" class:still={reducedMotion()}>
+<svelte:window
+  onpointerdowncapture={onPointer}
+  onpointerupcapture={onPointer}
+  onclickcapture={onClick}
+  onkeydowncapture={onKey}
+/>
+
+<div class="coach" class:still={reducedMotion()} bind:this={host}>
   <!-- The HUD outlines (Compass on the HUD: an outline with corner lozenges) and the ring of a
        marked menu item; the marks of places are the map's (render/coachMarkView.ts). -->
   <svg class="marks" aria-hidden="true">
@@ -285,8 +312,10 @@
       <g class="itemmark">
         <circle class="casing" cx={ring.x} cy={ring.y} r={ring.r + 9} />
         <circle class="ink" cx={ring.x} cy={ring.y} r={ring.r + 9} />
-        <circle class="casing thin" cx={ring.x} cy={ring.y} r={ring.r + 15} />
-        <circle class="dash" cx={ring.x} cy={ring.y} r={ring.r + 15} />
+        {#if ring.r > STANCE_R}
+          <circle class="casing thin" cx={ring.x} cy={ring.y} r={ring.r + 15} />
+          <circle class="dash" cx={ring.x} cy={ring.y} r={ring.r + 15} />
+        {/if}
       </g>
     {/each}
     {#if card !== null && leader !== null && place !== null}
@@ -310,7 +339,10 @@
     {#key view.seq}
       <section
         class="plate"
+        data-card={card.key}
         class:placed={place !== null}
+        class:docked={spot.docked}
+        style:width={place === null ? undefined : `${String(place.w)}px`}
         style:left="{place?.x ?? -9999}px"
         style:top="{place?.y ?? -9999}px"
         aria-live="polite"
@@ -330,43 +362,14 @@
             </span>
           {/if}
         </div>
-        <p class="say"><RichText segments={say} {turnOf} {phase} /></p>
+        <p class="say"><RichText segments={say} /></p>
         {#if act.length > 0}
           {#key coach.pulse}
             <p class="act" class:pulse={coach.pulse > 0}><RichText segments={act} /></p>
           {/key}
         {/if}
-        {#if card.pages > 1 || card.canContinue}
-          <div
-            class="row"
-            class:slides={card.pages > 1}
-            class:bare={card.pages > 1 && lastSlide && !card.canContinue}
-          >
-            {#if card.pages > 1}
-              <span class="of">{tf('tutorial.card.of', { n: slide + 1, total: card.pages })}</span>
-            {/if}
-            {#if !lastSlide}
-              <button
-                type="button"
-                class="btn"
-                onclick={() => {
-                  coach.nextSlide();
-                  // The focus stays on the card's button: Next, or Continue on the last page.
-                  void tick().then(() => {
-                    plate?.querySelector<HTMLButtonElement>('.row .btn')?.focus();
-                  });
-                }}>{t('tutorial.card.next')}</button
-              >
-            {:else if card.canContinue}
-              <button
-                type="button"
-                class="btn"
-                onclick={() => {
-                  coach.continue();
-                }}>{t('tutorial.card.continue')}</button
-              >
-            {/if}
-          </div>
+        {#if card.canContinue}
+          <button type="button" class="act go">{t('tutorial.card.continue')}</button>
         {/if}
       </section>
     {/key}
@@ -663,63 +666,24 @@
     }
   }
 
-  .row {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    margin-top: 8px;
-    padding-top: 7px;
-    border-top: 1px solid var(--line);
-  }
-
-  .row.slides {
-    justify-content: space-between;
-  }
-
-  .row.slides.bare {
-    margin-top: 4px;
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .of {
-    font: 500 10.5px/1 var(--font-display);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--ink-dim);
-  }
-
-  /* The small primary button of the card (Lapis): an ivory tablet with an inner rule. */
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    height: 36px;
-    padding: 0 16px;
-    border: 0;
-    border-radius: 0;
-    background: var(--ink);
-    box-shadow:
-      inset 0 0 0 4px var(--ink),
-      inset 0 0 0 5px var(--stone-bg);
-    color: var(--stone-bg);
-    font: 500 11.5px/1 var(--font-display);
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+  /* "Click anywhere to continue": the whole page is the button, this line says so. */
+  .go {
+    display: block;
+    width: 100%;
+    border-width: 1px 0 0;
+    background: none;
+    text-align: left;
     cursor: pointer;
   }
 
-  .btn:hover {
-    background: #fff8e9;
-    box-shadow:
-      inset 0 0 0 4px #fff8e9,
-      inset 0 0 0 5px var(--stone-bg);
-  }
-
-  .btn:focus-visible {
+  .go:focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
+  }
+
+  /* In the strip under the map (#1092): wide and low, the action beside the text. */
+  .docked {
+    box-shadow: none;
   }
 
   /* "Less motion" (#871): the card is there at once, the marks hold still. */

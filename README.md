@@ -139,8 +139,9 @@ and manually (`workflow_dispatch`).
 - The not required job `e2e` (QA-02, #84): builds the stack (`compose.yaml` + `e2e/compose.e2e.yaml`) and runs
   Playwright from `e2e/` in a real Chromium. It is not required for the same reason as `visual`: it builds both
   images a second time, renders WebGL in software, plays real 60-second matches (about 5 minutes), so it is
-  the longest and the most sensitive to the environment; its red result is analyzed before a release. The artifact `e2e-results`
-  (traces and screenshots of failed tests).
+  the longest and the most sensitive to the environment; its red result is analyzed before a release. It runs in two parts beside each
+  other: `cards` (the five main chapters of the tutorial played through, #1092) and `matches` (everything else). The
+  artifact `e2e-results-<part>` (traces and screenshots of failed tests).
 - The helper job `changes` looks at the changed paths in a PR. If a PR has no changes for `py`, `web` or `docker`
   (for example a documentation-only edit), the matching job is skipped, and GitHub counts a skipped job as
   successful: a required check does not hang waiting. If `changes` itself failed, all checks run in full.

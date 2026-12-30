@@ -566,6 +566,19 @@ export class OverlayView {
     this.compassReach = reach;
   }
 
+  /** The bonus counter drawn now, world units; `null`: none. */
+  bonusBox(): { x: number; y: number; w: number; h: number } | null {
+    if (!this.bonus.visible) return null;
+    const { scale, position } = this.bonus;
+    const b = this.bonus.getLocalBounds();
+    return {
+      x: position.x + b.x * scale.x,
+      y: position.y + b.y * scale.y,
+      w: b.width * scale.x,
+      h: b.height * scale.y,
+    };
+  }
+
   private drawBonus(value: string): void {
     const M = BONUS_MARK;
     this.bonusText.text = value;

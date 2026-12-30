@@ -1,10 +1,7 @@
 /**
- * Where the hint card (Leader, `docs/design/tutorial.md`, section 8) stands: close to its target,
- * covering no place, no name, no mark, no HUD and no open menu (the walkthrough's placement: every
- * position of a 10 px grid is scored, overlap and a leader over a sign or a name first, then the
- * distance to the target). And where its
- * ruled leader runs: from the plate's point nearest to the target to the target's edge. Plain
- * functions, client px.
+ * The leader of a card (`docs/design/tutorial.md`, section 8): the ruled line from the plate's point
+ * nearest to the target to the target's edge, and the signs it runs through. Where the card stands:
+ * `cardPlace.ts`. Plain functions, client px.
  */
 
 /** A rectangle [x0, y0, x1, y1]. */
@@ -45,9 +42,6 @@ export interface Placement {
   readonly y: number;
 }
 
-/** How much more a covered `hard` obstacle costs than a covered plain one. */
-const HARD = 100;
-
 /** The plate at `at` of `size` covers some of `boxes`. */
 export function covers(
   at: Placement,
@@ -57,9 +51,6 @@ export function covers(
   const r: Rect = [at.x, at.y, at.x + size.w, at.y + size.h];
   return boxes.some((b) => overlap(r, b) > 0);
 }
-
-/** What a leader over a sign or a name costs: more than covering a name. */
-const CROSSED = 20_000;
 
 /** The segment from `a` to `b` runs through `box`. */
 function through(a: Placement, b: Placement, box: Rect): boolean {
@@ -89,44 +80,6 @@ export function crossings(
 ): number {
   const { from, to } = leaderLine(target, at, size);
   return signs.filter((box) => through(from, to, box)).length;
-}
-
-/**
- * The best place for a plate `w` x `h` inside `area` (the part of the screen below the top bar),
- * near `target`, away from `obstacles`, and from the `hard` ones (the line-up of a fight, review 5
- * P7) at nearly any distance; the leader keeps off `signs`, the signs and names of the places.
- */
-export function placeCard(
-  target: Target,
-  size: { readonly w: number; readonly h: number },
-  area: Rect,
-  obstacles: readonly Rect[],
-  hard: readonly Rect[] = [],
-  signs: readonly Rect[] = [],
-): Placement {
-  const { x: cx, y: cy } = centreOf(target);
-  const [ax0, ay0, ax1, ay1] = area;
-  let best: Placement = { x: ax0 + 14, y: ay0 + 10 };
-  let bestScore = Number.POSITIVE_INFINITY;
-  for (let y = ay0 + 10; y + size.h <= ay1 - 10; y += 10) {
-    for (let x = ax0 + 14; x + size.w <= ax1 - 14; x += 10) {
-      const r: Rect = [x - 6, y - 6, x + size.w + 6, y + size.h + 6];
-      let ov = 0;
-      for (const o of obstacles) ov += overlap(r, o);
-      for (const o of hard) ov += HARD * overlap(r, o);
-      const nx = Math.min(x + size.w, Math.max(x, cx));
-      const ny = Math.min(y + size.h, Math.max(y, cy));
-      const d = Math.hypot(nx - cx, ny - cy);
-      let score = ov * 4 + Math.max(0, 60 - d) * 30 + Math.max(0, d - 90) * 2;
-      // The leader is looked at only for a spot that could still win.
-      if (score < bestScore) score += CROSSED * crossings(target, { x, y }, size, signs);
-      if (score < bestScore) {
-        bestScore = score;
-        best = { x, y };
-      }
-    }
-  }
-  return best;
 }
 
 /** The leader from the plate at `at` (size `size`) to the target: its two ends. */

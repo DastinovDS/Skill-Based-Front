@@ -2,14 +2,13 @@
  * The goal marks of a tutorial card on the map (`docs/design/tutorial.md`, section 8, "Compass"):
  * what the coach asks the map to mark, and the timing of their motion. Plain data and functions,
  * no PixiJS (the view is `coachMarkView.ts`). The motion stops by itself (WCAG 2.2.2): the compass
- * points turn once, the glow breathes four times, a terrain of the marks in turn flashes twice when
- * its page shows (the player turns the pages, review 5 P9); under "less motion" everything shows
- * still at once.
+ * points turn once, the glow breathes four times, the terrains a card speaks of flash once each,
+ * one after another; under "less motion" everything shows still at once.
  */
 
-/** One terrain of the marks in turn (I.7): its places and the word of the card it lights. */
-export interface CoachTurn {
-  /** The label beside the first place (a terrain name of the dictionary). */
+/** The land of one terrain a card speaks of (I.7). */
+export interface CoachArea {
+  /** The label over its places (a terrain name of the dictionary). */
   readonly label: string;
   readonly nodes: readonly number[];
 }
@@ -30,8 +29,7 @@ export interface CoachMarks {
   readonly enemies?: readonly number[];
   /**
    * Roads ruled by two rails and a chevron, by their two end nodes (the chevron points from the
-   * first to the second): the first match's hints. A chapter's road marks light the charges
-   * moving on the road instead (`charges`, review 5 P8: the map draws its own arrows there).
+   * first to the second): a hint, the way of the order a chapter's card asks for, a road to click.
    */
   readonly roads: readonly (readonly [number, number])[];
   /** Roads whose moving charges (the packets) are lit, each one, by their two end nodes (P8). */
@@ -42,17 +40,14 @@ export interface CoachMarks {
   readonly capacities: readonly number[];
   /** The warehouse row under these places is lit itself (P3). */
   readonly warehouses: readonly number[];
+  /** The warning in the warehouse row of these places is lit itself. */
+  readonly warnings?: readonly number[];
+  /** The bonus counter over the target of a planned order is lit while it shows. */
+  readonly bonus?: boolean;
   /** The count under the group in these places (an enemy's range, "1-2") is lit itself (P3). */
   readonly counts: readonly number[];
-  /**
-   * The marks in turn: the terrains up to `turn` keep their labels, the area of `turns[turn]`
-   * flashes (P4) when its page shows and stays outlined; or null.
-   */
-  readonly turns: readonly CoachTurn[] | null;
-  /** The terrain on the map now (the card's page, P9). */
-  readonly turn: number;
-  /** When that page showed, `performance.now()` ms: its area flashes from then. */
-  readonly turnSince: number;
+  /** The terrains the card speaks of: outlined and named, each flashing once in its turn. */
+  readonly areas?: readonly CoachArea[];
   /**
    * A focus phase (P5): no Compass; the map is dimmed but for the places and warehouse rows above
    * and the charges moving on the roads of `charges`, where the charges are made and carried.
@@ -82,8 +77,8 @@ export const COMPASS = {
   /** One breath of the glow, ms; it breathes this many times. */
   breatheMs: 2400,
   breaths: 4,
-  /** The flash of a terrain of the marks in turn, ms (two pulses), then its outline rests. */
-  turnMs: 2000,
+  /** The flash of one terrain, ms; the next one follows it. */
+  areaMs: 1100,
   /** An element mark (capacity, warehouse, count): the glow and rim stand this far out. */
   element: { pad: 4.5, glow: 7 },
   /** A focus phase: how dark the rest of the map goes, and the fade in and out, ms. */
@@ -92,12 +87,11 @@ export const COMPASS = {
   charge: { hole: 16, ring: 10 },
 } as const;
 
-/** The flash of a terrain area when its page shows (0..1): two soft pulses in 2 s, then 0. */
-export function turnFlash(ms: number, reduced: boolean): number {
-  if (reduced || ms >= COMPASS.turnMs) return 0;
-  const t = Math.max(0, Math.min(1, ms / COMPASS.turnMs));
-  // Two pulses, eased: up, down, up, down.
-  return Math.sin(t * Math.PI * 2) ** 2;
+/** The flash (0..1) of the terrain number `index`, `ms` after the card showed: one soft pulse in its turn. */
+export function areaFlash(ms: number, index: number, reduced: boolean): number {
+  const t = ms / COMPASS.areaMs - index;
+  if (reduced || t <= 0 || t >= 1) return 0;
+  return Math.sin(t * Math.PI) ** 2;
 }
 
 /** The darkness of a focus phase `ms` after it began: fades in, then holds. */

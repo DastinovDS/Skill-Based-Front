@@ -7,7 +7,7 @@ import { en } from '../i18n/en.ts';
 import type { Chapter, Command, MapFile, TutorialMsg, UiFlag } from '../protocol.gen.ts';
 import { commandAllowed, type AllowContext } from './allow.ts';
 import { chapterMap, chapterOf, CHAPTER_IDS, GOAL_COUNT, nodeNamed } from './chapters.ts';
-import { BEAT_FALLBACK_MS, standingOrders, TutorialCoach } from './coach.svelte.ts';
+import { BEAT_FALLBACK_MS, LET_GO_MS, standingOrders, TutorialCoach } from './coach.svelte.ts';
 import { allowOf, FULL_GATE, gateOf, UI_FLAGS } from './gate.ts';
 import {
   defaultSeat,
@@ -21,14 +21,13 @@ import {
 import { richText } from './rich.ts';
 
 /**
- * Chapter IV with the slides and the failure beat of the earlier rounds: no chapter has them since
- * review 5 (#1054: the head-on attack is the main path), but the client keeps both mechanisms.
+ * Chapter IV with the failure beat of the earlier rounds: no chapter has one since review 5 (#1054:
+ * the head-on attack is the main path), but the client keeps the mechanism.
  */
 function withFailure(): Chapter {
   const attack = chapterOf('attack');
   return {
     ...attack,
-    beats: attack.beats.map((b) => (b.id === '4' ? { ...b, slides: 3 } : b)) as Chapter['beats'],
     fails: [
       {
         id: 'F',
@@ -67,10 +66,7 @@ describe('chapter files and texts', () => {
       const beats = [...chapter.beats, ...(chapter.fails ?? [])].filter((b) => b.focus == null);
       const want = new Set<string>();
       for (const beat of beats) {
-        const base = `tutorial.${id}.${beat.id}`;
-        if ((beat.slides ?? 1) > 1) {
-          for (let n = 1; n <= (beat.slides ?? 1); n++) want.add(`${base}.${String(n)}`);
-        } else want.add(base);
+        want.add(`tutorial.${id}.${beat.id}`);
       }
       for (const key of want) expect(keys, key).toContain(key);
       // Back: every key of the chapter is a beat text, an action line of a beat, or the chapter's own words.
@@ -96,21 +92,16 @@ describe('chapter files and texts', () => {
       const chapter = chapterOf(id);
       const map = chapterMap(chapter);
       for (const beat of [...chapter.beats, ...(chapter.fails ?? [])]) {
-        for (const mark of beat.mark ?? []) {
-          for (const name of [
-            mark.node,
-            mark.group,
-            mark.at,
-            mark.vp_badge,
-            ...(mark.road ?? []),
-          ]) {
-            if (name != null)
-              expect(nodeNamed(map, name), `${id} ${beat.id} ${name}`).toBeDefined();
+        for (const mark of [...(beat.mark ?? []), ...(beat.subject ?? [])]) {
+          for (const [kind, name] of Object.entries(mark)) {
+            if (name === null || ['hud', 'menu', 'stance', 'click', 'ring'].includes(kind))
+              continue;
+            for (const one of [name].flat())
+              expect(nodeNamed(map, String(one)), `${id} ${beat.id} ${String(one)}`).toBeDefined();
           }
         }
-        for (const turn of beat.turns ?? []) {
-          for (const name of turn.nodes) expect(nodeNamed(map, name)).toBeDefined();
-        }
+        for (const area of beat.areas ?? [])
+          for (const name of area.nodes) expect(nodeNamed(map, name)).toBeDefined();
       }
     }
   });
@@ -134,12 +125,6 @@ describe('card text', () => {
     expect(richText('{shift}-click {unknown}', KEYS)).toEqual([
       { kind: 'key', text: 'Shift' },
       { kind: 'text', text: '-click {unknown}' },
-    ]);
-  });
-
-  it('puts in what the capital earns, which stands nowhere on the map (#1107)', () => {
-    expect(richText('your capital earns {capital_vp}.', { ...KEYS, capitalVp: 3 })).toEqual([
-      { kind: 'text', text: 'your capital earns 3.' },
     ]);
   });
 });
@@ -167,18 +152,18 @@ describe('gate (section 4.9)', () => {
     expect(flags('economy', '2')).not.toContain('warehouse');
     expect(flags('economy', '3')).toContain('warehouse');
     expect(flags('building', '1')).toContain('buildings');
-    expect(flags('building', '3')).not.toContain('recruit');
-    expect(flags('building', '4')).toContain('recruit');
-    expect(flags('building', '6')).not.toContain('factories');
-    expect(flags('building', '7')).toContain('factories');
-    expect(flags('building', '7')).not.toContain('stance');
-    expect(flags('building', '8')).toContain('stance');
-    expect(flags('attack', '7')).not.toContain('planned');
-    expect(flags('attack', '8')).toContain('planned');
-    expect(flags('attack', '10')).not.toContain('vp');
-    expect(flags('attack', '11')).toEqual(expect.arrayContaining(['vp', 'clock']));
+    expect(flags('building', '2')).not.toContain('recruit');
+    expect(flags('building', '3')).toContain('recruit');
+    expect(flags('building', '5')).not.toContain('factories');
+    expect(flags('building', '6')).toContain('factories');
+    expect(flags('building', '6')).not.toContain('stance');
+    expect(flags('building', '7')).toContain('stance');
+    expect(flags('attack', '6')).not.toContain('planned');
+    expect(flags('attack', '7')).toContain('planned');
+    expect(flags('attack', '9')).not.toContain('vp');
+    expect(flags('attack', '10')).toEqual(expect.arrayContaining(['vp', 'clock']));
     // The clock stays to the end of chapter IV (review 5) and never carries over.
-    expect(flags('attack', '13')).toEqual(expect.arrayContaining(['vp', 'clock']));
+    expect(flags('attack', '11')).toEqual(expect.arrayContaining(['vp', 'clock']));
     expect(flags('defence', null)).not.toContain('terrainMarks');
     expect(flags('defence', '1')).toContain('terrainMarks');
     expect(flags('defence', '4')).toEqual(expect.arrayContaining(['alerts', 'fort']));
@@ -194,10 +179,9 @@ describe('gate (section 4.9)', () => {
     const units = chapterOf('units');
     expect(allowOf(units, null)).toEqual([]);
     expect(allowOf(units, '2')).toBe(units.beats[0].allow);
-    expect(allowOf(units, '4')).toEqual([]);
+    expect(allowOf(units, '3')).toEqual([]);
     const failing = withFailure();
     expect(allowOf(failing, 'F')).toBe(failing.fails?.[0]?.allow);
-    expect(allowOf(chapterOf('building'), '2')).toBe(chapterOf('building').beats[0].allow);
   });
 });
 
@@ -238,13 +222,13 @@ describe('allow matcher (section 7.3)', () => {
     expect(commandAllowed(allow, [0], { type: 'merge', groups: ['g', 'h'] }, ctx)).toBe(false);
     // Leaving is always allowed; a beat that allows nothing allows nothing else.
     expect(commandAllowed([], [], { type: 'forfeit' }, ctx)).toBe(true);
-    expect(commandAllowed(allowOf(units, '4'), [], move('g', id(map, 'Ashford')), ctx)).toBe(false);
+    expect(commandAllowed(allowOf(units, '3'), [], move('g', id(map, 'Ashford')), ctx)).toBe(false);
   });
 
-  it('chapter I.5: the move twice and the cancel once, counted by the server', () => {
+  it('chapter I.4: the move twice and the cancel once, counted by the server', () => {
     const units = chapterOf('units');
     const map = chapterMap(units);
-    const allow = allowOf(units, '5');
+    const allow = allowOf(units, '4');
     const there = context(map, { g: 'Ashford' });
     const marching = context(map, { g: null });
     expect(commandAllowed(allow, [0, 0], move('g', id(map, 'Elmstead')), there)).toBe(true);
@@ -259,22 +243,21 @@ describe('allow matcher (section 7.3)', () => {
     expect(commandAllowed(allow, [0, 0], move('g', id(map, 'Elmstead')), marching)).toBe(false);
   });
 
-  it('chapter IV.4 takes the head-on attack, IV.7 only the plan, IV.13 either', () => {
+  it('chapter IV.1 takes the head-on attack, IV.7 only the plan, IV.11 either', () => {
     const attack = chapterOf('attack');
     const map = chapterMap(attack);
     const ctx = context(map, { g: 'Fernhold' });
     const ashwood = id(map, 'Ashwood');
-    // IV.4 the head-on attack only, IV.7 only the plan, IV.13 either (review 5, review 6 ids).
-    expect(commandAllowed(allowOf(attack, '4'), [0], move('g', ashwood), ctx)).toBe(true);
-    expect(commandAllowed(allowOf(attack, '4'), [0], move('g', ashwood, true), ctx)).toBe(false);
+    expect(commandAllowed(allowOf(attack, '1'), [0], move('g', ashwood), ctx)).toBe(true);
+    expect(commandAllowed(allowOf(attack, '1'), [0], move('g', ashwood, true), ctx)).toBe(false);
     expect(commandAllowed(allowOf(attack, '7'), [0], move('g', ashwood), ctx)).toBe(false);
     expect(commandAllowed(allowOf(attack, '7'), [0], move('g', ashwood, true), ctx)).toBe(true);
     // The wait for the refill (IV.6) allows nothing.
     expect(commandAllowed(allowOf(attack, '6'), [0], move('g', ashwood, true), ctx)).toBe(false);
     const actx = context(map, { g: 'Ashwood' });
     const storm = id(map, 'Stormcrown');
-    expect(commandAllowed(allowOf(attack, '13'), [0], move('g', storm), actx)).toBe(true);
-    expect(commandAllowed(allowOf(attack, '13'), [0], move('g', storm, true), actx)).toBe(true);
+    expect(commandAllowed(allowOf(attack, '11'), [0], move('g', storm), actx)).toBe(true);
+    expect(commandAllowed(allowOf(attack, '11'), [0], move('g', storm, true), actx)).toBe(true);
   });
 
   it('builds, recruits, stances, forts, and group orders by their places', () => {
@@ -315,7 +298,7 @@ describe('allow matcher (section 7.3)', () => {
     ).toBe(true);
     expect(
       commandAllowed(
-        allowOf(building, '4'),
+        allowOf(building, '3'),
         [0],
         { type: 'recruit', node: id(bmap, 'Fernhill') },
         ctx,
@@ -323,18 +306,18 @@ describe('allow matcher (section 7.3)', () => {
     ).toBe(true);
     expect(
       commandAllowed(
-        allowOf(building, '4'),
+        allowOf(building, '3'),
         [1],
         { type: 'recruit', node: id(bmap, 'Fernhill') },
         ctx,
       ),
     ).toBe(false);
-    // III.8 takes every stance (review 6: War was locked and players asked why).
+    // III.7 takes every stance (review 6: War was locked and players asked why).
     expect(
-      commandAllowed(allowOf(building, '8'), [0], { type: 'set_stance', stance: 'economy' }, ctx),
+      commandAllowed(allowOf(building, '7'), [0], { type: 'set_stance', stance: 'economy' }, ctx),
     ).toBe(true);
     expect(
-      commandAllowed(allowOf(building, '8'), [0], { type: 'set_stance', stance: 'war' }, ctx),
+      commandAllowed(allowOf(building, '7'), [0], { type: 'set_stance', stance: 'war' }, ctx),
     ).toBe(true);
 
     const defence = chapterOf('defence');
@@ -389,6 +372,7 @@ describe('coach on recorded tutorial streams', () => {
     tick = 0,
     clock_end: number | null = null,
     by_clock = false,
+    ended = false,
   ): TutorialMsg => ({
     type: 'tutorial',
     chapter,
@@ -399,6 +383,7 @@ describe('coach on recorded tutorial streams', () => {
     tick,
     clock_end,
     by_clock,
+    ended,
   });
 
   function coachOf(
@@ -425,105 +410,145 @@ describe('coach on recorded tutorial streams', () => {
     return { coach, map, resumed: () => resumed };
   }
 
-  it('walks chapter I: a selection starts I.2, Continue resumes, the cancel is allowed in I.5', () => {
+  const NOTHING = { group: null, menu: null, fort: null, stance: false };
+
+  it('goes back to I.1 when the group is let go, and not when an order let it go', () => {
+    vi.useFakeTimers();
+    const { coach, map } = coachOf('units', { g: 'Highhold' });
+    const highhold = { node: nodeNamed(map, 'Highhold') ?? -1 };
+    coach.onMessage(msg('units', '1', true, [0]));
+    coach.onSelection(highhold);
+    // Let go and taken again at once: nothing changes.
+    coach.onSelection(null);
+    coach.onSelection(highhold);
+    vi.advanceTimersByTime(LET_GO_MS);
+    expect(coach.current.card?.id).toBe('2');
+    coach.onSelection(null);
+    vi.advanceTimersByTime(LET_GO_MS);
+    expect(coach.current.card?.id).toBe('1');
+    // The order lets the group go: the card goes with the answer of the server and stays away.
+    coach.onSelection(highhold);
+    coach.onSelection(null);
+    coach.onMessage(msg('units', '1', false, [1]));
+    vi.advanceTimersByTime(LET_GO_MS);
+    expect(coach.current.card).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('walks chapter I: a selection starts I.2, a click goes on, the cancel is allowed in I.4', () => {
     const { coach, map, resumed } = coachOf('units', { g: 'Highhold' });
+    const at = (name: string): number => nodeNamed(map, name) ?? -1;
     expect(coach.current.card).toBeNull();
     coach.onMessage(msg('units', '1', true, [0]));
     expect(coach.current.card?.id).toBe('1');
     expect(coach.current.card?.step).toBe(1);
-    expect(coach.current.card?.steps).toBe(6); // no I.3 (#1075)
+    expect(coach.current.card?.steps).toBe(8);
     expect(coach.current.card?.canContinue).toBe(false);
     expect(coach.current.paused).toBe(true);
     expect(coach.current.gate.size).toBe(0);
     // A selection elsewhere does nothing; the army's group starts the UI beat I.2.
-    coach.onSelection({ node: nodeNamed(map, 'Ashford') ?? null });
+    coach.onSelection({ node: at('Ashford') });
     expect(coach.current.card?.id).toBe('1');
-    coach.onSelection({ node: nodeNamed(map, 'Highhold') ?? null });
+    coach.onSelection({ node: at('Highhold') });
     expect(coach.current.card?.id).toBe('2');
     expect(coach.current.card?.step).toBe(2);
     expect(coach.current.paused).toBe(true);
-    expect(
-      coach.allows({
-        type: 'move',
-        group: 'g',
-        dest: nodeNamed(map, 'Ashford') ?? -1,
-        planned: false,
-        bonus: 0,
-      }),
-    ).toBe(true);
-    // The move accepted: the card and its marks go while the group walks (review 4, P2), and no
-    // card comes on the way (#1075: the capacity card I.3 is cut).
+    const march = { type: 'move', group: 'g', planned: false, bonus: 0 } as const;
+    expect(coach.allows({ ...march, dest: at('Ashford') })).toBe(true);
+    // The move accepted: the card and its marks go while the group walks (review 4, P2).
     coach.onMessage(msg('units', '1', false, [1]));
     expect(coach.current.card).toBeNull();
     expect(coach.current.paused).toBe(false);
-    // Ashford taken: I.4, a Continue card.
-    coach.onMessage(msg('units', '4', true, []));
-    expect(coach.current.card?.id).toBe('4');
-    expect(coach.current.card?.step).toBe(3);
+    // Ashford taken: I.3, a stop.
+    coach.onMessage(msg('units', '3', true, []));
+    expect(coach.current.card?.id).toBe('3');
     expect(coach.current.card?.canContinue).toBe(true);
     coach.continue();
     expect(resumed()).toBe(1);
-    coach.onMessage(msg('units', '5', true, [0, 0]));
-    expect(coach.current.card?.id).toBe('5');
+    coach.onMessage(msg('units', '4', true, [0, 0]));
+    expect(coach.current.card?.id).toBe('4');
     expect(coach.allows({ type: 'cancel_order', group: 'g' })).toBe(true);
     // The move stands: the card goes; called back, it comes again; sent again, it goes.
-    coach.onMessage(msg('units', '5', false, [1, 0]));
+    coach.onMessage(msg('units', '4', false, [1, 0]));
     expect(coach.current.card).toBeNull();
-    coach.onMessage(msg('units', '5', false, [1, 1]));
-    expect(coach.current.card?.id).toBe('5');
+    coach.onMessage(msg('units', '4', false, [1, 1]));
+    expect(coach.current.card?.id).toBe('4');
     expect(coach.allows({ type: 'cancel_order', group: 'g' })).toBe(false);
-    coach.onMessage(msg('units', '5', false, [2, 1]));
+    coach.onMessage(msg('units', '4', false, [2, 1]));
     expect(coach.current.card).toBeNull();
+    // I.7 names the three terrains at once, on the map; the card has one page.
     coach.onMessage(msg('units', '7', true, [0]));
-    expect(coach.current.card?.turns?.map((t) => t.word)).toEqual([
-      'plains',
-      'forest',
-      'mountains',
-    ]);
+    expect(coach.current.card?.areas.map((a) => a.word)).toEqual(['plains', 'forest', 'mountains']);
     expect(coach.shows('terrainMode')).toBe(true);
-    // The goal: the match ends, the Seal shows at once.
-    coach.onMessage(msg('units', '7', false, [1], true));
+    // The last stop, then the goal: the match ends, the Seal shows at once.
+    coach.onMessage(msg('units', '8', true, []));
+    coach.onMessage(msg('units', '8', false, [], true));
     expect(coach.sealed).toBe(false);
     coach.finish();
     expect(coach.sealed).toBe(true);
   });
 
-  it('pages the slides of a card and keeps them on a new message of the same beat', () => {
-    const { coach } = coachOf(withFailure(), { g: 'Fernhold' });
-    coach.onMessage(msg('attack', '1', true, []));
-    coach.onMessage(msg('attack', '4', true, [0]));
-    expect(coach.current.card?.slides).toBe(3);
-    expect(coach.slide).toBe(0);
-    coach.nextSlide();
-    coach.nextSlide();
-    coach.nextSlide();
-    expect(coach.slide).toBe(2);
-    coach.onMessage(msg('attack', '4', true, [0]));
-    expect(coach.slide).toBe(2);
-    coach.onMessage(msg('attack', '5', true, []));
-    expect(coach.slide).toBe(0);
+  it('moves the marks of an order to the next click and back (#1092)', () => {
+    const { coach, map } = coachOf('units', { g: 'Ashford' });
+    const at = (name: string): number => nodeNamed(map, name) ?? -1;
+    coach.onMessage(msg('units', '4', true, [0, 0]));
+    const { seq } = coach.current;
+    expect(coach.current.card?.marks).toMatchObject([{ group: 'Ashford' }]);
+    // The card keeps clear of the clicks to come too.
+    expect(coach.current.card?.allMarks).toHaveLength(3);
+    coach.onFacts({ ...NOTHING, group: at('Highhold') });
+    expect(coach.current.card?.click).toBe(1);
+    coach.onFacts({ ...NOTHING, group: at('Ashford') });
+    expect(coach.current.card?.marks).toMatchObject([
+      { node: 'Elmstead' },
+      { order: ['Ashford', 'Elmstead'] },
+    ]);
+    // Let go again: the first click is asked for again. It stays one card all along.
+    coach.onFacts(NOTHING);
+    expect(coach.current.card?.marks).toMatchObject([{ group: 'Ashford' }]);
+    expect(coach.current.seq).toBe(seq);
   });
 
-  it('pages the terrains of I.7 one a page: Next, never a timer (review 5, P9)', () => {
-    const { coach } = coachOf('units', {});
-    coach.onMessage(msg('units', '7', true, []));
-    const card = coach.current.card;
-    expect(card?.slides).toBe(1);
-    expect(card?.turns?.map((turn) => turn.word)).toEqual(['plains', 'forest', 'mountains']);
-    expect(card?.pages).toBe(3);
-    expect(coach.slide).toBe(0);
-    coach.nextSlide();
-    coach.nextSlide();
-    coach.nextSlide();
-    expect(coach.slide).toBe(2);
-    // A card with one terrain has one page (I.6): its Continue is on it.
-    coach.onMessage(msg('units', '6', true, []));
-    expect(coach.current.card?.pages).toBe(1);
+  it('moves the marks through a menu, the pick of a road and the stance menu', () => {
+    const fort = coachOf('defence');
+    fort.coach.onMessage(msg('defence', '4', true, [0]));
+    const flatford = nodeNamed(fort.map, 'Flatford') ?? -1;
+    expect(fort.coach.current.card?.marks).toMatchObject([{ node: 'Flatford' }]);
+    expect(fort.coach.menuMarks()).toEqual([]);
+    fort.coach.onFacts({ ...NOTHING, menu: flatford });
+    expect(fort.coach.menuMarks()).toEqual([{ item: 'fortify', node: flatford }]);
+    fort.coach.onFacts({ ...NOTHING, fort: flatford });
+    expect(fort.coach.current.card?.marks).toMatchObject([{ order: ['Eastfield', 'Flatford'] }]);
+    const { coach } = coachOf('building');
+    coach.onMessage(msg('building', '7', true, [0]));
+    expect([coach.hudMarks(), coach.stanceMark()]).toEqual([['stance'], null]);
+    coach.onFacts({ ...NOTHING, stance: true });
+    expect([coach.hudMarks(), coach.stanceMark()]).toEqual([[], 'economy']);
+  });
+
+  it('keeps a text beside the running game until its own end (#1092)', () => {
+    const { coach } = coachOf('economy');
+    coach.onMessage(msg('economy', '2', false, []));
+    expect(coach.current.card?.id).toBe('2');
+    expect(coach.current.card?.canContinue).toBe(false);
+    coach.onMessage(msg('economy', '2', false, [], false, 0, null, false, true));
+    expect(coach.current.card).toBeNull();
+    // III.4 answers an accepted order and still shows: the unit takes its time.
+    const { coach: building } = coachOf('building');
+    building.onMessage(msg('building', '4', false, []));
+    expect(building.current.card?.id).toBe('4');
+  });
+
+  it('lets the picture of a stop run on as far as its chapter says', () => {
+    const { coach } = coachOf('attack');
+    const still = (beat: string): number | null => coach.stillOf(msg('attack', beat, true));
+    expect(still('2')).toBeNull(); // the lines stand: whatever moves comes to its end
+    for (const beat of ['3', '4', '9']) expect(still(beat)).toBeGreaterThan(0); // a shot in the air
   });
 
   it('walks a failure beat: Try again, the plan unlocked, only the plan allowed', () => {
     const { coach, map } = coachOf(withFailure(), { g: 'Fernhold' });
-    coach.onMessage(msg('attack', '4', true, [0]));
+    coach.onMessage(msg('attack', '4', true, []));
     expect(coach.shows('planned')).toBe(false);
     coach.onMessage(msg('attack', 'F', true, [0]));
     expect(coach.current.card?.fail).toBe(true);
@@ -537,57 +562,53 @@ describe('coach on recorded tutorial streams', () => {
     expect(coach.allows({ type: 'move', group: 'g', dest: ashwood, planned: true, bonus: 3 })).toBe(
       true,
     );
-    // The planned order accepted: IV.9 shows no card while the army walks, the plan stays shown.
-    coach.onMessage(msg('attack', '9', false, []));
-    expect(coach.current.card).toBeNull();
+    // The next beat after it: the plan stays shown.
+    coach.onMessage(msg('attack', '8', false, []));
     expect(coach.shows('planned')).toBe(true);
   });
 
-  it('walks chapter IV: the head-on attack, the plan, and the clock to the end (review 5)', () => {
-    const { coach, map } = coachOf('attack', { g: 'Fernhold' });
-    // The shot and the rounds in one card, no leaving a fight with the head-on attack (#1075).
-    coach.onMessage(msg('attack', '1', true, []));
-    expect(coach.current.card?.canContinue).toBe(true);
-    expect(coach.current.card?.steps).toBe(10);
-    coach.onMessage(msg('attack', '4', true, [0]));
-    expect(coach.current.card?.step).toBe(2);
-    expect(coach.current.card?.fail).toBe(false);
+  it('walks chapter IV: the fight in stops, the plan, and the clock to the end', () => {
+    const { coach, resumed } = coachOf('attack', { g: 'Fernhold' });
+    coach.onMessage(msg('attack', '1', true, [0]));
+    expect(coach.current.card?.canContinue).toBe(false);
+    expect(coach.current.card?.steps).toBe(11);
+    coach.onMessage(msg('attack', '1', false, [1]));
+    expect(coach.current.card).toBeNull(); // the army walks
+    for (const [n, beat] of ['2', '3', '4', '5'].entries()) {
+      coach.onMessage(msg('attack', beat, true, []));
+      expect(coach.current.card?.id).toBe(beat);
+      expect(coach.current.card?.canContinue).toBe(true);
+      expect(coach.current.card?.marks).toEqual([]);
+      coach.continue();
+      expect(resumed()).toBe(n + 1);
+    }
     expect(coach.shows('planned')).toBe(false);
-    coach.onMessage(msg('attack', '5', true, [], false, 148));
-    coach.onRender(148);
-    expect(coach.current.card?.id).toBe('5');
-    // The refill: a card that asks the player to wait, no Continue, no mark (review 6).
-    coach.onMessage(msg('attack', '6', false, [], false, 148));
+    // The refill: a text beside the running game, no click goes on.
+    coach.onMessage(msg('attack', '6', false, []));
     expect(coach.current.card?.id).toBe('6');
     expect(coach.current.card?.canContinue).toBe(false);
-    expect(coach.current.card?.marks).toEqual([]);
-    expect(coach.current.focus).toBeNull();
-    coach.onMessage(msg('attack', '7', true, [0], false, 218));
-    coach.onRender(218);
+    coach.onMessage(msg('attack', '7', true, [0]));
     expect(coach.current.card?.id).toBe('7');
-    coach.onSelection({ node: nodeNamed(map, 'Fernhold') ?? null });
-    expect(coach.current.card?.id).toBe('8');
     expect(coach.shows('planned')).toBe(true);
-    expect(coach.current.clockEnd).toBeNull();
-    // The enemy's plan: a card without Continue that stands while the plan gathers (#1075).
-    coach.onMessage(msg('attack', '10', false, [], false, 230));
-    coach.onRender(230);
-    expect(coach.current.card?.id).toBe('10');
-    expect(coach.current.card?.canContinue).toBe(false);
-    coach.onMessage(msg('attack', '11', true, [], false, 469, 1069));
-    coach.onRender(469);
-    expect(coach.shows('clock')).toBe(true);
-    expect(coach.current.clockEnd).toBe(1069);
-    // Continued: no wait card until the group is full (#1075, IV.12 cut).
-    coach.continue();
-    coach.onMessage(msg('attack', '11', false, [], false, 469, 1069));
+    // The plan accepted, not begun yet: nothing; then IV.8 until the group sets off.
+    coach.onMessage(msg('attack', '7', false, [1]));
     expect(coach.current.card).toBeNull();
-    expect(coach.current.focus).toBeNull();
-    coach.onMessage(msg('attack', '13', true, [0], false, 502, 1069));
-    coach.onRender(502);
+    coach.onMessage(msg('attack', '8', false, []));
+    expect(coach.current.card?.id).toBe('8');
+    coach.onMessage(msg('attack', '8', false, [], false, 0, null, false, true));
+    expect(coach.current.card).toBeNull();
+    expect(coach.current.clockEnd).toBeNull();
+    coach.onMessage(msg('attack', '10', true, [], false, 0, 600));
+    expect(coach.shows('clock')).toBe(true);
+    expect(coach.current.clockEnd).toBe(600);
+    // Gone on: nothing shows until the group is full.
+    coach.onMessage(msg('attack', '10', false, [], false, 0, 600));
+    expect(coach.current.card).toBeNull();
+    coach.onMessage(msg('attack', '11', true, [0], false, 0, 600));
+    expect(coach.current.card?.id).toBe('11');
     expect(coach.shows('clock')).toBe(true);
     // The clock ran out: the chapter ends as won by VP.
-    coach.onMessage(msg('attack', '13', false, [1], true, 502, 1069, true));
+    coach.onMessage(msg('attack', '11', false, [1], true, 0, 600, true));
     expect(coach.current.byClock).toBe(true);
   });
 
@@ -602,22 +623,6 @@ describe('coach on recorded tutorial streams', () => {
     const { coach } = coachOf('building');
     coach.onMessage(msg('building', '1', true, [0]));
     expect(coach.allows(war)).toBe(false);
-  });
-
-  it('walks the menu beat of chapter III when the menu of Fernhill opens', () => {
-    const { coach, map } = coachOf('building');
-    coach.onMessage(msg('building', '1', true, [0]));
-    expect(coach.current.card?.id).toBe('1');
-    coach.onMenu(nodeNamed(map, 'Millbrook') ?? null);
-    expect(coach.current.card?.id).toBe('1');
-    coach.onMenu(nodeNamed(map, 'Fernhill') ?? null);
-    expect(coach.current.card?.id).toBe('2');
-    expect(coach.menuMarks()).toEqual([{ item: 'barracks', node: nodeNamed(map, 'Fernhill') }]);
-    coach.onMenu(null);
-    expect(coach.current.card?.id).toBe('2');
-    // The barracks ordered: the card goes (P2), the next server beat shows.
-    coach.onMessage(msg('building', '1', false, [1]));
-    expect(coach.current.card).toBeNull();
   });
 
   it('keeps the last card of a goal with Continue before the Seal (A1.5)', () => {
@@ -655,15 +660,15 @@ describe('coach on recorded tutorial streams', () => {
     const { coach } = coachOf('units', { g: 'Highhold' });
     coach.onMessage(msg('units', '1', false, [1], false, 0));
     expect(coach.current.card).toBeNull();
-    // I.4 begins at 77; the map is still at 75: nothing shows, the pause is the server's already.
+    // I.3 begins at 77; the map is still at 75: nothing shows, the pause is the server's already.
     coach.onRender(75);
-    coach.onMessage(msg('units', '4', true, [], false, 77));
+    coach.onMessage(msg('units', '3', true, [], false, 77));
     expect(coach.current.card).toBeNull();
     expect(coach.current.paused).toBe(true);
     coach.onRender(76);
     expect(coach.current.card).toBeNull();
     coach.onRender(77);
-    expect(coach.current.card?.id).toBe('4');
+    expect(coach.current.card?.id).toBe('3');
     expect(coach.current.card?.canContinue).toBe(true);
   });
 
@@ -671,32 +676,14 @@ describe('coach on recorded tutorial streams', () => {
     vi.useFakeTimers();
     try {
       const { coach } = coachOf('units', { g: 'Highhold' });
-      coach.onMessage(msg('units', '4', true, [], false, 77));
+      coach.onMessage(msg('units', '3', true, [], false, 77));
       expect(coach.current.card).toBeNull();
       vi.advanceTimersByTime(BEAT_FALLBACK_MS - 1);
       expect(coach.current.card).toBeNull();
       vi.advanceTimersByTime(1);
-      expect(coach.current.card?.id).toBe('4');
+      expect(coach.current.card?.id).toBe('3');
     } finally {
       vi.useRealTimers();
-    }
-  });
-
-  it('builds the factory and the road fort in two steps, like the barracks (review 6)', () => {
-    for (const [id, beat, node, item] of [
-      ['building', '5', 'Millbrook', 'factory'],
-      ['defence', '4', 'Flatford', 'fortify'],
-    ] as const) {
-      const { coach, map } = coachOf(id);
-      coach.onMessage(msg(id, beat, true, [0]));
-      expect(coach.current.card?.id).toBe(beat);
-      coach.onMenu(nodeNamed(map, node) ?? null);
-      const next = String(Number(beat) + 1);
-      expect(coach.current.card?.id).toBe(next);
-      expect(coach.menuMarks()).toEqual([{ item, node: nodeNamed(map, node) }]);
-      // The item chosen and the order given: the card goes (P2).
-      coach.onMessage(msg(id, beat, false, [1]));
-      expect(coach.current.card).toBeNull();
     }
   });
 
@@ -704,8 +691,8 @@ describe('coach on recorded tutorial streams', () => {
     const { coach, map } = coachOf('building');
     const fernhill = nodeNamed(map, 'Fernhill') ?? -1;
     const millbrook = nodeNamed(map, 'Millbrook') ?? -1;
-    // III.4 asks to recruit in Fernhill: its open menu stays.
-    coach.onMessage(msg('building', '4', true, [0]));
+    // III.3 asks to recruit in Fernhill: its open menu stays.
+    coach.onMessage(msg('building', '3', true, [0]));
     expect(coach.keepsMenu(fernhill)).toBe(true);
     // III.5 asks to open Millbrook's menu: Fernhill's closes, Millbrook's would stay.
     coach.onMessage(msg('building', '5', true, [0]));
@@ -717,19 +704,14 @@ describe('coach on recorded tutorial streams', () => {
     expect(coach.keepsMenu(fernhill)).toBe(true);
   });
 
-  it('shows no card for a beat that answers the order while the army walks (A1.3, IV.9)', () => {
-    for (const [id, beat] of [
-      ['group-orders', '3'],
-      ['attack', '9'],
-    ] as const) {
-      const { coach } = coachOf(id, { g: 'Fernhold' });
-      coach.onMessage(msg(id, beat, false, []));
-      expect(coach.current.card).toBeNull();
-      expect(coach.hudMarks()).toEqual([]);
-      // The next beat shows again.
-      coach.onMessage(msg(id, id === 'group-orders' ? '5' : '10', false, []));
-      expect(coach.current.card).not.toBeNull();
-    }
+  it('shows no card for a beat that answers the order while the army walks (A1.3)', () => {
+    const { coach } = coachOf('group-orders', { g: 'Fernhold' });
+    coach.onMessage(msg('group-orders', '3', false, []));
+    expect(coach.current.card).toBeNull();
+    expect(coach.hudMarks()).toEqual([]);
+    // The next beat shows again.
+    coach.onMessage(msg('group-orders', '5', false, []));
+    expect(coach.current.card).not.toBeNull();
   });
 
   it('keeps a failure card after Continue until the plan is given', () => {
@@ -743,9 +725,18 @@ describe('coach on recorded tutorial streams', () => {
   });
 
   it('walks a focus phase: no card, its marks, no step lozenge (review 4, P5)', () => {
-    const { coach } = coachOf('economy');
+    // No chapter has one since #1092; the client keeps the mechanism.
+    const economy = chapterOf('economy');
+    const [first, ...rest] = economy.beats;
+    const focus = {
+      id: '1W',
+      on: { continued: '1' },
+      focus: 30,
+      mark: [{ hud: 'cp' }],
+    } as unknown as Chapter['beats'][number];
+    const { coach } = coachOf({ ...economy, beats: [first, focus, ...rest] });
     coach.onMessage(msg('economy', '1', true, []));
-    expect(coach.current.card?.steps).toBe(5);
+    expect(coach.current.card?.steps).toBe(6);
     expect(coach.current.focus).toBeNull();
     const seq = coach.current.seq;
     coach.onMessage(msg('economy', '1W', false, []));
@@ -753,7 +744,7 @@ describe('coach on recorded tutorial streams', () => {
     expect(coach.current.focus).toEqual([{ hud: 'cp' }]);
     expect(coach.hudMarks()).toEqual(['cp']);
     expect(coach.current.seq).toBeGreaterThan(seq);
-    coach.onMessage(msg('economy', '2', true, [], false, 35));
+    coach.onMessage(msg('economy', '2', false, [], false, 35));
     expect(coach.current.focus).toBeNull();
     coach.onRender(35);
     expect(coach.current.card?.id).toBe('2');
@@ -762,7 +753,7 @@ describe('coach on recorded tutorial streams', () => {
   });
 
   it('counts the standing orders, a cancel taking one back', () => {
-    const allow = chapterOf('units').beats[3]?.allow ?? []; // I.5
+    const allow = chapterOf('units').beats[3]?.allow ?? []; // I.4
     expect(standingOrders(allow, [0, 0])).toBe(0);
     expect(standingOrders(allow, [1, 0])).toBe(1);
     expect(standingOrders(allow, [1, 1])).toBe(0);

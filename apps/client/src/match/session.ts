@@ -8,7 +8,7 @@ import {
 } from '../net/matchConnection.ts';
 import type { RenderFrame } from '../net/interpolate.ts';
 import { SnapshotBuffer } from '../net/snapshotBuffer.ts';
-import type { Command, EventMsg, ServerMsg, WelcomeMsg } from '../protocol.gen.ts';
+import type { Command, EventMsg, ServerMsg, TutorialMsg, WelcomeMsg } from '../protocol.gen.ts';
 import { NO_RENDER_RULES, type RenderRules } from '../render/renderRules.ts';
 import type { RenderSource } from '../render/source.ts';
 import { OrderBook } from './orderBook.ts';
@@ -44,6 +44,8 @@ export interface MatchSessionOptions {
   context: MatchContext | ((welcome: WelcomeMsg) => MatchContext);
   /** Sees every server message after the session has handled it (`welcome`, `paused`, `match_end`). */
   onServerMessage?: (msg: ServerMsg) => void;
+  /** How long the picture runs on when a chapter stops at a card, ticks (`Beat.still`); null: to its end. */
+  still?: (msg: TutorialMsg) => number | null;
   /** Connection status changes. */
   onStatus?: (status: ConnectionStatus) => void;
   /** Socket factory, page location, backoff, clocks: see `MatchConnectionOptions`. */
@@ -66,6 +68,7 @@ export class MatchSession implements RenderSource {
   #audio: MatchAudio | null = null;
   readonly #now: (() => number) | undefined;
   readonly #onServerMessage: ((msg: ServerMsg) => void) | undefined;
+  readonly #still: ((msg: TutorialMsg) => number | null) | undefined;
   readonly #connection: MatchConnection;
   #events: readonly EventMsg[] = [];
   /** When the previous snapshot arrived (ms); `null` after a reset or before the first one. */
@@ -75,6 +78,7 @@ export class MatchSession implements RenderSource {
   constructor(opts: MatchSessionOptions) {
     this.#now = opts.now;
     this.#onServerMessage = opts.onServerMessage;
+    this.#still = opts.still;
     this.buffer = new SnapshotBuffer({ tickMs: 1000 / this.tickHz, now: opts.now });
     const context = opts.context;
     if (typeof context === 'function') {
@@ -220,7 +224,7 @@ export class MatchSession implements RenderSource {
       case 'tutorial':
         // A chapter waiting at a card holds the match still: the map plays out to the newest
         // snapshot, so the card is seen over the frame of its tick (#1047, P1).
-        this.buffer.held = msg.paused;
+        this.buffer.hold(msg.paused, this.#still?.(msg) ?? null);
         break;
       case 'match_end':
         this.orders.undo.clear();

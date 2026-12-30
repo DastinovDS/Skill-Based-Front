@@ -20,6 +20,9 @@ runner (``gow_server.matches.MatchRunner``) with what the player receives anyway
   later (the map draws a capture or a round first, P1); a focus beat (``focus``, P5) runs at
   least that many ticks, and a beat whose trigger fires meanwhile begins when it is over. An
   armed beat holds back the goal, so its card shows before the result (A1.5).
+- **Ends** (#1092). The text of a beat without a pause may end before the next beat (``until``,
+  ``lasts``): the beat stays the current one, with its locks, and the client drops its card
+  (``ended``).
 - **Locks.** ``admit`` matches a command of the player against the ``allow`` of the current
   beat on the state when it is sent (the node a group stands in): a command no entry allows, or
   one past its ``max``, is refused (the runner answers ``INVALID_ARGUMENT`` and the simulation
@@ -281,6 +284,8 @@ class TutorialDirector:
         """The failure beat shown now, over the main beat (``_index`` stays)."""
         self._began = 0
         """The tick the beat shown now began (``TutorialMsg.tick``)."""
+        self._ended = False
+        """The text of the beat shown now had its own end (``until``, ``lasts``)."""
         self._armed: list[tuple[int, int]] = []
         """The beats whose triggers fired, in order, with the tick each begins: ``(index,
         tick)``."""
@@ -330,6 +335,7 @@ class TutorialDirector:
         return TutorialMsg(
             chapter=self.chapter.id,
             beat=None if beat is None else beat.id,
+            ended=self._ended,
             paused=self.paused,
             used=tuple(self._used),
             done=self.done,
@@ -407,12 +413,22 @@ class TutorialDirector:
                 self._enter(beat, fail=True)
         if not self.paused:
             self._advance()
+        self._end_text(now)
         self._count_goal_events(now)
-        if not self.done and not self._armed and self._goal_holds(now):
+        # The last stop is read first (I.8): the chapter ends after its click.
+        if not (self.done or self._armed or self.paused) and self._goal_holds(now):
             self.done = True
         if not self.done and self._clock_end is not None and tick >= self._clock_end:
             self.done = True
             self.by_clock = True
+
+    def _end_text(self, now: _Tick) -> None:
+        """The own end of the text shown now, if its beat has one."""
+        beat = self.beat
+        if beat is None or self._ended:
+            return
+        over = beat.lasts is not None and self.tick >= self._began + beat.lasts
+        self._ended = over or (beat.until is not None and self._fires(beat.until, now))
 
     def continue_(self) -> bool:
         """Continue on the card (the client's ``resume``); ``False``: the beat does not wait
@@ -478,6 +494,7 @@ class TutorialDirector:
             self._fail = beat
         self._entered.add(beat.id)
         self._began = self.tick
+        self._ended = False
         if not fail:
             self._focus_end = None if beat.focus is None else self.tick + beat.focus
         if beat.allow is not None:
@@ -585,6 +602,11 @@ class TutorialDirector:
             return any(
                 i.owner != me and i.kind is IntentKind.PLANNED_MOVE and i.target == target
                 for i in view.intents
+            )
+        if fact.left is not None:
+            at = ids[fact.left]
+            return not any(
+                isinstance(g.location, AtNode) and g.location.node == at for g in view.groups
             )
         return False
 

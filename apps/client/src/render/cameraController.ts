@@ -157,6 +157,11 @@ export class CameraController {
     this.apply();
   }
 
+  /** The camera shows the whole map by itself: the player has not moved it. */
+  get isFitted(): boolean {
+    return this.fitted;
+  }
+
   /** True while the camera is still moving by itself. */
   get easing(): boolean {
     return this.glide !== null || this.zoom !== null;
@@ -204,13 +209,16 @@ export class CameraController {
     this.goTo(centerOn(this.camera, point, this.insets, this.limits));
   }
 
-  /** The part of the viewport the HUD covers; "fit map" keeps the map out of it. */
-  setInsets(insets: Insets): void {
+  /**
+   * The part of the viewport the HUD covers; "fit map" keeps the map out of it. `glide`: the camera
+   * moves there in sight (a tutorial card asks for room, #1092).
+   */
+  setInsets(insets: Insets, glide = false): void {
     this.insets = insets;
     this.limits = cameraLimits(this.worldSize, this.viewport, FIT_PADDING, insets);
-    if (this.fitted) {
-      this.fitNow();
-    }
+    if (!this.fitted) return;
+    if (glide) this.fit();
+    else this.fitNow();
   }
 
   resize(viewport: Size): void {

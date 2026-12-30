@@ -10,7 +10,7 @@ import {
   compassGlow,
   compassTurn,
   focusDim,
-  turnFlash,
+  areaFlash,
   type CoachMarks,
 } from './coachMarks.ts';
 import { compassGlowSpec, compassPointsSpec, compassRingSpec } from './compassShapes.ts';
@@ -45,6 +45,8 @@ export interface CoachGeometry {
   cell(node: number): readonly Point[] | null;
   /** Where the charges moving on the road between `a` and `b` (either way) are drawn this frame. */
   charges(a: number, b: number): readonly Point[];
+  /** The bonus counter over the target of a planned order. */
+  bonusBox?(): Box | null;
   /** The line-ups of the fights drawn now, world units: a terrain's label keeps off them (P7). */
   fights(): readonly Box[];
 }
@@ -77,12 +79,12 @@ function edgeKey(a: Point, b: Point): string {
  * "Compass"), in the effects layer: a place, the own group standing in one, the laurel of a city's points (a
  * double ring whose four points turn once), a road of a first-match hint (two rails and a
  * chevron). Review 4 (#1047) adds the element a card names, lit itself rather than ringed (P3: the
- * figure of a place's room, the warehouse row, the count under a group), the terrain areas of
- * the marks in turn with their labels (P4), and the focus phase (P5): the map dimmed but for the
+ * figure of a place's room, the warehouse row, the count under a group), the areas of the terrains it
+ * speaks of with their labels (P4), and the focus phase (P5): the map dimmed but for the
  * places and rows that make and carry charges. Review 5 (#1053): a chapter's road lights the
- * charges moving on it, each one, rather than the road (P8: the map draws its own arrows there),
- * the terrains go a page at a time (P9), and a card that names a warehouse row dims the map round
- * it as a focus phase does. The Compass parts are baked sprites,
+ * charges moving on it, each one, rather than the road (P8), and a card that names a warehouse row
+ * dims the map round it as a focus phase does. #1092: the way of an order is ruled like the road of
+ * a hint; the warning of a place and the bonus counter are lit like the other elements. The Compass parts are baked sprites,
  * one texture per radius (`AGENTS.md` 7.2); the rest is redrawn only when its shape changes. The
  * motion stops by itself and "less motion" holds it still.
  */
@@ -91,9 +93,9 @@ export class CoachMarkView {
   private readonly roads = new Graphics({ label: 'coach-roads' });
   /** The charges moving on the marked roads (P8): a glow and an ivory ring round each. */
   private readonly chargeRings = new Graphics({ label: 'coach-charges' });
-  private readonly turnRoot = new Container({ label: 'coach-turns' });
-  /** The flash of a terrain's area (P4): a wash and the outline of the area. */
-  private readonly areaWash = new Graphics({ label: 'coach-area-wash' });
+  private readonly areaLabels = new Container({ label: 'coach-area-labels' });
+  /** The areas of the terrains (P4): a wash for each, which flashes, and one outline. */
+  private readonly areaWashes = new Container({ label: 'coach-area-washes' });
   private readonly areaLine = new Graphics({ label: 'coach-area-line' });
   /** The elements a card names (P3): their glow, then their rims. */
   private readonly elementGlow = new Graphics({ label: 'coach-element-glow' });
@@ -103,17 +105,17 @@ export class CoachMarkView {
   private readonly focusHoles = new Graphics({ label: 'coach-focus-holes' });
   private readonly focusRims = new Graphics({ label: 'coach-focus-rims' });
   /**
-   * The Compasses lie under the signs of the places: a ring goes round a city through the place of
-   * its figure and of its name, and both stay whole over it (#1107).
+   * The Compasses lie under the names, the pieces and the signs of the places: a ring goes round a
+   * city through the place of its figure and of its name, and both stay whole over it (#1107, #1092).
    */
   private readonly compassRoot = new Container({ label: 'coach-compasses' });
   private readonly compasses: Compass[] = [];
-  private readonly turnLabels: Text[] = [];
+  private readonly labels: Text[] = [];
   private readonly labelStyle: TextStyle;
   private marks: CoachMarks | null = null;
   private cameraScale = 1;
   private roadKey = '';
-  private turnKey = '';
+  private labelKey = '';
   private areaKey = '';
   private elementKey = '';
   private focusKey = '';
@@ -137,20 +139,20 @@ export class CoachMarkView {
       this.focusHoles,
       this.focusShade,
       this.focusRims,
-      this.areaWash,
+      this.areaWashes,
       this.areaLine,
-      this.turnRoot,
+      this.areaLabels,
       this.roads,
       this.chargeRings,
       this.elementGlow,
       this.elementInk,
     );
-    layers.layer.intents.addChild(this.compassRoot);
+    layers.layer.groups.addChildAt(this.compassRoot, 0);
     layers.layer.effects.addChild(this.root);
   }
 
   setLabelResolution(resolution: number): void {
-    for (const label of this.turnLabels) label.resolution = resolution;
+    for (const label of this.labels) label.resolution = resolution;
   }
 
   /** The camera scale: the laurel a mark goes round keeps a least size on the screen. */
@@ -167,7 +169,7 @@ export class CoachMarkView {
       // Another card: every part is drawn again, even one that is now empty.
       this.marks = marks;
       this.roadKey = STALE;
-      this.turnKey = STALE;
+      this.labelKey = STALE;
       this.areaKey = STALE;
       this.elementKey = STALE;
       this.focusKey = STALE;
@@ -231,7 +233,7 @@ export class CoachMarkView {
     if (!marks.focus) this.drawRoads(marks, age, reduced);
     const charges = marks.charges.flatMap(([a, b]) => map.charges(a, b));
     this.drawCharges(charges, glow);
-    this.drawTurns(marks, map, nowMs, reduced);
+    this.drawAreas(marks, map, age, reduced);
     this.drawElements(marks, map, glow);
     this.drawFocus(marks, map, charges, age, reduced);
   }
@@ -240,7 +242,7 @@ export class CoachMarkView {
     this.root.destroy({ children: true });
     this.compassRoot.destroy({ children: true });
     this.compasses.length = 0;
-    this.turnLabels.length = 0;
+    this.labels.length = 0;
   }
 
   private compass(index: number): Compass {
@@ -330,73 +332,62 @@ export class CoachMarkView {
   }
 
   /**
-   * The marks in turn (I.7, P4, P9): the terrains up to the card's page keep their labels; the area
-   * of the terrain on the page now flashes twice when the page shows, then stays outlined until
-   * the player turns the page. No ring on the places.
+   * The terrains a card speaks of (I.7, P4): the area of each is outlined and its places are named;
+   * the areas flash one after another once, in the order of the text.
    */
-  private drawTurns(marks: CoachMarks, map: CoachGeometry, nowMs: number, reduced: boolean): void {
-    const turns = marks.turns ?? [];
+  private drawAreas(marks: CoachMarks, map: CoachGeometry, age: number, reduced: boolean): void {
+    const areas = marks.areas ?? [];
     const fights = map.fights();
     const key = [
-      ...turns.map((t) => `${t.label}:${t.nodes.join('.')}`),
+      ...areas.map((t) => `${t.label}:${t.nodes.join('.')}`),
       ...fights.map((a) => `${halfUnit(a.x)},${halfUnit(a.y)},${halfUnit(a.w)}`),
     ].join('|');
-    if (key !== this.turnKey) {
-      this.turnKey = key;
-      turns.forEach((turn, i) => {
-        const label = this.turnLabel(i);
-        label.text = turn.label.toUpperCase();
-        // Over the first of its places whose spot is clear of the line-up of a fight (P7).
-        const spots = turn.nodes.flatMap((id) => {
-          const node = this.map.nodes[id];
-          if (node === undefined) return [];
-          // Over the place's ring, or over its Compass when the card marks the place too.
-          const compass = marks.focus ? undefined : marks.nodes.find((n) => n.id === id);
-          const lift =
-            compass === undefined
-              ? 12
-              : COMPASS.gap +
-                COMPASS.step +
-                COMPASS.point.length +
-                (compass.ring ? COMPASS.wide : 0) +
-                10;
-          return [{ x: node.x, y: node.y - ringRadius(this.radiusOf(id)) - lift }];
-        });
-        // The label hangs over its anchor (anchor at its foot): its box, with a little room.
+    if (key !== this.labelKey) {
+      this.labelKey = key;
+      const named = areas.flatMap((area) => area.nodes.map((id) => ({ id, label: area.label })));
+      let used = 0;
+      for (const { id, label: text } of named) {
+        const node = this.map.nodes[id];
+        if (node === undefined) continue;
+        const label = this.label(used);
+        label.text = text.toUpperCase();
+        // Over the ring of the place, or over its Compass when the card marks it too.
+        const compass = marks.nodes.find((n) => n.id === id);
+        const lift =
+          compass === undefined
+            ? 12
+            : COMPASS.gap +
+              COMPASS.step +
+              COMPASS.point.length +
+              (compass.ring ? COMPASS.wide : 0) +
+              10;
+        const at = { x: node.x, y: node.y - ringRadius(this.radiusOf(id)) - lift };
+        // The label hangs over its anchor (anchor at its foot): none in the line-up of a fight (P7).
         const half = label.width / 2 + 4;
         const high = label.height + 4;
-        const clear = (p: Point): boolean =>
-          !fights.some(
-            (a) =>
-              p.x + half > a.x && p.x - half < a.x + a.w && p.y + 4 > a.y && p.y - high < a.y + a.h,
-          );
-        const at = spots.find(clear) ?? spots[0];
-        if (at !== undefined) label.position.set(at.x, at.y);
-      });
-      for (let i = turns.length; i < this.turnLabels.length; i++) {
-        const label = this.turnLabels[i];
-        if (label !== undefined) label.visible = false;
+        label.visible = !fights.some(
+          (a) =>
+            at.x + half > a.x &&
+            at.x - half < a.x + a.w &&
+            at.y + 4 > a.y &&
+            at.y - high < a.y + a.h,
+        );
+        label.position.set(at.x, at.y);
+        used++;
       }
+      for (const label of this.labels.slice(used)) label.visible = false;
     }
-    const page = Math.min(marks.turn, turns.length - 1);
-    turns.forEach((_turn, i) => {
-      const label = this.turnLabels[i];
-      if (label !== undefined) label.visible = i <= page;
-    });
-    // The area of the terrain on the page now: it flashes, then rests outlined.
-    const now = turns[page] ?? null;
-    const areaKey = now === null ? '' : `${String(page)}:${now.nodes.join('.')}`;
+    const areaKey = areas.map((area) => area.nodes.join('.')).join('|');
     if (areaKey !== this.areaKey) {
       this.areaKey = areaKey;
-      this.areaWash.clear();
+      for (const old of this.areaWashes.removeChildren()) old.destroy();
       this.areaLine.clear();
-      if (now !== null) this.drawArea(now.nodes, map);
+      for (const area of areas) this.drawArea(area.nodes, map);
     }
-    if (now !== null) {
-      const flash = turnFlash(nowMs - marks.turnSince, reduced);
-      this.areaWash.alpha = 0.1 + 0.2 * flash;
-      this.areaLine.alpha = 0.75 + 0.25 * flash;
-    }
+    this.areaWashes.children.forEach((wash, i) => {
+      wash.alpha = 0.3 * areaFlash(age, i, reduced);
+    });
+    this.areaLine.alpha = 0.75;
   }
 
   /**
@@ -415,7 +406,8 @@ export class CoachMarkView {
         shared.set(k, (shared.get(k) ?? 0) + 1);
       });
     }
-    for (const cell of cells) this.areaWash.poly(cell.flatMap((p) => [p.x, p.y])).fill(INK);
+    const wash = this.areaWashes.addChild(new Graphics());
+    for (const cell of cells) wash.poly(cell.flatMap((p) => [p.x, p.y])).fill(INK);
     for (const [width, color] of [
       [4.2, CASING],
       [1.6, INK],
@@ -442,6 +434,8 @@ export class CoachMarkView {
       const boxes = [
         ...marks.capacities.map((id) => map.figureBox(id)),
         ...marks.counts.map((id) => map.countBox(id)),
+        ...(marks.warnings ?? []).map((id) => this.warningBox(id, map)),
+        marks.bonus === true ? (map.bonusBox?.() ?? null) : null,
       ];
       capsules.push(...this.rowBoxes(marks, map));
       for (const box of boxes) {
@@ -484,7 +478,7 @@ export class CoachMarkView {
   /**
    * A focus phase (P5): the map goes dark but for the places and warehouse rows it lights and the
    * charges moving on its roads (P8), each lit place with a faint ivory rim. A card that names a
-   * warehouse row (II.3) dims the map the same way round the row alone. It fades in.
+   * warehouse row (II.3) dims the map the same way round the row and its place. It fades in.
    */
   private drawFocus(
     marks: CoachMarks,
@@ -528,18 +522,32 @@ export class CoachMarkView {
         }
         for (const at of charges) holes.circle(at.x, at.y, COMPASS.charge.hole).fill(0xffffff);
       } else {
-        // The row alone, a little wider than its capsule (the rim of `drawElements` lies on it).
+        // The row, a little wider than its capsule (the rim of `drawElements` lies on it).
         const grow = COMPASS.element.glow;
         for (const c of rows) {
           holes
             .roundRect(c.x - grow, c.y - grow, c.w + 2 * grow, c.h + 2 * grow, c.h / 2 + grow)
             .fill(0xffffff);
         }
+        // The units above the row take the charges: their place stays lit too.
+        for (const id of marks.warehouses) {
+          const node = this.map.nodes[id];
+          if (node !== undefined)
+            holes.circle(node.x, node.y, this.radiusOf(id) + pad / 2).fill(0xffffff);
+        }
       }
     }
     const dim = focusDim(age, reduced);
     this.focusShade.alpha = dim;
     this.focusRims.alpha = dim / COMPASS.focus.dim;
+  }
+
+  /** The first charge of the warehouse row of `id`, where the warning of an empty one stands. */
+  private warningBox(id: number, map: CoachGeometry): Box | null {
+    const row = map.warehouseRow(id);
+    if (row === null) return null;
+    const reach = row.half * (1 + STORE.casing / STORE.least);
+    return { x: row.x0 - reach, y: row.y - reach, w: 2 * reach, h: 2 * reach };
   }
 
   /** The capsules of the warehouse rows the card names (P3), world units. */
@@ -560,16 +568,16 @@ export class CoachMarkView {
     return out;
   }
 
-  private turnLabel(index: number): Text {
-    const existing = this.turnLabels[index];
+  private label(index: number): Text {
+    const existing = this.labels[index];
     if (existing !== undefined) {
       existing.visible = true;
       return existing;
     }
-    const label = this.turnRoot.addChild(
+    const label = this.areaLabels.addChild(
       new Text({ text: '', style: this.labelStyle, anchor: { x: 0.5, y: 1 } }),
     );
-    this.turnLabels.push(label);
+    this.labels.push(label);
     return label;
   }
 }

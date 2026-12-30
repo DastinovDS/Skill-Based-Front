@@ -22,7 +22,7 @@
   import { OrderController } from '../match/orderController.ts';
   import type { Command, ReachNode, ReachSplit } from '../protocol.gen.ts';
   import { BUNDLED_MAPS, DEFAULT_MAP, backgroundUrl, bundledGeo } from '../map/bundledMaps.ts';
-  import type { Anchor, ScreenBox, SignHit } from '../render/anchors.ts';
+  import { anchorsOf, type AnchorSource } from '../render/anchors.ts';
   import { NO_INSETS, type Insets } from '../render/camera.ts';
   import GameCanvas from '../render/GameCanvas.svelte';
   import { otherPlayer, type ColourIds } from '../render/style.ts';
@@ -147,18 +147,13 @@
   // The part of the GameCanvas instance the HUD uses (spelled out: typescript-eslint cannot see
   // the types of .svelte imports).
   let canvas:
-    | {
+    | (AnchorSource & {
         fitMap: () => void;
         setInsets: (insets: Insets) => void;
         focusNode: (node: number) => void;
-        nodeAnchor: (node: number) => Anchor | null;
-        groupAnchor: (group: string) => Anchor | null;
-        fightBoxes: () => ScreenBox[];
-        signBoxes: () => ScreenBox[];
-        capitalBand: () => ScreenBox[];
-        signAt: (x: number, y: number) => SignHit | null;
-      }
+      })
     | undefined = $state.raw();
+  const anchors = anchorsOf(() => canvas);
 
   // Screen margins the HUD covers: "fit map" keeps the map out of them.
   let insets: Insets = $state.raw(NO_INSETS);
@@ -529,25 +524,10 @@
     oninsets={(next: Insets) => {
       insets = next;
     }}
-    anchors={{
-      node: (id: number) => canvas?.nodeAnchor(id) ?? null,
-      group: (id: string) => canvas?.groupAnchor(id) ?? null,
-      signs: () => canvas?.signBoxes() ?? [],
-      capital: () => canvas?.capitalBand() ?? [],
-      signAt: (x: number, y: number) => canvas?.signAt(x, y) ?? null,
-    }}
+    {anchors}
   />
   {#if hintCoach !== null}
-    <HintCard
-      coach={hintCoach}
-      {map}
-      anchors={{
-        node: (id: number) => canvas?.nodeAnchor(id) ?? null,
-        group: (id: string) => canvas?.groupAnchor(id) ?? null,
-        fights: () => canvas?.fightBoxes() ?? [],
-        signs: () => canvas?.signBoxes() ?? [],
-      }}
-    />
+    <HintCard coach={hintCoach} {map} {anchors} />
   {/if}
   {#if status !== null}
     <MatchStatus view={status} lifted={rendererFailed} onaction={() => undefined} />
