@@ -13,8 +13,8 @@ export const WINDOWS = [
   { width: 1920, height: 1080 },
 ] as const;
 
-/** The map takes the new size of the window and the card its new place, ms. */
-const RESIZED_MS = 500;
+/** A card that has found its place is watched for so long, ms (and for three frames at least). */
+const WATCH_MS = 300;
 
 /** Every step of a chapter is looked at, also after one that failed. */
 const soft = expect.configure({ soft: true });
@@ -181,10 +181,22 @@ export class ChapterPlay {
     return box !== null && box.x >= 0;
   }
 
-  /** The place of the card on the page, whole px. */
-  async spot(): Promise<string> {
-    const box = await this.page.locator('.coach .plate.placed').boundingBox();
-    return box === null ? 'none' : [box.x, box.y, box.width].map(Math.round).join(',');
+  /**
+   * The places the card on screen takes while it is watched, whole px, every frame. The watch ends
+   * early when another card (or none) takes its place: that is not a move.
+   */
+  private async places(): Promise<string[]> {
+    return this.page.locator('.coach .plate.placed').evaluate(async (card, ms) => {
+      const seen = new Set<string>();
+      const from = performance.now();
+      for (let frame = 0; frame < 3 || performance.now() - from < ms; frame++) {
+        if (!card.isConnected) break;
+        const { x, y, width } = card.getBoundingClientRect();
+        seen.add([x, y, width].map(Math.round).join(','));
+        await new Promise(requestAnimationFrame);
+      }
+      return [...seen];
+    }, WATCH_MS);
   }
 
   /** The card covers nothing it must not, and it has come to rest. A miss is noted, the chapter goes on. */
@@ -194,9 +206,24 @@ export class ChapterPlay {
       .toEqual([]);
     // A card that has just found its place keeps it.
     await expect.poll(() => this.placed()).toBe(true);
-    const spot = await this.spot();
-    await this.page.waitForTimeout(300);
-    soft(await this.spot(), `${where}: the card moves about`).toBe(spot);
+    soft(await this.places(), `${where}: the card moves about`).toHaveLength(1);
+  }
+
+  /**
+   * Another size of the window, and the card placed for it. On a slow machine the card of the old
+   * size stays on screen until the next frame: the page hides it in the first frame that sees the
+   * new size, so two frames later a placed card is one placed anew.
+   */
+  private async resize(size: { width: number; height: number }): Promise<void> {
+    await this.page.setViewportSize(size);
+    await this.page.waitForFunction(
+      ({ width, height }) => innerWidth === width && innerHeight === height,
+      size,
+    );
+    await this.page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    await expect(this.page.locator('.coach .plate.placed')).toBeVisible();
   }
 
   /** The same at every other size of the window, then back at the first one. */
@@ -205,12 +232,10 @@ export class ChapterPlay {
     const before = this.page.viewportSize();
     for (const size of WINDOWS) {
       if (size.width === before?.width) continue;
-      await this.page.setViewportSize(size);
-      await this.page.waitForTimeout(RESIZED_MS);
+      await this.resize(size);
       await this.clear(`${beat} at ${String(size.width)}x${String(size.height)}`);
     }
-    if (before !== null) await this.page.setViewportSize(before);
-    await this.page.waitForTimeout(RESIZED_MS);
+    if (before !== null) await this.resize(before);
     await this.clear(beat);
   }
 }
