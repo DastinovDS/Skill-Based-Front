@@ -29,10 +29,16 @@ export interface MapAnchors {
    * Absent: none known.
    */
   fights?(): readonly ScreenBox[];
+  /**
+   * The signs and the names of all places drawn now: a card's leader never crosses one (#1133).
+   * Absent: none known.
+   */
+  signs?(): readonly ScreenBox[];
 }
 
 export const NO_ANCHORS: MapAnchors = {
   node: () => null,
   group: () => null,
   fights: () => [],
+  signs: () => [],
 };

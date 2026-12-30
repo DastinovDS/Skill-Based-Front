@@ -29,15 +29,15 @@
       aria-label={t('tutorial.mouse')}
     ></span>{:else}<svg
       class="warn"
-      width="15"
+      width="14"
       height="14"
-      viewBox="0 0 15 14"
+      viewBox="0 0 14 14"
       role="img"
       aria-label={t('tutorial.warnSign')}
-      ><path class="warn-body" d="M7.5 1.2 14 12.8H1Z" /><path
+      ><path class="warn-body" d="M7 1 13 7 7 13 1 7Z" /><path
         class="warn-bang"
-        d="M7.5 5v3.6"
-      /><circle class="warn-dot" cx="7.5" cy="10.6" r="1" /></svg
+        d="M6.2 3.6h1.6v4.2H6.2ZM6.2 8.8h1.6v1.6H6.2Z"
+      /></svg
     >{/if}
 {/each}
 
@@ -122,20 +122,14 @@
     margin: 0 1px;
   }
 
+  /* The first empty charge of a store that waits (ui-style 93): a dark lozenge, amber rim and bang. */
   .warn-body {
-    fill: var(--warn);
-    stroke: var(--plate);
-    stroke-width: 1.2;
-    stroke-linejoin: round;
+    fill: var(--plate);
+    stroke: var(--warn);
+    stroke-width: 1.5;
   }
 
   .warn-bang {
-    stroke: var(--plate);
-    stroke-width: 1.7;
-    stroke-linecap: round;
-  }
-
-  .warn-dot {
-    fill: var(--plate);
+    fill: var(--warn);
   }
 </style>

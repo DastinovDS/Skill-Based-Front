@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { covers, leaderLine, placeCard, type Rect } from './leader.ts';
+import { covers, crossings, leaderLine, placeCard, type Rect } from './leader.ts';
 
 // The hint card stands near its target and off every place, mark and HUD piece (the walkthrough's
 // placement, docs/design/tutorial.md section 8).
@@ -40,5 +40,35 @@ describe('the Leader card', () => {
     const at = placeCard(target, size, area, [[584, 344, 696, 456]], [fight]);
     expect(covers(at, size, [fight])).toBe(false);
     expect(covers({ x: 320, y: 250 }, size, [fight])).toBe(true);
+  });
+});
+
+// The leader keeps off the signs and names of the places (#1133).
+describe('the leader and the signs', () => {
+  const area: Rect = [0, 60, 1280, 800];
+  const size = { w: 340, h: 200 };
+  const target = { kind: 'circle' as const, x: 300, y: 400, r: 40 };
+
+  it('counts the signs the leader runs through', () => {
+    const at = { x: 900, y: 600 };
+    const { from, to } = leaderLine(target, at, size);
+    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+    const on: Rect = [mid.x - 5, mid.y - 5, mid.x + 5, mid.y + 5];
+    expect(crossings(target, at, size, [on, [0, 0, 10, 10]])).toBe(1);
+  });
+
+  it('places the card so that the leader crosses no sign', () => {
+    // The target's surroundings are taken: the card stands further off, and its leader is long.
+    const blocked: Rect[] = [[180, 280, 520, 520]];
+    const plain = placeCard(target, size, area, blocked);
+    // A name in the middle of the way to that spot.
+    const { from, to } = leaderLine(target, plain, size);
+    const [x, y] = [(from.x + to.x) / 2, (from.y + to.y) / 2];
+    const name: Rect = [x - 20, y - 8, x + 20, y + 8];
+    expect(crossings(target, plain, size, [name])).toBe(1);
+    const at = placeCard(target, size, area, [...blocked, name], [], [name]);
+    expect(crossings(target, at, size, [name])).toBe(0);
+    expect(at.x).toBeGreaterThanOrEqual(0);
+    expect(at.y + size.h).toBeLessThanOrEqual(800);
   });
 });

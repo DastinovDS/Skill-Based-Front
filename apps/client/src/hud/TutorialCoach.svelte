@@ -10,6 +10,7 @@
   import type { TutorialCoach } from '../tutorial/coach.svelte.ts';
   import {
     covers,
+    crossings,
     leaderLine,
     placeCard,
     targetRect,
@@ -177,6 +178,7 @@
 
   let placedFor = '';
   let placedFights = '';
+  let placedSigns = '';
   let lastTarget: Target | null = null;
 
   function moved(a: Target | null, b: Target | null): boolean {
@@ -215,21 +217,27 @@
     // (Once per change of the line-ups: a card with no free spot is not placed again every frame.)
     const fights = anchors.fights?.() ?? [];
     const fightKey = fights.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
+    // Nor does its leader cross a sign or a name (#1133): the names and figures come in after the
+    // first frames, and the camera moves them.
+    const signs = anchors.signs?.() ?? [];
+    const signKey = signs.map((b) => b.map((v) => Math.round(v / 8)).join(',')).join('|');
     if (
       key !== placedFor ||
       moved(target, lastTarget) ||
       place === null ||
-      (fightKey !== placedFights && covers(place, size, fights))
+      (fightKey !== placedFights && covers(place, size, fights)) ||
+      (signKey !== placedSigns && target !== null && crossings(target, place, size, signs) > 0)
     ) {
       placedFor = key;
       placedFights = fightKey;
+      placedSigns = signKey;
       lastTarget = target;
       const top = document.querySelector('.hud .bar')?.getBoundingClientRect().bottom ?? 56;
       const area: Rect = [0, top + 8, window.innerWidth, window.innerHeight];
       place =
         target === null
           ? { x: window.innerWidth - size.w - 24, y: top + 24 }
-          : placeCard(target, size, area, obstacles(target), fights);
+          : placeCard(target, size, area, [...obstacles(target), ...signs], fights, signs);
     }
     leader = target === null ? null : leaderLine(target, place, size);
   }

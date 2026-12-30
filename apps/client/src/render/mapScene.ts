@@ -340,6 +340,16 @@ export class MapScene {
     });
   }
 
+  /** The signs and names of all places on the page (CSS px). */
+  signBoxes(): ScreenBox[] {
+    return this.map.nodes.flatMap((node) => {
+      const { x, y } = this.anchorAt(node, 0);
+      return this.cities
+        .signBoxes(node.id)
+        .map((b) => [x + b.x0, y + b.y0, x + b.x1, y + b.y1] as const);
+    });
+  }
+
   private anchorAt(world: Point, radius: number): Anchor {
     const box = this.app.canvas.getBoundingClientRect();
     const { position, scale } = this.layers.world;

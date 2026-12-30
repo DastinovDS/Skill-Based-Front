@@ -614,7 +614,7 @@ export const en = {
   'tutorial.card.continue': 'Continue',
   'tutorial.card.next': 'Next',
   'tutorial.card.of': '{n} of {total}',
-  'tutorial.warnSign': 'the amber sign: a triangle with an exclamation mark',
+  'tutorial.warnSign': 'an amber exclamation mark in an empty diamond',
   'tutorial.locked': 'Not yet',
   'tutorial.exit.title': 'Leave the chapter?',
   'tutorial.exit.body': 'You can come back at any time, but the chapter will start over.',
