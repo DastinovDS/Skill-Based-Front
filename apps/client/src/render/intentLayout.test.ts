@@ -4,7 +4,6 @@ import {
   ribbonShape,
   barracksAt,
   dashAlong,
-  delayLeft,
   delayProgress,
   CP_REJECT,
   ghostLook,
@@ -366,12 +365,6 @@ describe('delay', () => {
     expect(delayProgress(100, 140, 30)).toBe(1);
     expect(delayProgress(100, 90, 30)).toBe(0);
     expect(delayProgress(100, 100, 0)).toBe(1);
-  });
-
-  it('counts the ticks left down to zero', () => {
-    expect(delayLeft(100, 100, 30)).toBe(30);
-    expect(delayLeft(100, 112.6, 30)).toBe(18);
-    expect(delayLeft(100, 200, 30)).toBe(0);
   });
 });
 

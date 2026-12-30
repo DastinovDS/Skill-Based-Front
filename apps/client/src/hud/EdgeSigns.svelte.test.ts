@@ -19,6 +19,7 @@ const rect = (x: number, y: number, width: number, height: number): DOMRect =>
 describe('EdgeSigns', () => {
   let mounted: Record<string, unknown> | undefined;
   let threats: CityThreats;
+  let band: [number, number, number, number][];
   let shown: number[];
   /** The camera, world units, and its screen on the page. */
   let eye: { x: number; y: number };
@@ -35,6 +36,7 @@ describe('EdgeSigns', () => {
     });
     threats = new CityThreats(0, map, 10);
     shown = [];
+    band = [];
     eye = { x: 700, y: 500 };
     reads = 0;
     mounted = mount(EdgeSigns, {
@@ -54,6 +56,7 @@ describe('EdgeSigns', () => {
               : { x: at.x - eye.x + 640, y: at.y - eye.y + 425, r: 20 };
           },
           group: () => null,
+          capital: () => band,
         },
       },
     });
@@ -102,6 +105,20 @@ describe('EdgeSigns', () => {
     eye = { x: 700, y: 500 };
     vi.advanceTimersByTime(100);
     expect(says()).toEqual(['Cordon: the enemy is coming']);
+  });
+
+  it('keeps off the band of the own capital in danger (#1089)', () => {
+    play(reel.first, 2461);
+    const places = (): number[][] =>
+      [...document.querySelectorAll<HTMLElement>('.edge-sign')].map((b) =>
+        (b.style.transform.match(/-?[\d.]+(?=px)/g) ?? []).map(Number),
+      );
+    const [[x = 0, y = 0] = []] = places();
+    band = [[x - 20, y - 60, x + 20, y + 60]];
+    vi.advanceTimersByTime(1000);
+    expect(places().length).toBeGreaterThan(1);
+    for (const [px = 0, py = 0] of places())
+      expect(Math.abs(px - x) < 40 && Math.abs(py - y) < 80).toBe(false);
   });
 
   it('keeps off a strip of the alerts that comes', () => {

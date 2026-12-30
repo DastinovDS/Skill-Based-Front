@@ -7,6 +7,7 @@
 import { Container } from 'pixi.js';
 import type { PlayerId } from '../protocol.gen.ts';
 import type { BakedSprite, BakeSpec, SpriteCache } from './bake.ts';
+import type { Point } from './camera.ts';
 import { fallenSpec } from './bakedShapes.ts';
 import { fallenAlpha, layApart } from './fallenLayout.ts';
 import type { LinePlaces } from './linePlace.ts';
@@ -52,6 +53,12 @@ export class FallenView {
       const sprite = this.pool[i];
       if (sprite !== undefined) sprite.visible = false;
     }
+  }
+
+  /** Where the fallen lie in the frame drawn last, world units: a sign beside them keeps clear. */
+  spots(): Point[] {
+    const z = this.places.zoom;
+    return this.pool.slice(0, this.used).map(({ x, y }) => ({ x: x / z, y: y / z }));
   }
 
   private draw(s: Story, alpha: number): void {

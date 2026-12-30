@@ -124,6 +124,7 @@
         groupAnchor: (group: string) => Anchor | null;
         fightBoxes: () => ScreenBox[];
         signBoxes: () => ScreenBox[];
+        capitalBand: () => ScreenBox[];
       }
     | undefined = $state.raw();
   let insets: Insets = $state.raw(NO_INSETS);
@@ -481,6 +482,7 @@
         node: (id: number) => canvas?.nodeAnchor(id) ?? null,
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
         signs: () => canvas?.signBoxes() ?? [],
+        capital: () => canvas?.capitalBand() ?? [],
       }}
     />
   {/if}

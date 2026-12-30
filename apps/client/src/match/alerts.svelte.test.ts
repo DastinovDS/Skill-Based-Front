@@ -3,6 +3,7 @@ import { DEV_RULES, devSnapshot } from '../hud/devFeed.ts';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { FightView, IntentView, SnapshotMsg } from '../protocol.gen.ts';
 import { AlertState } from './alerts.svelte.ts';
+import { capitalNode } from './capitalDanger.ts';
 import { incomingAlerts } from './incoming.ts';
 
 const map = DEFAULT_MAP;
@@ -15,8 +16,6 @@ const FIGHT = {
   enemy_units: 1,
   enemy_charged: 0,
 } as const;
-// A delay of the test only: no ruleset has a fixed plan delay since #894 (a plan gathers its bonus).
-const DELAY = 30;
 const dev = devSnapshot(map, DEV_RULES, 100);
 // The scripted fights of the demo are left out: the tests set their own.
 const base: SnapshotMsg = { ...dev, view: { ...dev.view, fights: [] } };
@@ -27,7 +26,7 @@ const [far] = theirs;
 if (home === undefined || other === undefined || far === undefined) throw new Error('small map');
 
 function withIntents(intents: IntentView[], tick = 100): SnapshotMsg {
-  return { ...base, tick, view: { ...base.view, intents } };
+  return { ...base, tick, view: { ...base.view, intents, fights: [] } };
 }
 const intent = (id: string, over: Partial<IntentView>): IntentView => ({
   id,
@@ -40,47 +39,28 @@ const intent = (id: string, over: Partial<IntentView>): IntentView => ({
 });
 
 describe('incomingAlerts', () => {
-  it('lists enemy planned moves aimed at my city, with the ticks until they leave', () => {
-    const snap = withIntents([intent('a', { created_tick: 90 })], 100);
-    expect(incomingAlerts(snap, 0, DELAY)).toEqual([
-      { kind: 'incoming', node: home, count: 1, ticksLeft: DELAY - 10 },
-    ]);
-  });
-
-  it('counts several intents on one city and takes the soonest', () => {
+  it('lists enemy planned moves aimed at my cities with their number, by city id', () => {
     const snap = withIntents([
-      intent('a', { created_tick: 95 }),
-      intent('b', { created_tick: 100 }),
+      intent('a', { target: other, created_tick: 95 }),
+      intent('b', { target: home }),
+      intent('c', { target: other, created_tick: 10 }),
     ]);
-    expect(incomingAlerts(snap, 0, DELAY)).toEqual([
-      { kind: 'incoming', node: home, count: 2, ticksLeft: DELAY - 5 },
+    expect(incomingAlerts(snap, 0)).toEqual([
+      { kind: 'incoming', node: home, count: 1 },
+      { kind: 'incoming', node: other, count: 2 },
     ]);
-  });
-
-  it('has no countdown once every order has left', () => {
-    const snap = withIntents([intent('a', { created_tick: 10 })]);
-    expect(incomingAlerts(snap, 0, DELAY)[0]).toMatchObject({ count: 1, ticksLeft: null });
   });
 
   it('serves the other player the same way', () => {
     const snap = withIntents([intent('a', { owner: 0, origin: home, target: far })]);
-    expect(incomingAlerts(snap, 1, DELAY)).toHaveLength(1);
-    expect(incomingAlerts(snap, 0, DELAY)).toEqual([]);
-  });
-
-  it('puts the soonest first, ties by city id', () => {
-    const snap = withIntents([
-      intent('a', { target: other, created_tick: 100 }),
-      intent('b', { target: home, created_tick: 100 }),
-      intent('c', { target: other, created_tick: 99 }),
-    ]);
-    expect(incomingAlerts(snap, 0, DELAY).map((a) => a.node)).toEqual([other, home]);
+    expect(incomingAlerts(snap, 1)).toHaveLength(1);
+    expect(incomingAlerts(snap, 0)).toEqual([]);
   });
 });
 
 describe('AlertState', () => {
   it('tells which places the strips on screen name: their names show on the map (#1107)', () => {
-    const state = new AlertState(0, DEV_RULES);
+    const state = new AlertState(0, DEV_RULES, DEFAULT_MAP);
     expect(state.spoken()).toEqual([]);
     state.onSnapshot(withIntents([intent('a', { target: other })]));
     expect(state.spoken()).toEqual([other]);
@@ -89,7 +69,7 @@ describe('AlertState', () => {
   });
 
   it('follows the snapshots and cycles through the alerts on Space', () => {
-    const state = new AlertState(0, DEV_RULES);
+    const state = new AlertState(0, DEV_RULES, DEFAULT_MAP);
     expect(state.nextNode()).toBeNull();
     state.onSnapshot(
       withIntents([
@@ -97,7 +77,6 @@ describe('AlertState', () => {
         intent('b', { target: home }),
       ]),
     );
-    // No countdown without a plan delay: by city id.
     expect(state.nextNode()).toBe(home);
     expect(state.nextNode()).toBe(other);
     expect(state.nextNode()).toBe(home);
@@ -123,13 +102,20 @@ describe('AlertState', () => {
     return { ...snap, view: { ...snap.view, fights } };
   };
 
+  // Two own cities that are not the capital: its danger goes before the fights (#1089).
+  const third = mine.find((n) => n !== other && n !== capitalNode(map, 0)) ?? NaN;
+  const withProvince = {
+    ...map,
+    nodes: map.nodes.map((n) => (n.id === other ? { ...n, kind: 'province' as const } : n)),
+  };
+
   it('takes Space to the fights in own cities, one after the other, older first (#1100)', () => {
-    const state = new AlertState(0, DEV_RULES);
+    const state = new AlertState(0, DEV_RULES, DEFAULT_MAP);
     state.onSnapshot(
-      withFights([fight(home, 90), fight(other, 80), fight(far, 70), fight(null, 60)]),
+      withFights([fight(third, 90), fight(other, 80), fight(far, 70), fight(null, 60)]),
     );
     // Not the fight in the enemy's city, not the one on a road; nothing new on the screen.
-    expect([state.nextNode(), state.nextNode(), state.nextNode()]).toEqual([other, home, other]);
+    expect([state.nextNode(), state.nextNode(), state.nextNode()]).toEqual([other, third, other]);
     expect(state.current).toEqual([]);
     expect(state.spoken()).toEqual([]);
     state.onSnapshot(withFights([]));
@@ -137,10 +123,35 @@ describe('AlertState', () => {
   });
 
   it('goes to a fight before a city they march on, and leaves a province out (#1100)', () => {
-    const state = new AlertState(0, DEV_RULES, [other]);
+    const state = new AlertState(0, DEV_RULES, withProvince);
     state.onSnapshot(
-      withFights([fight(other, 80), fight(home, 90)], [intent('a', { target: other })]),
+      withFights([fight(other, 80), fight(third, 90)], [intent('a', { target: other })]),
     );
-    expect([state.nextNode(), state.nextNode(), state.nextNode()]).toEqual([home, other, home]);
+    expect([state.nextNode(), state.nextNode(), state.nextNode()]).toEqual([third, other, third]);
+  });
+
+  // #1089: losing the capital ends the match, so it goes before everything else.
+  it('puts the own capital in danger first, on Space and among the places named', () => {
+    const capital = capitalNode(map, 0) as number;
+    const city = mine.find((n) => n < capital) ?? mine.find((n) => n !== capital);
+    const state = new AlertState(0, DEV_RULES, DEFAULT_MAP);
+    state.onSnapshot(withIntents([intent('a', { target: city })]));
+    expect(state.capital).toBeNull();
+    expect(state.nextNode()).toBe(city);
+    state.onSnapshot(
+      withIntents([intent('a', { target: city }), intent('b', { target: capital })]),
+    );
+    expect(state.capital).toEqual({ node: capital, danger: 'coming' });
+    expect(state.spoken()).toEqual([capital]);
+    expect([state.nextNode(), state.nextNode()]).toEqual([capital, city]);
+    state.onSnapshot(withIntents([]));
+    expect(state.capital).toBeNull();
+  });
+
+  it('forgets the danger on a reset', () => {
+    const state = new AlertState(0, DEV_RULES, DEFAULT_MAP);
+    state.onSnapshot(withIntents([intent('b', { target: capitalNode(map, 0) })]));
+    state.reset();
+    expect(state.capital).toBeNull();
   });
 });

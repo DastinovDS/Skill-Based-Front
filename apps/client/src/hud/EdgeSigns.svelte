@@ -24,7 +24,7 @@
 
   /**
    * What a sign never lies on: the strips and notices, open menus, the cards of the tutorial and the hints, the
-   * bars at the bottom, the arc of the own capital (until its own sign is here, #1089).
+   * bars at the bottom; the band of the own capital in danger (#1089) comes from the map.
    */
   const INTERFACE = [
     '.alerts > .strip',
@@ -37,7 +37,6 @@
     '.hud > .renderer',
     '.hud > .dev',
     '.dock > *',
-    '.edge-alerts [visibility="visible"]',
   ].join(',');
   /**
    * The strip of the alerts hangs in the middle of the upper edge: so far to each side of the middle and so deep
@@ -120,6 +119,7 @@
         const r = piece.getBoundingClientRect();
         if (r.width > 0) busy.push(box(r.left, r.top, r.right, r.bottom));
       }
+      for (const b of anchors.capital?.() ?? []) busy.push(box(...b));
       const drawn = signs.update(
         {
           threats: current,

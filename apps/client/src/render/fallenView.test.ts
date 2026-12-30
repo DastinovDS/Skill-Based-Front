@@ -100,6 +100,16 @@ describe('FallenView', () => {
     expect(teller.lying).toHaveLength(0);
   });
 
+  it('tells where the fallen lie, world units, and nothing once they are gone', () => {
+    const { play, show, view, at } = stage('both');
+    for (let t = 2440; t <= 2640; t++) show(t, LINE_ZOOM * 2);
+    const zoom = LINE_ZOOM * 2;
+    expect(view.spots().map((p) => [Math.round(p.x * zoom), Math.round(p.y * zoom)])).toEqual(at());
+    expect(view.spots()).toHaveLength(5);
+    play(2641, 2658);
+    expect(view.spots()).toEqual([]);
+  });
+
   it('lies where the unit stood when it was hit, apart from the others', () => {
     const { play, show, at, teller, lines } = stage('both');
     play(2440, 2599);

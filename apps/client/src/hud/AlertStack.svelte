@@ -24,7 +24,7 @@
 
   let { alerts, names, onshow }: Props = $props();
 
-  const rows = $derived(alertRows(alerts.overflow, alerts.current));
+  const rows = $derived(alertRows(alerts.overflow, alerts.current, alerts.capital));
   const seconds = (ticks: number): string =>
     tf('alert.seconds', { seconds: formatSeconds(ticks, alerts.tickHz, getLocale()) });
   /** Ticks until the overcrowded city loses a unit: the attrition count, else the grace left. */
@@ -71,20 +71,28 @@
         {/if}
       </li>
     {/each}
-    {#each rows as row (row.kind)}
+    {#each rows as row (row.kind === 'capital' ? row.first.danger : row.kind)}
       <li
         class="strip {row.kind}"
         class:go={onshow !== undefined}
+        role={row.kind === 'capital' ? 'alert' : undefined}
         aria-label={alertRowText(row, alerts.tickHz, names)}
       >
         <WarnSign />
         <span class="place" aria-hidden="true">{names(row.first.node)}</span>
-        {#if row.kind === 'incoming'}
+        {#if row.kind === 'capital'}
+          <!-- The words for the broken and the whole sign on the map (#1089, ui-style 89). -->
+          <span class="danger" aria-hidden="true">
+            {t(row.first.danger === 'fighting' ? 'alert.fighting' : 'alert.coming')}
+          </span>
+          {#if row.first.danger === 'coming' && row.orders > 0}
+            <span class="inc" aria-hidden="true">
+              <HelmetIcon side="enemy" size={18} engraved />{row.orders}
+            </span>
+          {/if}
+        {:else if row.kind === 'incoming'}
           <span class="inc" aria-hidden="true">
             <HelmetIcon side="enemy" size={18} engraved />{row.orders}
-            {#if row.first.ticksLeft !== null}
-              <BarGlyph name="clock" size={13} />{seconds(row.first.ticksLeft)}
-            {/if}
           </span>
         {:else}
           <span class="inc" aria-hidden="true">
@@ -182,6 +190,10 @@
   .cover:focus-visible {
     outline: 2px solid var(--paper);
     outline-offset: 2px;
+  }
+
+  .danger {
+    color: var(--warn);
   }
 
   .inc {

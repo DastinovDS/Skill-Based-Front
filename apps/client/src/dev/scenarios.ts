@@ -604,6 +604,16 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('edge_near', 'edge_flood', 2620, wide(980, 640)),
   filmScene('edge_beside', 'edge_war', 2570, wide(300, 700)),
   filmScene('edge_many', 'edge_flood', 2620, wide(700, 500)),
+  // The own capital in danger (#1089, ui-style 89 and 92): a planned order at it, the fight, the fight with the
+  // capital out of view and from far out; the enemy on two sides, with forts and a full queue; a fight on its road.
+  filmScene('capital_coming', 'capital_story', 2470, near(330, 560, 1.4)),
+  filmScene('capital_fight', 'capital_story', 2590, near(330, 560, 1.4)),
+  filmScene('capital_edge', 'capital_story', 2590, near(1010, 560, 1.4)),
+  filmScene('capital_far', 'capital_story', 2590, undefined),
+  filmScene('capital_busy', 'capital_busy', 2480, near(330, 560, 1.4)),
+  filmScene('capital_road', 'capital_road', 2500, near(330, 560, 1.4)),
+  // The band with the signs of three cities on the same side (#1100).
+  filmScene('capital_signs', 'edge_war', 2580, wide(1500, 610)),
   {
     id: 'fights_many',
     map: 'artery',
@@ -992,10 +1002,11 @@ export function sceneSource(
   at?: number,
   flood?: FloodPin,
   play?: FilmPlay,
+  beat?: number,
 ): RenderSource {
   return scene.film === undefined
     ? frozenSource(scene, at, flood)
-    : new FilmSource(scene.film(), at ?? scene.snapshot.tick, play);
+    : new FilmSource(scene.film(), at ?? scene.snapshot.tick, play, undefined, beat);
 }
 
 export function frozenSource(scene: FixtureScene, at?: number, flood?: FloodPin): RenderSource {

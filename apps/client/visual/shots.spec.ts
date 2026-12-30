@@ -1199,6 +1199,43 @@ test('shot of the progress cells with a selected city', async ({ page }) => {
   await page.locator('canvas').screenshot({ path: join(OUT, 'progress-selected.png') });
 });
 
+// The own capital in danger (#1089, ui-style 92): `capital-<scene>-gray.png`, `capital-<scene>-2x.png` at the
+// top of a beat, `capital-phone.png`; the strips of its movements are below.
+async function openCapital(page: Page, scene: string, tick: number, query = ''): Promise<void> {
+  await page.goto(`/?scene=capital_${scene}${query}`);
+  const canvas = page.locator('.game-canvas');
+  await expect(canvas).toHaveAttribute('data-tick', String(tick));
+  await expect(canvas).not.toHaveAttribute('data-background', 'pending');
+  await page.mouse.move(5, 5);
+}
+const CAPITAL_SHOTS = [
+  ['coming', 2470],
+  ['fight', 2590],
+  ['edge', 2590],
+  ['far', 2590],
+] as const;
+for (const [scene, tick] of CAPITAL_SHOTS) {
+  test(`shot of the capital in danger in grey: ${scene}`, async ({ page }) => {
+    await openCapital(page, scene, tick);
+    await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+    await page.screenshot({ path: join(OUT, `capital-${scene}-gray.png`) });
+  });
+}
+test('shot of the capital in danger on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await openCapital(page, 'edge', 2590);
+  await page.screenshot({ path: join(OUT, 'capital-phone.png') });
+});
+test.describe('the capital in danger at ratio 2', () => {
+  test.use({ deviceScaleFactor: 2 });
+  for (const [scene, tick] of CAPITAL_SHOTS) {
+    test(`shot of the capital in danger at ratio 2: ${scene}`, async ({ page }) => {
+      await openCapital(page, scene, tick, '&beat=1');
+      await page.screenshot({ path: join(OUT, `capital-${scene}-2x.png`) });
+    });
+  }
+});
+
 // The recruit stack (#1084, ui-style 87) in the recorded matches of the scenes `recruit_*`, the map alone:
 // `recruit-<scene>-gray.png`; `recruit-colour-<id>.png` the part under way in every colour of a player; at
 // ratio 2 `recruit-<scene>-2x.png`; `recruit-<scene>-signs.png` without the names and with the capacity of
@@ -1642,7 +1679,16 @@ test('shot of the Engraved pieces close up', async ({ page }) => {
 // under a clock the test holds, so everything that moves stands where it is that long after it:
 // `strip-<name>-<ticks>.png`, the map round the fight alone. The contact, one exchange (a cancelled pair, then
 // a shot that kills), each ending; `-still`: with less motion.
-const STRIPS = [
+interface Strip {
+  readonly name: string;
+  readonly scene: string;
+  readonly from: number;
+  readonly ticks: readonly number[];
+  readonly still?: boolean;
+  /** The part of the screen; the middle of it when not said. */
+  readonly clip?: { x: number; y: number; width: number; height: number };
+}
+const STRIPS: readonly Strip[] = [
   { name: 'contact', scene: 'fight_plains', from: 2433, ticks: [0, 1, 2, 4, 7, 10, 14] },
   { name: 'exchange', scene: 'fight_plains', from: 2448, ticks: [0, 4, 6, 8, 10, 13, 18] },
   { name: 'taken', scene: 'fight_won', from: 2493, ticks: [4, 7, 10, 13, 15, 19, 21, 24, 32] },
@@ -1722,10 +1768,28 @@ const STRIPS = [
     ticks: [5, 9, 15, 19, 25, 29, 31],
     still: true,
   },
-] as const;
+  // The own capital in danger (#1089): the sign comes (0, 10, 25, 50, 75, 100 % of 320 ms, then the top and the
+  // end of a beat), the gaps close when the fight begins, it goes in 160 ms; with less motion; at the edge.
+  ...(['capital_coming', 'capital_edge'] as const).flatMap((scene) => {
+    const name = scene === 'capital_edge' ? 'capital-edge' : 'capital';
+    const clip = { x: 0, y: 60, width: scene === 'capital_edge' ? 200 : 660, height: 660 };
+    return [
+      { name: `${name}-in`, from: 2439, ticks: [2, 2.3, 2.8, 3.6, 4.4, 5.2, 11, 20], scene, clip },
+      {
+        name: `${name}-fight`,
+        from: 2564,
+        ticks: [1.9, 2.3, 2.8, 3.6, 4.4, 5.2, 8, 13],
+        scene,
+        clip,
+      },
+      { name: `${name}-out`, from: 2684, ticks: [1.9, 2.4, 2.8, 3.2, 3.6], scene, clip },
+      { name: `${name}-still`, from: 2439, ticks: [2, 5, 11, 20], scene, clip, still: true },
+    ];
+  }),
+];
 for (const strip of STRIPS) {
   test(`strip of a film: ${strip.name}`, async ({ page }) => {
-    if ('still' in strip) await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (strip.still === true) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     await page.goto(`/?scene=${strip.scene}&at=${String(strip.from)}`);
     const canvas = page.locator('.game-canvas');
@@ -1741,7 +1805,7 @@ for (const strip of STRIPS) {
     for (const tick of strip.ticks) {
       if (tick > at) await page.clock.runFor((tick - at) * 100);
       at = tick;
-      const clip = { x: 340, y: 200, width: 600, height: 400 };
+      const clip = strip.clip ?? { x: 340, y: 200, width: 600, height: 400 };
       await page.screenshot({
         path: join(OUT, `strip-${strip.name}-${String(tick).padStart(2, '0')}.png`),
         clip,

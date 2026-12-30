@@ -57,6 +57,9 @@
   const etaPinned = parseEta(params.get('eta'));
   // `?flood=<ms>,<node>:<owner before>,...` shows a capture under way on a fixture scene, held at that age (#819).
   const floodPinned = parseFlood(params.get('flood')) ?? undefined;
+  // `?beat=<0..1>` holds the sign of the capital in danger at that part of its beat (#1089), 0 without it.
+  const beatParam = Number(params.get('beat'));
+  const beatPinned = params.has('beat') && beatParam >= 0 && beatParam <= 1 ? beatParam : undefined;
   const undoPinned = parseUndo(params.get('undo'));
   // `?split=<node>[,<units>[,<ticks>[,<via>...]]]` makes a fixture scene answer the `reach` of a
   // selected group with that node under `split` (the group is too big for it, DEC-20) and the size
@@ -152,6 +155,7 @@
         groupAnchor: (group: string) => Anchor | null;
         fightBoxes: () => ScreenBox[];
         signBoxes: () => ScreenBox[];
+        capitalBand: () => ScreenBox[];
       }
     | undefined = $state.raw();
 
@@ -233,7 +237,7 @@
       match === null
         ? fixture === undefined
           ? null
-          : sceneSource(fixture, at, floodPinned, filmPlay)
+          : sceneSource(fixture, at, floodPinned, filmPlay, beatPinned)
         : match.session;
     const gated = plain === null || gate === null ? plain : new GatedSource(plain, gate);
     const hinter = hintCoach;
@@ -528,6 +532,7 @@
       node: (id: number) => canvas?.nodeAnchor(id) ?? null,
       group: (id: string) => canvas?.groupAnchor(id) ?? null,
       signs: () => canvas?.signBoxes() ?? [],
+      capital: () => canvas?.capitalBand() ?? [],
     }}
   />
   {#if hintCoach !== null}

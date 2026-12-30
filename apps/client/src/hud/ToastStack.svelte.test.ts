@@ -1,3 +1,4 @@
+import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLocale } from '../i18n/index.ts';
@@ -54,11 +55,13 @@ describe('messages that show their place', () => {
 
   it('an alert strip takes the camera to its city', () => {
     setLocale('en');
-    const alerts = new AlertState(0, {
-      tick_hz: 10,
-      orders: { cost: {} },
-      capacity: { attrition_ticks: 30 },
-    } as unknown as ConstructorParameters<typeof AlertState>[1]);
+    const alerts = new AlertState(
+      0,
+      { tick_hz: 10, capacity: { attrition_ticks: 30 } } as unknown as ConstructorParameters<
+        typeof AlertState
+      >[1],
+      DEFAULT_MAP,
+    );
     alerts.onStay(5, 3);
     const shown: number[] = [];
     const root = document.body.appendChild(document.createElement('div'));

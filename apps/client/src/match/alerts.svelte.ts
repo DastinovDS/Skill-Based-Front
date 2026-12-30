@@ -7,7 +7,8 @@
  * intent shows where it starts and where it aims, never the size or the path) and the owners of
  * cities, which are public. The client decides nothing about the fight to come.
  */
-import type { PlayerId, RulesetPublic, SnapshotMsg } from '../protocol.gen.ts';
+import type { MapFile, PlayerId, RulesetPublic, SnapshotMsg } from '../protocol.gen.ts';
+import { capitalDanger, capitalNode, type CapitalDanger } from './capitalDanger.ts';
 import { incomingAlerts, type IncomingAlert } from './incoming.ts';
 import { overflowAlerts, type OverflowAlert } from './overflow.ts';
 
@@ -20,12 +21,21 @@ export interface StayAlert {
   readonly target: number | null;
 }
 
+/** The own capital while it is in danger (#1089). */
+export interface CapitalAlert {
+  readonly node: number;
+  readonly danger: Exclude<CapitalDanger, 'none'>;
+}
+
 /** How long the strip of a recruit that stayed home hangs, ms (the mockup's 3.5 s). */
 export const STAY_MS = 3500;
 
 export class AlertState {
   /** Newest information of the last snapshot; replaced, never mutated. */
   current = $state.raw<readonly IncomingAlert[]>([]);
+
+  /** The own capital in danger; `null`: it is not (#1089). */
+  capital = $state.raw<CapitalAlert | null>(null);
 
   /** Own cities over their capacity (ui-style 12), the soonest loss first. */
   overflow = $state.raw<readonly OverflowAlert[]>([]);
@@ -40,28 +50,26 @@ export class AlertState {
   readonly tickHz: number;
 
   readonly #me: PlayerId;
-  readonly #delayTicks: number;
+  readonly #map: MapFile;
+  readonly #home: number | null;
   readonly #attritionTicks: number;
   readonly #provinces: readonly number[];
   #cursor = -1;
   #staySeq = 0;
   #stayTimers: ReturnType<typeof setTimeout>[] = [];
 
-  constructor(
-    me: PlayerId,
-    rules: Pick<RulesetPublic, 'tick_hz' | 'orders' | 'capacity'>,
-    /** The nodes that are provinces, not cities (the map's). */
-    provinces: readonly number[] = [],
-  ) {
+  constructor(me: PlayerId, rules: Pick<RulesetPublic, 'tick_hz' | 'capacity'>, map: MapFile) {
     this.#me = me;
-    this.#provinces = provinces;
-    this.#delayTicks = 0; // a plan gathers its bonus, it has no delay (DEC-41, item 10)
+    this.#map = map;
+    this.#home = capitalNode(map, me);
+    this.#provinces = map.nodes.filter((n) => n.kind === 'province').map((n) => n.id);
     this.#attritionTicks = rules.capacity.attrition_ticks;
     this.tickHz = rules.tick_hz;
   }
 
   onSnapshot(snapshot: SnapshotMsg): void {
-    this.current = incomingAlerts(snapshot, this.#me, this.#delayTicks);
+    this.current = incomingAlerts(snapshot, this.#me);
+    this.#watchCapital(capitalDanger(snapshot.view, this.#map, this.#me));
     this.overflow = overflowAlerts(snapshot, this.#me, this.#attritionTicks);
     this.#fights = [...snapshot.view.fights]
       .sort((a, b) => a.start_tick - b.start_tick || (a.node ?? 0) - (b.node ?? 0))
@@ -72,6 +80,13 @@ export class AlertState {
           ? [node]
           : [],
       );
+  }
+
+  #watchCapital(danger: CapitalDanger): void {
+    if (danger === (this.capital?.danger ?? 'none')) return;
+    // A new danger: the next press of the alert key goes to the capital.
+    if (this.capital === null) this.#cursor = -1;
+    this.capital = danger === 'none' || this.#home === null ? null : { node: this.#home, danger };
   }
 
   /** An own `rally_walk_no_cp`: its strip hangs for `STAY_MS`, the newest first. */
@@ -88,13 +103,14 @@ export class AlertState {
 
   /** The places the strips on screen name: a strip about several cities names its first one. */
   spoken(): number[] {
-    return [this.overflow[0], this.current[0], ...this.stays].flatMap((a) =>
+    return [this.capital ?? this.current[0], this.overflow[0], ...this.stays].flatMap((a) =>
       a === undefined ? [] : [a.node],
     );
   }
 
   reset(): void {
     this.current = [];
+    this.capital = null;
     this.overflow = [];
     this.#fights = [];
     this.clearStays();
@@ -109,13 +125,15 @@ export class AlertState {
   }
 
   /**
-   * The city the camera goes to on `Space`: the overcrowded cities first (a unit is lost there),
-   * then the own cities with a fight, then the cities they march on, one more per press, round and
-   * round; `null` without any.
+   * The city the camera goes to on `Space`: the own capital in danger first (#1089), then the overcrowded
+   * cities (a unit is lost there), the own cities with a fight, the cities they march on, one more per press,
+   * round and round; `null` without any.
    */
   nextNode(): number | null {
     const nodes = [
-      ...[...this.overflow, ...this.stays].map((a) => a.node),
+      ...[...(this.capital === null ? [] : [this.capital]), ...this.overflow, ...this.stays].map(
+        (a) => a.node,
+      ),
       ...this.#fights,
       ...this.current.map((a) => a.node),
     ].filter((node, i, all) => all.indexOf(node) === i);

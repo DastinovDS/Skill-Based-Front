@@ -21,6 +21,8 @@ export interface RenderSource {
   readonly floodFrom?: readonly (PlayerId | null)[];
   /** Dev scenes only: the captures under way stay this old (ms), to be looked at frame by frame. */
   readonly floodHoldMs?: number;
+  /** Dev scenes only: the sign of the capital in danger stands at this part of its beat, 0 to 1 (#1089). */
+  readonly dangerBeat?: number | undefined;
   /** The frame to draw now; `null` until the first snapshot. */
   frame(): RenderFrame | null;
   /**
