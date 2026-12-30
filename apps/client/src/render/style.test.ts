@@ -9,6 +9,8 @@ import {
   NEUTRAL_FILL,
   NEUTRAL_STROKE,
   PAPER,
+  ROAD_OWN,
+  roadTone,
   DARK_PLATE,
   TERRAIN_FILL,
   VP,
@@ -88,4 +90,30 @@ describe('sides and colours (DEC-49)', () => {
       madder: '#c8587e',
     });
   });
+});
+
+// ui-style 98.2: the tone of every colour is told from the ground without hue, at least 2:1 (one
+// decimal) against the median ground beside the roads of the pool maps: plains #3e4833,
+// mountains #45433e, with the darkening of the backdrop.
+describe('the Inlay of an own road (#1160)', () => {
+  const channels = (c: number): number[] => [c >> 16, (c >> 8) & 255, c & 255];
+  const luminance = (rgb: readonly number[]): number =>
+    rgb.reduce((sum, value, i) => {
+      const s = value / 255;
+      const linear = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      return sum + linear * ([0.2126, 0.7152, 0.0722][i] ?? 0);
+    }, 0);
+  const over = (under: readonly number[], color: number, alpha: number): number[] =>
+    channels(color).map((value, i) => (under[i] ?? 0) * (1 - alpha) + value * alpha);
+
+  for (const [id, color] of Object.entries(PLAYER_COLOURS)) {
+    it(`tells a ${id} road from plains and mountains by its brightness`, () => {
+      for (const ground of [0x3e4833, 0x45433e]) {
+        const bed = over(channels(ground), ROAD_OWN.bed, ROAD_OWN.bedAlpha);
+        const tone = over(bed, color, roadTone(color));
+        const ratio = (luminance(tone) + 0.05) / (luminance(channels(ground)) + 0.05);
+        expect(ratio).toBeGreaterThanOrEqual(1.95);
+      }
+    });
+  }
 });

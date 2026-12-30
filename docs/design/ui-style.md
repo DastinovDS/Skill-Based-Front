@@ -2675,7 +2675,7 @@ The last piece of #829: the HTML interface of a match in the Engraved look of th
 
 After the in-game pieces (sections 61 to 63, #844 to #861) every picture outside the match that shows the map takes the match's Engraved look, on the out-of-game screens of section 59. The pieces reuse the match's numbers and pure layout code (`render/style.ts`, `render/territory.ts`, `render/regionLayout.ts`, `render/cityLayout.ts`, `units/helmet.ts`), drawn in SVG and a 2D canvas: no PixiJS outside the match.
 
-- **The menu map** (`app/MenuBackdrop.svelte`, `menuPieces.ts`, `MenuCityMark.svelte`, `menuMap.ts`): the soft terrain blobs and the glowing discs are gone. The ground is the menu map's own baked Intaglio (`maps/menu/valley.bg.webp`, 80 KB, fetched once), graded darker by the season of the date (`menuSeason.groundMatrix`: summer the bake, spring greener, autumn warmer, winter grey) and fading into the stone at its edges. The start territory is the Border band (own horizontal, the enemy's at 45 degrees) with the engraved border (a dark cut, the owner's rule, a second rule or a row of beads) on the areas of the map's vector file; roads are the match's at level 1 (an own road a band of the owner's colour under a light lane, a buffer road dashed lanes on a casing, dotted in the fog); cities are the engraved discs on their rings of places (all room), provinces the dark plate with the owner's dot, the capitals with the dark star; the names in small cut capitals (the Lapis plate). The fog is the Ruled veil's plate and fine dark rules with the soft left edge; the scout's sight is the edge of sight (a double hairline on a casing with ticks into the fog). The motion is Engraved too: helmets, packets (a square on a casing, no tail), the planned orders as the hatched ribbons of either side with the amber target over the meeting city, the etched shots and their hits. A map laid out large keeps its pieces at most 0.8 of their match size on the screen.
+- **The menu map** (`app/MenuBackdrop.svelte`, `menuPieces.ts`, `MenuCityMark.svelte`, `menuMap.ts`): the soft terrain blobs and the glowing discs are gone. The ground is the menu map's own baked Intaglio (`maps/menu/valley.bg.webp`, 80 KB, fetched once), graded darker by the season of the date (`menuSeason.groundMatrix`: summer the bake, spring greener, autumn warmer, winter grey) and fading into the stone at its edges. The start territory is the Border band (own horizontal, the enemy's at 45 degrees) with the engraved border (a dark cut, the owner's rule, a second rule or a row of beads) on the areas of the map's vector file; roads are the match's at level 1 (an own road the Inlay of section 98.2, a buffer road dashed lanes on a casing, dotted in the fog); cities are the engraved discs on their rings of places (all room), provinces the dark plate with the owner's dot, the capitals with the dark star; the names in small cut capitals (the Lapis plate). The fog is the Ruled veil's plate and fine dark rules with the soft left edge; the scout's sight is the edge of sight (a double hairline on a casing with ticks into the fog). The motion is Engraved too: helmets, packets (a square on a casing, no tail), the planned orders as the hatched ribbons of either side with the amber target over the meeting city, the etched shots and their hits. A map laid out large keeps its pieces at most 0.8 of their match size on the screen.
 - **Geometry of the menus** (`menuScene.ts`): the rail of #845 (128 px from the left, 64 under 1280 px, 540 px wide) puts the own capital at `railRight`; the Dock panel (334 px to 64 px short of the right edge, at most 960 wide) leaves room for the whole map right of it from about 1880 px; otherwise the map of the main screen lies under the translucent panel. The result screen dims the map to 0.45 under its numbers.
 - **The entry screen**: the whole menu map covers the window (`layoutEntry`, the mockup's layout: Highhold at 64 px and Stormcrown at 1104 px of 1280), sharp and dim (0.36), no fog and no blur.
 - **The opening scene** (`introBattles.ts`, `introPlayer.ts`): the five fights of the mockup at the edges: the stage is a canvas with soft elliptical pools cut into the dark, the map behind is lit to its full strength while they are on (`lit`), in each pool two lines of helmets stand on the road (#1148: three units against two) and three rounds of shots fly, then the winner's units close up and the fallen lie; the letters start at 2.75 s (section 60).
@@ -3838,7 +3838,7 @@ In all five: a big group's helmet is never drawn narrower than a small one's; th
 
 No DEC, protocol, server or simulation change.
 
-## 98. A sign of a bounce, and calmer own roads (#1160) **[accepted, the owner, 2026-12-30: roads B Inlay; bounce 2 Line of 98.3, fading gradually]**
+## 98. A sign of a bounce, and calmer own roads (#1160) **[accepted, the owner, 2026-12-30: roads B Inlay, implemented; bounce 2 Line of 98.3, fading gradually]**
 
 Page: [`mockups/bounce-and-roads.html`](mockups/bounce-and-roads.html) (frames: [`mockups/img/bounce-and-roads/`](mockups/img/bounce-and-roads/), sources: [`mockups/src/bounce-and-roads/`](mockups/src/bounce-and-roads/)). The client's renderer on recorded `mvp-7` games of two bots, as either player sees them (the four bounces at once: attacks ordered by hand). Two choices that do not depend on each other. Numbers, readings and movements: #1160.
 
@@ -3878,7 +3878,18 @@ Light: L* above the ground, summed over the width of the road; over six colours 
 
 No DEC, protocol, server or simulation change in any variant.
 
-**Owner's decision: B Inlay.**
+**Owner's decision (2026-12-30): B Inlay** (#1174). An own road of either player is a dark bed 6.4 wide (`#0d1117` at 0.75) with one tone of the owner's colour 3.4 wide over it (`ROAD_OWN`, `roadTone` in `render/style.ts`); the menu picture draws the same. Buffer and fog roads are unchanged. The weak point below is closed by the opacity of the tone, per colour, so that every tone has at least 2:1 against plains and mountains: Lapis, Glacier and Shell 0.62 (the page), Minium 0.70, Violet 0.83, Madder 0.88. Measured on the ground beside every road of the pool maps (with the darkening of the backdrop), the tone against the ground:
+
+| Colour | Plains, mountains: page B, now | Forest, water: page B, now |
+|---|---|---|
+| Lapis | 2.0, 2.0 | 2.7, 2.7 |
+| Minium | 1.7, 2.0 | 2.3, 2.7 |
+| Glacier | 3.0, 3.0 | 4.1, 4.1 |
+| Shell | 2.6, 2.6 | 3.4, 3.4 |
+| Violet | 1.4, 2.0 | 1.9, 2.7 |
+| Madder | 1.4, 2.0 | 1.8, 2.7 |
+
+A charge on the way keeps its own dark casing (9.2 wide, over the whole bed), so its fill never touches the tone.
 
 ### 98.3. A bounce, second round: an arrow round the helmet
 
