@@ -68,6 +68,8 @@
   background: var(--stone-tex) rgb(22 19 15 / 80%);
   backdrop-filter: blur(9px) saturate(0.55);
   color: var(--ink);
+  /* Opened from the match it stands inside the HUD, which lets the pointer through (#1163). */
+  pointer-events: auto;
 }
 
 /* The window on the overlay: a stone panel in the Double rule frame with a deep shadow. */
