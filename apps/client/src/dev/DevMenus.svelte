@@ -30,6 +30,8 @@
   import RulesScreen from '../app/tutorial/RulesScreen.svelte';
   import { DEV_RULES } from '../hud/devFeed.ts';
   import type { MessageKey } from '../i18n/index.ts';
+  import { FIRST_MATCH } from '../app/appState.svelte.ts';
+  import { backgroundUrl, BUNDLED_MAPS } from '../map/bundledMaps.ts';
   import { chapterOf, isChapterId, MAIN_CHAPTERS } from '../tutorial/chapters.ts';
   import { EMPTY_PROGRESS, type CharterSeat, type TutorialProgress } from '../tutorial/progress.ts';
 
@@ -92,6 +94,9 @@
     'tutorial-charter-early': { progress: player(['units'], true) },
   };
   const charter = charters[id];
+  const narrows = BUNDLED_MAPS.find((file) => file.meta.name === FIRST_MATCH.map);
+  const matchMap =
+    narrows === undefined ? null : { file: narrows, ground: backgroundUrl(FIRST_MATCH.map) };
   const asSeat = (value: string | null): CharterSeat | undefined =>
     value === 'match' || isChapterId(value) ? value : undefined;
   const backFrom = params.get('back');
@@ -140,6 +145,7 @@
     nick="Ember"
     hasPassword={false}
     {map}
+    {matchMap}
     onselect={nothing}
     onstart={starting}
     onrules={nothing}

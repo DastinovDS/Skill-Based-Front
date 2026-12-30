@@ -26,8 +26,6 @@ COPY maps/gen/geo/ /repo/maps/gen/geo/
 # The tutorial (#806, src/tutorial/chapters.ts): the chapter files, their maps and baked grounds.
 COPY tutorial/chapters/ /repo/tutorial/chapters/
 COPY maps/tutorial/*.json maps/tutorial/*.bg.webp /repo/maps/tutorial/
-# The map of the first match on the chapter select (#1104, src/app/tutorial/ChapterMap.svelte).
-COPY maps/narrows.json maps/narrows.bg.webp /repo/maps/
 
 # Dependencies first: this layer is rebuilt only when the lockfile or package.json changes.
 COPY apps/client/package.json apps/client/pnpm-lock.yaml ./

@@ -20,6 +20,12 @@ import type { Way } from './play.ts';
 import { offerAllowed, type CharterSeat } from '../tutorial/progress.ts';
 import { TutorialProgressState } from '../tutorial/progressState.svelte.ts';
 
+/** A map of the pool with the URL of its baked ground, both from the server. */
+export interface MatchMap {
+  readonly file: MapFile;
+  readonly ground: string | null;
+}
+
 /** The first match of the tutorial (#806, section 5): an easy bot on the smallest pool map (Q1). */
 export const FIRST_MATCH = { level: 'easy', map: 'narrows' } as const satisfies {
   level: BotLevel;
@@ -123,6 +129,8 @@ export class AppState {
    * entry (the first main screen after the page loads), kept in memory only.
    */
   offer = $state.raw(false);
+  /** The map of the first match, for its card on the chapter select; null until it is there. */
+  firstMatchMap = $state.raw<MatchMap | null>(null);
   #offerAsked = false;
 
   readonly api: Api;
@@ -441,7 +449,21 @@ export class AppState {
   openTutorial(sel?: CharterSeat): void {
     this.offer = false;
     if (this.guest !== null) void this.tutorial.retry(this.guest.token);
+    void this.#loadFirstMatchMap();
     this.go(sel === undefined ? { name: 'tutorial' } : { name: 'tutorial', sel });
+  }
+
+  /** The picture of the first match on the chapter select; without the server its card stays empty. */
+  async #loadFirstMatchMap(): Promise<void> {
+    if (this.firstMatchMap !== null) return;
+    const [file, ground] = await Promise.all([
+      this.maps.ensure(FIRST_MATCH.map),
+      this.api.mapSummary(FIRST_MATCH.map).then(
+        (summary) => summary.background_url ?? null,
+        () => null,
+      ),
+    ]);
+    if (file !== null) this.firstMatchMap = { file, ground };
   }
 
   /** Another seat is chosen on the chapter select: the rules and the profile come back to it. */

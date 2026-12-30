@@ -1596,7 +1596,8 @@ simulation change.
 - **Files:** `app/tutorial/Charter.svelte` (the three forms, the slab, the keyboard), `CharterSeal.svelte`,
   `CharterDetail.svelte`, `ChapterMap.svelte`; the geometry and the movement of the slab in `charterRoad.ts`, the map
   crops in `crops.ts` (`crops.test.ts`: no place is cut on any card); `hud/ChapterSeal.svelte`. `ChapterSheet.svelte` and
-  the screen `chapter` are gone. The map of the first match (`maps/narrows.json` and its ground) is bundled with the client.
+  the screen `chapter` are gone. The map of the first match comes from the server like every map
+  of the pool (`AppState.firstMatchMap`): its card is empty until it is there.
 - **Where a result leads:** `wayOn` (`tutorial/progress.ts`): the next chapter on its road, done or not; after V the first
   match unless it was played; else the chapter select.
 - **A start** is one function (`AppState.startSeat`) for every button. The screen that asked shows "Starting…" and its

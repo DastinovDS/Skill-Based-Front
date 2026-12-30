@@ -54,6 +54,7 @@ describe('Charter', () => {
         nick: 'Ember',
         hasPassword: false,
         map: null,
+        matchMap: null,
         ...spies,
         ...props,
       },

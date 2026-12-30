@@ -13,6 +13,7 @@
     type CharterSeat,
     type TutorialProgress,
   } from '../../tutorial/progress.ts';
+  import type { MatchMap } from '../appState.svelte.ts';
   import FrontTop from '../FrontTop.svelte';
   import MenuBackdrop from '../MenuBackdrop.svelte';
   import { loz } from './charterArt.ts';
@@ -50,6 +51,8 @@
     nick: string;
     hasPassword: boolean;
     map: MapFile | null;
+    /** The map of the first match, once it is there. */
+    matchMap: MatchMap | null;
     /** Another seat is chosen: the page opens on it when the player comes back from the rules. */
     onselect: (seat: CharterSeat) => void;
     /** Starts the chosen chapter or the first match; the answer is the line to show when it failed. */
@@ -68,6 +71,7 @@
     nick,
     hasPassword,
     map,
+    matchMap,
     onselect,
     onstart,
     onrules,
@@ -270,6 +274,7 @@
         seat={sel}
         seal={states[sel]}
         form={at}
+        {matchMap}
         {busy}
         {failure}
         onstart={() => {

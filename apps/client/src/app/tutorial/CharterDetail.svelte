@@ -2,12 +2,15 @@
   import { t, tf, type MessageKey } from '../../i18n/index.ts';
   import { chapterOf } from '../../tutorial/chapters.ts';
   import { openedBy, type CharterSeat, type SealState } from '../../tutorial/progress.ts';
+  import type { MatchMap } from '../appState.svelte.ts';
   import ChapterMap from './ChapterMap.svelte';
   import type { CharterForm } from './charterRoad.ts';
   import { chapterKicker, chapterLength, chapterName, chapterWhy, goalsOf } from './texts.ts';
 
   interface Props {
     seat: CharterSeat;
+    /** The map of the first match, once it is there. */
+    matchMap: MatchMap | null;
     seal: SealState;
     form: CharterForm;
     /** The match is being made. */
@@ -19,7 +22,7 @@
     onrules: (() => void) | null;
   }
 
-  let { seat, seal, form, busy, failure, onstart, onrules }: Props = $props();
+  let { seat, matchMap, seal, form, busy, failure, onstart, onrules }: Props = $props();
 
   const match = $derived(seat === 'match');
   const words = $derived(
@@ -113,7 +116,7 @@
       <p class="failure" role="alert">{t(failure)}</p>
     {/if}
   </div>
-  <div class="map" class:whole={match}><ChapterMap {seat} dim={locked} /></div>
+  <div class="map" class:whole={match}><ChapterMap {seat} {matchMap} dim={locked} /></div>
   <div class="acts">
     <button
       type="button"

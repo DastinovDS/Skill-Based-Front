@@ -1,39 +1,36 @@
 <script lang="ts">
-  import narrowsGround from '../../../../../maps/narrows.bg.webp?url';
-  import narrows from '../../../../../maps/narrows.json';
-  import type { MapFile } from '../../protocol.gen.ts';
   import { chapterGround, chapterMap, chapterOf } from '../../tutorial/chapters.ts';
   import type { CharterSeat } from '../../tutorial/progress.ts';
+  import type { MatchMap } from '../appState.svelte.ts';
   import { starPoints } from '../menuScene.ts';
   import { loz } from './charterArt.ts';
   import { CROPS, fitBox } from './crops.ts';
 
   interface Props {
     seat: CharterSeat;
+    /** The map of the first match, once the server gave it: an empty card until then. */
+    matchMap: MatchMap | null;
     /** A locked chapter: grey and dark. */
     dim?: boolean;
   }
 
-  let { seat, dim = false }: Props = $props();
+  let { seat, matchMap, dim = false }: Props = $props();
 
   let width = $state(400);
   let height = $state(286);
   const match = $derived(seat === 'match');
   const file = $derived(seat === 'match' ? null : chapterOf(seat));
-  const map = $derived(file === null ? (narrows as unknown as MapFile) : chapterMap(file));
-  const ground = $derived(file === null ? narrowsGround : chapterGround(file));
+  const map = $derived(file === null ? (matchMap?.file ?? null) : chapterMap(file));
+  const ground = $derived(file === null ? (matchMap?.ground ?? null) : chapterGround(file));
+  const world = $derived(map?.meta ?? { width: 1200, height: 700 });
   const crop = $derived(
-    seat === 'match'
-      ? { box: [0, 0, map.meta.width, map.meta.height] as const, goals: [] }
-      : CROPS[seat],
+    seat === 'match' ? { box: [0, 0, world.width, world.height] as const, goals: [] } : CROPS[seat],
   );
-  const box = $derived(
-    fitBox(crop.box, width / Math.max(1, height), map.meta.width, map.meta.height),
-  );
+  const box = $derived(fitBox(crop.box, width / Math.max(1, height), world.width, world.height));
   // World units per CSS px of the card: the marks keep their size in px whatever the crop.
   const k = $derived(box.w / Math.max(1, width));
   const nodes = $derived(
-    map.nodes.map((n) => ({
+    (map?.nodes ?? []).map((n) => ({
       id: n.id,
       x: n.x,
       y: n.y,
@@ -63,15 +60,10 @@
     focusable="false"
   >
     {#if ground !== null}
-      <image
-        href={ground}
-        width={map.meta.width}
-        height={map.meta.height}
-        preserveAspectRatio="none"
-      />
+      <image href={ground} width={world.width} height={world.height} preserveAspectRatio="none" />
     {/if}
     <rect x={box.x} y={box.y} width={box.w} height={box.h} class="shade" />
-    {#each map.edges as edge (edge.id)}
+    {#each map?.edges ?? [] as edge (edge.id)}
       {@const a = byId.get(edge.a)}
       {@const b = byId.get(edge.b)}
       {#if a !== undefined && b !== undefined}

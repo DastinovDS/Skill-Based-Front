@@ -201,6 +201,7 @@
     progress={app.tutorial.current}
     initial={screen.sel}
     justDone={screen.justDone}
+    matchMap={app.firstMatchMap}
     nick={guest.nick}
     hasPassword={guest.hasPassword}
     map={app.backdrop}

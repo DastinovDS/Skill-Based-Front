@@ -5,10 +5,11 @@ import {
   NEW_MAP,
   RANDOM_POOL,
   type Invite,
+  type MapSummary,
   type PlayerProfile,
 } from '../api/http.ts';
 import { GUEST_STORAGE_KEY } from '../api/guestStore.ts';
-import type { ChapterId, MatchEndMsg, PlayerColour } from '../protocol.gen.ts';
+import type { ChapterId, MapFile, MatchEndMsg, PlayerColour } from '../protocol.gen.ts';
 import { AppState } from './appState.svelte.ts';
 
 const invite = (code: string): Invite => ({
@@ -667,7 +668,12 @@ describe('AppState', () => {
     });
 
     it('the rules and the password open over the screen and go back to it', async () => {
-      const { app } = setup('', saved(), { me, activeMatch: () => Promise.resolve(null) });
+      const { app } = setup('', saved(), {
+        me,
+        activeMatch: () => Promise.resolve(null),
+        map: () => Promise.reject(new ApiError('network', 0)),
+        mapSummary: () => Promise.reject(new ApiError('network', 0)),
+      });
       await app.start();
       app.openTutorial('match');
       app.openPage('rules');
@@ -766,6 +772,8 @@ describe('AppState: chapters', () => {
         tutorialProgress: () => Promise.resolve(wire()),
         saveTutorialFlags: vi.fn(() => Promise.resolve(wire())),
         createTutorialMatch: chapterMatch,
+        map: () => Promise.reject(new ApiError('network', 0)),
+        mapSummary: () => Promise.reject(new ApiError('network', 0)),
         ...api,
       } as unknown as Api,
       storage: () => memory({ [GUEST_STORAGE_KEY]: '{"token":"t","nick":"Me"}' }),
@@ -862,5 +870,20 @@ describe('AppState: chapters', () => {
     app.openAccountPage('profile');
     app.closePage();
     expect(app.screen).toEqual({ name: 'tutorial', sel: 'defence' });
+  });
+
+  it('takes the map of the first match from the server, once', async () => {
+    const file = { meta: { name: 'narrows' } } as MapFile;
+    const map = vi.fn(() => Promise.resolve(file));
+    const app = await open({
+      map,
+      mapSummary: () => Promise.resolve({ background_url: '/bg.webp' } as MapSummary),
+    });
+    app.openTutorial();
+    await vi.waitFor(() => {
+      expect(app.firstMatchMap).toEqual({ file, ground: '/bg.webp' });
+    });
+    app.openTutorial();
+    expect(map).toHaveBeenCalledExactlyOnceWith('narrows');
   });
 });
