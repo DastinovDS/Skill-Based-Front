@@ -5,8 +5,9 @@
  * amber, so a colour costs no texture. Baked at whole sizes and scaled to the size between.
  */
 import type { BakeSpec } from './bake.ts';
-import { CHIP_HELMET_WIDTH } from './bakedShapes.ts';
-import { cpShortSpec, flat, graphics, hatchAcross } from './pieceShapes.ts';
+import { hatchAcross } from './hatch.ts';
+import { CHIP_HELMET_WIDTH } from './helmetInk.ts';
+import { cpShortSpec, flat, graphics } from './pieceShapes.ts';
 import { BUILDING, CASING, DARK_PLATE, HELMET_ENGRAVED, INK, RECRUIT, WARN } from './style.ts';
 import { dashLoop, helmet, helmetExtent, helmetLines, type Point } from '../units/helmet.ts';
 

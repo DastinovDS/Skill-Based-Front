@@ -1,17 +1,20 @@
 /**
  * The five fights of the opening scene (#839, intro B "Grain" of out-of-game-style-r3.html, its
  * first 2.75 s): on the dark stage, at staggered, irregular moments, a soft pool of light opens
- * over a road at the edges of the menu map; two small groups stand in it and three shots fly, then
- * the light fades from its edge to its centre. The pools are holes in the dark stage over the menu
+ * over a road at the edges of the menu map; two lines of helmets stand in it (#1148) and three rounds of
+ * shots fly, then the light fades from its edge to its centre over the fallen. The pools are holes in the dark stage over the menu
  * map behind it (the map is lit dimly, as through fog, while they are up: `FOG_LIGHT`); the groups
- * and the shots are the match's Engraved pieces (`menuMotion.ts`). A pure function of the time,
+ * and the shots are the line-ups of the match (`menuLines.ts`). A pure function of the time,
  * like the scene.
  *
  * Timings, places and sizes are the mockup's `TL.battles` (hand-set, deterministic); its artboard
  * is 1280 px wide with the menu map laid over it as `layoutEntry` lays it, so a size scales with
  * the scale of the map against the mockup's 1.6.
  */
-import { drawHelmet, type Palette } from './menuMotion.ts';
+import { GROUP_HELMET_WIDTH, putHelmet } from './helmetStamps.ts';
+import type { Fight } from './menuFights.ts';
+import { MenuLines, type LinesLook } from './menuLines.ts';
+import { ratioOf, sideColours, type Palette } from './menuMotion.ts';
 import type { Point, Scene } from './menuScene.ts';
 
 export interface Battle {
@@ -95,8 +98,6 @@ export const BATTLES: readonly Battle[] = [
   },
 ];
 
-/** A shot flies this long. */
-const SHOT_DUR = 0.17;
 /**
  * The fights are a quiet background, not the show (owner, #945): they are seen as through the fog
  * of the match. The pool lets this share of the map's light through, and the groups and their shots
@@ -108,7 +109,6 @@ const FOG_PIECES = 0.5;
 const MOCKUP_SCALE = 1.6;
 
 const clamp = (v: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, v));
-const easeOut = (p: number): number => 1 - (1 - p) ** 3;
 /** Smootherstep: zero slope at both ends, so a light neither pops in nor snaps off. */
 const soft = (p: number): number => {
   const x = clamp(p);
@@ -146,109 +146,65 @@ export function anyLight(t: number): boolean {
   return BATTLES.some((b) => battleLight(b, t) !== null);
 }
 
-/** A shot: a short etched streak of ink fading to its tail (the mockup's `drawShot`). */
-function shot(c: CanvasRenderingContext2D, k: Palette, from: Point, to: Point, p: number): void {
-  const x = from.x + (to.x - from.x) * p;
-  const y = from.y + (to.y - from.y) * p;
-  const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-  const ux = (to.x - from.x) / len;
-  const uy = (to.y - from.y) / len;
-  c.save();
-  c.lineCap = 'round';
-  c.strokeStyle = k.casing;
-  c.lineWidth = 3;
-  c.globalAlpha *= 0.7;
-  c.beginPath();
-  c.moveTo(x - ux * 18, y - uy * 18);
-  c.lineTo(x, y);
-  c.stroke();
-  c.restore();
-  c.save();
-  const g = c.createLinearGradient(x - ux * 18, y - uy * 18, x, y);
-  g.addColorStop(0, 'rgba(236, 228, 209, 0)');
-  g.addColorStop(1, 'rgba(236, 228, 209, 1)');
-  c.strokeStyle = g;
-  c.lineWidth = 1.6;
-  c.beginPath();
-  c.moveTo(x - ux * 18, y - uy * 18);
-  c.lineTo(x, y);
-  c.stroke();
-  c.restore();
-}
+/** The clock of the match runs this many ticks a second here: its shots fly as fast as the mockup's. */
+const TICKS = 25;
+/** The first shot leaves this many ticks after the contact: the lines stand by then. */
+const FIRST = 20;
 
-/** A hit: four short cut marks open out and fade (q 0..1 after the hit). */
-function hit(c: CanvasRenderingContext2D, k: Palette, at: Point, q: number): void {
-  if (q <= 0 || q >= 1) return;
-  c.save();
-  c.globalAlpha *= 1 - soft(q);
-  c.strokeStyle = k.paper;
-  c.lineWidth = 1.2;
-  for (let i = 0; i < 4; i++) {
-    const a = i * 1.7 + 0.4;
-    const r0 = 4 + easeOut(q) * 6;
-    const r1 = r0 + 4;
-    c.beginPath();
-    c.moveTo(at.x + Math.cos(a) * r0, at.y + Math.sin(a) * r0);
-    c.lineTo(at.x + Math.cos(a) * r1, at.y + Math.sin(a) * r1);
-    c.stroke();
+const LINES = new WeakMap<Scene, MenuLines>();
+
+function linesOf(scene: Scene): MenuLines {
+  let lines = LINES.get(scene);
+  if (lines === undefined) {
+    // On the road, in its light: nothing else is seen, so nothing has to be kept clear of.
+    lines = new MenuLines(scene, scene.scale / MOCKUP_SCALE, null);
+    LINES.set(scene, lines);
   }
-  c.restore();
+  return lines;
 }
 
-/** The two groups of `b` and its shots at `t`, `a` the strength of its light. */
+/** `b` as a fight of the match: the winner's three against two with one charge, the own side at the left. */
+function fightOf(scene: Scene, b: Battle, lines: MenuLines): Fight {
+  const winner = b.win === 'own' ? 0 : 1;
+  const [three, two] = [
+    [3, 3],
+    [2, 1],
+  ] as const;
+  const road = lines.road(...b.between);
+  const edge = scene.edges[road];
+  return {
+    node: null,
+    road,
+    // Who came from the end `b` of the road stands on that side of its middle.
+    outer: edge !== undefined && edge.b.x < edge.a.x ? 0 : 1,
+    forces: winner === 0 ? [three, two] : [two, three],
+    rounds: ['both', winner, winner],
+    times: b.shots.map((s) => FIRST + Math.round((s - b.shots[0]) * TICKS)),
+    end: 'road',
+  };
+}
+
+/** The two lines of `b` and their shots at `t`, `a` the strength of its light; then who fell. */
 function fight(
   c: CanvasRenderingContext2D,
-  k: Palette,
-  place: Point,
+  scene: Scene,
   b: Battle,
   t: number,
   a: number,
-  size: number,
+  look: LinesLook,
 ): void {
-  const u = t - b.at;
-  const own = { x: place.x - 30 * size, y: place.y + 4 * size };
-  const enemy = { x: place.x + 30 * size, y: place.y - 4 * size };
-  const winner = b.win;
-  const loser = winner === 'own' ? 'enemy' : 'own';
-  const units = { [winner]: 3, [loser]: 2 } as Record<'own' | 'enemy', number>;
-  const charged = { ...units };
-  const order = [winner, loser, winner] as const;
-  const fx: (() => void)[] = [];
-  b.shots.forEach((s, i) => {
-    const shooter = order[i] ?? winner;
-    const target = shooter === 'own' ? 'enemy' : 'own';
-    const from = shooter === 'own' ? own : enemy;
-    const to = target === 'own' ? own : enemy;
-    const p = (u - s) / SHOT_DUR;
-    if (p >= 1) charged[target] = Math.max(0, charged[target] - 1);
-    if (p >= 0 && p < 1) {
-      const start = { x: from.x + (to.x > from.x ? 14 : -14) * size, y: from.y - 2 * size };
-      fx.push(() => {
-        shot(c, k, start, to, easeOut(p));
-      });
-    }
-    if (p >= 1) {
-      fx.push(() => {
-        hit(c, k, to, (u - s - SHOT_DUR) / 0.38);
-      });
-    }
-  });
-  const end = u - b.shots[2] - SHOT_DUR;
-  const fading = end > 0 ? 1 - soft(end / 0.7) * 0.65 : 1;
-  const width = 38 * size;
-  drawHelmet(c, k, own, 0, {
-    width,
-    share: charged.own / units.own,
-    alpha: a * (loser === 'own' ? fading : 1),
-  });
-  drawHelmet(c, k, enemy, 1, {
-    width,
-    share: charged.enemy / units.enemy,
-    alpha: a * (loser === 'enemy' ? fading : 1),
-  });
+  const lines = linesOf(scene);
+  const of = lines.fightOf(b, () => fightOf(scene, b, lines));
+  const ticks = FIRST + (t - b.at - b.shots[0]) * TICKS;
+  const size = scene.scale / MOCKUP_SCALE;
   c.save();
   c.globalAlpha *= a;
-  for (const f of fx) f();
+  c.translate(0, b.dy * size);
+  lines.fallen(c, of, ticks, look);
+  for (const { side, charge, face, swell, alpha, x, y } of lines.draw(c, of, ticks, look)) {
+    const at = { x, y, face, width: GROUP_HELMET_WIDTH * size * swell };
+    putHelmet(c, charge, side, look.colours, at, alpha, look.ratio);
+  }
   c.restore();
 }
 
@@ -271,14 +227,14 @@ export function drawStage(
   c.fillStyle = dark;
   c.fillRect(0, 0, scene.width, scene.height);
   const size = scene.scale / MOCKUP_SCALE;
-  const lit: { b: Battle; place: Point; a: number }[] = [];
+  const lit: { b: Battle; a: number }[] = [];
   // A soft elliptical pool per light: a long, even falloff, no hard rim (the mockup's stops).
   c.globalCompositeOperation = 'destination-out';
   for (const b of BATTLES) {
     const light = battleLight(b, t);
     const place = battlePlace(scene, b);
     if (light === null || place === null) continue;
-    lit.push({ b, place, a: light.a });
+    lit.push({ b, a: light.a });
     const r = light.r * size;
     c.save();
     c.translate(place.x, place.y);
@@ -299,7 +255,8 @@ export function drawStage(
     c.restore();
   }
   c.globalCompositeOperation = 'source-over';
-  for (const { b, place, a } of lit) fight(c, k, place, b, t, a * FOG_PIECES, size);
+  const look = { colours: sideColours(k), ratio: ratioOf(c), seen: () => 1 };
+  for (const { b, a } of lit) fight(c, scene, b, t, a * FOG_PIECES, look);
   c.restore();
   return lit.length > 0;
 }

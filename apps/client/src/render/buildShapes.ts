@@ -7,10 +7,10 @@ import {
   drawOpenings,
   flat,
   graphics,
-  hatchAcross,
   ICON_REACH,
   solidOf,
 } from './pieceShapes.ts';
+import { hatchAcross } from './hatch.ts';
 import { BUILD_WORK, BUILDING, CASING, DARK_PLATE, INK } from './style.ts';
 import { ENGRAVED } from '../theme/tokens.ts';
 
