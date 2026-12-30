@@ -539,9 +539,11 @@ export class MapView {
     }
     this.drawGlow(this.owners);
     const after = before === null ? null : this.glowTexture();
-    if (this.glowPair !== null && this.glowPair.after !== after) this.glowPair.after.destroy(true);
+    const old = this.glowPair;
     this.glowPair = before !== null && after !== null ? { before, after } : null;
     this.buildFloods();
+    // Only now: until then the glow of the floods under way still has it bound (#1136).
+    if (old !== null && old.after !== after) old.after.destroy(true);
   }
 
   /** The meshes of every flood under way, their glow and the hole they make in the map's glow. */

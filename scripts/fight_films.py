@@ -1,7 +1,8 @@
 """Writes the fights of the dev scenes ``fight_*`` (#1077): ``apps/client/src/dev/fightFilms.json``.
 
 The cases are those of the accepted mockups (``docs/design/mockups/src/fight-line-up/record.py``,
-and the ``FALLEN`` ones of ``docs/design/mockups/src/fallen/record.py``, #1110): real ``mvp-7``
+and the ``FALLEN`` ones of ``docs/design/mockups/src/fallen/record.py``, #1110) and the
+reinforcements of ``relief`` below: real ``mvp-7``
 matches on the map ``ridge`` played by ``gow_sim``, one snapshot and the events of every tick as
 player 0 is sent them, so nothing beyond the fog gets into them. The scenes, the shots and the
 tests of the line-ups play them.
@@ -49,6 +50,100 @@ def recorder(mockup: str) -> Any:
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def relief(rec: Any) -> list[Any]:
+    """Groups that come up to a fight already going on, of both sides (ui-style 86)."""
+    me, foe = rec.ME, rec.FOE
+    return [
+        # The own attack on Fairground from Stonebrook: a second group up the same road, a third
+        # from Fords, and the enemy's two, from South Pass and Ravine.
+        rec.Case(
+            name="relief",
+            foe_nodes=rec.EAST | {18, 19},
+            neutral=set(),
+            groups=[
+                ("a1", me, 14, 4, 4),
+                ("a2", me, 14, 2, 2),
+                ("a3", me, 13, 3, 3),
+                ("guard", foe, 18, 5, 4),
+                ("b1", foe, 26, 3, 3),
+                ("b2", foe, 19, 2, 2),
+            ],
+            orders=[
+                (-50, "a1", 18, 0),
+                (10, "a2", 18, 0),
+                (52, "a3", 18, 1),
+                (4, "b1", 18, 0),
+                (22, "b2", 18, 0),
+            ],
+            stock={0: 6, 7: 3, 13: 1, 26: 3, 25: 3},
+            barracks={7, 18, 26},
+            factories={7},
+            ticks=200,
+            start=60,
+        ),
+        # The city falls while a second own group stands at the line: it goes on into the city.
+        rec.Case(
+            name="late",
+            foe_nodes=rec.EAST | {18, 19},
+            neutral=set(),
+            groups=[("a1", me, 14, 4, 4), ("a2", me, 14, 2, 2), ("guard", foe, 18, 2, 2)],
+            orders=[(-50, "a1", 18, 0), (24, "a2", 18, 0)],
+            stock={0: 6, 7: 3, 26: 3, 25: 3},
+            barracks={7, 18, 26},
+            factories={7},
+            ticks=140,
+            start=60,
+        ),
+        # The first attack falls while the second stands at the line: it goes on and fights alone.
+        rec.Case(
+            name="again",
+            foe_nodes=rec.EAST | {16, 20, 21, 11, 15},
+            neutral=set(),
+            groups=[
+                ("a1", me, 10, 2, 2),
+                ("a2", me, 10, 4, 4),
+                ("guard", foe, 16, 4, 4),
+                ("b1", foe, 21, 2, 2),
+                ("b2", foe, 20, 2, 2),
+            ],
+            orders=[
+                (-60, "a1", 16, 0),
+                (22, "a2", 16, 0),
+                (2, "b1", 16, 0),
+                (18, "b2", 16, 0),
+            ],
+            stock={0: 6, 7: 3, 10: 3, 24: 3},
+            barracks={7, 16, 10},
+            factories={7},
+            ticks=170,
+            start=70,
+        ),
+        # A meeting on the road from Outpost to Highroad: both sides are reinforced.
+        rec.Case(
+            name="column",
+            foe_nodes=rec.EAST | {12, 11, 13, 17},
+            neutral=set(),
+            groups=[
+                ("a1", me, 7, 3, 3),
+                ("a2", me, 7, 3, 3),
+                ("b1", foe, 12, 3, 3),
+                ("b2", foe, 12, 2, 2),
+            ],
+            orders=[
+                (-20, "a1", 12, 0),
+                (-20, "b1", 7, 0),
+                (18, "a2", 12, 0),
+                (26, "b2", 7, 0),
+            ],
+            stock={0: 6, 7: 3, 12: 1},
+            barracks={7},
+            factories={7},
+            ticks=170,
+            start=30,
+        ),
+    ]
 
 
 def apply(old: Any, change: Json) -> Any:
@@ -123,6 +218,7 @@ def main() -> None:
     rec, fallen = recorder("fight-line-up"), recorder("fallen")
     cases = [(rec.play, case) for case in rec.CASES]
     cases += [(fallen.recruit.play, case) for case in fallen.CASES if case.name in FALLEN]
+    cases += [(rec.play, case) for case in relief(rec)]
     write(OUT, cases, rec.diff, KINDS)
 
 

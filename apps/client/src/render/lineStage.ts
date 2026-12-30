@@ -3,8 +3,14 @@
  * draw themselves, and a taken city still as it was until the winner has walked in and paid. The numbers
  * of the match (HUD, scoreboard) do not wait; only the picture of the map does. Pure.
  */
-import type { RenderFrame } from '../net/interpolate.ts';
+import {
+  EDGE_LENGTH,
+  type RenderEnemy,
+  type RenderFrame,
+  type RenderGroup,
+} from '../net/interpolate.ts';
 import type { MapFile, NodeView, PlayerId, SnapshotMsg, View } from '../protocol.gen.ts';
+import type { Held } from './linePlace.ts';
 import { BEAT, type Story } from './lineStory.ts';
 
 export interface Staged {
@@ -20,6 +26,7 @@ export interface Staged {
 
 const NOBODY: ReadonlySet<number> = new Set();
 const NOTHING: ReadonlySet<string> = new Set();
+const NOWHERE: ReadonlyMap<string, Held> = new Map();
 /** How far into its way a helmet is over the edge of the city. */
 const CROSSED = 0.55;
 
@@ -51,8 +58,16 @@ export class LineStage {
     private readonly me: PlayerId,
   ) {}
 
-  /** `t`: the clock of the stories. */
-  stage(frame: RenderFrame, stories: readonly Story[], t: number): Staged {
+  /**
+   * `t`: the clock of the stories; `held`: the pieces the line-ups hold back on their roads
+   * (`LinePlaces.held`).
+   */
+  stage(
+    frame: RenderFrame,
+    stories: readonly Story[],
+    t: number,
+    held: ReadonlyMap<string, Held> = NOWHERE,
+  ): Staged {
     const on = stories.filter((s) => t < s.over);
     if (on.length === 0) {
       this.from = null;
@@ -62,7 +77,7 @@ export class LineStage {
     const busy = new Set<number>();
     const inside = new Set<number>();
     const taken = new Set<string>();
-    const held: Story[] = [];
+    const kept: Story[] = [];
     const phases: string[] = [];
     for (const s of on) {
       const fights = s.end === null || frame.base.tick < s.gone;
@@ -70,7 +85,7 @@ export class LineStage {
       for (const h of s.helms) if (h.mover !== null && t < h.gone) taken.add(h.mover.id);
       const calm = t >= s.calm;
       const holds = s.flip !== null && t < s.flip && s.was !== null;
-      if (holds) held.push(s);
+      if (holds) kept.push(s);
       if (s.node !== null && !calm) {
         busy.add(s.node);
         if (insideAt(s, t)) inside.add(s.node);
@@ -82,28 +97,57 @@ export class LineStage {
     if (this.base === null || this.from !== frame.base || this.key !== key) {
       this.key = key;
       this.from = frame.base;
-      this.base = { ...frame.base, view: this.view(frame.base.view, busy, held, taken) };
+      this.base = { ...frame.base, view: this.view(frame.base.view, busy, kept, taken) };
     }
     const touches = (edge: number, node: number | null): boolean => {
       const e = this.map.edges[edge];
       return node !== null && (e?.a === node || e?.b === node);
     };
+    const late = this.late(on, held, taken);
     return {
       frame: {
         ...frame,
         base: this.base,
-        groups: frame.groups.filter(
-          (g) =>
-            !taken.has(g.group.id) && !(g.location.kind === 'node' && busy.has(g.location.node)),
-        ),
-        enemies: frame.enemies.filter((e) => !taken.has(e.figure.id)),
+        groups: [
+          ...frame.groups.filter(
+            (g) =>
+              !taken.has(g.group.id) &&
+              !late.ids.has(g.group.id) &&
+              !(g.location.kind === 'node' && busy.has(g.location.node)),
+          ),
+          ...late.groups,
+        ],
+        enemies: [...frame.enemies.filter((e) => !taken.has(e.figure.id)), ...late.enemies],
         // No charge travels to a city on the picture before it is taken there.
-        packets: frame.packets.filter((p) => !held.some((s) => touches(p.packet.edge, s.node))),
+        packets: frame.packets.filter((p) => !kept.some((s) => touches(p.packet.edge, s.node))),
       },
       busy,
       inside,
       taken,
     };
+  }
+
+  /**
+   * Who came to the place after the fight, while the picture still has them on the way there: they walk
+   * on behind the winner as the pieces they were (#1136).
+   */
+  private late(
+    stories: readonly Story[],
+    held: ReadonlyMap<string, Held>,
+    taken: ReadonlySet<string>,
+  ): { ids: ReadonlySet<string>; groups: RenderGroup[]; enemies: RenderEnemy[] } {
+    const ids = new Set<string>();
+    const groups: RenderGroup[] = [];
+    const enemies: RenderEnemy[] = [];
+    for (const s of stories)
+      for (const w of s.waiting.values()) {
+        if (w.how !== 'arrived' || w.piece === null || ids.has(w.id)) continue;
+        if (!held.has(w.id) || taken.has(w.id)) continue;
+        ids.add(w.id);
+        if ('figure' in w.piece) enemies.push({ ...w.piece, pos: w.toB ? EDGE_LENGTH : 0 });
+        else groups.push({ ...w.piece, group: { ...w.piece.group, order: null } });
+      }
+    return { ids, groups, enemies };
   }
 
   private view(

@@ -137,37 +137,52 @@ export class ReplayPlayer implements RenderSource {
 
   frame(): RenderFrame {
     this.#advance();
+    return this.#frameAt(this.#position, this.#over ?? 0);
+  }
+
+  /** The picture of an earlier tick and what had happened by then; the position stays. */
+  past(tick: number): { readonly frame: RenderFrame; readonly events: readonly EventMsg[] } {
+    const end = this.#eventsBy(tick);
+    return {
+      frame: this.#frameAt(tick, 0),
+      events: this.#timeline.events.slice(Math.max(0, end - EVENT_TAIL), end),
+    };
+  }
+
+  #frameAt(tick: number, over: number): RenderFrame {
     const { snapshots, groupOwners, packetOwners } = this.#timeline;
-    const i = this.#index(this.#position);
-    const frame = interpolateFrame(
-      snapshots[i] as SnapshotMsg,
-      snapshots[i + 1] ?? null,
-      this.#position,
-    );
+    const i = this.#index(tick);
+    const frame = interpolateFrame(snapshots[i] as SnapshotMsg, snapshots[i + 1] ?? null, tick);
     return {
       ...frame,
       groups: frame.groups.map((g) => ({ ...g, owner: groupOwners.get(g.group.id) })),
       packets: frame.packets.map((p) => ({ ...p, owner: packetOwners.get(p.packet.id) })),
       owners: groupOwners,
-      over: this.#over ?? 0,
+      over,
     };
   }
 
   /** Events up to the position; the same array while that set is unchanged. */
   events(): readonly EventMsg[] {
+    const end = this.#eventsBy(this.#position);
+    if (end !== this.#eventEnd) {
+      this.#eventEnd = end;
+      this.#events = this.#timeline.events.slice(Math.max(0, end - EVENT_TAIL), end);
+    }
+    return this.#events;
+  }
+
+  /** How many events there are up to `tick`. */
+  #eventsBy(tick: number): number {
     const all = this.#timeline.events;
     let lo = 0;
     let hi = all.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
-      if ((all[mid] as EventMsg).tick <= this.#position) lo = mid + 1;
+      if ((all[mid] as EventMsg).tick <= tick) lo = mid + 1;
       else hi = mid;
     }
-    if (lo !== this.#eventEnd) {
-      this.#eventEnd = lo;
-      this.#events = all.slice(Math.max(0, lo - EVENT_TAIL), lo);
-    }
-    return this.#events;
+    return lo;
   }
 
   #advance(): void {

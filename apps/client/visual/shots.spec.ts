@@ -381,9 +381,9 @@ for (const retreat of ['none', 'round'] as const) {
     await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '400');
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
     // One of the own units in the line-up on the road stands for its group.
-    await page.mouse.click(363, 466);
+    await page.mouse.click(366, 481);
     await page.waitForTimeout(300);
-    await page.mouse.click(363, 466);
+    await page.mouse.click(366, 481);
     await page.mouse.move(1000, 700);
     await expect(page.locator('[role="menu"]')).toBeVisible();
     await page.waitForTimeout(500);
@@ -1684,6 +1684,21 @@ const STRIPS = [
   },
   { name: 'fallen-again', scene: 'fallen_road', from: 2492, ticks: [9, 14, 30, 33, 34, 35] },
   { name: 'fallen-still', scene: 'fallen_city', from: 2600, ticks: [9, 10, 54, 55], still: true },
+  // Who comes to a fight (#1136): it waits at the line (own at 0, the enemy's at 20) and opens (31 and 37).
+  {
+    name: 'relief',
+    scene: 'relief_city',
+    from: 2438,
+    ticks: [0, 12, 20, 30, 32, 34, 37, 39, 42, 48],
+  },
+  {
+    name: 'relief-round',
+    scene: 'fight_two',
+    from: 2520,
+    ticks: [0, 6, 12, 21, 23, 25, 27, 29, 32],
+  },
+  { name: 'relief-road', scene: 'relief_road', from: 2424, ticks: [0, 6, 12, 16, 19, 24, 27, 32] },
+  { name: 'relief-still', scene: 'relief_city', from: 2438, ticks: [0, 20, 32, 42], still: true },
   // Recruiting (#1084): a unit part by part and into the city, the next one comes forward; one taken off; a
   // fight comes and goes; the city is lost; the walk to the rally point; with less motion.
   {

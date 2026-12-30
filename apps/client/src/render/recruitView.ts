@@ -116,15 +116,23 @@ export class RecruitView {
     }
   }
 
-  /** The boxes of the stacks, CSS px of the map. */
-  boxes(): Box[] {
-    const out: Box[] = [];
-    for (const [id, { boxes }] of this.stacks) {
-      const node = this.ground.map.nodes[id];
-      if (node === undefined) continue;
-      for (const b of boxes) out.push(moveBox(b, node.x * this.zoom, node.y * this.zoom));
-    }
-    return out;
+  /**
+   * The room of the stack of the city `node`, CSS px from its middle at `zoom`: as it stands and as the row
+   * of a fight that came by `road`; `null`: it has none. By the queue the view tells alone, not by what is
+   * drawn now: the line-ups of the fights find their ground by it, after a seek too (#1136).
+   */
+  fixedBoxes(
+    node: NodeView,
+    zoom: number,
+    road: number | null,
+  ): { readonly full: readonly Box[]; readonly row: readonly Box[] } | null {
+    const count = node.owner === null ? 0 : (node.recruit_queue ?? 0);
+    if (count <= 0) return null;
+    const seat = this.seatOf(node.id);
+    const { full, small } = footprint(seat, this.edgeOf(node.id, zoom), zoom);
+    const by = asideAt(seat.angle, this.roadAngle(node.id, road));
+    const [x, y] = [-Math.sin(seat.angle) * by, Math.cos(seat.angle) * by];
+    return { full: full.slice(0, count), row: small.map((b) => moveBox(b, x, y)) };
   }
 
   /** The boxes of the stack of one city, CSS px from its middle. */
@@ -169,9 +177,9 @@ export class RecruitView {
     stack.boxes = [];
   }
 
-  private edgeOf(id: number): number {
+  private edgeOf(id: number, zoom = this.zoom): number {
     const radius = this.ground.radiusOf(id);
-    return edgeLines({ kind: 'city', side: 'own', radius }, this.zoom).outer;
+    return edgeLines({ kind: 'city', side: 'own', radius }, zoom).outer;
   }
 
   private draw(id: number, now: StackNow, still: boolean): void {
@@ -245,10 +253,6 @@ export class RecruitView {
         stack.short.position.set(front.x + HALF.x * w + x, front.y + HALF.y * w + y);
       }
     }
-    // A line-up looks for its ground once, as the fight begins: clear of the row the stack turns into.
-    if (now.halt && small < 1)
-      for (const b of footprint(seat, edge, zoom).small)
-        boxes.push(moveBox(b, -Math.sin(angle) * by, Math.cos(angle) * by));
     stack.boxes = boxes;
   }
 

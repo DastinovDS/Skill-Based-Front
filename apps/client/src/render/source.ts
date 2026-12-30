@@ -29,6 +29,11 @@ export interface RenderSource {
    */
   events(): readonly EventMsg[];
   /**
+   * A replay: the frame and the events up to an earlier tick, without moving the clock. After a jump the
+   * fights on the picture are told from their beginning with it (`LineTeller`). A match has none.
+   */
+  past?(tick: number): { readonly frame: RenderFrame; readonly events: readonly EventMsg[] };
+  /**
    * A tutorial chapter (#806): the pieces the map shows (the frame is filtered already; the VP
    * badges of the map file are switched by it); absent or `null`: everything.
    */

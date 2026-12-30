@@ -31,6 +31,7 @@ function stage(name: FilmName) {
       radiusOf: () => 30,
       blocks: () => [],
       land: () => 0,
+      signs: () => ({ figure: { x0: 0, y0: 0, x1: 0, y1: 0 }, all: [] }),
       figureBox: () => null,
       numberShare: () => 1,
     },
@@ -48,7 +49,8 @@ function stage(name: FilmName) {
       over === 0 ? frame : { ...frame, over },
       f.events.filter((e) => e.tick <= tick),
     );
-    lines.update(teller.stories, teller.now, zoom, 10, reduced, teller.lying);
+    lines.hold(teller.stories, teller.now, zoom, reduced, teller.lying);
+    lines.update(teller.stories, teller.now, 10, reduced);
     view.update(teller.stories, teller.lying, teller.now, reduced);
   };
   const play = (from: number, to: number, zoom = 1, reduced = false): void => {

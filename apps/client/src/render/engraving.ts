@@ -257,8 +257,20 @@ export class HatchTile {
   }
 
   destroy(): void {
-    this.texture.destroy(true);
+    destroyFilled(this.texture);
   }
+}
+
+/**
+ * Destroys a texture that was a fill of a `Graphics`, and its source. PixiJS keeps the bind group of every
+ * batch of a large `Graphics` in a cache of its module (`getTextureBatchBindGroup`) that nothing empties:
+ * the texture stays bound there after its `Graphics` is gone, and freeing it warns (#1136). Nobody draws with
+ * that group any more, so it is not told.
+ */
+export function destroyFilled(texture: Texture): void {
+  texture.source.removeAllListeners('change');
+  texture.source.style.removeAllListeners('change');
+  texture.destroy(true);
 }
 
 // --- Geometry --------------------------------------------------------------------------------------
