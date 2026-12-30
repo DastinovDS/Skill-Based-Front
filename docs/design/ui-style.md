@@ -3862,3 +3862,31 @@ Light: L* above the ground, summed over the width of the road; over six colours 
 **Recommendation: B.** Its weak point: Violet and Madder on plains are as light as the ground, there the hue and the dark cuts carry it.
 
 No DEC, protocol, server or simulation change in any variant.
+
+**Owner's decision: B Inlay.**
+
+### 98.3. A bounce, second round: an arrow round the helmet
+
+The owner found one idea in A, B and C (a broken arrow) and asked for a movement with an arrow round the helmet. A and B are out, C stays for comparison. Page: [`mockups/bounce-2.html`](mockups/bounce-2.html) (frames: [`mockups/img/bounce-2/`](mockups/img/bounce-2/), sources: [`mockups/src/bounce-2/`](mockups/src/bounce-2/)), drawn on the Inlay roads with the number in two inks (#1156); the attack that comes at once and the one beside orders were ordered by hand. Readings, movements, what was dropped and what other games do: #1160.
+
+![Today, C and the seven signs](mockups/img/bounce-2/signs.jpg)
+
+| Variant | The sign, on the helmet that was thrown back | How long |
+|---|---|---|
+| **1 Rebuff** | a bar in the defender's colour stands up on the side of the city, the arrow springs off it over the helmet | until it is home |
+| **2 There and back** (recommended) | the way in runs dark under the helmet to where it struck, the way home comes back over it, filled | until it is home |
+| **3 Swing** | a pointer aimed at the city is struck and swings over the helmet to home, three cut lines trail it | until it is home |
+| **4 Sweep** | a crescent grows round the helmet from nothing to a broad head | 5 s |
+| **5 Flung** | a thrown arc from the edge of the city over the helmet | 5 s |
+| **6 Shut** (another idea) | two leaves in the defender's colour close behind the helmet, a short arrow leaves in front | until it is home |
+| **7 Reeling** (another idea, no arrow) | the helmet itself tips back, the number stays upright | until it is home |
+
+**What all of them share.** A bare arrow back reads as "retreat ordered" or "undo" (two readers on ten rough stills), so each carries its cause on the side of the city: a bar, or the three cuts of a blow. The sign lies under every helmet and plate, so no number and no charge is covered. It moves once, for 0.2 to 0.8 s, then stands still; it goes before the helmet reaches its city. No sign when the city was taken, when the attackers all died and when a capture could not be paid. Less motion: the finished sign at once.
+
+([Strips](mockups/img/bounce-2/strips.jpg), [the same with the whole map in view](mockups/img/bounce-2/strips-whole-map.jpg), [four at once](mockups/img/bounce-2/four-at-once.jpg), [beside own orders](mockups/img/bounce-2/beside-orders.jpg).)
+
+**Read by fresh automated readers** with the questions of 98.1, three per variant: outcome and direction right in 6 of 6 answers for every variant. How sure of the direction, of 100: 1 83, 2 **90**, 3 88, 4 85, 5 89, 6 88, 7 73; one new reader each gave today 70 and C 85 (57 and 78 in the first round, so this round reads higher). Beside an own order on the same road the one reader of C sent the beaten group towards the enemy; both readers of 2, and those of 1, 3 and 5, sent it home.
+
+**Recommendation: 2.** It tells the whole story in one still (there, struck, back), and it goes with the group, so it is still there when the city is attacked again at once; C has to leave then. Its weak point: it is the largest of them and in the colour of an own order.
+
+No DEC, protocol, server or simulation change in any variant.
