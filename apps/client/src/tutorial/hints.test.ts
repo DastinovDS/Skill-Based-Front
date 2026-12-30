@@ -58,6 +58,38 @@ function ids(watcher: HintWatcher): HintId[] {
   return watcher.ready().map((hint) => hint.id);
 }
 
+// docs/design/tutorial.md, section 8.1: what a card of a hint stands off (#1146). A line of four
+// places, the own ones 0 and 1.
+describe('what the player may click', () => {
+  const line = {
+    nodes: [0, 1, 2, 3].map((id) => ({ id, capital_of: id === 0 ? 0 : null })),
+    edges: [0, 1, 2].map((id) => ({ id, a: id, b: id + 1 })),
+  } as unknown as MapFile;
+  const own = (location: SnapshotMsg['view']['groups'][number]['location']) =>
+    at(10, (view) => {
+      view.nodes = view.nodes.slice(0, 4).map((n, i) => ({ ...n, owner: i < 2 ? 0 : null }));
+      view.groups = [{ id: 'g1', units: 2, charged: 0, mode: 'attack', order: null, location }];
+    });
+
+  it('a standing group: its place, then the own places and those a road away', () => {
+    const watcher = new HintWatcher(line, 0, TICK_HZ);
+    watcher.onSnapshot(own({ kind: 'node', node: 2 }));
+    const { groups, roads, places } = watcher.own();
+    expect([groups, roads, [...places].sort()]).toEqual([[2], [], [0, 1, 3]]);
+  });
+
+  it('a walking group: its road', () => {
+    const watcher = new HintWatcher(line, 0, TICK_HZ);
+    watcher.onSnapshot(own({ kind: 'edge', edge: 1, from_node: 1, progress: 500 }));
+    const { groups, roads, places } = watcher.own();
+    expect([groups, roads, [...places].sort()]).toEqual([[], [[1, 2]], [0, 1]]);
+  });
+
+  it('nothing before the first snapshot', () => {
+    expect(new HintWatcher(line, 0, TICK_HZ).own()).toEqual({ groups: [], roads: [], places: [] });
+  });
+});
+
 describe('the triggers of the hints', () => {
   it('H1: 5 s into the match, at the own capital', () => {
     const watcher = new HintWatcher(MAP, 0, TICK_HZ);

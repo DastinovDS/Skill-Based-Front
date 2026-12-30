@@ -6,7 +6,7 @@
  * snapshot.
  */
 import type { ChapterId, ServerMsg } from '../protocol.gen.ts';
-import { HintWatcher, type HintShow } from './hints.ts';
+import { HintWatcher, type HintShow, type OwnThings } from './hints.ts';
 import type { HintId, TutorialProgress } from './progress.ts';
 
 /** A hint closes itself after this long (section 5). */
@@ -70,6 +70,11 @@ export class HintCoach {
     if (msg.type !== 'snapshot') return;
     this.#watcher.onSnapshot(msg);
     this.#pick();
+  }
+
+  /** What the player may click now: the card stands off it. */
+  own(): OwnThings {
+    return this.#watcher.own();
   }
 
   /** The client did not send an order to `group`: a fight holds it (H6). */

@@ -44,6 +44,16 @@ function show(id: HintId, at: Partial<Omit<HintShow, 'id'>>): HintShow {
   return { id, variant: null, node: null, road: null, hud: null, ...at };
 }
 
+/** What the player may click at any moment of a match: a card of a hint stands off it (#1146). */
+export interface OwnThings {
+  /** The places the own groups stand in. */
+  readonly groups: readonly number[];
+  /** The roads they walk or fight on, by their two ends. */
+  readonly roads: readonly (readonly [number, number])[];
+  /** The own places (their menus) and the places a road away from a group (its next orders). */
+  readonly places: readonly number[];
+}
+
 export class HintWatcher {
   readonly #map: MapFile;
   readonly #me: PlayerId;
@@ -60,6 +70,26 @@ export class HintWatcher {
     this.#map = map;
     this.#me = me;
     this.#tickHz = tickHz;
+  }
+
+  own(): OwnThings {
+    const groups = new Set<number>();
+    const edges = new Set<number>();
+    for (const { location } of this.#view?.groups ?? []) {
+      if (location.kind === 'node') groups.add(location.node);
+      else edges.add(location.edge);
+    }
+    const places = new Set(
+      this.#view?.nodes.filter((node) => node.owner === this.#me).map((node) => node.id),
+    );
+    for (const { a, b } of this.#map.edges) {
+      if (groups.has(a)) places.add(b);
+      if (groups.has(b)) places.add(a);
+    }
+    const roads = this.#map.edges
+      .filter((edge) => edges.has(edge.id))
+      .map((edge) => [edge.a, edge.b] as const);
+    return { groups: [...groups], roads, places: [...places] };
   }
 
   onSnapshot(msg: SnapshotMsg): void {

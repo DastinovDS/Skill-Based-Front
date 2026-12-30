@@ -68,6 +68,10 @@ async function giveOrders(player: Player, map: MapFile): Promise<void> {
   // not aim at the capital or at `first`, where the first group is (or soon will be).
   const { first, second, target } = orderPlan(map, side, capital);
 
+  // The first hint of a match (5 s in) stands while the orders are given: its card takes no click
+  // on an own group (#1146).
+  await expect(player.page.locator('.hints .plate.placed')).toBeVisible();
+
   // 1. A normal move out of the capital.
   await player.moveGroup(map, capital.id, first);
   await expect.poll(() => player.accepted('move')).toBe(1);

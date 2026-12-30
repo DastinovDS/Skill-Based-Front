@@ -105,6 +105,15 @@
     ];
   }
 
+  /** The own groups: a card never covers one, so no click on them is lost (#1146). */
+  function ownGroups(rects: MapRects): Rect[] {
+    const own = coach.own();
+    return [
+      ...own.groups.flatMap((node) => rects.place(node)),
+      ...own.roads.flatMap(([a, b]) => rects.road(a, b)),
+    ];
+  }
+
   function frame(): void {
     const h = coach.current;
     const target = h === null ? null : targetNow(h);
@@ -112,7 +121,14 @@
     spot.frame(
       h === null
         ? null
-        : { seq: coach.seq, target, named: (rects) => namedBy(h, rects), paused: false },
+        : {
+            seq: coach.seq,
+            target,
+            named: (rects) => [...namedBy(h, rects), ...ownGroups(rects)],
+            // The other places the next click may go to: kept free while there is a spot for it.
+            ahead: (rects) => coach.own().places.flatMap((node) => rects.place(node)),
+            paused: false,
+          },
       plate,
       host,
     );
