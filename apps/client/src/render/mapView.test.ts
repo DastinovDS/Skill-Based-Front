@@ -7,7 +7,7 @@ import { createLayers, type MapLayers } from './layers.ts';
 import { voronoiTerritory } from './territory.ts';
 import { polygonArea } from './voronoi.ts';
 import { MapView } from './mapView.ts';
-import { BG, ROAD_BUFFER, ROAD_FOG, ROAD_OWN, YOU, ENEMY } from './style.ts';
+import { BG, ROAD_BUFFER, ROAD_FOG, YOU, ENEMY } from './style.ts';
 import { BORDER_BAND, BORDER_ENGRAVING, ENGRAVE, hairFloor } from './engraving.ts';
 import { SOFT } from './softness.ts';
 
@@ -164,20 +164,21 @@ describe('MapView, the roads of R1', () => {
     view.destroy();
   });
 
-  it('gives an own road a solid lane on a band of its owner, and an enemy one the band of the enemy', () => {
+  // ui-style 98.2: a dark bed 6.4 wide at 0.75, over it the owner's tone 3.4 wide at 0.62.
+  it('gives an own road the inlay: the tone of its owner on a dark bed, and no light lane', () => {
     view.setOwners(owners(0, 0));
     view.setRoads(map.edges.map(() => ({})));
     const own = parts();
     const solid = laneRects(own.lanes[0] as Graphics);
-    // Solid: the lane is one rectangle over the unit length (the view scales it to the road).
-    expect(solid.map((r) => r.width)).toEqual([1]);
-    expect(fillsOf(own.casings[0] as Graphics)[0]).toMatchObject({
-      color: YOU,
-      alpha: ROAD_OWN.bandAlpha,
-    });
-    expect(fillsOf(own.lanes[0] as Graphics)[0]).toMatchObject({ alpha: ROAD_OWN.laneAlpha });
+    // Solid: the tone is one rectangle over the unit length (the view scales it to the road).
+    expect(solid.map((r) => [r.width, r.height])).toEqual([[1, 3.4]]);
+    expect(own.casings[0]?.scale.y).toBe(6.4);
+    expect(fillsOf(own.casings[0] as Graphics)[0]).toMatchObject({ color: BG, alpha: 0.75 });
+    expect(fillsOf(own.lanes[0] as Graphics)).toMatchObject([{ color: YOU, alpha: 0.62 }]);
     view.setOwners(owners(1, 1));
-    expect(fillsOf(parts().casings[0] as Graphics)[0]?.color).toBe(ENEMY);
+    expect(fillsOf(parts().casings[0] as Graphics)[0]).toMatchObject({ color: BG, alpha: 0.75 });
+    // Minium takes a little more of itself (98.2).
+    expect(fillsOf(parts().lanes[0] as Graphics)).toMatchObject([{ color: ENEMY, alpha: 0.7 }]);
   });
 
   it('gives a buffer road a dashed lane and a dark casing, without the band of an owner', () => {

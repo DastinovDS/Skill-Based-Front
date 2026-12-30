@@ -62,6 +62,7 @@ import {
   ROAD_FOG,
   ROAD_LANE,
   ROAD_OWN,
+  roadTone,
   TERRAIN_FILL,
   WATER_FLAT,
   ownerColor,
@@ -94,7 +95,7 @@ const isDashed = (style: RoadStyle): boolean => style === 'buffer' || style === 
 
 /**
  * One road: up to two stretches (the halves, when exactly one of them is in fog), each a band
- * under the lanes and the lanes themselves. All four are placed along the road by `place`.
+ * (the dark bed of an own road, the casing of a dashed one) under the lanes and the lanes themselves. All four are placed along the road by `place`.
  */
 interface Road {
   /** One band per stretch: two at most, four while a capture runs out along the road (#819). */
@@ -126,8 +127,8 @@ export interface RoadLook {
  *
  * Owners and roads come from the map start fields now and from snapshots later (CLI-04, #60)
  * through `setOwners` and `setRoads`. A road reads without colour (R1 "Lanes", #345): a road
- * between two cities of one owner has a solid lane on a band of the owner's colour, a buffer road
- * a dashed lane without the band, and a half in fog a dotted lane. Redrawn only when an
+ * between two cities of one owner is whole (the Inlay, #1160: the owner's tone between two dark
+ * edges), a buffer road has a dashed grey lane, and a half in fog a dotted one. Redrawn only when an
  * owner or a half in fog changes, not every frame. Identical shapes share one GraphicsContext (a
  * unit rectangle, the lane, the dashes of a given length); `destroy()` releases every
  * object and context created here.
@@ -920,51 +921,49 @@ export class MapView {
     lanes.position.set(start.x, start.y);
     // The band: a unit rectangle scaled to the stretch and to the width of the lane plus the casing.
     casing.context = this.casingContext(segment.style);
-    casing.scale.set(length, ROAD_LANE.width + this.casingExtra(segment.style));
-    if (!isDashed(segment.style)) {
+    casing.scale.set(length, this.casingWidth(segment.style));
+    if (segment.style === 'own0' || segment.style === 'own1') {
       // The solid lane is drawn once over a unit length.
-      lanes.context = this.solidLane();
+      lanes.context = this.solidLane(segment.style);
       lanes.scale.set(length, 1);
     }
   }
 
-  private casingExtra(style: RoadStyle): number {
+  private casingWidth(style: RoadStyle): number {
     return style === 'fog'
-      ? ROAD_FOG.casing
+      ? ROAD_LANE.width + ROAD_FOG.casing
       : style === 'buffer'
-        ? ROAD_BUFFER.casing
-        : ROAD_OWN.casing;
+        ? ROAD_LANE.width + ROAD_BUFFER.casing
+        : ROAD_OWN.bedWidth;
   }
 
-  /** The band under the lanes: owner's colour on an own road, dark on a buffer road and in fog. */
+  /** The dark band under the lanes: the bed of an own road, the casing of a dashed one. */
   private casingContext(style: RoadStyle): GraphicsContext {
     let context = this.casingContexts.get(style);
     if (context === undefined) {
       const fill =
-        style === 'own0'
-          ? { color: ownerColor(this.colours, 0), alpha: ROAD_OWN.bandAlpha }
-          : style === 'own1'
-            ? { color: ownerColor(this.colours, 1), alpha: ROAD_OWN.bandAlpha }
-            : {
-                color: BG,
-                alpha: style === 'fog' ? ROAD_FOG.casingAlpha : ROAD_BUFFER.casingAlpha,
-              };
+        style === 'fog'
+          ? { color: BG, alpha: ROAD_FOG.casingAlpha }
+          : style === 'buffer'
+            ? { color: BG, alpha: ROAD_BUFFER.casingAlpha }
+            : { color: ROAD_OWN.bed, alpha: ROAD_OWN.bedAlpha };
       context = this.context((g) => g.rect(0, -0.5, 1, 1).fill(fill));
       this.casingContexts.set(style, context);
     }
     return context;
   }
 
-  /** The solid lane along x from 0 to 1 (scaled to the length of the stretch). */
-  private solidLane(): GraphicsContext {
-    let context = this.laneContexts.get('solid');
+  /** The tone of an own road along x from 0 to 1 (scaled to the length of the stretch). */
+  private solidLane(style: 'own0' | 'own1'): GraphicsContext {
+    let context = this.laneContexts.get(style);
     if (context === undefined) {
+      const color = ownerColor(this.colours, style === 'own0' ? 0 : 1);
       context = this.context((g) =>
         g
-          .rect(0, -ROAD_LANE.width / 2, 1, ROAD_LANE.width)
-          .fill({ color: ROAD_OWN.lane, alpha: ROAD_OWN.laneAlpha }),
+          .rect(0, -ROAD_OWN.width / 2, 1, ROAD_OWN.width)
+          .fill({ color, alpha: roadTone(color) }),
       );
-      this.laneContexts.set('solid', context);
+      this.laneContexts.set(style, context);
     }
     return context;
   }

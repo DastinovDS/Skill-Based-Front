@@ -13,7 +13,7 @@
  */
 import type { FloodLook } from '../render/captureLayout.ts';
 import { SOFT } from '../render/softness.ts';
-import { CAPTURE } from '../render/style.ts';
+import { CAPTURE, ROAD_OWN, roadTone } from '../render/style.ts';
 import type { Point } from './menuScene.ts';
 import {
   MENU_BORDER,
@@ -71,24 +71,10 @@ export function readColours(element: Element): MapColours {
 }
 
 /**
- * The lanes of a road (#839, the match's at level 1): light lanes on a band or dashed on a casing,
- * softened as the match's (`SOFT.line`, #865).
+ * The dashed and dotted lanes of a road on their casing (#839, the match's), softened as the match's
+ * (`SOFT.line`, #865). An own road is the match's Inlay (`ROAD_OWN`, #1160).
  */
 const ROAD_LOOK = {
-  own: {
-    casing: 3.6,
-    casingAlpha: 0.62 * SOFT.line,
-    lane: '#e6edf3',
-    laneAlpha: 0.95 * SOFT.line,
-    dash: null,
-  },
-  enemy: {
-    casing: 3.6,
-    casingAlpha: 0.62 * SOFT.line,
-    lane: '#e6edf3',
-    laneAlpha: 0.95 * SOFT.line,
-    dash: null,
-  },
   buffer: {
     casing: 3.6,
     casingAlpha: 0.4,
@@ -105,7 +91,9 @@ const ROAD_LOOK = {
   },
 } as const;
 
-type RoadKind = keyof typeof ROAD_LOOK;
+type RoadKind = 'own' | 'enemy' | keyof typeof ROAD_LOOK;
+
+const ROAD_BED = `#${ROAD_OWN.bed.toString(16).padStart(6, '0')}`;
 
 /** How a road between `a` and `b` is drawn with `owners`: own, the opponent's, a buffer, in the fog. */
 function roadKind(a: SceneNode, b: SceneNode, owners: Owners, scene: Scene): RoadKind {
@@ -270,30 +258,38 @@ function drawRoad(
   if (to - from <= 1e-6) return;
   const px = SOFT.weight / Math.max(0.05, p.scene.scale);
   const k = p.k;
-  const look = ROAD_LOOK[kind];
   const x0 = a.x + (b.x - a.x) * from;
   const y0 = a.y + (b.y - a.y) * from;
   const x1 = a.x + (b.x - a.x) * to;
   const y1 = a.y + (b.y - a.y) * to;
-  const casing =
-    kind === 'own' ? p.colours.own : kind === 'enemy' ? p.colours.enemy : p.colours.cut;
   c.lineCap = 'butt';
   c.setLineDash([]);
   c.beginPath();
   c.moveTo(x0, y0);
   c.lineTo(x1, y1);
+  if (kind === 'own' || kind === 'enemy') {
+    const colour = kind === 'own' ? p.colours.own : p.colours.enemy;
+    c.globalAlpha = ROAD_OWN.bedAlpha;
+    c.strokeStyle = ROAD_BED;
+    c.lineWidth = ROAD_OWN.bedWidth * k;
+    c.stroke();
+    c.globalAlpha = roadTone(parseInt(colour.slice(1), 16));
+    c.strokeStyle = colour;
+    c.lineWidth = Math.max(ROAD_OWN.width * k, px);
+    c.stroke();
+    return;
+  }
+  const look = ROAD_LOOK[kind];
   c.globalAlpha = look.casingAlpha;
-  c.strokeStyle = casing;
+  c.strokeStyle = p.colours.cut;
   c.lineWidth = (MENU_LANE + look.casing) * k;
   c.stroke();
   c.globalAlpha = look.laneAlpha;
   c.strokeStyle = look.lane;
   c.lineWidth = Math.max(MENU_LANE * k, px);
-  if (look.dash !== null) {
-    c.setLineDash(look.dash.map((d) => d * k));
-    // The dashes run from the road's own end `a`, wherever the stretch starts.
-    c.lineDashOffset = -Math.hypot(x0 - a.x, y0 - a.y);
-  }
+  c.setLineDash(look.dash.map((d) => d * k));
+  // The dashes run from the road's own end `a`, wherever the stretch starts.
+  c.lineDashOffset = -Math.hypot(x0 - a.x, y0 - a.y);
   c.stroke();
   c.setLineDash([]);
   c.lineDashOffset = 0;

@@ -154,18 +154,35 @@ export const STAMP_ROAD_CLEARANCE = 12;
 export const SNOW_ALPHA = 0.45;
 
 // --- Roads: a lane (ui-style 26, R1 "Lanes", #345) -----------------------------------------------
-// A road reads without colour. An own (internal) road has
-// a solid light lane on a band of the owner's colour; a buffer road (the ends have different
+// A road reads without colour. An own (internal) road is
+// whole, an inlay of one deep tone of the owner's colour between two dark edges; a buffer road (the ends have different
 // owners, or one of them none) has dashed grey lanes on a dark casing and no band; a half in fog
 // has a dotted lane. Nothing here is animated.
 export const ROAD_LANE = { width: 2 } as const;
-/** The lanes and the band under them of a road between two cities of one owner. */
+/**
+ * A road between two cities of one owner, the Inlay (#1160, ui-style 98.2): a dark bed `bedWidth`
+ * wide, and over its middle one tone of the owner's colour, `width` wide. No light line in it.
+ */
 export const ROAD_OWN = {
-  lane: 0xe6edf3,
-  laneAlpha: 0.95 * SOFT.line,
-  bandAlpha: 0.62 * SOFT.line,
-  casing: 3.6,
+  bed: BG,
+  bedAlpha: 0.75,
+  bedWidth: 6.4,
+  width: 3.4,
+  alpha: 0.62,
 } as const;
+/**
+ * The colours that are darker than the ground at `ROAD_OWN.alpha` take more of themselves: the tone
+ * of every colour has at least 2:1 against plains and mountains, so the road is told without hue.
+ */
+const ROAD_TONES: Readonly<Record<number, number>> = {
+  [PLAYER_COLOURS.minium]: 0.7,
+  [PLAYER_COLOURS.violet]: 0.83,
+  [PLAYER_COLOURS.madder]: 0.88,
+};
+/** The opacity of the tone of an own road of a player in `color`. */
+export function roadTone(color: number): number {
+  return ROAD_TONES[color] ?? ROAD_OWN.alpha;
+}
 /** A buffer road: dashed lanes, a dark casing and no band of an owner. */
 export const ROAD_BUFFER = {
   lane: 0xaab2bd,
