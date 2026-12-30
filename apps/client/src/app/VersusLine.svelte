@@ -91,12 +91,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .seat.waiting {
-      animation: none;
-    }
-  }
-
   :global(:root[data-motion='reduced']) .seat.waiting {
     animation: none;
   }

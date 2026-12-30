@@ -103,8 +103,9 @@
   });
 </script>
 
-<!-- Arcs at the edge of the screen: a city of mine outside the view is taken, fought in, or marched
-     on (UI round 2). Decoration for the eyes; the words are the toasts and the alert rows. -->
+<!-- The arc of the own capital outside the view when it is taken, fought in, or marched on (UI round 2), until
+     its own sign is here (#1089); the other cities have their signs (`EdgeSigns.svelte`). Decoration for the
+     eyes; the words are the toasts and the alert rows. -->
 <svg class="edge-alerts" bind:this={svg} aria-hidden="true"></svg>
 
 <style>

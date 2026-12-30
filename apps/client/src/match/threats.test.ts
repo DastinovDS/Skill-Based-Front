@@ -55,7 +55,7 @@ describe('incomingNodes', () => {
 describe('ThreatLog', () => {
   it('keeps an event for THREAT_MS, and the incoming orders while they stand', () => {
     const clock = { now: 1000 };
-    const log = new ThreatLog(0, () => clock.now);
+    const log = new ThreatLog(0, mine.id, () => clock.now);
     log.onEvent({ kind: 'node_captured', data: { node: mine.id, player: 1 } }, owner);
     expect(log.active()).toEqual([
       { threat: { node: mine.id, kind: 'captured' }, left: THREAT_MS },
@@ -81,7 +81,7 @@ describe('ThreatLog', () => {
 
 describe('ThreatLog.listen', () => {
   it('wakes a listener for a threat event and an incoming order, not for a quiet snapshot', () => {
-    const log = new ThreatLog(0, () => 0);
+    const log = new ThreatLog(0, mine.id, () => 0);
     let woken = 0;
     const stop = log.listen(() => woken++);
     log.onSnapshot(snapshot);

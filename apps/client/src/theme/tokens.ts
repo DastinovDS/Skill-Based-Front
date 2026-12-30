@@ -142,9 +142,13 @@ export const RADIUS = 0;
  * Durations in milliseconds of the decided rounds. CSS `--t-<name>` (kebab case of the key).
  * `cp*`: the CP gauge (ui-style 57a); `reveal*`: the Burin reveal of the hover cards (ui-style 57r,
  * slowed to about 550 ms by the owner); `captureWalk`: Walk in (54j); `buildRun`:
- * the paid charges run into the building (57k, 82).
+ * the paid charges run into the building (57k, 82). `quick`, `change`, `event`: the classes of
+ * `docs/design/motion.md`, section 2, for new movements.
  */
 export const DURATION = {
+  quick: 160,
+  change: 320,
+  event: 1000,
   cpSpend: 700,
   cpSliver: 1000,
   cpIncome: 800,
