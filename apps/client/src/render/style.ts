@@ -970,8 +970,11 @@ export const BOUNCE = {
   grow: { ticks: 6, blowFrom: 3, blowTicks: 1.5 },
   /** How slowly it fades at first: the power of the share of the way home done (1: evenly). */
   fade: 1.5,
-  /** It keeps this far off stores, figures and laurels, px; it may reach this far into the edge of a place. */
-  air: { full: 1.5, edge: 6 },
+  /**
+   * It keeps this far off stores, figures and laurels, px; it may reach this far into the edge of a place, and
+   * this far into that of the one it was thrown off, where it struck.
+   */
+  air: { full: 1.5, edge: 6, struck: 18 },
 } as const;
 
 /**

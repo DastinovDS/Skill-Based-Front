@@ -71,14 +71,17 @@ export function bounceStrength(from: number, left: number, end: number): number 
 export interface PlaceBoxes {
   /** The radius of the edge of the place. */
   readonly edge: number;
+  /** The place the group was thrown off: the blow may lie on its edge. */
+  readonly struck?: boolean;
   readonly boxes: readonly Box[];
 }
 
 /** Px of air between the finished sign and what stands round one place; `at`: the points of the sign from its middle. */
 export function bounceAir(at: readonly Point[], half: number, place: PlaceBoxes): number {
+  const into = place.struck === true ? BOUNCE.air.struck : BOUNCE.air.edge;
   let least = Infinity;
   for (const p of at) {
-    least = Math.min(least, Math.hypot(p.x, p.y) - place.edge + BOUNCE.air.edge);
+    least = Math.min(least, Math.hypot(p.x, p.y) - place.edge + into);
     for (const b of place.boxes) {
       const dx = Math.max(b.x0 - p.x, p.x - b.x1);
       const dy = Math.max(b.y0 - p.y, p.y - b.y1);

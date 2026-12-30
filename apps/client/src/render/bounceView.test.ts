@@ -5,14 +5,17 @@ import { BakedSprite, SpriteCache } from './bake.ts';
 import type { Bounce } from './bounceTurns.ts';
 import { BounceView } from './bounceView.ts';
 import type { Helm } from './lineStory.ts';
+import type { Box } from './lineWait.ts';
 import { playerColours } from './style.ts';
 import { fakeBaker } from './testSprites.ts';
 
-// A road of 300 between two cities with an edge of 20; the helmet goes from the one at 0 to the one at 300.
+// A road of 300 between two cities; the helmet goes from the one at 0 to the one at 300.
 const map = {
   nodes: [0, 300].map((x, id) => ({ id, x, y: 0 })),
   edges: [{ id: 0, a: 0, b: 1 }],
 } as unknown as MapFile;
+/** The edges of the two. */
+const edges = [30, 20];
 const helm = (): Helm => ({}) as Helm;
 
 function stage() {
@@ -21,6 +24,7 @@ function stage() {
   const cache = new SpriteCache(fakeBaker());
   const spot = { x: 0, y: 0, width: 30, alpha: 1 };
   let crown: typeof spot | null = null;
+  const boxes: Box[] = [];
   const view = new BounceView(
     parent,
     {
@@ -28,8 +32,8 @@ function stage() {
       helmSpot: () => crown,
       far: false,
       onRoad: () => spot,
-      placeBoxes: () => ({ edge: 20, boxes: [] }),
-      placeRoom: () => ({ edge: 20, boxes: [] }),
+      placeBoxes: (id) => ({ edge: edges[id] ?? 0, boxes: id === 0 ? boxes : [] }),
+      placeRoom: (id) => ({ edge: edges[id] ?? 0, boxes: [] }),
     },
     cache,
     playerColours(0, null),
@@ -52,17 +56,17 @@ function stage() {
     view.update([{ ...bounce, left }], t, zoom, 1, still);
   };
   const layer = parent.children[0] as Container;
-  const sign = (): Container | undefined => layer.children[0] as Container | undefined;
+  const sign = (): Container | undefined => layer.children[0];
   const parts = (): { baked: BakedSprite | undefined; drawn: Graphics | undefined } => ({
     baked: sign()?.children.find((c) => c instanceof BakedSprite && c.visible) as
       BakedSprite | undefined,
-    drawn: sign()?.children.find((c) => c instanceof Graphics) as Graphics | undefined,
+    drawn: sign()?.children.find((c) => c instanceof Graphics),
   });
   const alpha = (): number => (sign()?.visible === true ? (sign()?.alpha ?? 0) : 0);
   const hold = (at: Partial<typeof spot> | null): void => {
     crown = at === null ? null : { ...spot, ...at };
   };
-  return { parent, names, cache, view, show, layer, sign, parts, alpha, hold, spot, bounce };
+  return { parent, names, cache, view, show, layer, sign, parts, alpha, hold, spot, bounce, boxes };
 }
 
 describe('BounceView', () => {
@@ -149,6 +153,17 @@ describe('BounceView', () => {
     const left = { ...bounce, left: 500 };
     view.update([left, { ...left, id: 'h', helm: helm() }], 140, 1, 1, false);
     expect(layer.children.filter((c) => c.visible)).toHaveLength(1);
+  });
+
+  it('is out where a store or a laurel would lie under it, and comes back past it', () => {
+    const { show, alpha, boxes } = stage();
+    for (let t = 100; t <= 140; t++) show(t);
+    boxes.push({ x0: 140, y0: -20, x1: 170, y1: 20 });
+    show(141);
+    expect(alpha()).toBe(0);
+    boxes.length = 0;
+    show(142);
+    expect(alpha()).toBeGreaterThan(0);
   });
 
   it('bakes one look for the whole way and lets go of it', () => {

@@ -155,15 +155,25 @@ export class BounceView {
     if (sign.plan !== plan) {
       sign.plan = plan;
       const start = { x: from.x * zoom, y: from.y * zoom };
-      this.planWay(sign, { start, home, length }, (bounce.from / 1000) * length, width, zoom);
+      this.planWay(
+        sign,
+        from.id,
+        { start, home, length },
+        (bounce.from / 1000) * length,
+        width,
+        zoom,
+      );
     }
-    const room = bounceRoom(this.air(at, home, sign.up, width, k, zoom));
-    // It begins once the helmet has stepped clear of the city and its signs.
-    if (sign.began === null && room >= 1) sign.began = t;
-    const age = sign.began === null ? -1 : still ? Infinity : t - sign.began;
-    const growing = age < BOUNCE.grow.ticks;
+    const air = (boxes: (node: number) => PlaceBoxes): number =>
+      this.air(boxes, at, from.id, home, sign.up, width, k, zoom);
+    const room = bounceRoom(air((id) => this.world.placeBoxes(id)));
     // The helmet of the line-up may be ahead of its group, on the shortest roads as good as home already.
     const toGo = (to.x * zoom - at.x) * Math.cos(home) + (to.y * zoom - at.y) * Math.sin(home);
+    // It begins once the helmet has stepped clear of the city and of the signs that may still come there.
+    if (sign.began === null && room >= 1)
+      if (bounceRoom(air((id) => this.world.placeRoom(id))) >= 1) sign.began = t;
+    const age = sign.began === null ? -1 : still ? Infinity : t - sign.began;
+    const growing = age < BOUNCE.grow.ticks;
     const strength = Math.min(
       bounceStrength(sign.from, (bounce.left / 1000) * length, sign.to),
       (toGo - sign.to) / Math.max(1, HOME * (sign.from - sign.to)),
@@ -224,7 +234,14 @@ export class BounceView {
    * clearest and gone: where its helmet has stepped clear of the city, and where it would touch the one it
    * goes home to. Only by the map, the zoom and the helmet, so a seek finds the same.
    */
-  private planWay(sign: Sign, way: Way, turned: number, width: number, zoom: number): void {
+  private planWay(
+    sign: Sign,
+    city: number,
+    way: Way,
+    turned: number,
+    width: number,
+    zoom: number,
+  ): void {
     const { nodes } = this.world.map;
     const k = bounceScale(zoom);
     const end = {
@@ -233,7 +250,9 @@ export class BounceView {
     };
     const beside = nodes.flatMap(({ id, x, y }): PlaceBeside[] => {
       const at = { x: x * zoom, y: y * zoom };
-      return distanceTo(at, way.start, end) < NEAR ? [{ ...at, ...this.world.placeRoom(id) }] : [];
+      return distanceTo(at, way.start, end) < NEAR
+        ? [{ ...at, ...this.world.placeRoom(id), struck: id === city }]
+        : [];
     });
     const high = higherSide(way.home);
     const low = high === 1 ? -1 : 1;
@@ -250,14 +269,23 @@ export class BounceView {
   }
 
   /** Px of air between the sign at `at` and the nearest store, figure, laurel or edge of a place. */
-  private air(at: Point, home: number, up: number, width: number, k: number, zoom: number): number {
+  private air(
+    boxes: (node: number) => PlaceBoxes,
+    at: Point,
+    city: number,
+    home: number,
+    up: number,
+    width: number,
+    k: number,
+    zoom: number,
+  ): number {
     const { points, half } = bounceTrace(width);
     let least = Infinity;
     for (const { id, x, y } of this.world.map.nodes) {
       const o = { x: at.x - x * zoom, y: at.y - y * zoom };
       if (Math.abs(o.x) > NEAR || Math.abs(o.y) > NEAR) continue;
       const marks = points.map((p) => bouncePoint(p, o, home, up, k));
-      least = Math.min(least, bounceAir(marks, half * k, this.world.placeBoxes(id)));
+      least = Math.min(least, bounceAir(marks, half * k, { ...boxes(id), struck: id === city }));
     }
     return least;
   }

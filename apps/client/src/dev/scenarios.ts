@@ -615,11 +615,12 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('capital_road', 'capital_road', 2500, near(330, 560, 1.4)),
   // The band with the signs of three cities on the same side (#1100).
   filmScene('capital_signs', 'edge_war', 2580, wide(1500, 610)),
-  // On their way home after a bounce (#1160, ui-style 98.3): an own group and an enemy one near, the two own
-  // ones and the enemy one from far out, and both ways of the longest road of the pool maps.
+  // On their way home after a bounce (#1160, ui-style 98.3): an enemy group near, two own ones, a short road,
+  // all of them from far out, and both ways of the longest road of the pool maps.
   filmScene('bounce_near', 'bounce_ways', 2432, near(810, 960)),
   filmScene('bounce_ways', 'bounce_ways', 2432, wide(840, 560)),
-  filmScene('bounce_far', 'bounce_ways', 2432, undefined),
+  filmScene('bounce_short', 'bounce_longest', 2432, wide(918, 640), 'highway'),
+  filmScene('bounce_far', 'bounce_ways', 2456, undefined),
   filmScene('bounce_longest', 'bounce_longest', 2470, undefined, 'highway'),
   {
     id: 'fights_many',

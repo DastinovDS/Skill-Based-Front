@@ -83,6 +83,12 @@ describe('what the sign keeps clear of', () => {
     expect(bounceAir([{ x: 15, y: 0 }], 3, { edge: 0, boxes: [box] })).toBeLessThan(0);
   });
 
+  it('lets the blow lie on the edge of the city the group was thrown off', () => {
+    const at = [{ x: 15, y: 0 }];
+    expect(bounceAir(at, 3, { edge: 20, boxes: [] })).toBeLessThan(0);
+    expect(bounceAir(at, 3, { edge: 20, boxes: [], struck: true })).toBe(15 - 20 + 18 - 3);
+  });
+
   it('finds where the helmet has left the one city and where it reaches the other', () => {
     const clear = bounceClear(way, [place(0), place(200)], 30, 1, 1);
     expect(clear?.from).toBeLessThan(200 - 30);

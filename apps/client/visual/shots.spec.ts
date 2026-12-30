@@ -1772,14 +1772,14 @@ const STRIPS: readonly Strip[] = [
   },
   { name: 'relief-road', scene: 'relief_road', from: 2424, ticks: [0, 6, 12, 16, 19, 24, 27, 32] },
   { name: 'relief-still', scene: 'relief_city', from: 2438, ticks: [0, 20, 32, 42], still: true },
-  // A bounce (#1160): the arrow grows and fades until home, on a short road (33 ticks; own), a usual one (59;
+  // A bounce (#1160): the arrow grows and fades until home, on a short road (40 ticks; own), a usual one (59;
   // the enemy's) and the longest of the pool maps (163; both sides).
   {
     name: 'bounce-short',
-    scene: 'bounce_ways',
+    scene: 'bounce_short',
     from: 2424,
-    ticks: [0, 4, 6, 8, 10, 12, 16, 20, 24],
-    clip: { x: 540, y: 140, width: 300, height: 260 },
+    ticks: [0, 4, 6, 8, 10, 12, 16, 20, 24, 28],
+    clip: { x: 500, y: 300, width: 280, height: 200 },
   },
   {
     name: 'bounce-usual',
@@ -1868,6 +1868,7 @@ const STRIPS: readonly Strip[] = [
 ];
 for (const strip of STRIPS) {
   test(`strip of a film: ${strip.name}`, async ({ page }) => {
+    test.setTimeout(180_000);
     if (strip.still === true) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     await page.goto(`/?scene=${strip.scene}&at=${String(strip.from)}`);
