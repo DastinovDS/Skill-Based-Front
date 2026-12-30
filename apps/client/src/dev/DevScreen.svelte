@@ -519,7 +519,6 @@
     {orders}
     {chrome}
     gate={gate ?? FULL_GATE}
-    colour={colours?.[DEV_PLAYER] ?? null}
     paused={statusId === 'paused-you' || statusId === 'paused-enemy'}
     onreload={() => undefined}
     oninsets={(next: Insets) => {

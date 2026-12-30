@@ -466,7 +466,6 @@
       {hud}
       {orders}
       {chrome}
-      colour={colours?.[me] ?? null}
       paused={paused !== null}
       {gate}
       chapter={kicker}

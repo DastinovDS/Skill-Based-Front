@@ -33,18 +33,28 @@ export class AlertState {
   /** Recruits that just stayed home for want of CP (#930): each strip hangs `STAY_MS`. */
   stays = $state.raw<readonly StayAlert[]>([]);
 
+  /** Own cities with a fight, the oldest first: `Space` goes there; no strip names them (#1100). */
+  #fights: readonly number[] = [];
+
   /** Ticks per second, to show a countdown in seconds. */
   readonly tickHz: number;
 
   readonly #me: PlayerId;
   readonly #delayTicks: number;
   readonly #attritionTicks: number;
+  readonly #provinces: readonly number[];
   #cursor = -1;
   #staySeq = 0;
   #stayTimers: ReturnType<typeof setTimeout>[] = [];
 
-  constructor(me: PlayerId, rules: Pick<RulesetPublic, 'tick_hz' | 'orders' | 'capacity'>) {
+  constructor(
+    me: PlayerId,
+    rules: Pick<RulesetPublic, 'tick_hz' | 'orders' | 'capacity'>,
+    /** The nodes that are provinces, not cities (the map's). */
+    provinces: readonly number[] = [],
+  ) {
     this.#me = me;
+    this.#provinces = provinces;
     this.#delayTicks = 0; // a plan gathers its bonus, it has no delay (DEC-41, item 10)
     this.#attritionTicks = rules.capacity.attrition_ticks;
     this.tickHz = rules.tick_hz;
@@ -53,6 +63,15 @@ export class AlertState {
   onSnapshot(snapshot: SnapshotMsg): void {
     this.current = incomingAlerts(snapshot, this.#me, this.#delayTicks);
     this.overflow = overflowAlerts(snapshot, this.#me, this.#attritionTicks);
+    this.#fights = [...snapshot.view.fights]
+      .sort((a, b) => a.start_tick - b.start_tick || (a.node ?? 0) - (b.node ?? 0))
+      .flatMap(({ node }) =>
+        node !== null &&
+        !this.#provinces.includes(node) &&
+        snapshot.view.nodes[node]?.owner === this.#me
+          ? [node]
+          : [],
+      );
   }
 
   /** An own `rally_walk_no_cp`: its strip hangs for `STAY_MS`, the newest first. */
@@ -77,6 +96,7 @@ export class AlertState {
   reset(): void {
     this.current = [];
     this.overflow = [];
+    this.#fights = [];
     this.clearStays();
     this.#cursor = -1;
   }
@@ -90,12 +110,15 @@ export class AlertState {
 
   /**
    * The city the camera goes to on `Space`: the overcrowded cities first (a unit is lost there),
-   * then the cities they march on, one more per press, round and round; `null` without alerts.
+   * then the own cities with a fight, then the cities they march on, one more per press, round and
+   * round; `null` without any.
    */
   nextNode(): number | null {
-    const nodes = [...this.overflow, ...this.stays, ...this.current]
-      .map((a) => a.node)
-      .filter((node, i, all) => all.indexOf(node) === i);
+    const nodes = [
+      ...[...this.overflow, ...this.stays].map((a) => a.node),
+      ...this.#fights,
+      ...this.current.map((a) => a.node),
+    ].filter((node, i, all) => all.indexOf(node) === i);
     if (nodes.length === 0) {
       this.#cursor = -1;
       return null;

@@ -1304,28 +1304,10 @@ test('shot of the planned orders in grey scale at 60% scale', async ({ page }) =
   await page.locator('canvas').screenshot({ path: join(OUT, 'intents-gray-60.png') });
 });
 
-// The hint "split the group" before an order hits the stack limit (#468): `?split=2&menus` makes the frozen scene (`menus`: orders go nowhere but the pointer previews them) answer the
-// `reach` of the selected group with the node 2 under `split` (the server's answer, DEC-20). Select the group, rest the
-// pointer on that node. `split-hint.png` is the whole screen, `split-hint-gray.png` the same in grey scale.
-test('shot of the split hint on a target the group is too big for', async ({ page }) => {
-  await page.goto('/?scene=snapshot&split=2&menus');
-  await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '120');
-  await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
-  await page.mouse.click(465, 415);
-  await page.waitForTimeout(400);
-  await page.mouse.move(640, 598);
-  await page.mouse.move(641, 599);
-  await expect(page.locator('[role="tooltip"]')).toBeVisible();
-  // The tag comes in by the Burin reveal (about 550 ms, #860): shoot it whole.
-  await page.waitForTimeout(700);
-  await page.screenshot({ path: join(OUT, 'split-hint.png') });
-  await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
-  await page.screenshot({ path: join(OUT, 'split-hint-gray.png') });
-});
-
-// The same target with `E` held (#940, owner 2026-11-11; #928 item 2 drew a line and a bonus here):
-// a planned order is not given there, so no line, no bonus counter, no split offer: the dashed ring
-// and the tip "too big for a planned order", `split-plan.png`.
+// A planned order (`E` held) to a target the group is too big for (#468, #940): no line, no bonus
+// counter, no split offer and no ring (#1100): the short tip alone, `split-plan.png`.
+// `?split=2,1&menus` makes the frozen scene answer the `reach` of the selected group with the node 2
+// under `split` (the server's answer, DEC-20).
 test('shot of a planned order to a target the group is too big for', async ({ page }) => {
   // Node 2 is reached by a part of 1 unit (`?split=<node>,<units>`).
   await page.goto('/?scene=snapshot&split=2,1&menus');
@@ -1363,12 +1345,11 @@ test('shot of the route of the part that fits', async ({ page }) => {
 });
 
 // The cue of `X` with nothing selected (#764), pinned by `?undo` to a frozen scene (it has no server
-// to accept an undo), `undo-<name>.png` and grey: `move` (the order of a group on a road: the arrow
-// runs back into the group), `recruit` (a city), `empty` (nothing to undo: the sign at the pointer).
+// to accept an undo), `undo-<name>.png` and grey: `move` (the ring round a group whose order was
+// undone), `recruit` (a city).
 const UNDO_SHOTS = [
-  { name: 'move', param: 'group,9f2c4a7e1b3d5f60,2' },
+  { name: 'move', param: 'group,9f2c4a7e1b3d5f60' },
   { name: 'recruit', param: 'node,0' },
-  { name: 'empty', param: 'empty' },
 ] as const;
 
 for (const shot of UNDO_SHOTS) {
@@ -1387,8 +1368,8 @@ for (const shot of UNDO_SHOTS) {
 // The UX batch of the 2026-11-05 playtest (#762), `ux-<name>.png` and grey:
 // - `hover-city`, `hover-group`: the pointer on the area of an own city, on an own group (scene `snapshot`);
 // - `hover-target`: a group selected, the pointer on the area of an enemy city (the target is lit);
-// - `split-tip`, `split-menu`: `?split=2,1` answers the `reach` with node 2 and the size 1 that fits; the
-//   tip says a click splits, the click opens the split menu at that size ("Split and send");
+// - `split-menu`: `?split=2,1` answers the `reach` with node 2 and the size 1 that fits; a click there
+//   opens the split menu at that size ("Split and send");
 // - `plan-shift`: scene `economy` (economy v2), a group selected, `E` held over a target (Shift until DEC-48;
 //   the name stays): the plan bar stands out;
 //   `?reach=7,140,6` answers the `reach` with Bluff by Wood Hollow, so the ghost of the planned order and
@@ -1399,7 +1380,6 @@ const UX_SHOTS = [
   'hover-city',
   'hover-group',
   'hover-target',
-  'split-tip',
   'split-menu',
   'plan-shift',
   'cp-hover',
@@ -1433,19 +1413,15 @@ for (const name of UX_SHOTS) {
         await page.mouse.move(880, 430);
         await page.mouse.move(881, 431);
         break;
-      case 'split-tip':
       case 'split-menu':
         await page.mouse.click(640, 245);
         await page.waitForTimeout(400);
         await page.mouse.move(640, 598);
         await page.mouse.move(641, 599);
-        await expect(page.locator('[role="tooltip"]')).toBeVisible();
-        // The tag comes in by the Burin reveal (about 550 ms, #860): shoot it whole.
+        // The server's answer is in before the click.
         await page.waitForTimeout(700);
-        if (name === 'split-menu') {
-          await page.mouse.click(641, 599);
-          await page.mouse.move(1000, 700);
-        }
+        await page.mouse.click(641, 599);
+        await page.mouse.move(1000, 700);
         break;
       case 'plan-shift':
         await page.mouse.click(332, 518);

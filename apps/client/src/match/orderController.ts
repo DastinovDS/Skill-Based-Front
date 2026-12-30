@@ -165,8 +165,8 @@ export interface KeyInput {
  * in `ui.current.notice`.
  *
  * Groups (DEC-20): a selected group standing in a node asks the server where it can go
- * (`reach_query`); the answer rings the nodes it reaches and, dashed, those it reaches only after a
- * split (the stack limit), and the hovered target shows its travel time as one small number on the
+ * (`reach_query`); the answer rings the nodes it reaches (none for those it reaches only after a
+ * split, the stack limit, #1100), and the hovered target shows its travel time as one small number on the
  * map (no window). The client computes neither. S opens the split menu (a slider for the new group; Enter or a click
  * splits, S, Esc or a click outside close it), G merges the groups standing with the selected one,
  * X cancels any order of the selected group (on a road it turns back, free).
@@ -628,7 +628,7 @@ export class OrderController implements MapInteraction {
         this.#syncTargetMenus();
         this.#syncFort();
         const preview = this.#previewTarget();
-        this.#syncSplitHover(this.#reach(), preview);
+        this.#syncClosedHover(preview);
         this.#syncCpShort(preview);
         this.#syncPlanning();
         this.#syncBonusPick();
@@ -2185,7 +2185,6 @@ export class OrderController implements MapInteraction {
     const entry = book.undo.take((e) => e.kind === 'order' && hud.inFight(e.group));
     if (entry === null) {
       this.#undoWanted = 0;
-      this.#addUndoMark({ group: null, node: null, path: [] });
       return;
     }
     const mark = this.#undoMarkOf(entry);
@@ -2197,13 +2196,12 @@ export class OrderController implements MapInteraction {
 
   /** Where the cue of `entry` goes: read now, while the snapshot still shows the order. */
   #undoMarkOf(entry: UndoEntry): Omit<UndoMark, 'at'> {
-    if (entry.kind === 'recruit') return { group: null, node: entry.node, path: [] };
+    if (entry.kind === 'recruit') return { group: null, node: entry.node };
     const group = this.#o.hud.ownGroup(entry.group);
     const location = group?.location;
     return {
       group: entry.group,
       node: location?.kind === 'node' ? location.node : null,
-      path: group?.order?.path ?? [],
     };
   }
 
@@ -2338,16 +2336,12 @@ export class OrderController implements MapInteraction {
   }
 
   /**
-   * The hovered target the server's `reach` answer lists under `split` (the selected group is bigger
-   * than a node on the way, DEC-20), mirrored to `ui.current.splitHover` for the hint. Only what the
-   * server sent: nothing about the stack limit is worked out here (AGENTS.md 7.1).
+   * The hovered target closed to a planned order, mirrored to `ui.current.closedHover` for the tip.
+   * Only what the server sent: nothing about the stack limit is worked out here (AGENTS.md 7.1).
    */
-  #syncSplitHover(reach: ReachInfo | null, preview: number | null): void {
-    const node = reach !== null && preview !== null && reach.split.has(preview) ? preview : null;
-    const closed = node !== null && this.#closedToPlan(node);
-    if (node !== this.ui.current.splitHover || closed !== this.ui.current.splitClosed) {
-      this.ui.patch({ splitHover: node, splitClosed: closed });
-    }
+  #syncClosedHover(preview: number | null): void {
+    const node = this.#closedToPlan(preview) ? preview : null;
+    if (node !== this.ui.current.closedHover) this.ui.patch({ closedHover: node });
   }
 
   /**

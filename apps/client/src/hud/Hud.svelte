@@ -1,8 +1,7 @@
 <script lang="ts">
   import { t, tf } from '../i18n/index.ts';
-  import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import type { OrderController } from '../match/orderController.ts';
-  import { droppedReasonKey, refusalLine, refusalToast } from '../match/rejects.ts';
+  import { droppedToastKey, refusalLine, refusalToast } from '../match/rejects.ts';
   import { NO_ANCHORS, type MapAnchors } from '../render/anchors.ts';
   import type { Insets } from '../render/camera.ts';
   import type { HudChrome } from './chrome.svelte.ts';
@@ -25,7 +24,6 @@
   import GroupTip from './GroupTip.svelte';
   import TerrainBanner from './TerrainBanner.svelte';
   import SplitTip from './SplitTip.svelte';
-  import type { PlayerColour } from '../protocol.gen.ts';
   import StatusBar from '../app/StatusBar.svelte';
   import StatusButton from '../app/StatusButton.svelte';
   import TopBar from './TopBar.svelte';
@@ -43,8 +41,6 @@
     orders: OrderController;
     /** Which overlay is open (help, exit dialog). */
     chrome: HudChrome;
-    /** The player's colour in this match (DEC-49): the start banner names it. */
-    colour?: PlayerColour | null;
     /** Where cities and groups are on screen: the radial menus of a city and a group sit on them. */
     anchors?: MapAnchors;
     /** The pause of a private match; without it (none left, or a rated match) the button is not shown. */
@@ -69,7 +65,6 @@
     hud,
     orders,
     chrome,
-    colour = null,
     anchors = NO_ANCHORS,
     onpause,
     paused = false,
@@ -156,14 +151,14 @@
         return;
       }
       if (feedback.kind === 'dropped') {
-        // DEC-48, item B3: the groups a group order went without, by their code. A reason that
-        // names a key ("cancel it (X)") names its current binding (#966).
+        // DEC-48, item B3: the groups a group order went without, by their code.
         const planned = feedback.cmd.type === 'group_move' && feedback.cmd.planned;
-        const reason = tf(droppedReasonKey(feedback.code, planned), keyBindings.names());
         hud.toasts.push({
           tone: 'warn',
           icon: 'alert',
-          text: tf('orders.dropped', { count: feedback.count, reason }),
+          text: tf(droppedToastKey(feedback.code, feedback.count, planned), {
+            count: feedback.count,
+          }),
         });
         return;
       }
@@ -213,7 +208,7 @@
   {/if}
   <!-- A chapter has no start banner: its first card takes its place (#806). -->
   {#if chapter === null}
-    <StartBanner {data} visible={hud.banner} {colour} />
+    <StartBanner visible={hud.banner} />
   {/if}
   <RadialMenu {orders} stance={data?.stance ?? null} />
   <SplitMenu {orders} {anchors} names={hud.nodeName} />
@@ -235,7 +230,7 @@
   <StackRadial {orders} {anchors} names={hud.nodeName} />
   <GroupTip group={data?.hovered ?? null} {anchors} />
   <TerrainBanner {orders} />
-  <SplitTip {orders} names={hud.nodeName} />
+  <SplitTip {orders} />
   <MatchSettings
     open={chrome.settingsOpen}
     groupOrder={hud.context.rules.group_order !== null}

@@ -10,7 +10,7 @@ import SplitTip from './SplitTip.svelte';
 
 const snapshot = devSnapshot(DEFAULT_MAP, DEV_RULES, 30);
 
-describe('SplitTip: the stack limit before the order is sent (#468)', () => {
+describe('SplitTip: a planned order closed by the stack limit (#468, #1100)', () => {
   let mounted: Record<string, unknown>[] = [];
 
   beforeEach(() => {
@@ -64,11 +64,11 @@ describe('SplitTip: the stack limit before the order is sent (#468)', () => {
     return { orders, hud, target, sent };
   }
 
-  function show(orders: OrderController, hud: HudState) {
+  function show(orders: OrderController) {
     const canvas = document.body.appendChild(document.createElement('div'));
     canvas.className = 'game-canvas';
     const root = document.body.appendChild(document.createElement('div'));
-    mounted.push(mount(SplitTip, { target: root, props: { orders, names: hud.nodeName } }));
+    mounted.push(mount(SplitTip, { target: root, props: { orders } }));
     flushSync();
     canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 0 }));
     vi.advanceTimersByTime(400);
@@ -76,37 +76,34 @@ describe('SplitTip: the stack limit before the order is sent (#468)', () => {
     return root;
   }
 
-  it('says the group is too big for the hovered place and points at S', () => {
-    const { orders, hud, target } = setup();
-    orders.hover({ kind: 'node', id: target.id });
-    orders.overlay();
-    const root = show(orders, hud);
-    const tip = root.querySelector('[role="tooltip"]');
-    const text = tip?.textContent.replace(/\s+/g, ' ').trim();
-    expect(text).toBe(`Too big to go to ${hud.nodeName(target.id)}: split the group first S`);
-    // The key is a chip of its own.
-    expect(tip?.querySelector('kbd')?.textContent).toBe('S');
-    // A shape too, not the colour alone: the split icon.
-    expect(tip?.querySelector('svg')).not.toBeNull();
-  });
+  const tipText = (root: HTMLElement): string | undefined =>
+    root.querySelector('[role="tooltip"]')?.textContent.replace(/\s+/g, ' ').trim();
 
-  it('with the size that fits, says a click splits that many off and sends them (#762)', () => {
-    const { orders, hud, target, sent } = setup(2);
+  it('says a planned order is too big there, with no key and no place (#1100)', () => {
+    const { orders, target, sent } = setup(2);
+    orders.key({ type: 'keydown', code: 'KeyE', shiftKey: false });
     orders.hover({ kind: 'node', id: target.id });
     orders.overlay();
-    const root = show(orders, hud);
-    const text = root.querySelector('[role="tooltip"]')?.textContent.replace(/\s+/g, ' ').trim();
-    expect(text).toBe(
-      `Too big to go to ${hud.nodeName(target.id)}: click to split off 2 and send them`,
-    );
+    const root = show(orders);
+    expect(tipText(root)).toBe('Too big for a planned order.');
+    expect(root.querySelector('[role="tooltip"] kbd')).toBeNull();
+    // A shape too, not the colour alone: the split icon.
+    expect(root.querySelector('[role="tooltip"] svg')).not.toBeNull();
     expect(sent).toEqual([]);
   });
 
+  it('shows nothing over such a target for an ordinary order (#1100)', () => {
+    const { orders, target } = setup(2);
+    orders.hover({ kind: 'node', id: target.id });
+    orders.overlay();
+    expect(show(orders).querySelector('[role="tooltip"]')).toBeNull();
+  });
+
   it('shows nothing for a target the group fits to, and sends nothing', () => {
-    const { orders, hud, sent } = setup();
+    const { orders, sent } = setup();
     orders.hover(null);
     orders.overlay();
-    const root = show(orders, hud);
+    const root = show(orders);
     expect(root.querySelector('[role="tooltip"]')).toBeNull();
     expect(sent).toEqual([]);
   });

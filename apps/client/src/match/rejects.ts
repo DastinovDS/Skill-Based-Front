@@ -43,30 +43,36 @@ export function isKnownReject(code: string): boolean {
 }
 
 /**
- * The reason a group order went without some of its groups (DEC-48, item B3: the toast
- * `orders.dropped` stays). A member is checked like a `Move` of that group, so only the codes of a
- * move come here; any other gets the generic text.
+ * The codes a group order can drop a member with (DEC-48, item B3): a member is checked like a
+ * `Move` of that group, so only the codes of a move come here; any other gets the generic text.
  */
-export const DROPPED_REASONS = {
-  NOT_FOUND_OR_HIDDEN: 'reject.NOT_FOUND_OR_HIDDEN',
-  NOT_OWNER: 'reject.NOT_OWNER',
-  GROUP_ON_EDGE: 'reject.GROUP_ON_EDGE',
-  GROUP_BUSY: 'reject.GROUP_BUSY',
-  NO_PATH: 'reject.NO_PATH',
-  STACK_LIMIT: 'reject.STACK_LIMIT',
+const DROPPED_CODES = [
+  'NOT_FOUND_OR_HIDDEN',
+  'NOT_OWNER',
+  'GROUP_ON_EDGE',
+  'GROUP_BUSY',
+  'NO_PATH',
+  'STACK_LIMIT',
   // DEC-48, item B4: the one member the client can send that is not valid stands in the target.
-  INVALID_ARGUMENT: 'reject.INVALID_ARGUMENT.groupMove',
+  'INVALID_ARGUMENT',
   // A member in a fight is not part of the order (DEC-40; under "round" it could only withdraw).
-  IN_FIGHT: 'reject.IN_FIGHT.stays',
-} as const satisfies Record<string, MessageKey>;
+  'IN_FIGHT',
+] as const;
 
-/** The reason of the members a group order dropped with `code`; `planned`: a planned order. */
-export function droppedReasonKey(code: string, planned = false): MessageKey {
+type DroppedReason = (typeof DROPPED_CODES)[number] | 'STACK_LIMIT_PLANNED' | 'other';
+
+function droppedReason(code: string, planned: boolean): DroppedReason {
   // A planned order is not split (DEC-48, decision (10), #940): the target is closed to it.
-  if (planned && code === 'STACK_LIMIT') return 'reject.STACK_LIMIT.planned';
-  return Object.hasOwn(DROPPED_REASONS, code)
-    ? DROPPED_REASONS[code as keyof typeof DROPPED_REASONS]
-    : 'reject.unknown';
+  if (planned && code === 'STACK_LIMIT') return 'STACK_LIMIT_PLANNED';
+  return DROPPED_CODES.find((known) => known === code) ?? 'other';
+}
+
+/**
+ * The toast of the members a group order dropped with `code`, a whole sentence per plural form
+ * (`{count}` in the plural one); `planned`: a planned order.
+ */
+export function droppedToastKey(code: string, count: number, planned = false): MessageKey {
+  return `orders.dropped.${count === 1 ? 'one' : 'many'}.${droppedReason(code, planned)}`;
 }
 
 /**

@@ -270,48 +270,28 @@ describe('IntentView: the target of an enemy order (Fine rings, under attack)', 
     const { view, draw, rings, kit } = setup();
     draw([intent({ owner: 0, origin: home, target: via })]);
     expect(rings?.getLocalBounds().width).toBe(0);
-    draw([intent({})]);
+    draw([intent({ origin: home, target: far })]);
     expect(rings?.getLocalBounds().width).toBeGreaterThan(5);
     view.destroy();
     kit.destroy();
   });
 
-  it('is amber with three chevrons marching in over my city, the enemy colour elsewhere', () => {
-    const { view, draw, rings, kit } = setup();
+  it('draws nothing at my own city, the arrow says it; elsewhere the arc in its colour', () => {
+    const { view, draw, ribbons, rings, kit } = setup();
+    // #1100, ui-style 88: no amber arc and no chevrons at the own city.
     draw([intent({ target: home })], [], 140);
-    const mine = paints(rings);
-    expect(mine.some((p) => p.action === 'stroke' && p.color === WARN)).toBe(true);
-    const marching = mine.filter((p) => p.action === 'fill' && p.color === WARN);
-    expect(marching.length).toBeGreaterThan(0);
-    expect(marching.length).toBeLessThanOrEqual(RIBBON_ENGRAVED.march.count);
-    // An arc, not a ring: it does not go round the city.
-    const at = nodePoint(map, home);
-    const box = rings?.getLocalBounds();
-    if (at === undefined || box === undefined) throw new Error('no arc');
-    expect(box.width).toBeLessThan(2 * (17 + 7 + 8));
-    draw([intent({ origin: home, target: far, owner: 1 })], [], 140);
+    expect(paints(rings)).toEqual([]);
+    expect(paints(ribbons).length).toBeGreaterThan(0);
+    draw([intent({ origin: home, target: far })], [], 140);
     const other = paints(rings);
     expect(other.some((p) => p.color === WARN)).toBe(false);
     expect(other.some((p) => p.action === 'stroke' && p.color === ENEMY)).toBe(true);
+    // An arc, not a ring: it does not go round the city.
+    const box = rings?.getLocalBounds();
+    if (box === undefined) throw new Error('no arc');
+    expect(box.width).toBeLessThan(2 * (17 + 7 + 8));
     view.destroy();
     kit.destroy();
-  });
-
-  it('keeps the chevrons with less motion, standing', () => {
-    setReducedMotion(true);
-    try {
-      const { view, draw, rings, kit } = setup();
-      const count = (tick: number): number => {
-        draw([intent({})], [], tick);
-        return paints(rings).filter((p) => p.action === 'fill' && p.color === WARN).length;
-      };
-      expect(count(140)).toBe(RIBBON_ENGRAVED.march.count);
-      expect(count(147)).toBe(RIBBON_ENGRAVED.march.count);
-      view.destroy();
-      kit.destroy();
-    } finally {
-      setReducedMotion(null);
-    }
   });
 });
 

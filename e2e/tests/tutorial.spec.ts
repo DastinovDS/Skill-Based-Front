@@ -63,7 +63,7 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   await card(page, 'This is your group');
   // No "Paused" plate: the card holds the player (review 5).
   await expect(page.getByRole('status').filter({ hasText: 'Paused' })).toHaveCount(0);
-  await expect(page.getByText('You are')).toHaveCount(0);
+  await expect(page.getByText('Your capital is here')).toHaveCount(0);
   // Chapter I shows no CP, no VP and no clock (section 4.9).
   await expect(page.locator('[data-coach="cp"]')).toHaveCount(0);
   await expect(page.locator('[data-coach="vp"]')).toHaveCount(0);

@@ -233,9 +233,10 @@ describe('a planned order to a target the group is too big for (#940)', () => {
     expect(overlay.preview).toBeNull();
     expect(overlay.eta).toBeNull();
     expect(overlay.bonus).toBeNull();
-    // The server's list still shows the target as one that needs a split (the closed ring).
+    // The server's list still shows the target as one that needs a split.
     expect(overlay.split).toContain(far);
-    expect(controller.ui.current).toMatchObject({ splitHover: far, splitClosed: true });
+    // The short tip of the closed target (#1100).
+    expect(controller.ui.current.closedHover).toBe(far);
     // The target is not lit as one a click would order.
     expect(overlay.hover).toBeNull();
   });
@@ -246,7 +247,8 @@ describe('a planned order to a target the group is too big for (#940)', () => {
     const overlay = controller.overlay();
     expect(overlay.preview).toEqual({ from: home, to: far, planned: false, path: [home, far] });
     expect(overlay.bonus).toBeNull();
-    expect(controller.ui.current).toMatchObject({ splitHover: far, splitClosed: false });
+    // No tip for an ordinary order (#1100).
+    expect(controller.ui.current.closedHover).toBeNull();
     controller.click({ kind: 'node', id: far }, false);
     expect(sent).toEqual([]);
     expect(controller.splitMenu.current).toMatchObject({ open: true, n: 4 });
@@ -257,10 +259,10 @@ describe('a planned order to a target the group is too big for (#940)', () => {
     controller.hover({ kind: 'node', id: far });
     controller.key(eDown);
     controller.overlay();
-    expect(controller.ui.current.splitClosed).toBe(true);
+    expect(controller.ui.current.closedHover).toBe(far);
     controller.key(eUp);
     expect(controller.overlay().preview).not.toBeNull();
-    expect(controller.ui.current.splitClosed).toBe(false);
+    expect(controller.ui.current.closedHover).toBeNull();
   });
 
   it('the click sends nothing and opens no split offer; the stack limit is told', () => {

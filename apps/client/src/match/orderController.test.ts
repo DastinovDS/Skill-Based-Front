@@ -296,7 +296,7 @@ describe('OrderController', () => {
     });
     controller.key({ type: 'keyup', code: 'KeyE', shiftKey: false });
     expect(controller.overlay().eta?.ticks).toBe(25);
-    // A node the group must split for has no number (its ring is dashed).
+    // A node the group must split for has no number.
     controller.hover({ kind: 'node', id: other.id });
     expect(controller.overlay().eta).toBeNull();
     controller.hover({ kind: 'node', id: enemy.id });
@@ -311,7 +311,7 @@ describe('OrderController', () => {
     expect(controller.ui.current.reach).toBeNull();
   });
 
-  it('points at a hovered target the group is too big for, before any order is sent (#468)', () => {
+  it('has a tip only over a target closed to a planned order (#1100)', () => {
     const { controller, sent } = setup();
     controller.click({ kind: 'group', id: group.id }, false);
     controller.overlay();
@@ -322,43 +322,40 @@ describe('OrderController', () => {
       nodes: [{ node: enemy.id, ticks: 25, path: [home, other.id, enemy.id] }],
       split: [{ node: other.id, units: 0, ticks: null, path: null }],
     });
-    // Nothing hovered: no hint.
-    controller.overlay();
-    expect(controller.ui.current.splitHover).toBeNull();
-    // A target the server lists under `split`: the hint, from the server's list only.
+    const e = { code: 'KeyE', shiftKey: false } as const;
+    const tip = (): number | null => {
+      controller.overlay();
+      return controller.ui.current.closedHover;
+    };
+    // An ordinary order over a target under `split`: no tip.
     controller.hover({ kind: 'node', id: other.id });
-    controller.overlay();
-    expect(controller.ui.current.splitHover).toBe(other.id);
-    // A reachable target and the group's own node: no hint.
+    expect(tip()).toBeNull();
+    // Planned: the target is closed to it, from the server's list only.
+    controller.key({ type: 'keydown', ...e });
+    expect(tip()).toBe(other.id);
+    // A reachable target, the group's own node, no pointer: no tip.
     controller.hover({ kind: 'node', id: enemy.id });
-    controller.overlay();
-    expect(controller.ui.current.splitHover).toBeNull();
-    controller.hover({ kind: 'node', id: other.id });
-    controller.overlay();
+    expect(tip()).toBeNull();
     controller.hover({ kind: 'node', id: home });
-    controller.overlay();
-    expect(controller.ui.current.splitHover).toBeNull();
-    // The pointer leaves, or the group is let go: the hint goes.
-    controller.hover({ kind: 'node', id: other.id });
-    controller.overlay();
+    expect(tip()).toBeNull();
     controller.hover(null);
-    controller.overlay();
-    expect(controller.ui.current.splitHover).toBeNull();
+    expect(tip()).toBeNull();
+    // The group is let go: the tip goes.
     controller.hover({ kind: 'node', id: other.id });
-    controller.overlay();
+    expect(tip()).toBe(other.id);
     controller.deselect();
-    controller.overlay();
-    expect(controller.ui.current.splitHover).toBeNull();
+    expect(tip()).toBeNull();
     // Hovering sends nothing.
     expect(sent).toEqual([]);
   });
 
-  it('has no hint without an answer of the server: it computes nothing itself (#468)', () => {
+  it('has no tip without an answer of the server: it computes nothing itself (#468)', () => {
     const { controller } = setup();
     controller.click({ kind: 'group', id: group.id }, false);
+    controller.key({ type: 'keydown', code: 'KeyE', shiftKey: false });
     controller.hover({ kind: 'node', id: other.id });
     controller.overlay();
-    expect(controller.ui.current.splitHover).toBeNull();
+    expect(controller.ui.current.closedHover).toBeNull();
   });
 
   it('splits with the menu on S: arrows set the amount, Enter splits, S closes (DEC-20)', () => {
