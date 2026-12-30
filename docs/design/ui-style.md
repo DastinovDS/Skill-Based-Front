@@ -3814,3 +3814,43 @@ In all five: a big group's helmet is never drawn narrower than a small one's; th
 **Recommendation: B.** No number was taken for another one, the charge stays visible under it, it covers as little as today, and nothing on the map moves. What it changes up close: the number of a fully charged group is dark ([close up](mockups/img/unit-number/close-up.jpg)).
 
 No DEC, protocol, server or simulation change.
+
+## 98. A sign of a bounce, and calmer own roads (#1160) **[awaiting the owner's decision]**
+
+Page: [`mockups/bounce-and-roads.html`](mockups/bounce-and-roads.html) (frames: [`mockups/img/bounce-and-roads/`](mockups/img/bounce-and-roads/), sources: [`mockups/src/bounce-and-roads/`](mockups/src/bounce-and-roads/)). The client's renderer on recorded `mvp-7` games of two bots, as either player sees them (the four bounces at once: attacks ordered by hand). Two choices that do not depend on each other. Numbers, readings and movements: #1160.
+
+### 98.1. A bounce
+
+A fight ends, the city stays with its defender, the attackers go home discharged. Today only the helmets walk apart. Both players are sent the end of the fight, so both see the same sign.
+
+![Today and the three signs](mockups/img/bounce-and-roads/bounce.jpg)
+
+| Variant | The sign | How long |
+|---|---|---|
+| **A Barred** | the defender's wall closes over the road of the attack, a broken spear lies before it | 5 s, like the fallen; a new fight there ends it |
+| **B Broken spear** | the group carries its spear home, snapped over its shoulder | until it is home, in a new fight or out of sight |
+| **C Glanced off** (recommended) | the track of the attack: up to the edge of the city, off it, and back the way it came | 5 s, like the fallen; a new fight there ends it |
+
+No sign when the city was taken, when the attackers all died (section 91) and when a capture could not be paid (its amber lozenge). C is not the row of amber chevrons that ran home before: one mark in the attacker's colour, at the city, and it stands still. It turns aside for the fallen, the laurel, the star and the terrain sign ([strips](mockups/img/bounce-and-roads/strips.jpg), [four at once with the whole map in view](mockups/img/bounce-and-roads/four-at-once.jpg)).
+
+**Read by fresh automated readers**, three per variant, two stills each, 6 answers per variant: outcome and direction right, today 6, A 4, B 6, C 6; how sure of the direction, today 57 of 100, A 46, B 65, C 78. A had another form for its first reader, both wrong answers are from there; the 46 is of the form shown. Only the sign of C was described by every reader as what it is.
+
+**Recommendation: C.**
+
+### 98.2. Own roads
+
+A nearly white line in a bright band of the player's colour reads as light, though nothing is blurred. Buffer (dashed) and fog (dotted) roads stay as they are.
+
+![Today and the three looks, the whole map in view](mockups/img/bounce-and-roads/roads-map.jpg)
+
+| Variant | The road | Light it adds (today 116 to 232) | A charge against it (today 1.0 to 1.9) |
+|---|---|---|---|
+| **A Two rules** | two thin lines of the player's colour, a dark bed between them | 28 to 122 | 2.6 to 5.8 |
+| **B Inlay** (recommended) | one deep tone of the player's colour between two dark cuts | 12 to 127 | 2.4 to 4.0 |
+| **C Grey road** | the grey of a buffer road, but whole | 53 to 74 | 1.8 to 5.8 |
+
+Light: L* above the ground, summed over the width of the road; over six colours and four terrains (`measure.py`). Three readers each on the whole map told own, enemy and buffer roads apart by the road itself in today, A and B; in C none did, only by the places at its ends. A is drawn like an own order line ([close up](mockups/img/bounce-and-roads/roads-near.jpg)).
+
+**Recommendation: B.** Its weak point: Violet and Madder on plains are as light as the ground, there the hue and the dark cuts carry it.
+
+No DEC, protocol, server or simulation change in any variant.
