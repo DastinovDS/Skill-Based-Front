@@ -1408,30 +1408,38 @@ the look of most frames or costs more than a day) **does not start with code.** 
    details disappear there. The owner drops and picks on the schematic; a second schematic round is cheaper than a detailed one. Only the
    chosen form goes into the detailed mockup, with variations of that form. Schematics are working material: they are not committed and need
    no PR; the choice is recorded in the issue.
-1. **A mockup.** After a schematic it is a round on the chosen form and does not need five different directions; the rules of a broad round
-   below apply when no form has been chosen by a schematic. A self-contained interactive HTML in `docs/design/mockups/` (one file, opens from a file by double click, no network, no third-party
-   assets; drawn with code, generated images from `mockups/assets/<name>/` referenced by a relative path): switchable variants of the same scene
-   plus the current look, in **two rounds** (the owner, 2026-11-07; replaces "at least 10 variants" of 2026-10-30): **round 1 is broad**, clearly
-   different directions (not tweaks of one idea), **at least 5** finished variants plus the current look (the owner, 2026-11-15; this replaces "no count is a floor" of 2026-11-07 for broad rounds: a broad round is round 1 or any round that answers the owner's rejection; so that it never shows 1-2 new variants and forces another round), no placeholders, foreign styles dropped; **round 2 is deep**,
-   a few fully polished variations of the direction the owner picked (as rounds 2 and 3 of #812). A deep round has no floor. **Quality over count** (the owner, 2026-11-07, repeated 2026-11-11 and 2026-11-12):
-   every variant, in both rounds and in every design implementation, is finished, production quality, at the level of the existing art; when effort
-   is short, spend more time, never cut the quality. A variant that cannot be brought to that level is replaced by another direction, never shown weak.
-   Every variant stays close to the game's existing setting and does not stand out of it (the owner, 2026-11-15: no plinths): variants differ in how they
-   solve the problem, not by importing foreign visual ideas. **The familiar helmet keeps its shape, size and line widths** (the owner, 2026-12-28, #1084): a detail is made noticeable by light, contrast and
-   timing, never by thicker, larger or reshaped parts. **A whole-style round** (one complete UI style across many screens, as #826) is capped at **5 complete directions** per round
-   (the owner, 2026-11-08), a ceiling, not a target. **A design brief states the problem, the owner's words and the constraints, never a list of example directions** (agents take such a list as
-   a menu). Before drawing, the agent writes a short style-fit list from the current client and this guide; every variant is checked against that list of the existing look
-   (palette, strokes, rims, hatches, easing and timings of the current effects) before it goes on the page, and is drawn with the game's own material
-   (real baked frames, ink lines, casings, hatches, anti-aliasing, layering like the existing art, the motion classes of [`motion.md`](motion.md); no glow): nothing flat, crude or unfinished. The agent zooms into crops of every variant next to the existing art before the PR. Weak variants are pruned with
-   `design:design-critique` before the owner sees them. **As little text and as few tables as possible
-   on the page** (the owner, 2026-10-30): only switches between elements and variants, variant buttons, and time
-   controls (play, pause, scrub) where something moves; the explanations go into the issue. **In-match designs show only the mechanics of the played ruleset, and keep in-match text to a minimum (no legend panels)** (the owner, 2026-11-08): every element is checked against the played ruleset and the client before it is drawn, and meaning comes from shape, hatch, motion and position; text stays only where a number is the information. Switches for what affects readability
-   (grayscale, "reduced motion"), the state in the address (`#el=...&v=...`) for reproducible frames. The mockup engine, where there are rules,
-   is checked against the tables of `mechanics.md` right on the page (like `simulate` in `fight-arena.html`).
-   **Mockup controls** (the owner, 2026-11-11): **the page is not overloaded**: separately clickable variant buttons (one button per variant) and ONE large view of the chosen one; no compare mode and no side-by-side cells unless the owner asks for one; only the few switches that matter for the decision, the rest behind one "More" toggle; as little text as possible.
-   **Design tools are mandatory** (the owner, 2026-10-30): `design:design-critique` (pruning, the recommendation), `design:accessibility-review`
-   (contrast on the map background, state not by colour alone, AGENTS.md 7.4), `design:ux-copy` for every string left; SpriteCook for icon and
-   art candidates (section 22). A tool that is not installed is named to the owner first, before the work, not replaced silently.
+1. **A mockup in the hand of the game.** A design stays in the style of the game (the owner, 2026-12-30). The order of work:
+
+   - **Read the [style card](style-card.md)** and its picture: the hand of the game as drawn today.
+   - **Write down the neighbours**: what lies beside, under and over the new thing, their lines, casings, ends, fill or hatch, colours, size at the same zoom and motion.
+   - **Draw with the game's own material**: real baked frames, ink lines, casings, hatches, layering, the classes of [`motion.md`](motion.md); no glow, nothing flat or crude.
+   - **Make the style sheet**: every variant beside its neighbours at the same zoom, close and with the whole map in view. What looks drawn by another hand is finished
+     or dropped, never shown with a remark. The sheet goes with the pictures of the design.
+
+   The rules of the owner for the variants:
+
+   - **Two rounds** (2026-11-07). Round 1 is broad: clearly different directions, **at least 5** finished variants plus the current look (2026-11-15; a broad round is round 1 or any
+     round that answers a rejection). Round 2 is deep: a few polished variations of the picked direction, no floor. A round after a schematic is on the chosen form and needs no five directions.
+   - **Quality over count** (2026-11-07, repeated 2026-11-11 and 2026-11-12): every variant, in both rounds and in every implementation, is finished, at the level of the existing art, no
+     placeholders. When effort is short, spend more time; a variant that cannot get there is replaced by another direction, never shown weak.
+   - **Close to the existing setting** (2026-11-15: no plinths): variants differ in how they solve the problem, not by foreign visual ideas.
+   - **The familiar helmet keeps its shape, size and line widths** (2026-12-28, #1084): a detail is made noticeable by light, contrast and timing, never by thicker, larger or reshaped parts.
+   - **A whole-style round** (one UI style across many screens, as #826) has at most **5 complete directions** (2026-11-08), a ceiling, not a target.
+   - **A brief states the problem, the owner's words and the constraints**, never example directions: agents take such a list as a menu.
+   - **Only the mechanics of the played ruleset, minimum in-match text, no legend panels** (2026-11-08): every element is checked against the ruleset and the client before it is drawn; meaning
+     comes from shape, hatch, motion and position, text stays only where a number is the information.
+   - **Design tools are mandatory** (2026-10-30): `design:design-critique` (prunes weak variants before the owner sees them, the recommendation), `design:accessibility-review` (contrast on the
+     map, state not by colour alone, AGENTS.md 7.4), `design:ux-copy` for every string left; SpriteCook for icon and art candidates (section 22). A missing tool is named to the owner before the work, not replaced silently.
+
+   The page:
+
+   - One self-contained interactive HTML in `docs/design/mockups/`: opens by double click, no network, no third-party assets, drawn with code; generated images from `mockups/assets/<name>/` by a relative path.
+     Switchable variants of the same scene plus the current look.
+   - **As little text and as few tables as possible** (2026-10-30): only switches between elements and variants, and time controls (play, pause, scrub) where something moves; explanations go into the issue.
+   - **Not overloaded** (2026-11-11): one button per variant and ONE large view of the chosen one; no compare mode or side-by-side cells unless the owner asks (the style sheet is a separate picture); only the few
+     switches that matter for the decision, the rest behind one "More".
+   - Switches for what affects readability (grayscale, "reduced motion"); the state in the address (`#el=...&v=...`) for reproducible frames. A mockup engine with rules is checked against the
+     tables of `mechanics.md` right on the page (like `simulate` in `fight-arena.html`).
 2. **An issue with a table of variants** (labels `area:design`, `type:decision`): for each variant, whether a DEC, protocol, simulation, client is needed;
    an estimate (S, M, L and days); the FPS price; the risk; and, if it moves, the motion line of [`motion.md`](motion.md), section 8. A recommendation with reasons. 2-3 PNG frames of the mockup. The field "**Owner's decision: awaiting
    the owner's decision**"; the issue is not closed until the owner has chosen.
