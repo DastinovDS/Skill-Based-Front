@@ -162,7 +162,7 @@ describe('MapView, the Ruled veil over the hidden areas', () => {
     vi.spyOn(CanvasTextMetrics, 'measureText').mockImplementation(
       (text: string) => ({ width: text.length * 7, height: 14 }) as CanvasTextMetrics,
     );
-    const kit = new EntityKit(0, testSprites());
+    const kit = new EntityKit(0, testSprites(), testSprites());
     const fog = new FogView(map, layers, 0, kit, 1, 10, () => 17);
     const base: SnapshotMsg = devSnapshot(map, DEV_RULES, 600);
     fog.update(base);

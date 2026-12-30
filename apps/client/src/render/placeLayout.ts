@@ -106,8 +106,12 @@ export function edgeLines(
   };
 }
 
-/** The figure at the foot: units and room, or the room alone; `null`: an empty province says nothing. */
-export function figureText(look: PlaceLook): string | null {
+/**
+ * The figure at the foot: units and room, or the room alone; `null`: an empty province says nothing.
+ * `room` off: a range stands there without the room of the place.
+ */
+export function figureText(look: PlaceLook, room = true): string | null {
+  if (!room && look.span !== null) return look.span;
   const units = look.units === null ? look.span : String(look.units);
   if (look.kind === 'province' && (units === null || units === '0')) return null;
   return `${units ?? ''}/${String(look.capacity)}`;

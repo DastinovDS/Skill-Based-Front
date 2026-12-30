@@ -127,7 +127,7 @@ export class EntityView implements EnemyAnchors {
   private icons: readonly CityIcon[] = [];
   /** The cities where an own icon stands in the middle. */
   private ownIcons: ReadonlySet<number> = new Set();
-  /** Enemy city markers that swell now (a hit): put back to their size on the next call of `punch`. */
+  /** Tokens that swell now (a hit): put back to their size on the next call of `punch`. */
   private punched: Token[] = [];
   /** What the line-ups of the fights stand for now, and in the frame before (`setLineUps`). */
   private lined: LinedUp = NONE_LINED;
@@ -142,10 +142,12 @@ export class EntityView implements EnemyAnchors {
     private readonly radiusOf: (node: number) => number,
     /** The baked shapes of the tokens (`bake.ts`). */
     sprites: SpriteCache,
+    /** The baked numbers of the tokens, in CSS px. */
+    numbers: SpriteCache,
     /** The colours of the players by id (DEC-49); today's look by default. */
     colours: PlayerColours = sideColours(me),
   ) {
-    this.kit = new EntityKit(me, sprites, colours);
+    this.kit = new EntityKit(me, sprites, numbers, colours);
     this.enemy = other(me);
     this.enemyNodes = map.nodes.map(() => null);
     this.figures = new FigureView(
@@ -266,17 +268,19 @@ export class EntityView implements EnemyAnchors {
 
   /**
    * Tokens that swell for a moment (a hit, E3 «token pop»): the token standing at `at` is scaled by
-   * `scale` on top of its size on screen. Runs after `update`, which sets the sizes every frame;
-   * the markers of cities are set only on a change, so these are put back here.
+   * `scale` on top of its size on screen, its number with it. Runs after `update`; the swell of the
+   * frame before is taken back here.
    */
   punch(punches: readonly { readonly at: Point; readonly scale: number }[]): void {
-    for (const token of this.punched) token.setScale(symbolScale(token.side, this.cameraScale));
+    for (const token of this.punched) token.setSwell(1);
     this.punched = [];
     for (const { at, scale } of punches) {
       const near = (view: Container): boolean =>
         view.visible && Math.abs(view.x - at.x) < 1.5 && Math.abs(view.y - at.y) < 1.5;
       for (const entry of this.groups.values()) {
-        if (near(entry.view)) entry.view.scale.set(entry.view.scale.x * scale);
+        if (!near(entry.view)) continue;
+        entry.token.setSwell(scale);
+        this.punched.push(entry.token);
       }
       // A figure on a road: its container is rescaled every frame, so there is nothing to put back.
       for (const spot of this.figures.spots()) {
@@ -284,7 +288,7 @@ export class EntityView implements EnemyAnchors {
       }
       for (const token of this.enemyTokens()) {
         if (!near(token.view)) continue;
-        token.view.scale.set(symbolScale(token.side, this.cameraScale) * scale);
+        token.setSwell(scale);
         this.punched.push(token);
       }
     }
@@ -502,7 +506,7 @@ export class EntityView implements EnemyAnchors {
         x: at.x,
         y: at.y,
         side: entry.token.side,
-        width: entry.token.width,
+        width: entry.token.drawnWidth,
         scale,
         enemy: !own,
         inside: true,
@@ -561,7 +565,7 @@ export class EntityView implements EnemyAnchors {
         x: at.x,
         y: at.y,
         side: entry.token.side,
-        width: entry.token.width,
+        width: entry.token.drawnWidth,
         scale,
         enemy: entry.owner !== this.me,
       };

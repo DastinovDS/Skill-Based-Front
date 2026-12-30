@@ -63,6 +63,10 @@ export class PlaceView {
   private zoom = 1;
   /** How much of the figure shows, 0 to 1 (`SignFade`). */
   private shown = 0;
+  /** The figure says the room of the place, not a range alone (`roomDue`). */
+  private room = true;
+  /** What the figure said last: a figure that goes keeps it. */
+  private said: string | null = null;
   private pointsOn = true;
   private lifted = false;
   private foot: Foot = NO_FOOT;
@@ -112,6 +116,21 @@ export class PlaceView {
     this.draw();
   }
 
+  /** The figure says the room of the place too, or a range alone. */
+  setRoom(on: boolean): void {
+    if (on === this.room) return;
+    this.room = on;
+    if (this.shown > 0) this.draw();
+  }
+
+  /** The text of the figure now. One that fades out as its place loses its reason does not change. */
+  private figureText(): string | null {
+    const { look, room, said } = this;
+    if (look === null || this.shown === 0) return null;
+    const text = figureText(look, room);
+    return !room && look.span === null && text !== null && said !== null ? said : text;
+  }
+
   /** The victory points show (a tutorial chapter hides them until they are explained). */
   setPoints(on: boolean): void {
     this.pointsOn = on;
@@ -143,7 +162,7 @@ export class PlaceView {
 
   /** The plate of the figure, CSS px from the middle of the place; `null`: it does not show. */
   figureBox(): { x: number; y: number; w: number; h: number } | null {
-    const text = this.look === null || this.shown === 0 ? null : figureText(this.look);
+    const text = this.figureText();
     if (text === null) return null;
     const w = plateWidth(text);
     return { x: -w / 2, y: this.foot.figure - FIGURE.size / 2, w, h: FIGURE.size };
@@ -250,7 +269,8 @@ export class PlaceView {
     this.edge.set(edgeSpec(look, at));
     this.edge.scale.set(edgeScale(look.radius, zoom, at));
 
-    const text = this.shown > 0 ? figureText(look) : null;
+    const text = this.figureText();
+    this.said = text;
     this.figure.visible = text !== null;
     if (text !== null) {
       this.figure.set(figureSpec(text, figureColor(look.side, look.over !== null)));

@@ -8,7 +8,7 @@ import { EntityView } from './entityView.ts';
 import { createLayers } from './layers.ts';
 import { edgeEnds, edgePoint, nodePoint } from './layout.ts';
 import { CASING, INK, PACKET_ENGRAVED, PACKET_SIDE, YOU } from './style.ts';
-import { testSprites } from './testSprites.ts';
+import { bakedTexts, testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
 const base = devSnapshot(map, DEV_RULES, 100);
@@ -48,7 +48,7 @@ describe('EntityView, enemies seen in a city', () => {
     const city = nodePoint(map, nodeId);
     for (const exact of [true, false]) {
       const layers = createLayers();
-      const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+      const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
       view.update(frameWith([], exact));
       const token = enemyTokenAt(layers);
       expect(token?.position.x).toBeCloseTo(city?.x ?? NaN);
@@ -68,7 +68,7 @@ describe('EntityView, enemies seen in a city', () => {
       order: null,
     };
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([own], true));
     const token = enemyTokenAt(layers);
     expect(token?.position.x).toBeGreaterThan((city?.x ?? 0) + 10);
@@ -104,7 +104,7 @@ describe('EntityView, enemy figures on roads (DEC-33)', () => {
 
   it('draws one token per figure near its position, and drops a figure that is gone', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWithFigures([figure, { ...figure, id: 'f2', pos: 900, toward_b: false }]));
     const enemy = layers.layer.groups.children.find((c) => c.label === 'enemy');
     const before = enemy?.children.length ?? 0; // the enemies seen in cities, and the figures
@@ -164,7 +164,7 @@ describe('EntityView, ranges and moving figures (DEC-21, DEC-33)', () => {
 
   it('writes the range of a figure seen as a range, and nothing about its charges', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     // Even if the data had charges at this level, the range token does not show them.
     const snapshot = snapshotWith(100, [figure({ charged: 7 })]);
     view.update(interpolateFrame(snapshot, null, 100));
@@ -201,15 +201,16 @@ describe('EntityView, ranges and moving figures (DEC-21, DEC-33)', () => {
     );
     const snapshot: SnapshotMsg = { ...base, view: { ...base.view, nodes, groups: [] } };
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(interpolateFrame(snapshot, null, snapshot.tick));
-    expect(texts(layers)).toContain('6-10');
+    view.kit.fit();
+    expect(bakedTexts(layers.layer.groups)).toEqual(['6-10']);
     view.destroy();
   });
 
   it('moves a figure smoothly between two snapshots, along the road, and keeps its token', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     const a = snapshotWith(100, [figure({ pos: 200 })]);
     const b = snapshotWith(110, [figure({ pos: 400 })]);
     const enemy = layers.layer.groups.children.find((c) => c.label === 'enemy');
@@ -295,7 +296,7 @@ describe('EntityView, supply packets (a charge is a square, ui-style 21)', () =>
 
   it('draws a packet as an engraved square of its owner: a casing, the colour, an ink outline (#858)', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWithPacket());
     const [dot] = packetView(layers).children as Graphics[];
     expect(dot).toBeDefined();
@@ -315,7 +316,7 @@ describe('EntityView, supply packets (a charge is a square, ui-style 21)', () =>
 
   it('turns the square along its road, whichever end it leaves from', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     const ends = edgeEnds(map, edge.id);
     if (ends === undefined) throw new Error('no ends');
     const angle = Math.atan2(ends.b.y - ends.a.y, ends.b.x - ends.a.x);
@@ -334,7 +335,7 @@ describe('EntityView, supply packets (a charge is a square, ui-style 21)', () =>
 
   it('draws no circle for a packet', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWithPacket());
     const graphics = packetView(layers).children.filter(
       (c): c is Graphics => c instanceof Graphics,
@@ -350,7 +351,7 @@ describe('EntityView, supply packets (a charge is a square, ui-style 21)', () =>
 describe('EntityView, where the groups of a fight stand and the token pop (E3, #351)', () => {
   it('tells where an enemy marker stands in a city, and nowhere else', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([], true));
     const city = nodePoint(map, nodeId);
     expect(view.nodePoint(nodeId)).toEqual({ x: city?.x, y: city?.y });
@@ -361,7 +362,7 @@ describe('EntityView, where the groups of a fight stand and the token pop (E3, #
 
   it('swells the token standing at a point for a frame, and puts the marker back', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([], true));
     const at = view.nodePoint(nodeId);
     if (at === undefined) throw new Error('no marker');
@@ -385,17 +386,18 @@ describe('EntityView, where the groups of a fight stand and the token pop (E3, #
       order: null,
     };
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([own], false));
     const spot = view.groupPoints().get('g');
     if (spot === undefined) throw new Error('no spot');
     const token = layers.layer.groups.children
       .find((c) => c.label === 'own-groups')
-      ?.children.find((c) => c.visible);
+      ?.children.find((c) => c.visible)?.children[0];
     view.punch([{ at: spot, scale: 1.5 }]);
-    expect(token?.scale.x).toBeCloseTo(spot.scale * 1.5);
+    expect(token?.scale.x).toBeCloseTo(1.5);
     view.update(frameWith([own], false));
-    expect(token?.scale.x).toBeCloseTo(spot.scale);
+    view.punch([]);
+    expect(token?.scale.x).toBeCloseTo(1);
     view.destroy();
   });
 });
@@ -419,7 +421,7 @@ describe('EntityView, tokens that come and go (#508)', () => {
 
   it('shows the first frame as it is, and fades in what appears later', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([], false));
     view.update(frameWith([own('a')], false));
     const entry = entries(layers)[0];
@@ -431,7 +433,7 @@ describe('EntityView, tokens that come and go (#508)', () => {
     view.destroy();
 
     const first = createLayers();
-    const other = new EntityView(map, first, 0, 1, () => 17, testSprites());
+    const other = new EntityView(map, first, 0, 1, () => 17, testSprites(), testSprites());
     other.update(frameWith([own('a')], false));
     expect(tokenOf(entries(first)[0]).alpha).toBe(1);
     other.destroy();
@@ -439,7 +441,7 @@ describe('EntityView, tokens that come and go (#508)', () => {
 
   it('fades a token that left the snapshot out where it stood, then removes it', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([own('a')], false));
     view.update(frameWith([], false));
     // Still there, fading.
@@ -456,7 +458,7 @@ describe('EntityView, tokens that come and go (#508)', () => {
 
   it('takes a token back when it returns while it is still fading', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([own('a')], false));
     view.update(frameWith([], false));
     view.advance(100);
@@ -469,7 +471,7 @@ describe('EntityView, tokens that come and go (#508)', () => {
 
   it('swells a token when its number of units changes, and settles', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWith([own('a', 2)], false));
     const token = tokenOf(entries(layers)[0]);
     expect(token.scale.x).toBe(1);
@@ -516,7 +518,7 @@ describe('EntityView, tokens at the same place of a road (#547)', () => {
 
   it('draws two own groups bounced back to the same place side by side, both pickable', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWithGroups([onRoad('g1', 400), onRoad('g2', 400)]));
     const spots = view.roadGroupPoints();
     const first = spots.get('g1');
@@ -536,7 +538,7 @@ describe('EntityView, tokens at the same place of a road (#547)', () => {
 
   it('keeps a lone group on its lane and groups far apart where they are', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     view.update(frameWithGroups([onRoad('g1', 200), onRoad('g2', 800)]));
     const ends = edgeEnds(map, edge.id);
     const lone = view.roadGroupPoints().get('g1');
@@ -550,7 +552,7 @@ describe('EntityView, tokens at the same place of a road (#547)', () => {
 
   it('draws two enemy figures at the same place of a road apart', () => {
     const layers = createLayers();
-    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+    const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
     const figure = (id: string): EnemyGroup => ({
       id,
       pos: 250,

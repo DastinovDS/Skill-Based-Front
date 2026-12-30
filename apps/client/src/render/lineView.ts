@@ -39,6 +39,7 @@ import {
   CASING,
   DARK_PLATE,
   FINE_RING,
+  HELMET_LEAST,
   INK,
   RIBBON_ENGRAVED,
   WARN,
@@ -351,7 +352,7 @@ export class LineView {
   ): void {
     if (!s.taken.has(id) || !s.units.some((u) => u.team === id && u.side === this.me)) return;
     const z = this.places.zoom;
-    const { side, width } = crown.token;
+    const { side, drawnWidth: width } = crown.token;
     const scale = crown.view.scale.x / z;
     const spot = { x: (o.x + pose.x) / z, y: (o.y + pose.y) / z, side, width, scale };
     spots.set(id, spot);
@@ -407,6 +408,8 @@ export class LineView {
     swell: number,
   ): number {
     let fit = 1;
+    // The least width of the helmet goes with it, from that in a city to that on a road (#1156).
+    let least: number = HELMET_LEAST.road;
     if (s.node !== null) {
       const inside = helmetFit(
         side === this.me ? 'own' : 'enemy',
@@ -415,8 +418,11 @@ export class LineView {
       );
       const out = clamp(Math.hypot(pose.x, pose.y) / Math.max(1, this.places.ringOf(s)));
       fit = mix(inside / token.width, 1, out);
+      least = mix(HELMET_LEAST.inside, HELMET_LEAST.road, out);
     }
-    const scale = symbolScale(token.side, this.places.zoom) * this.places.zoom * fit * swell;
+    token.least = least;
+    token.setSwell(swell);
+    const scale = symbolScale(token.side, this.places.zoom) * this.places.zoom * fit;
     view.position.set(o.x + pose.x, o.y + pose.y);
     view.scale.set(scale);
     return scale;

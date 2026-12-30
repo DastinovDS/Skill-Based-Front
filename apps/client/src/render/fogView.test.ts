@@ -7,7 +7,7 @@ import { borderPoint, halfMarkerPoint } from './fogLayout.ts';
 import { FogView } from './fogView.ts';
 import { createLayers, type MapLayers } from './layers.ts';
 import { EntityKit } from './shapes.ts';
-import { testSprites } from './testSprites.ts';
+import { bakedTexts, testSprites } from './testSprites.ts';
 
 // The fog layer draws what the player's view gives and nothing else (DEC-21, item 8; DEC-33,
 // detail 8): a memory of a half only for a half in fog, with the enemies it lists, at the border
@@ -73,7 +73,7 @@ describe('FogView, the memory of the halves of a road', () => {
       (text: string) => ({ width: text.length * 7, height: 14 }) as CanvasTextMetrics,
     );
     layers = createLayers();
-    kit = new EntityKit(0, testSprites());
+    kit = new EntityKit(0, testSprites(), testSprites());
     view = new FogView(map, layers, 0, kit, 1, 10, () => 17);
   });
   afterEach(() => {
@@ -140,15 +140,20 @@ describe('FogView, the memory of the halves of a road', () => {
   it('writes a remembered range as a range and never shows charges for it', () => {
     const memory = seen({ level: 'range', enemy_range: { low: 3, high: 5 }, enemy_charged: 2 });
     view.update(withHalves(half('exact', null), half('fog', memory)));
-    expect(textsOf(ghosts(layers)[0] as Container).sort()).toEqual(['-0:21', '3-5']);
+    expect(textsOf(ghosts(layers)[0] as Container).sort()).toEqual(['-0:21']);
+    kit.fit();
+    expect(bakedTexts(ghosts(layers)[0] as Container)).toEqual(['3-5']);
   });
 
   it('shows the numbers of an exact memory, and no number of a presence memory', () => {
     const exact = seen({ level: 'exact', enemy_units: 4, enemy_charged: 2 });
     view.update(withHalves(half('exact', null), half('fog', exact)));
-    expect(textsOf(ghosts(layers)[0] as Container).sort()).toEqual(['-0:21', '4']);
+    expect(textsOf(ghosts(layers)[0] as Container).sort()).toEqual(['-0:21']);
+    kit.fit();
+    expect(bakedTexts(ghosts(layers)[0] as Container)).toEqual(['4']);
     view.update(withHalves(half('exact', null), half('fog', seen())));
-    expect(textsOf(ghosts(layers)[0] as Container)).toEqual(['-0:21']);
+    kit.fit();
+    expect(bakedTexts(ghosts(layers)[0] as Container)).toEqual([]);
   });
 
   it('draws no dark shade of its own on a half in fog: the dotted lanes of the road carry it', () => {
@@ -179,7 +184,7 @@ describe('FogView, a road that was never seen (no "?" mark since #348)', () => {
       (text: string) => ({ width: text.length * 7, height: 14 }) as CanvasTextMetrics,
     );
     layers = createLayers();
-    kit = new EntityKit(0, testSprites());
+    kit = new EntityKit(0, testSprites(), testSprites());
     view = new FogView(map, layers, 0, kit, 1, 10, () => 17);
   });
   afterEach(() => {

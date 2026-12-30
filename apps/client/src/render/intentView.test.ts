@@ -32,7 +32,7 @@ const intent = (over: Partial<WireIntent>): WireIntent => ({
 
 function setup() {
   const layers = createLayers();
-  const kit = new EntityKit(0, testSprites());
+  const kit = new EntityKit(0, testSprites(), testSprites());
   const view = new IntentView(map, layers, 0, () => 17);
   view.setDelays({ planned: 30 });
   const draw = (intents: WireIntent[], groups: GroupView[] = [], tick = 100) => {

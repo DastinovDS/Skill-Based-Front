@@ -52,6 +52,11 @@ describe('figureText: what the foot of a place says', () => {
     expect(figureText({ ...CITY, ...change })).toBe(text);
   });
 
+  it('without the room only a range is shorter: it stands there alone (#1156)', () => {
+    expect(figureText({ ...CITY, units: null, span: '3-5' }, false)).toBe('3-5');
+    expect(figureText({ ...CITY, units: 5, capacity: 8 }, false)).toBe('5/8');
+  });
+
   it('a province without units says nothing', () => {
     expect(figureText({ ...CITY, ...province, units: 0 })).toBeNull();
     expect(figureText({ ...CITY, ...province, side: 'enemy', units: null })).toBeNull();

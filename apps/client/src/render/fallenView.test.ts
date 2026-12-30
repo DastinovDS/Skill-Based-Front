@@ -36,7 +36,7 @@ function stage(name: FilmName) {
       numberShare: () => 1,
     },
     cache,
-    new EntityKit(0, cache, colours),
+    new EntityKit(0, cache, cache, colours),
     colours,
   );
   const ground = new Container();

@@ -39,7 +39,7 @@ function stage(map: MapFile, f: Film, blocks: readonly Block[] = []) {
       numberShare: () => 1,
     },
     cache,
-    new EntityKit(0, cache, colours),
+    new EntityKit(0, cache, cache, colours),
     colours,
   );
   const show = (tick: number, zoom = 1, reduced = false): void => {
