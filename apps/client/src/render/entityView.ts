@@ -536,8 +536,7 @@ export class EntityView implements EnemyAnchors {
         continue;
       }
       const fromIsA = edge.a === location.from_node;
-      const at =
-        this.lined.held.get(item.group.id) ?? this.onLane(item, location, ends, fromIsA);
+      const at = this.lined.held.get(item.group.id) ?? this.onLane(item, location, ends, fromIsA);
       const normal = fromIsA
         ? sideways(ends.a, ends.b, ORIGIN, 1)
         : sideways(ends.b, ends.a, ORIGIN, 1);
