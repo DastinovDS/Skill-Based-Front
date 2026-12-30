@@ -53,7 +53,7 @@
   <g class:leaves={moving}>
     <path class="ring locked-ring" d={loz(0, 0, R * 0.8)} />
     <CharterEmblem {seat} y={lift} {size} tone="dim" stroke={1.7} />
-    {#if !match && !bare}<text y={foot} class="num dim" font-size={Math.max(10, R * 0.21)}>{n}</text
+    {#if !match && !bare}<text y={foot} class="num dim" font-size={Math.max(12, R * 0.21)}>{n}</text
       >{/if}
     <g class="lock" transform="translate({at} {-at}) scale({bare ? 0.72 : R > 45 ? 1.08 : 0.92})">
       <path d="M-6.5 -1.5h13v10.5h-13z" class="lk-case" />
@@ -76,7 +76,7 @@
   />
   {#if match && !bare}<path class="ring minium" d={loz(0, 0, face * 0.76)} />{/if}
   <CharterEmblem {seat} y={lift} {size} tone={match ? 'minium' : 'ink'} stroke={bare ? 2.2 : 1.9} />
-  {#if !match && !bare}<text y={foot} class="num" font-size={Math.max(10, R * 0.21)}>{n}</text>{/if}
+  {#if !match && !bare}<text y={foot} class="num" font-size={Math.max(12, R * 0.21)}>{n}</text>{/if}
 {/snippet}
 
 <svg
@@ -101,7 +101,7 @@
       {#if !bare}<path d={loz(0, 0, face - 4)} class="face-in-dark" />{/if}
       <path class="ring done-ring" d={loz(0, 0, face * 0.8)} />
       <CharterEmblem {seat} y={lift} {size} tone="dark" stroke={bare ? 2.3 : 2} />
-      {#if !match && !bare}<text y={foot} class="num dark" font-size={Math.max(10, R * 0.21)}
+      {#if !match && !bare}<text y={foot} class="num dark" font-size={Math.max(12, R * 0.21)}
           >{n}</text
         >{/if}
     </g>

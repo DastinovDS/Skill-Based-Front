@@ -91,4 +91,5 @@ notice of each family is kept next to the font files.
 
 ## Sounds
 
-None yet (package F adds the sounds under CC0 and lists them here).
+No sound files and no third-party sounds: every sound is synthesized by the game's own code with the
+Web Audio API (`src/audio/`; docs/design/ui-style.md, section 14.1).

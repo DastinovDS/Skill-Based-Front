@@ -772,7 +772,7 @@
     border-bottom: 1px solid rgb(236 228 209 / 45%);
     background: rgb(14 12 9 / 92%);
     color: var(--ink);
-    font: 600 11px/1.2 var(--font-display);
+    font: 600 12px/1.2 var(--font-display);
     letter-spacing: 0.16em;
     text-transform: uppercase;
     white-space: nowrap;

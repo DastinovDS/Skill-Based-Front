@@ -521,7 +521,7 @@
   .pw :global(label) {
     display: grid;
     gap: 6px;
-    font: 500 11.5px / 1.3 var(--font-display);
+    font: 500 12px / 1.3 var(--font-display);
     letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--ink-dim);
