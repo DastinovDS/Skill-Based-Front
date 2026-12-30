@@ -52,6 +52,16 @@ export interface MenuWorld {
   readonly script: CaptureScript;
 }
 
+/**
+ * The fights of the captures: a province holds three units, so three come to it, to one charged unit or
+ * to two without a charge; four or five come to a city that two hold. Whoever takes a place still has a
+ * charge to pay with (DEC-38).
+ */
+const SKIRMISH = { force: [3, 3], guard: [1, 1], rounds: ['both', 'by'] } as const;
+const RAID = { force: [3, 3], guard: [2, 0], rounds: ['by', 'by'] } as const;
+const ASSAULT = { force: [4, 4], guard: [2, 1], rounds: ['both', 'by', 'by'] } as const;
+const SIEGE = { force: [5, 5], guard: [2, 2], rounds: ['both', 'both', 'by', 'by'] } as const;
+
 /** A world of `map` whose owners are its start owners with `own`, `enemy` and `neutral` set. */
 function world(
   map: MapFile,
@@ -83,28 +93,26 @@ function world(
  * The main menu (#866): the front runs north to south right of the middle of the window, where the
  * shade is lightest and the fog not yet in; the own land lies behind it under the shade, the
  * enemy's in the fog. Wheatgate stays neutral: the two orders of a found pair meet there
- * (`menuStory.ts`). Raven Rise and Amber Common (provinces) and Haywell (a city) change hands
- * twice each in a loop of 48 s: the front swings forward, back and forward again.
+ * (`menuStory.ts`). Summermoor, Ryemoor and Deerwick, the cities of the front that stand clear of the
+ * plinth at the foot of the screen (#1148), change hands twice each in a loop of 90 s: the front swings
+ * back and forward again.
  */
 export const MENU_WORLD: MenuWorld = world(
   mapNamed('marches'),
   {
-    own: [
-      47, 32, 2, 43, 0, 46, 39, 38, 18, 3, 9, 12, 45, 17, 5, 33, 22, 41, 6, 27, 14, 23, 25, 19, 16,
-      7,
-    ],
-    enemy: [13, 26, 10, 34, 35, 42, 40],
+    own: [47, 32, 2, 43, 0, 46, 39, 38, 18, 3, 9, 12, 45, 17, 5, 33, 22, 41, 6, 14, 23, 25, 19],
+    enemy: [13, 26, 10, 34, 35, 42, 40, 27, 16, 7],
     neutral: [8],
   },
   {
-    period: 48,
+    period: 90,
     captures: [
-      { node: 21, from: 16, by: 0, at: 1 },
-      { node: 21, from: 11, by: 1, at: 9 },
-      { node: 16, from: 21, by: 1, at: 17 },
-      { node: 27, from: 16, by: 1, at: 25 },
-      { node: 27, from: 14, by: 0, at: 33 },
-      { node: 16, from: 27, by: 0, at: 41 },
+      { node: 14, from: 27, by: 1, at: 0.5, ...ASSAULT },
+      { node: 17, from: 27, by: 1, at: 15, ...SIEGE },
+      { node: 14, from: 19, by: 0, at: 31.5, ...ASSAULT },
+      { node: 5, from: 17, by: 1, at: 46, ...ASSAULT },
+      { node: 5, from: 9, by: 0, at: 60, ...ASSAULT },
+      { node: 17, from: 14, by: 0, at: 74, ...ASSAULT },
     ],
   },
 );
@@ -112,20 +120,20 @@ export const MENU_WORLD: MenuWorld = world(
 /**
  * The entry screen (#866): the valley with a front down its middle, Ridgeway and Fordham neutral;
  * Long Meadow and Barley (provinces) and Cold Pass (a city) change hands twice each in a loop of
- * 48 s (of the entry's slower clock).
+ * 80 s (of the entry's slower clock).
  */
 export const ENTRY_WORLD: MenuWorld = world(
   mapNamed('valley'),
   { own: [8, 9, 11], enemy: [13, 14, 15, 16] },
   {
-    period: 48,
+    period: 80,
     captures: [
-      { node: 16, from: 9, by: 0, at: 1 },
-      { node: 8, from: 15, by: 1, at: 9 },
-      { node: 14, from: 11, by: 0, at: 17 },
-      { node: 16, from: 21, by: 1, at: 25 },
-      { node: 8, from: 3, by: 0, at: 33 },
-      { node: 14, from: 19, by: 1, at: 41 },
+      { node: 16, from: 9, by: 0, at: 0.5, ...SKIRMISH },
+      { node: 8, from: 15, by: 1, at: 13, ...RAID },
+      { node: 14, from: 11, by: 0, at: 25.5, ...ASSAULT },
+      { node: 16, from: 21, by: 1, at: 40, ...RAID },
+      { node: 8, from: 3, by: 0, at: 52.5, ...SKIRMISH },
+      { node: 14, from: 19, by: 1, at: 65, ...ASSAULT },
     ],
   },
 );

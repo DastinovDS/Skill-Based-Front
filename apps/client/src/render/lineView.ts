@@ -9,7 +9,7 @@
  * the map; two `Graphics` carry the lines, and are touched only while there is something in them.
  */
 import { Container, Graphics } from 'pixi.js';
-import { easeSettle, easeTravel } from '../theme/tokens.ts';
+import { easeSettle } from '../theme/tokens.ts';
 import type { MapFile, PlayerId } from '../protocol.gen.ts';
 import type { BakedSprite, BakeSpec, SpriteCache } from './bake.ts';
 import { OCTA_LOOK, chevronBadgeSpec, helmetChipSpec, octagramSpec } from './bakedShapes.ts';
@@ -21,15 +21,8 @@ import type { TokenSpot } from './layout.ts';
 import { PLAYERS, foeOf } from './lineFacts.ts';
 import { footprint } from './lineGround.ts';
 import { LinePlaces, type Held, type LineWorld, type Pose } from './linePlace.ts';
-import {
-  archPoint,
-  easeInOut,
-  easeOut,
-  easeOutQuad,
-  etchPoints,
-  headDirection,
-  octaAngles,
-} from './lineShot.ts';
+import { flashesOf, helmLook, inkFlash, unitLook } from './lineInk.ts';
+import { easeInOut, easeOut, octaAngles } from './lineShot.ts';
 import {
   BEAT,
   at,
@@ -58,10 +51,6 @@ const mix = (a: number, b: number, q: number): number => a + (b - a) * q;
 
 /** The size of a chevron at scale 1, CSS px, and how high it stands over the middle of its helmet. */
 const CHEVRON = { size: 10, over: 12.5, more: 2, apart: 7 } as const;
-/** The part of a tick in which a helmet goes out once its charge has left. */
-const OUT_TICKS = 1;
-/** How long the marks of a shot live after it has landed, ticks. */
-const SPARK = 6;
 /** The ring of a city that has held, ticks. */
 const HELD = 12;
 /** The siege arcs come in and go, ticks. */
@@ -260,27 +249,11 @@ export class LineView {
   ): void {
     const teams = new Map<string, Pose[]>();
     for (const u of s.units) {
-      if (t < u.born) continue;
-      const falls = u.fell === null ? -1 : (t - u.fell) / BEAT.fall;
-      if (falls >= 1 || (u.helm !== null && t >= u.helm.t1)) continue;
-      const pose = this.places.poseOf(s, u, t);
-      // The charge is gone in a tenth of a second: the helmet goes out while the shot is still at it.
-      const change = at(u.charge, t);
-      const on =
-        change === undefined || change.on
-          ? Number(change?.on ?? true)
-          : change.by === 'view' && change.t === u.born
-            ? 0
-            : 1 - clamp((t - change.t) / OUT_TICKS);
-      if (falls >= 0) {
-        this.fall(u, on, pose, falls, o);
-        continue;
-      }
-      if (u.helm !== null && t >= u.helm.t0) {
-        this.closing(s, u, u.helm, on, pose, t, o);
-        continue;
-      }
-      this.helmet(u.side, on, pose, o);
+      const look = unitLook(this.places, s, u, t);
+      if (look === null) continue;
+      const { pose } = look;
+      this.helmet(u.side, look.on, pose, o, look.alpha, look.sunk);
+      if (!look.stands) continue;
       const shown = clamp((t - u.born - 3) / 3);
       this.chevron('up', at(u.up, t)?.n ?? 0, pose, o, shown);
       this.chevron('down', at(u.down, t)?.n ?? 0, pose, o, shown);
@@ -385,24 +358,6 @@ export class LineView {
     picks.push({ id, node: s.node, x: spot.x, y: spot.y, half: (side * scale) / 2 });
   }
 
-  /**
-   * Hit: it breaks up and is gone, nothing of it stays that could be taken for a spent one. Once the
-   * fight is decided it lies where it was hit (`fallenView.ts`).
-   */
-  private fall(u: Unit, on: number, pose: Pose, falls: number, o: Point): void {
-    const q = easeOutQuad(falls);
-    this.helmet(u.side, on, { ...pose, s: pose.s * (1 - 0.35 * q) }, o, (1 - q) ** 1.5, 3 * q);
-  }
-
-  /** The fight is decided: the unit runs under the helmet of its group and is one with it. */
-  private closing(s: Story, u: Unit, h: Helm, on: number, from: Pose, t: number, o: Point): void {
-    const q = clamp((t - h.t0) / (h.t1 - h.t0));
-    const to = this.places.helmPose(s, h, h.t0);
-    const e = easeTravel(q);
-    const pose = { ...from, x: mix(from.x, to.x, e), y: mix(from.y, to.y, e) };
-    this.helmet(u.side, on, pose, o, 1 - clamp((q - 0.72) / 0.28));
-  }
-
   /** The survivors under one helmet with its number: the map's own piece, at the size it has there. */
   private big(
     s: Story,
@@ -412,20 +367,17 @@ export class LineView {
     spots: Map<string, TokenSpot>,
     picks: Fighter[],
   ): void {
-    if (t < h.t0 || t >= h.gone) return;
-    const ticks = Math.min(2.4, h.t1 - h.t0);
-    const rise = this.places.far ? 1 : clamp((t - (h.t1 - ticks)) / ticks);
-    if (rise <= 0) return;
+    const look = helmLook(this.places, s, h, t);
+    if (look === null) return;
     const crown = this.crown(h);
     const n = at(h.counts, t) ?? h.counts[0];
     crown.token.set({
       owner: h.side,
       counts: { units: n?.units ?? 0, charged: n?.charged ?? 0 },
     });
-    const pose = this.places.helmPose(s, h, t);
-    this.place(s, crown, h.side, pose, o, 0.6 + 0.4 * easeSettle(rise));
-    const leaves = h.lost ? 1 - clamp((t - (h.gone - BEAT.fade)) / BEAT.fade) : 1;
-    crown.view.alpha = Math.min(1, rise * 1.6) * leaves;
+    const { pose } = look;
+    this.place(s, crown, h.side, pose, o, look.swell);
+    crown.view.alpha = look.alpha;
     for (const id of new Set(h.units.map((u) => u.team)))
       this.note(s, id, crown, pose, o, spots, picks);
   }
@@ -658,11 +610,6 @@ export class LineView {
     const age = t - fx.t0;
     if (age < 0) return;
     const { k } = this.places.field(s);
-    // A shot leaves and lands at the front of the helmet; a bonus shot leaves from its chevron.
-    const lift = (p: Pose, bonus: boolean): Point =>
-      bonus
-        ? { x: o.x + p.x, y: o.y + p.y - 13 * p.s }
-        : { x: o.x + p.x + p.face * 8 * p.s, y: o.y + p.y - 2 * p.s };
     // The chevron of a bonus shot leaves as its octagram.
     const spend = (u: Unit): void => {
       if (age < 2)
@@ -671,36 +618,16 @@ export class LineView {
     const seconds = age / Math.max(1, tickHz);
     switch (fx.kind) {
       case 'meet': {
-        if (age >= BEAT.meet + SPARK) return;
         const [a, b] = fx.from;
-        const pa = lift(this.places.poseOf(s, a, fx.t0), fx.bonus[0]);
-        const pb = lift(this.places.poseOf(s, b, fx.t0), fx.bonus[1]);
         if (fx.bonus[0]) spend(a);
         if (fx.bonus[1]) spend(b);
-        if (age < BEAT.meet) {
-          const q = easeOutQuad(age / BEAT.meet) * 0.5;
-          this.shot(a.side, pa, pb, q, fx.bonus[0], seconds, k);
-          this.shot(b.side, pb, pa, q, fx.bonus[1], seconds, k);
-          return;
-        }
-        const angle = Math.atan2(pb.y - pa.y, pb.x - pa.x);
-        this.glance(archPoint(pa, pb, 0.5, k * 0.8), (age - BEAT.meet) / SPARK, a.side, k, angle);
+        this.flash(s, fx, t, o, seconds, k);
         return;
       }
-      case 'hit': {
-        const flight = (fx.to.fell ?? fx.t0 + BEAT.hit) - fx.t0;
-        if (age >= flight + SPARK) return;
+      case 'hit':
         if (fx.bonus) spend(fx.from);
-        const p = this.places.poseOf(s, fx.to, fx.t0 + Math.min(age, flight));
-        const to = { x: o.x + p.x, y: o.y + p.y - 2 * k };
-        if (age >= flight) {
-          this.burst(to, (age - flight) / SPARK, fx.from.side, k);
-          return;
-        }
-        const from = lift(this.places.poseOf(s, fx.from, fx.t0), fx.bonus);
-        this.shot(fx.from.side, from, to, easeInOut(age / flight), fx.bonus, seconds, k);
+        this.flash(s, fx, t, o, seconds, k);
         return;
-      }
       case 'burn': {
         if (age > BEAT.burn + 1) return;
         const p = this.places.poseOf(s, fx.unit, t);
@@ -725,113 +652,31 @@ export class LineView {
     return this.lines;
   }
 
-  private shot(
-    side: PlayerId,
-    from: Point,
-    to: Point,
-    q: number,
-    bonus: boolean,
+  /** The shots of a meeting or a hit, and what they leave where they end. */
+  private flash(
+    s: Story,
+    fx: Parameters<typeof flashesOf>[2],
+    t: number,
+    o: Point,
     seconds: number,
     k: number,
   ): void {
-    const g = this.ink();
-    const color = this.colorOf(side);
-    const pts = etchPoints(from, to, q, k * 0.8);
-    const head = pts.at(-1);
-    if (head === undefined) return;
-    g.poly(
-      pts.flatMap((p) => [p.x, p.y]),
-      false,
-    ).stroke({ width: 4 * k, color: CASING, alpha: 0.9, cap: 'round', join: 'round' });
-    const width = this.hair(1.9 * k);
-    pts.slice(1).forEach((b, i) => {
-      const a = pts[i];
-      if (a === undefined) return;
-      g.moveTo(a.x, a.y)
-        .lineTo(b.x, b.y)
-        .stroke({ width, color, alpha: (i + 1) / pts.length, cap: 'round' });
-    });
-    if (bonus) {
+    const colours = [this.colorOf(0), this.colorOf(1)] as const;
+    for (const f of flashesOf(this.places, s, fx, t)) {
+      const head = inkFlash(this.ink(), f, o, k, colours, (w) => this.hair(w));
+      if (head === null || f.kind !== 'shot') continue;
       const angles = octaAngles(seconds);
-      const size = ((9.5 * k) / OCTA_LOOK.inner) * Math.min(1, 0.6 + q * 2);
+      const size = ((9.5 * k) / OCTA_LOOK.inner) * Math.min(1, 0.6 + f.q * 2);
       for (const part of ['outer', 'inner'] as const) {
-        const spec = this.spec(`${part}:${String(side)}`, () =>
-          octagramSpec(part, side !== this.me, color),
+        const spec = this.spec(`${part}:${String(f.side)}`, () =>
+          octagramSpec(part, f.side !== this.me, this.colorOf(f.side)),
         );
         const sprite = this.sprite(this.marks, spec);
         sprite.position.set(head.x, head.y);
         sprite.rotation = angles[part];
         sprite.scale.set(size);
       }
-      return;
     }
-    const d = headDirection(pts);
-    const [h, w] = [5.2 * k, 3.4 * k];
-    g.poly([
-      head.x + d.x * h,
-      head.y + d.y * h,
-      head.x + d.y * w,
-      head.y - d.x * w,
-      head.x - d.x * h,
-      head.y - d.y * h,
-      head.x - d.y * w,
-      head.y + d.x * w,
-    ])
-      .stroke({ width: 3 * k, color: CASING, join: 'round' })
-      .fill(color)
-      .stroke({ width: this.hair(1), color: INK, join: 'round' });
-  }
-
-  /** The two shots cancel: both curl away and go out, ink ticks round the spot. */
-  private glance(p: Point, q: number, first: PlayerId, k: number, angle: number): void {
-    const g = this.ink();
-    const alpha = 1 - easeOutQuad(q);
-    const e = easeOut(q);
-    const back = Math.cos(angle) >= 0;
-    const r = 6 * k;
-    for (const [way, side] of [
-      [-1, first],
-      [1, foeOf(first)],
-    ] as const) {
-      const c = { x: p.x, y: p.y + way * r };
-      const a0 = -way * (Math.PI / 2);
-      const a1 = a0 + Math.PI * 1.2 * e * (back ? -1 : 1);
-      for (const [width, color] of [
-        [3.6 * k, CASING],
-        [this.hair(1.7 * k), this.colorOf(side)],
-      ] as const)
-        g.moveTo(c.x + r * Math.cos(a0), c.y + r * Math.sin(a0))
-          .arc(c.x, c.y, r, a0, a1, back)
-          .stroke({ width, color, alpha, cap: 'round' });
-    }
-    const r0 = (3.5 + 6 * e) * k;
-    const r1 = r0 + 4.5 * k * (1 - 0.4 * q);
-    for (let j = 0; j < 8; j++) {
-      const a = (j * Math.PI) / 4 + Math.PI / 8;
-      g.moveTo(p.x + Math.cos(a) * r0, p.y + Math.sin(a) * r0).lineTo(
-        p.x + Math.cos(a) * r1,
-        p.y + Math.sin(a) * r1,
-      );
-    }
-    g.stroke({ width: this.hair(1.3 * k), color: INK, alpha, cap: 'round' });
-  }
-
-  /** A shot strikes: a ring of ticks, every other one in the colour of who shot. */
-  private burst(p: Point, q: number, side: PlayerId, k: number): void {
-    const g = this.ink();
-    const r = (6 + 13 * easeOut(q)) * k;
-    const alpha = 1 - q;
-    const ticks = (which: number | null): Graphics => {
-      for (let j = 0; j < 12; j++) {
-        if (which !== null && j % 2 !== which) continue;
-        const [c, n] = [Math.cos((j / 6) * Math.PI), Math.sin((j / 6) * Math.PI)];
-        g.moveTo(p.x + c * r * 0.62, p.y + n * r * 0.62).lineTo(p.x + c * r, p.y + n * r);
-      }
-      return g;
-    };
-    ticks(null).stroke({ width: 3.4 * k, color: CASING, alpha: alpha * 0.8, cap: 'round' });
-    ticks(0).stroke({ width: this.hair(1.4 * k), color: INK, alpha, cap: 'round' });
-    ticks(1).stroke({ width: this.hair(1.4 * k), color: this.colorOf(side), alpha, cap: 'round' });
   }
 
   /**

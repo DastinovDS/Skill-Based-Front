@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CAPTURE } from '../render/style.ts';
 import {
-  CAPTURE_LENGTH,
-  FLIP,
-  LAST_SHOT,
-  WALK_START,
+  CAPTURE_TIMES,
+  captureEnds,
   captureLook,
   capturedNodes,
   capturesAt,
   ownersAt,
+  type Capture,
 } from './menuCaptures.ts';
 import { ENTRY_WORLD, MENU_WORLD, type MenuWorld } from './menuMap.ts';
 import { menuTerritory } from './menuPieces.ts';
@@ -28,22 +27,19 @@ describe('the loop of captures behind the screens (#866)', () => {
     describe(`on the ${name} map (${world.map.meta.name})`, () => {
       const { script, owners } = world;
 
-      it('takes cities and provinces of the front, each from a neighbour the taker holds then', () => {
+      it('takes places of the front, each from a neighbour the taker holds then', () => {
         expect(script.captures.length).toBeGreaterThanOrEqual(4);
-        const kinds = new Set(
-          script.captures.map((c) => world.map.nodes[c.node]?.kind === 'province'),
-        );
-        expect(kinds).toEqual(new Set([true, false]));
         for (const capture of script.captures) {
           expect(neighbours(world, capture.from, capture.node)).toBe(true);
+          const { flip } = captureEnds(capture);
           const before = ownersAt(owners, script, capture.at);
           expect(before[capture.from]).toBe(capture.by);
           expect(before[capture.node]).toBe(capture.by === 0 ? 1 : 0);
           // The taker still holds its side when it walks in, and the node changes hands then.
-          expect(ownersAt(owners, script, capture.at + FLIP - 0.01)[capture.node]).toBe(
+          expect(ownersAt(owners, script, capture.at + flip - 0.01)[capture.node]).toBe(
             capture.by === 0 ? 1 : 0,
           );
-          expect(ownersAt(owners, script, capture.at + FLIP + 0.01)[capture.node]).toBe(capture.by);
+          expect(ownersAt(owners, script, capture.at + flip + 0.01)[capture.node]).toBe(capture.by);
         }
       });
 
@@ -76,11 +72,11 @@ describe('the loop of captures behind the screens (#866)', () => {
         for (let g = 0; g < script.period; g += 0.1) {
           expect(capturesAt(script, g).length).toBeLessThanOrEqual(1);
         }
-        const starts = script.captures.map((c) => c.at).sort((a, b) => a - b);
-        starts.forEach((at, i) => {
-          const next = starts[(i + 1) % starts.length] ?? at;
-          expect((next - at + script.period) % script.period).toBeGreaterThanOrEqual(
-            CAPTURE_LENGTH,
+        const inTurn = [...script.captures].sort((a, b) => a.at - b.at);
+        inTurn.forEach((capture, i) => {
+          const next = inTurn[(i + 1) % inTurn.length] ?? capture;
+          expect((next.at - capture.at + script.period) % script.period).toBeGreaterThanOrEqual(
+            captureEnds(capture).over,
           );
         });
       });
@@ -108,38 +104,53 @@ describe('the loop of captures behind the screens (#866)', () => {
   });
 });
 
-describe('captureLook (the capture of the match, #856, #857)', () => {
-  it('walks to the gate, fights two rounds, then walks in after the last shot landed', () => {
-    expect(captureLook(1, false).approach).not.toBeNull();
-    expect(captureLook(1, false).round).toBeNull();
-    expect(captureLook(2.5, false).round?.index).toBe(0);
-    expect(captureLook(3.5, false).round?.index).toBe(1);
-    expect(WALK_START).toBeGreaterThan(LAST_SHOT);
-    expect(captureLook(WALK_START - 0.01, false).walk?.share).toBe(0);
-    expect(captureLook(WALK_START + 0.6, false).walk?.share).toBe(1);
+describe('captureLook (the capture of the match, #1148)', () => {
+  const own: Capture = {
+    node: 1,
+    from: 0,
+    by: 0,
+    at: 0,
+    force: [4, 4],
+    guard: [2, 1],
+    rounds: ['both', 'by', 'by'],
+  };
+  const theirs: Capture = { ...own, by: 1 };
+  const { approach } = CAPTURE_TIMES;
+  const { lastShot, flip, calm, over } = captureEnds(own);
+
+  it('walks to the city, then fights a round every 2 s from the contact on', () => {
+    expect(captureLook(own, 1).approach).not.toBeNull();
+    expect(captureLook(own, 1).fight).toBeNull();
+    expect(captureLook(own, approach).approach).toBeNull();
+    expect(captureLook(own, approach).fight).toBe(0);
+    // Three rounds at 2, 4 and 6 s; the last shot flies half a second (ui-style 85).
+    expect(lastShot).toBeCloseTo(approach + 6.5, 6);
+    // The same clock runs until the fallen are gone, 5 s after the last shot and a fade of 0.3 s (91).
+    expect(captureLook(own, lastShot).fight).toBeCloseTo(65, 6);
+    expect(over).toBeCloseTo(lastShot + 5.3, 6);
   });
 
-  it('beats the garrison with the last shot: it loses its charge and fades', () => {
-    expect(captureLook(LAST_SHOT - 0.01, false).guard?.share).toBe(1);
-    expect(captureLook(LAST_SHOT + 0.01, false).guard?.share).toBe(0);
-    expect(captureLook(LAST_SHOT + 1, false).guard).toBeNull();
+  it('shows the garrison until the contact and the winner once it is in', () => {
+    expect(captureLook(own, 1).guard).toBeNull();
+    expect(captureLook(own, approach - 0.01).guard).toBe(1);
+    expect(captureLook(own, approach).guard).toBeNull();
+    expect(captureLook(own, calm - 0.01).winner).toBeNull();
+    expect(captureLook(own, calm + 0.01).winner).toBe(1);
+    expect(captureLook(own, over).winner).toBeNull();
   });
 
-  it('floods the area, rings the city and raises the flag as the winner crosses the ring', () => {
-    const before = captureLook(FLIP - 0.01, false);
-    expect(before.flood).toBeNull();
-    expect(before.flag).toBeNull();
-    const after = captureLook(FLIP + 0.3, false);
+  it('floods the area and rings the city as it changes hands, without a flag', () => {
+    expect(flip).toBeGreaterThan(lastShot);
+    expect(captureLook(own, flip - 0.01).flood).toBeNull();
+    const after = captureLook(own, flip + 0.3);
     expect(after.flood?.pos).toBeGreaterThan(0);
     expect(after.ring?.ring).toBeGreaterThan(0);
-    expect(after.flag).toBe(1);
-    expect(captureLook(FLIP + CAPTURE.clean.to / 1000 + 0.01, false).flood).toBeNull();
-    expect(captureLook(CAPTURE_LENGTH - 0.01, false).flag ?? 0).toBeLessThan(0.05);
+    expect(after).not.toHaveProperty('flag');
+    expect(captureLook(own, flip + CAPTURE.clean.to / 1000 + 0.01).flood).toBeNull();
   });
 
   it('draws the capture of the opponent at half strength, as the match does', () => {
-    const own = captureLook(FLIP + 0.3, false);
-    const theirs = captureLook(FLIP + 0.3, true);
-    expect(theirs.flood?.rim).toBeCloseTo((own.flood?.rim ?? 0) * CAPTURE.calm, 6);
+    const rim = captureLook(own, flip + 0.3).flood?.rim ?? 0;
+    expect(captureLook(theirs, flip + 0.3).flood?.rim).toBeCloseTo(rim * CAPTURE.calm, 6);
   });
 });

@@ -58,6 +58,7 @@ describe('the fights at the edges of the opening scene (#839, the mockup TL.batt
           if (name === 'createRadialGradient' || name === 'createLinearGradient') {
             return () => ({ addColorStop: () => undefined });
           }
+          if (name === 'getTransform') return () => ({ a: 1 });
           return () => {
             calls.push(name);
           };
@@ -72,7 +73,7 @@ describe('the fights at the edges of the opening scene (#839, the mockup TL.batt
     expect(calls).toContain('fillRect');
     calls.length = 0;
     expect(drawStage(recorder, FALLBACK_PALETTE, scene, 1.8, '#0b0a08')).toBe(true);
-    // A pool per light, then the two helmets of each fight.
+    // A pool per light, then the two lines of each fight.
     expect(calls.filter((c) => c === 'fillRect').length).toBeGreaterThan(2);
     expect(calls).toContain('fill');
   });

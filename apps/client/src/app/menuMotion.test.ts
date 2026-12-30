@@ -24,11 +24,27 @@ class Recorder {
   strokeStyle = '';
   fillStyle = '';
   font = '';
+  /** Where the origin has moved to and how far a unit reaches (no turns). */
+  #at = { x: 0, y: 0, sx: 1, sy: 1 };
+  readonly #saved: { x: number; y: number; sx: number; sy: number }[] = [];
   #note(name: string, args: unknown[]): void {
     this.calls.push({ name, args: args.filter((a): a is number => typeof a === 'number') });
   }
-  save(): void {}
-  restore(): void {}
+  /** A point in px of the window. */
+  #point(name: string, [x = 0, y = 0]: number[]): void {
+    this.#note(name, [this.#at.x + x * this.#at.sx, this.#at.y + y * this.#at.sy]);
+  }
+  save(): void {
+    this.#saved.push({ ...this.#at });
+  }
+  restore(): void {
+    this.#at = this.#saved.pop() ?? { x: 0, y: 0, sx: 1, sy: 1 };
+  }
+  scale(sx: number, sy: number): void {
+    this.#at.sx *= sx;
+    this.#at.sy *= sy;
+  }
+  rect(): void {}
   beginPath(): void {}
   closePath(): void {}
   stroke(): void {}
@@ -39,10 +55,10 @@ class Recorder {
   setTransform(): void {}
   clearRect(): void {}
   moveTo(...args: number[]): void {
-    this.#note('moveTo', args);
+    this.#point('moveTo', args);
   }
   lineTo(...args: number[]): void {
-    this.#note('lineTo', args);
+    this.#point('lineTo', args);
   }
   arc(...args: number[]): void {
     this.#note('arc', args);
@@ -53,8 +69,10 @@ class Recorder {
   strokeRect(...args: number[]): void {
     this.#note('strokeRect', args);
   }
-  translate(...args: number[]): void {
-    this.#note('translate', args);
+  translate(x: number, y: number): void {
+    this.#note('translate', [x, y]);
+    this.#at.x += x * this.#at.sx;
+    this.#at.y += y * this.#at.sy;
   }
   fillText(text: string, ...args: number[]): void {
     this.#note(`fillText ${text}`, args);
@@ -130,16 +148,18 @@ describe('the motion (#474, BG5 "Set")', () => {
   it('writes no number over a unit, in any phase (owner, #866)', () => {
     for (const phase of PHASES) {
       for (let t = 0; t < 40; t += 1.13) {
-        for (const call of frame(phase, t, 60).calls) expect(call.name).not.toMatch(/Text/);
+        const names = new Set(frame(phase, t, 60).calls.map((call) => call.name));
+        for (const name of names) expect(name).not.toMatch(/Text/);
       }
     }
   });
 
-  it('fights in rounds once confirmed: shots fly', () => {
-    const names = new Set<string>();
-    for (let t = 3; t < 12; t += 0.1)
-      for (const c of frame('confirmed', t, 0, false, 5).calls) names.add(c.name);
-    expect(names.has('fillRect')).toBe(true);
+  it('fights in two lines once confirmed: a shot flies in a round, nothing between two', () => {
+    // The groups are there 3 s after the confirmation; a round every 2 s (DEC-32).
+    const drawn = (t: number): number => frame('confirmed', t, 0, false, 0).calls.length;
+    const standing = drawn(3 + 1.6);
+    expect(drawn(3 + 2.2)).toBeGreaterThan(standing);
+    expect(drawn(3 + 4.2)).toBeGreaterThan(standing);
   });
 
   it('plays the captures of the loop over the idle motion, and none under reduced motion', () => {
@@ -156,7 +176,7 @@ describe('the motion (#474, BG5 "Set")', () => {
       );
       return recorder.calls.length;
     };
-    // The first capture sets out at 1 s: at 4 s its group stands at the gate and the shots fly.
+    // The first capture sets out at 0.5 s: at 4 s the two lines stand.
     expect(calls(4, true)).toBeGreaterThan(calls(4, false));
     // One loop later the same capture is under way again (the supply runs on its own clock).
     expect(calls(4 + MENU_WORLD.script.period, true)).toBeGreaterThan(

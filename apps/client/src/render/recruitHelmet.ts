@@ -4,7 +4,7 @@
  */
 import { Container } from 'pixi.js';
 import type { BakedSprite, SpriteCache } from './bake.ts';
-import { shade } from './bakedShapes.ts';
+import { shade } from './helmetInk.ts';
 import { mixColor, type Parts } from './recruitLayout.ts';
 import {
   bakedSize,

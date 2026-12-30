@@ -776,15 +776,17 @@ for (const id of ['queue-search', 'queue-found', 'queue-confirmed'] as const) {
 }
 
 // The loop of captures behind the menus (#866), the picture frozen at seconds of its clock
-// (`/?menu=<id>&bt=<s>`): `screen-capture-<id>-<s>.png`. The main menu's first capture (Raven Rise
-// taken from Amber Common) sets out at 1 s: the gate and the glance (3.6), the last shot (5.4), the
-// walk in (5.6), the flood (6.0, 6.4), the flag (7.2); its loop turns at 48 s (47.6 to 48.4: no jump
-// at the seam). The entry's first capture (Long Meadow from Millbrook) floods from 5.7 s.
+// (`/?menu=<id>&bt=<s>`): `screen-capture-<id>-<s>.png`. The main menu's first capture (Summermoor
+// taken by the opponent) sets out at 0.5 s: the two lines (3.6), a round (5.0), the last shot (9.1), the
+// walk in (10.4), the flood (11.2, 11.6), the winner gone and the fallen left (13.6); its loop turns at
+// 90 s (89.6 to 90.4: no jump at the seam). The entry's first capture (Long Meadow from Millbrook)
+// floods from 8.9 s.
 for (const [id, at] of [
-  ...['3.6', '5.4', '5.6', '6.0', '6.4', '7.2', '47.6', '47.8', '48.0', '48.2', '48.4'].map(
-    (s) => ['menu-guest', s] as const,
-  ),
-  ...['3.6', '6.0', '6.4'].map((s) => ['welcome', s] as const),
+  ...[
+    ...['3.6', '5.0', '9.1', '10.4', '11.2', '11.6', '13.6'],
+    ...['89.6', '89.8', '90.0', '90.2', '90.4'],
+  ].map((s) => ['menu-guest', s] as const),
+  ...['3.6', '9.2', '9.6'].map((s) => ['welcome', s] as const),
 ]) {
   test(`shot of the capture loop of ${id} at ${at} s`, async ({ page }) => {
     await page.goto(`/?menu=${id}&bt=${at}`);

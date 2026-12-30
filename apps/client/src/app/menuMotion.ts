@@ -2,30 +2,34 @@
  * The motion behind the start menu (#474, BG5 "Set" of docs/design/mockups/menu-background.html): a
  * scripted decoration drawn on one 2D canvas. Nothing here is the game: no simulation, no server,
  * no rule. The pieces borrow the Engraved looks of the match map (#839, after #829: the packet, the
- * helmet, the planned order's ribbon of either side with the amber target, the etched shot and its
- * hit of Parry, the edge of sight) and move along the roads of the menu map on a fixed script that
- * depends only on the clock:
+ * helmet, the planned order's ribbon of either side with the amber target, the edge of sight), the
+ * fights are its line-ups (#1148, `menuLines.ts`), and all of it moves along the roads of the menu map
+ * on a fixed script that depends only on the clock:
  *
  * - idle and from found on, BG1 "Living front": supply packets ride from the capital to the own
  *   cities, a recruit leaves the capital every 11 s, a group walks an own road; once a pair is found
  *   the own order and the opponent's intent meet in the middle city; once confirmed the two groups
- *   march there and fight in rounds of 2 s;
+ *   march there, open into two lines and fight in rounds of 2 s;
  * - searching, the BG2 scout: it walks the front road into the fog and waits at its edge; its sight
  *   is a hole in the fog (`sightOf`), cut by the fog layer, not drawn here;
  * - queue locked: the supply stands, dimmed.
  */
 import { ringRadius } from '../render/cityLayout.ts';
-import { CAPTURE, CITY_ENGRAVED, CUT, DARK_PLATE, PROVINCE_ENGRAVED } from '../render/style.ts';
 import { provinceHelmetShare } from '../render/helmetFit.ts';
-import { clipBelow, helmet } from '../units/helmet.ts';
+import { BEAT } from '../render/lineStory.ts';
+import { CAPTURE, CITY_ENGRAVED, CUT, DARK_PLATE, PROVINCE_ENGRAVED } from '../render/style.ts';
+import { colourOf } from './canvasPen.ts';
+import { putHelmet } from './helmetStamps.ts';
 import {
-  CAPTURE_TIMES,
-  LAST_SHOT,
-  WALK,
+  TICK_HZ,
   captureLook,
   capturesAt,
+  fightOf,
+  type Capture,
   type CaptureScript,
 } from './menuCaptures.ts';
+import type { Fight } from './menuFights.ts';
+import { MenuLines } from './menuLines.ts';
 import {
   PIECES_PX,
   menuCityRadius,
@@ -109,8 +113,6 @@ export const STILL_AT: Readonly<Record<BackdropPhase, number>> = {
 /** The scout walks this fast (px per second at scale 1) and sees this far (px at scale 1). */
 const SCOUT_SPEED = 18;
 const SIGHT = 64;
-/** A fight round lasts 2 s (DEC-32, as on the map). */
-const ROUND = 2;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 const ease = (u: number): number => 1 - (1 - clamp(u, 0, 1)) ** 3;
@@ -223,67 +225,39 @@ function fineRing(
   c.restore();
 }
 
+/** The colours of the two sides as the shapes of the match take them. */
+export const sideColours = (k: Palette): readonly [number, number] => [
+  colourOf(k.you, 0x86a6ea),
+  colourOf(k.enemy, 0xe5785e),
+];
+
+/** The pixels of the screen a CSS px has on `c` (a recorder of the tests has no transform). */
+export function ratioOf(c: CanvasRenderingContext2D): number {
+  const { getTransform } = c as Partial<CanvasRenderingContext2D>;
+  return getTransform === undefined ? 1 : getTransform.call(c).a;
+}
+/** That of the frame being drawn (`drawMotion`). */
+let ratio = 1;
+
 /**
- * A unit of the match map, the Engraved helmet (#847): the own faces right, the enemy's left; a
- * dark casing under the dome and the strap, the charged part solid in the side's colour, the strap,
- * the brim and the dome's edge as ink lines; the dark plate above the charge level (`share`).
+ * A group as the match draws one (`helmetStamps.ts`): the own faces right, the enemy's left; the charge
+ * stands solid in the dome up to `share`.
  */
-export function drawHelmet(
+function drawHelmet(
   c: CanvasRenderingContext2D,
   k: Palette,
   p: Point,
   side: 0 | 1,
-  o: { readonly width?: number; readonly share?: number; readonly alpha?: number } = {},
+  o: {
+    readonly width: number;
+    readonly share?: number;
+    readonly alpha?: number;
+    readonly face?: number;
+  },
 ): void {
-  const width = o.width ?? 18;
-  const share = Math.max(0, Math.min(1, o.share ?? 1));
-  const w = width / 18;
-  // Centred on the point; the enemy's mirrored.
-  const h = helmet(side === 0 ? 'own' : 'enemy', width);
-  const flip = side === 0 ? 1 : -1;
-  const outline = (points: readonly Point[], close: boolean): void => {
-    c.beginPath();
-    points.forEach((q, i) => {
-      if (i === 0) c.moveTo(p.x + flip * q.x, p.y + q.y);
-      else c.lineTo(p.x + flip * q.x, p.y + q.y);
-    });
-    if (close) c.closePath();
-  };
-  const gear = h.band === null ? [h.strap] : [h.strap, h.band];
-  c.save();
-  c.globalAlpha *= o.alpha ?? 1;
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  c.strokeStyle = k.casing;
-  c.lineWidth = 3.4 * w;
-  for (const line of gear) {
-    outline(line, false);
-    c.stroke();
-  }
-  c.lineWidth = 3.2 * w;
-  outline(h.dome, true);
-  c.stroke();
-  // The dark plate, the charge solid below its level (the share of charged units).
-  c.fillStyle = k.casing;
-  c.fill();
-  if (share > 0) {
-    const ys = h.dome.map((q) => q.y);
-    const top = Math.min(...ys);
-    const bottom = Math.max(...ys);
-    outline(clipBelow(h.dome, bottom - share * (bottom - top)), true);
-    c.fillStyle = side === 0 ? k.you : k.enemy;
-    c.fill();
-  }
-  c.strokeStyle = k.paper;
-  c.lineWidth = 1.1 * w;
-  for (const line of gear) {
-    outline(line, false);
-    c.stroke();
-  }
-  c.lineWidth = 1 * w;
-  outline(h.dome, true);
-  c.stroke();
-  c.restore();
+  const face = o.face ?? (side === 0 ? 1 : -1);
+  const at = { x: p.x, y: p.y, width: o.width, face };
+  putHelmet(c, o.share ?? 1, side, sideColours(k), at, o.alpha ?? 1, ratio);
 }
 
 /** The width of a helmet on the backdrop, px. */
@@ -354,18 +328,34 @@ function occupied(c: CanvasRenderingContext2D, k: Palette, n: Stand, alpha: numb
   c.restore();
 }
 
+/** The width in a province, worked out once. */
+const PROVINCE_W = UNIT_W * provinceHelmetShare();
+
 /**
  * The width of a helmet standing in `n`: a city's plate holds it whole; a province keeps the share
  * of its width the match gives a small group there (A6 "Larger province", #949), the helmet
  * overhanging the small plate as it does on the map.
  */
-const fitWidth = (n: Stand): number =>
-  n.city ? Math.min(UNIT_W, n.r * FIT) : UNIT_W * provinceHelmetShare();
+const fitWidth = (n: Stand): number => (n.city ? Math.min(UNIT_W, n.r * FIT) : PROVINCE_W);
 
 /**
- * A unit walking at `p`: 18 px wide, charged (`share` of it). No number over it: the backgrounds
- * count nothing (owner, #866). Near a node too small for it (a province) it narrows to fit as it
+ * How wide a group is at `p`: 18 px. Near a node too small for it (a province) it narrows to fit as it
  * walks in, so it does not jump in size at the door.
+ */
+function widthAt(p: Point): number {
+  let width = UNIT_W;
+  for (const n of stands) {
+    const fit = fitWidth(n);
+    if (fit >= UNIT_W) continue;
+    const near = Math.hypot(n.x - p.x, n.y - p.y) / FIT_FROM;
+    if (near < 1) width = Math.min(width, fit + (UNIT_W - fit) * near);
+  }
+  return width;
+}
+
+/**
+ * A unit walking at `p`, charged (`share` of it). No number over it: the backgrounds count nothing
+ * (owner, #866).
  */
 function unit(
   c: CanvasRenderingContext2D,
@@ -375,14 +365,7 @@ function unit(
   alpha = 1,
   share = 1,
 ): void {
-  let width = UNIT_W;
-  for (const n of stands) {
-    const fit = fitWidth(n);
-    if (fit >= UNIT_W) continue;
-    const near = Math.hypot(n.x - p.x, n.y - p.y) / FIT_FROM;
-    if (near < 1) width = Math.min(width, fit + (UNIT_W - fit) * near);
-  }
-  drawHelmet(c, k, p, side, { alpha, share, width });
+  drawHelmet(c, k, p, side, { alpha, share, width: widthAt(p) });
 }
 
 /**
@@ -669,264 +652,132 @@ function target(
 /** The amber of warnings (`--warn`): never the opponent. */
 const WARN = '#e6ab42';
 
-/**
- * An etched shot (Parry, #856): a casing with a hairline of the side's colour fading to its tail
- * and a lozenge head of the side's colour in an ink outline.
- */
-function shot(
-  c: CanvasRenderingContext2D,
-  k: Palette,
-  from: Point,
-  to: Point,
-  u: number,
-  side: 0 | 1,
-): void {
-  const path = arc(from, to, 0.35, 24);
-  const d = lengthOf(path) * clamp(u, 0, 1);
-  const tail = Math.min(d, 26);
-  const colour = side === 0 ? k.you : k.enemy;
-  // Relative to the alpha it is drawn at (a capture fading into the fog).
-  const base = c.globalAlpha;
-  c.save();
-  c.lineCap = 'round';
-  trace(c, slice(path, Math.max(0, d - tail), Math.max(0.1, d)));
-  c.strokeStyle = k.casing;
-  c.lineWidth = 3;
-  c.globalAlpha = base * 0.8;
-  c.stroke();
-  for (let i = 0; i < 6; i += 1) {
-    const s0 = d - (tail * (i + 1)) / 6;
-    const s1 = d - (tail * i) / 6;
-    if (s0 < 0) continue;
-    const p0 = along(path, s0);
-    const p1 = along(path, s1);
-    c.globalAlpha = base * (1 - i / 6);
-    c.beginPath();
-    c.moveTo(p0.x, p0.y);
-    c.lineTo(p1.x, p1.y);
-    c.strokeStyle = colour;
-    c.lineWidth = 1.2;
-    c.stroke();
+/** How much of the enemy's pieces shows at a point: they fade into the fog like all that is theirs. */
+const seenIn =
+  (scene: Scene) =>
+  (side: 0 | 1, p: Point): number =>
+    side === 1 && scene.fog
+      ? 1 - clamp((p.x - scene.fadeStart) / Math.max(1, scene.fogStart - scene.fadeStart), 0, 1)
+      : 1;
+
+/** The helmets of a line-up against those of the match at its normal zoom. */
+const LINE_SHARE = 0.7;
+/** In a small window the cities are smaller, and the line-ups with them, down to this. */
+const LINE_LEAST = 0.55;
+
+const LINES = new WeakMap<Scene, MenuLines>();
+
+/** The line-ups of `scene`; `cells`: the areas of its map, for the ground they stand on. */
+export function linesOf(
+  scene: Scene,
+  cells: readonly (readonly Point[])[] | null = null,
+): MenuLines {
+  let lines = LINES.get(scene);
+  if (lines === undefined) {
+    const share = Math.max(LINE_LEAST, LINE_SHARE * Math.min(1, scene.scale / PIECES_PX));
+    lines = new MenuLines(scene, share, cells);
+    LINES.set(scene, lines);
   }
-  const h = along(path, d);
-  c.globalAlpha = base;
-  c.translate(h.x, h.y);
-  c.rotate(h.angle + Math.PI / 4);
-  c.fillStyle = k.casing;
-  c.fillRect(-4, -4, 8, 8);
-  c.fillStyle = colour;
-  c.fillRect(-2.6, -2.6, 5.2, 5.2);
-  c.strokeStyle = k.paper;
-  c.lineWidth = 0.8;
-  c.strokeRect(-2.6, -2.6, 5.2, 5.2);
-  c.restore();
+  return lines;
 }
 
-/** A unit hit by a shot (Parry): twelve cuts burst out, every other in ink (no "−1": #866). */
-function hit(c: CanvasRenderingContext2D, k: Palette, p: Point, u: number, side: 0 | 1): void {
-  const colour = side === 0 ? k.you : k.enemy;
-  c.save();
-  c.globalAlpha *= 1 - u;
-  c.lineCap = 'round';
-  for (let i = 0; i < 12; i += 1) {
-    const a = (i * Math.PI) / 6 + 0.26;
-    const r0 = 6 + 9 * ease(u);
-    const r1 = r0 + 4;
-    c.beginPath();
-    c.moveTo(p.x + Math.cos(a) * r0, p.y + Math.sin(a) * r0);
-    c.lineTo(p.x + Math.cos(a) * r1, p.y + Math.sin(a) * r1);
-    c.strokeStyle = k.casing;
-    c.lineWidth = 2.6;
-    c.stroke();
-    c.strokeStyle = i % 2 === 0 ? k.paper : colour;
-    c.lineWidth = 1;
-    c.stroke();
-  }
-  c.restore();
-}
+/** The fight of a capture of the loop on `lines`. */
+export const captureFight = (lines: MenuLines, capture: Capture): Fight =>
+  lines.fightOf(capture, () => fightOf(capture, lines.road(capture.from, capture.node)));
 
-/** The fight in the middle city: rounds of 2 s; every third round the two shots cancel, else one kills. */
-function fight(c: CanvasRenderingContext2D, k: Palette, at: Point, t: number): void {
-  const a = { x: at.x - 15, y: at.y - 2 };
-  const b = { x: at.x + 15, y: at.y - 2 };
-  fineRing(c, k, at, 26, k.paper, 0.5, [3, 4]);
-  unit(c, k, a, 0);
-  unit(c, k, b, 1);
-  if (t < 0) return;
-  const r = Math.floor(t / ROUND);
-  const u = t - r * ROUND;
-  if (r % 3 === 0) {
-    glance(c, k, a, b, u);
-    return;
-  }
-  const side: 0 | 1 = r % 2 === 0 ? 0 : 1;
-  const from = side === 0 ? a : b;
-  const to = side === 0 ? b : a;
-  if (u > 0.35 && u < 0.95) shot(c, k, from, to, (u - 0.35) / 0.6, side);
-  if (u >= 0.95 && u < 1.95) hit(c, k, to, u - 0.95, side === 0 ? 1 : 0);
-}
-
-/**
- * The flag over a captured city (#819; Engraved, #856, `flagContext` of the match): a hatched
- * pennant of the owner's colour on a dark casing, the pole and the outline in ink; `at` is the foot
- * of the pole.
- */
-function flag(
-  c: CanvasRenderingContext2D,
-  k: Palette,
-  at: Point,
-  colour: string,
-  alpha: number,
-): void {
-  if (alpha <= 0) return;
-  const pennant = (): void => {
-    c.beginPath();
-    c.moveTo(0, -16);
-    c.lineTo(11, -12.5);
-    c.lineTo(0, -9);
-    c.closePath();
+/** The fight of a confirmed pair in the middle city: three rounds cancel out, then the own side hits. */
+function pairFight(lines: MenuLines, story: Story): Fight {
+  const inner = lines.road(story.frontCity.id, story.meeting.id);
+  return {
+    node: story.meeting.id,
+    road: lines.road(story.entry.id, story.meeting.id),
+    ...(inner >= 0 ? { inner } : {}),
+    outer: 1,
+    forces: [
+      [5, 5],
+      [5, 3],
+    ],
+    rounds: ['both', 'both', 'both', 0, 0],
+    end: null,
   };
-  const pole = (): void => {
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(0, -16);
-  };
-  c.save();
-  c.globalAlpha *= alpha;
-  c.translate(at.x, at.y);
-  c.lineCap = 'round';
-  c.lineJoin = 'round';
-  c.strokeStyle = k.casing;
-  c.lineWidth = 4;
-  pole();
-  c.stroke();
-  pennant();
-  c.fillStyle = k.casing;
-  c.fill();
-  c.stroke();
-  // The hatch: lines of the owner's colour across the pennant, 1.8 apart.
-  c.beginPath();
-  for (let y = -15.2; y < -9.4; y += 1.8) {
-    const half = y < -12.5 ? (y + 16) / 3.5 : (-9 - y) / 3.5;
-    c.moveTo(0.8, y);
-    c.lineTo(Math.max(0.8, 11 * half), y);
-  }
-  c.strokeStyle = colour;
-  c.lineWidth = 0.9;
-  c.lineCap = 'butt';
-  c.stroke();
-  c.lineCap = 'round';
-  c.strokeStyle = k.paper;
-  c.lineWidth = 0.8;
-  pennant();
-  c.stroke();
-  c.lineWidth = 1.5;
-  pole();
-  c.stroke();
-  c.restore();
 }
 
-/** Two shots glance off each other at the top of their arch (Parry's collision): four ink ticks. */
-function glance(c: CanvasRenderingContext2D, k: Palette, a: Point, b: Point, u: number): void {
-  if (u > 0.35 && u < 0.65) {
-    const f = clamp((u - 0.35) / 0.3, 0, 1);
-    shot(c, k, a, b, f * 0.5, 0);
-    shot(c, k, b, a, f * 0.5, 1);
-  }
-  if (u < 0.65 || u >= 1.1) return;
-  const q = (u - 0.65) / 0.45;
-  const mx = (a.x + b.x) / 2;
-  const my = Math.min(a.y, b.y) - 6;
-  c.save();
-  c.globalAlpha *= 1 - q;
-  c.lineCap = 'round';
-  for (let i = 0; i < 4; i += 1) {
-    const angle = Math.PI / 4 + (i * Math.PI) / 2;
-    const r0 = 3 + 4 * ease(q);
-    c.beginPath();
-    c.moveTo(mx + Math.cos(angle) * r0, my + Math.sin(angle) * r0);
-    c.lineTo(mx + Math.cos(angle) * (r0 + 3.5), my + Math.sin(angle) * (r0 + 3.5));
-    c.strokeStyle = k.casing;
-    c.lineWidth = 2.6;
-    c.stroke();
-    c.strokeStyle = k.paper;
-    c.lineWidth = 1;
-    c.stroke();
-  }
-  c.restore();
-}
+/** The lines of the still picture of less motion stand: opened, before the first shot. */
+const STILL_TICKS = 13;
 
 /**
- * The captures of the loop (#866, `menuCaptures.ts`) as the match draws one (#856, #857): the
- * group walks from its city to the gate of the one it takes (just outside its ring, on the road it
- * came by), the garrison shows in the middle; two rounds (the first two shots glance off each other,
- * the second lands); the winner walks in, the ring of its colour leaves the city and the flag goes
- * up as it crosses the ring (the flood of the area is the map layer's, `menuPaint.ts`). The
- * opponent's pieces fade into the fog like everything of theirs; its capture is half as strong
- * (`calm`, as the match draws an enemy capture).
+ * The captures of the loop (#866, `menuCaptures.ts`) as the match draws one (#1148): the group walks from
+ * its city to the one it takes, the garrison shows in the middle; both open into their lines and fight
+ * (`menuLines.ts`); the survivors gather, walk in, and the ring of their colour leaves the city (the flood
+ * of the area is the map layer's, `menuPaint.ts`); the fallen lie a while. The opponent's pieces fade
+ * into the fog like everything of theirs; its capture is half as strong (`calm`, as the match draws an
+ * enemy capture).
  */
 function drawCaptures(
   c: CanvasRenderingContext2D,
   k: Palette,
   scene: Scene,
+  lines: MenuLines,
   script: CaptureScript,
   g: number,
-  reduced: boolean,
 ): void {
-  if (reduced) return;
-  stands = standsOf(scene);
   // Px a world unit of a piece on the screen.
   const ps = Math.min(scene.scale, PIECES_PX);
-  const fogged = (p: Point): number =>
-    scene.fog
-      ? 1 - clamp((p.x - scene.fadeStart) / Math.max(1, scene.fogStart - scene.fadeStart), 0, 1)
-      : 1;
+  const seen = seenIn(scene);
+  const look = { colours: sideColours(k), ratio, seen };
   for (const { capture, u } of capturesAt(script, g)) {
     const node = scene.nodes.find((n) => n.id === capture.node);
     const from = scene.nodes.find((n) => n.id === capture.from);
     if (node === undefined || from === undefined) continue;
-    const look = captureLook(u, capture.by === 1);
+    const shown = captureLook(capture, u);
     const attacker = capture.by;
     const defender: 0 | 1 = attacker === 0 ? 1 : 0;
-    const seen = (side: 0 | 1, p: Point): number => (side === 1 ? fogged(p) : 1);
+    const fight = captureFight(lines, capture);
     const ring = ringRadius(menuCityRadius(node.kind)) * ps;
-    const fromRing = ringRadius(menuCityRadius(from.kind)) * ps;
-    const length = Math.hypot(from.x - node.x, from.y - node.y) || 1;
-    const ux = (from.x - node.x) / length;
-    const uy = (from.y - node.y) / length;
-    const off = (d: number): Point => ({ x: node.x + ux * d, y: node.y + uy * d });
-    const gate = off(Math.min(length / 2, ring + 9 + WALK.gap * ps));
-    const start = off(Math.max(length / 2, length - fromRing - 9));
-    if (look.guard !== null) {
-      stand(c, k, node, defender, look.guard.alpha * seen(defender, node), look.guard.share);
+    if (shown.guard !== null) {
+      const share = capture.guard[1] / capture.guard[0];
+      stand(c, k, node, defender, shown.guard * seen(defender, node), share);
     }
-    if (look.approach !== null) {
-      const p = between(start, gate, look.approach.share);
-      unit(c, k, p, attacker, look.approach.alpha * seen(attacker, p));
+    if (shown.approach !== null) {
+      const fromRing = ringRadius(menuCityRadius(from.kind)) * ps;
+      const length = Math.hypot(from.x - node.x, from.y - node.y) || 1;
+      const start = between(from, node, Math.min(0.5, (fromRing + 9) / length));
+      const p = between(start, lines.mouth(fight, attacker), shown.approach.share);
+      unit(c, k, p, attacker, shown.approach.alpha * seen(attacker, p));
     }
-    if (look.walk !== null) {
-      const p = between(gate, node, look.walk.share);
-      // Arrived in the city: it stands there (and on the plate), as the match shows it.
-      if (look.walk.share >= 1) stand(c, k, p, attacker, look.walk.alpha * seen(attacker, p));
-      else unit(c, k, p, attacker, look.walk.alpha * seen(attacker, p));
+    if (shown.fight !== null) {
+      lines.fallen(c, fight, shown.fight, look);
+      // The garrison has left the city: its dark plate goes as they walk out.
+      const node0 = stands.find((n) => Math.hypot(n.x - node.x, n.y - node.y) < 1);
+      const opens = 1 - shown.fight / BEAT.open;
+      if (node0 !== undefined && opens > 0) occupied(c, k, node0, opens * seen(defender, node));
+      for (const crown of lines.draw(c, fight, shown.fight, look)) {
+        const inside = clamp(
+          1.5 - (1.5 * Math.hypot(crown.x - node.x, crown.y - node.y)) / ring,
+          0,
+          1,
+        );
+        const alpha = crown.alpha * seen(crown.side, crown);
+        if (node0 !== undefined) occupied(c, k, node0, inside * alpha);
+        const width = widthAt(crown) * crown.swell;
+        drawHelmet(c, k, crown, crown.side, {
+          width,
+          share: crown.charge,
+          alpha,
+          face: crown.face,
+        });
+      }
     }
-    // The shots: a glance in the first round, the winner's shot landing in the second.
-    c.save();
-    c.globalAlpha = Math.min(seen(attacker, gate), seen(defender, node));
-    if (look.round?.index === 0) glance(c, k, gate, node, look.round.u);
-    if (look.round?.index === 1 && look.round.u > CAPTURE_TIMES.shot[0]) {
-      const q =
-        (look.round.u - CAPTURE_TIMES.shot[0]) / (CAPTURE_TIMES.shot[1] - CAPTURE_TIMES.shot[0]);
-      if (q < 1) shot(c, k, gate, node, q, attacker);
+    if (shown.winner !== null) {
+      const [units, charged] = capture.force;
+      const left = (charged - capture.rounds.length - 1) / units;
+      stand(c, k, node, attacker, shown.winner * seen(attacker, node), left);
     }
-    const hitU = u - LAST_SHOT;
-    if (hitU >= 0 && hitU < 1) hit(c, k, node, hitU, defender);
-    c.restore();
     const colour = attacker === 0 ? k.you : k.enemy;
-    if (look.ring !== null && look.ring.ring > 0) {
-      const r = ring + look.ring.ringRadius * ps;
+    if (shown.ring !== null && shown.ring.ring > 0) {
+      const r = ring + shown.ring.ringRadius * ps;
       c.save();
-      c.globalAlpha = look.ring.ring * seen(attacker, node);
+      c.globalAlpha = shown.ring.ring * seen(attacker, node);
       c.beginPath();
       c.arc(node.x, node.y, r, 0, Math.PI * 2);
       c.strokeStyle = k.casing;
@@ -936,11 +787,6 @@ function drawCaptures(
       c.lineWidth = CAPTURE.ring.line;
       c.stroke();
       c.restore();
-    }
-    if (look.flag !== null) {
-      // The foot of the pole just outside the ring, upper right (the match's place).
-      const foot = { x: node.x + ring + 4 * ps, y: node.y - ring + 4 * ps };
-      flag(c, k, foot, colour, look.flag * seen(attacker, node));
     }
   }
 }
@@ -1028,10 +874,12 @@ export function drawMotion(
   story: Story,
   clock: MotionClock,
   script: CaptureScript | null = null,
+  lines: MenuLines = linesOf(scene),
 ): void {
   const { phase, t, g, reduced } = clock;
   const scale = scene.scale;
   stands = standsOf(scene);
+  ratio = ratioOf(c);
   // The group gathering at the front city (no count over it: #866).
   const stack = (): void => {
     stand(c, k, story.frontCity, 0);
@@ -1043,7 +891,7 @@ export function drawMotion(
     return;
   }
   // The captures of the loop go on behind every other phase (#866).
-  if (script !== null) drawCaptures(c, k, scene, script, g, reduced);
+  if (script !== null && !reduced) drawCaptures(c, k, scene, lines, script, g);
   if (phase === 'idle') {
     supply(c, k, story, scale, g, 1, false);
     drills(c, k, story, scale, g);
@@ -1097,6 +945,7 @@ export function drawMotion(
   }
 
   // Confirmed: both groups march to the meeting point (3 s), then the rounds.
+  const fight = lines.fightOf(story, () => pairFight(lines, story));
   const march = reduced ? 1 : clamp(t / 3, 0, 1);
   if (march < 1) {
     for (const [side, from] of [
@@ -1111,11 +960,16 @@ export function drawMotion(
         alpha: 1 - march,
       });
     }
-    const own = arc(story.frontCity, story.meeting, 0.28);
-    const enemy = [story.entry, story.meeting];
-    unit(c, k, along(own, lengthOf(own) * ease(march) * 0.92), 0);
-    unit(c, k, along(enemy, lengthOf(enemy) * ease(march) * 0.85), 1);
-  } else {
-    fight(c, k, story.meeting, reduced ? -1 : t - 3);
+    // Each walks along its order and ends at the place it opens from.
+    const walk = (side: 0 | 1, path: readonly Point[], most: number): Point => {
+      const p = along(path, lengthOf(path) * ease(march) * most);
+      return between(p, lines.mouth(fight, side), clamp(march, 0, 1) ** 4);
+    };
+    unit(c, k, walk(0, arc(story.frontCity, story.meeting, 0.28), 0.92), 0);
+    unit(c, k, walk(1, [story.entry, story.meeting], 0.85), 1);
+    return;
   }
+  const look = { colours: sideColours(k), ratio, seen: () => 1 };
+  const ticks = reduced ? STILL_TICKS : (t - 3) * TICK_HZ;
+  lines.draw(c, fight, ticks, look, reduced);
 }

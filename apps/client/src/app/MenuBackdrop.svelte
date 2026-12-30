@@ -14,7 +14,9 @@
   import {
     FALLBACK_PALETTE,
     STILL_AT,
+    captureFight,
     drawMotion,
+    linesOf,
     sightOf,
     veilInFog,
     type MotionClock,
@@ -233,6 +235,8 @@
       },
     };
 
+    const lines = linesOf(laid, paint.cells);
+
     const clockAt = (at: number, still: boolean): MotionClock => {
       if (frozen !== null) {
         return { phase: current, t: frozen, g: frozen, waited: waitedAtStart, reduced: false };
@@ -258,7 +262,7 @@
     const floodAt = (clock: MotionClock, owners: Owners): FloodPaint | null => {
       if (script === null || clock.reduced) return null;
       for (const { capture, u } of capturesAt(script, clock.g)) {
-        const look = captureLook(u, capture.by === 1).flood;
+        const look = captureLook(capture, u).flood;
         if (look === null) continue;
         const before = [...owners];
         before[capture.node] = capture.by === 0 ? 1 : 0;
@@ -299,7 +303,7 @@
       if (context === null) return;
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, laid.width, laid.height);
-      drawMotion(context, colours, laid, places, clock, script);
+      drawMotion(context, colours, laid, places, clock, script, lines);
       // The entry's picture is a quiet background: its pieces are seen through the fog (#945).
       if (entry) veilInFog(context, colours, laid);
     };
@@ -335,6 +339,16 @@
       let delay = 120;
       for (const owners of Object.values(states)) {
         warming.push(window.setTimeout(() => paint.land(owners), delay));
+        delay += 60;
+      }
+      // So are the fights: who stands where in each of them (#1148).
+      for (const capture of script.captures) {
+        const fight = captureFight(lines, capture);
+        warming.push(
+          window.setTimeout(() => {
+            lines.prepare(fight);
+          }, delay),
+        );
         delay += 60;
       }
     }
