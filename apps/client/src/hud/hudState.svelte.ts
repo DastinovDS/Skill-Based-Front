@@ -20,6 +20,7 @@ import {
 } from './hudData.ts';
 import type { PendingWalk } from './rallyDue.ts';
 import { AlertState } from '../match/alerts.svelte.ts';
+import { CityThreats } from '../match/cityThreats.ts';
 import { ThreatLog } from '../match/threats.ts';
 import { t } from '../i18n/index.ts';
 import { TOAST_HOLD_MS, ToastState } from './toastState.svelte.ts';
@@ -52,7 +53,10 @@ export class HudState {
   /** Alerts of the match: incoming attacks and overcrowded cities (`hud/AlertStack.svelte`). */
   readonly alerts: AlertState;
 
-  /** Threats to own cities for the arcs at the screen edge: plain data, read every frame. */
+  /** What happens at the own cities, for the signs at the screen edge: plain data, read every frame. */
+  readonly cityThreats: CityThreats;
+
+  /** The same for the own capital and its arc, until its own sign is here (#1089). */
   readonly threats: ThreatLog;
 
   /** Toasts of the match (an enemy capture, a capture not paid, a building done, the last minute). */
@@ -104,8 +108,9 @@ export class HudState {
     this.#startBanner = options.startBanner ?? true;
     this.nodeName = nodeNamer(ctx.map);
     this.alerts = new AlertState(ctx.me, ctx.rules);
-    this.threats = new ThreatLog(ctx.me);
+    this.cityThreats = new CityThreats(ctx.me, ctx.map, ctx.rules.tick_hz);
     this.#capital = ctx.map.nodes.find((n) => n.capital_of === ctx.me)?.id ?? null;
+    this.threats = new ThreatLog(ctx.me, this.#capital);
   }
 
   /** The context of the match: ruleset, side, nicks, map. */
@@ -136,6 +141,7 @@ export class HudState {
     this.#keepPending(snapshot);
     this.#supplyCycle(snapshot);
     this.alerts.onSnapshot(snapshot);
+    this.cityThreats.onSnapshot(snapshot);
     this.threats.onSnapshot(snapshot);
     this.#startOnce(snapshot);
     this.#lastMinute(snapshot);
@@ -226,6 +232,7 @@ export class HudState {
     this.held = this.current ?? this.held;
     this.current = null;
     this.alerts.reset();
+    this.cityThreats.reset();
     this.toasts.clear();
     this.#dropPaidWaiting();
     this.#pending = [];

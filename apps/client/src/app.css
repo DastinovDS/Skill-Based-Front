@@ -90,6 +90,9 @@
   --ease-engrave: cubic-bezier(0.37, 0, 0.63, 1);
   --ease-settle: cubic-bezier(0.33, 1, 0.68, 1);
   --ease-travel: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-quick: 160ms;
+  --t-change: 320ms;
+  --t-event: 1000ms;
   --t-cp-spend: 700ms;
   --t-cp-sliver: 1000ms;
   --t-cp-income: 800ms;

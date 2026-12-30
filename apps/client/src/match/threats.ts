@@ -1,6 +1,7 @@
 /**
- * Threats to the player's own cities for the arcs at the screen edge (UI round 2): an enemy takes
- * a city of mine, fights in one, or has aimed a planned order at one. Only what the player may
+ * Threats to the own capital for its arc at the screen edge, until its own sign is here (#1089); the
+ * other cities have the signs of `cityThreats.ts` (#1100). The enemy takes it, fights in it, or has
+ * aimed a planned order at it. Only what the player may
  * know goes in: the visible events of own cities (the server sends events by visibility) and the
  * public intents (DEC-04). The client decides nothing about the fight to come.
  */
@@ -46,7 +47,7 @@ export function incomingNodes(snapshot: SnapshotMsg, me: PlayerId): number[] {
 
 /**
  * The threats of the match: events that live for `THREAT_MS`, and the incoming orders of the last
- * snapshot for as long as they stand. Plain data (no `$state`): the arcs read it every frame.
+ * snapshot for as long as they stand. Plain data (no `$state`): the arc reads it every frame.
  */
 export class ThreatLog {
   readonly #events = new Map<string, number>();
@@ -55,6 +56,8 @@ export class ThreatLog {
 
   constructor(
     private readonly me: PlayerId,
+    /** The own capital, the only city the arc is for. */
+    private readonly capital: number | null,
     private readonly now: () => number = () => performance.now(),
   ) {}
 
@@ -69,7 +72,7 @@ export class ThreatLog {
   }
 
   onSnapshot(snapshot: SnapshotMsg): void {
-    this.#incoming = incomingNodes(snapshot, this.me);
+    this.#incoming = incomingNodes(snapshot, this.me).filter((n) => n === this.capital);
     if (this.#incoming.length > 0) this.#changed();
   }
 
@@ -78,9 +81,15 @@ export class ThreatLog {
     owner: (node: number) => PlayerId | null | undefined,
   ): void {
     const threat = threatOfEvent(event, this.me, owner);
-    if (threat === null) return;
+    if (threat === null || threat.node !== this.capital) return;
     this.#events.set(`${threat.kind}:${String(threat.node)}`, this.now() + THREAT_MS);
     this.#changed();
+  }
+
+  /** The arc of the capital pulses: no other sign does (motion.md, section 4). */
+  get calls(): boolean {
+    const at = this.now();
+    return [...this.#events.values()].some((until) => until > at);
   }
 
   /** What to point at now, with the time left of an event threat (`null` for an incoming order). */

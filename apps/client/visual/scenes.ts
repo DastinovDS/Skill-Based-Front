@@ -6,6 +6,8 @@ export const SCENES: readonly {
   readonly tick: number;
   /** Keys the player presses before the frame is taken (`terrain`: `T` opens the terrain mode). */
   readonly keys?: readonly string[];
+  /** What the scene shows is the HUD's: the map alone has no reference (`scenes.spec.ts`). */
+  readonly hud?: true;
 }[] = [
   { id: 'snapshot', tick: 120 },
   { id: 'snapshot_fog', tick: 300 },
@@ -55,6 +57,10 @@ export const SCENES: readonly {
   { id: 'recruit_fight', tick: 2478 },
   { id: 'recruit_lost', tick: 2474 },
   { id: 'recruit_side', tick: 2442 },
+  { id: 'edge_war', tick: 2612, hud: true },
+  { id: 'edge_near', tick: 2620, hud: true },
+  { id: 'edge_beside', tick: 2570, hud: true },
+  { id: 'edge_many', tick: 2620, hud: true },
   { id: 'figures', tick: 2400 },
   { id: 'orders', tick: 2400 },
   { id: 'group_select', tick: 2400 },

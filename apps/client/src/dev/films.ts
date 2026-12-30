@@ -1,7 +1,8 @@
 /**
  * The films of the dev scenes: real `mvp-7` matches on the map `ridge`, tick by tick. The fights `fight_*`
  * (#1077, `fightFilms.json`, written by `scripts/fight_films.py`), the recruiting cities `recruit_*` (#1084,
- * `recruitFilms.json`, `scripts/recruit_films.py`), and `crowd`, the worst case of the frame time.
+ * `recruitFilms.json`, `scripts/recruit_films.py`), the threatened cities `edge_*` (#1100, `edgeFilms.json`,
+ * `scripts/edge_films.py`), and `crowd`, the worst case of the frame time.
  */
 import { interpolateFrame } from '../net/interpolate.ts';
 import type {
@@ -14,6 +15,7 @@ import type {
 import { renderRules } from '../render/renderRules.ts';
 import type { RenderSource } from '../render/source.ts';
 import { arterySnapshot } from './arteryScene.ts';
+import edges from './edgeFilms.json';
 import fights from './fightFilms.json';
 import recruits from './recruitFilms.json';
 
@@ -45,10 +47,16 @@ function apply(old: unknown, diff: Diff): unknown {
   return next;
 }
 
-type FightName = keyof typeof fights.films;
-export type FilmName = FightName | keyof typeof recruits.films;
+export type FilmName =
+  keyof typeof fights.films | keyof typeof recruits.films | keyof typeof edges.films;
 
-const isFight = (name: FilmName): name is FightName => name in fights.films;
+/** What a file of films holds: the first snapshot of the first one, the rules, the films by name. */
+interface Reels {
+  readonly base: unknown;
+  readonly rules: unknown;
+  readonly films: Readonly<Record<string, unknown>>;
+}
+const FILES: readonly Reels[] = [fights, recruits, edges];
 
 const loaded = new Map<FilmName, Film>();
 
@@ -56,10 +64,9 @@ const loaded = new Map<FilmName, Film>();
 export function film(name: FilmName): Film {
   const known = loaded.get(name);
   if (known !== undefined) return known;
-  const data = isFight(name) ? fights : recruits;
-  const { first, steps, events, rules } = (isFight(name)
-    ? fights.films[name]
-    : recruits.films[name]) as unknown as {
+  const data = FILES.find((file) => name in file.films);
+  if (data === undefined) throw new Error(`no film ${name}`);
+  const { first, steps, events, rules } = data.films[name] as {
     first: Diff;
     steps: (Diff | null)[];
     events: EventMsg[];
@@ -74,7 +81,7 @@ export function film(name: FilmName): Film {
   const made: Film = {
     first: start,
     last: start + steps.length,
-    rules: rules ?? (data.rules as unknown as RulesetPublic),
+    rules: rules ?? (data.rules as RulesetPublic),
     events,
     snapshot: (tick) => {
       const i = Math.min(Math.max(0, Math.floor(tick) - start), steps.length);
@@ -206,10 +213,10 @@ function rounded(round: FightRoundView): Record<string, number> {
   return out;
 }
 
-/** A film that goes on: whether it may, and what gets every snapshot shown. */
+/** A film that goes on: whether it may, and what gets every snapshot shown with the events since the last one. */
 export interface FilmPlay {
   on(): boolean;
-  onsnapshot(snapshot: SnapshotMsg): void;
+  onsnapshot(snapshot: SnapshotMsg, events: readonly EventMsg[]): void;
 }
 
 /** The steps, one a frame, on the way to the tick held: first as a replay file has them, then every tick. */
@@ -251,8 +258,12 @@ export class FilmSource implements RenderSource {
     const next = whole < film.last ? this.shot(whole + 1) : null;
     const base = this.shot(whole);
     if (this.since !== null && base !== this.told) {
+      const from = this.told?.tick ?? hold;
       this.told = base;
-      this.play?.onsnapshot(base);
+      this.play?.onsnapshot(
+        base,
+        film.events.filter((e) => e.tick > from && e.tick <= base.tick),
+      );
     }
     return interpolateFrame(base, next, this.tick);
   }

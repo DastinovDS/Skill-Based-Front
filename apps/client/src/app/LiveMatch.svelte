@@ -481,6 +481,7 @@
       anchors={{
         node: (id: number) => canvas?.nodeAnchor(id) ?? null,
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
+        signs: () => canvas?.signBoxes() ?? [],
       }}
     />
   {/if}

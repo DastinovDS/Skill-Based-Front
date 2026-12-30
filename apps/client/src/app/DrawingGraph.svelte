@@ -198,12 +198,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .waiting .capn.enemy .dot {
-      animation: none;
-    }
-  }
-
   :global(:root[data-motion='reduced']) .waiting .capn.enemy .dot {
     animation: none;
   }

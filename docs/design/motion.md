@@ -16,16 +16,16 @@ Five answers go into the issue or the PR before anything is drawn.
 
 ## 2. Start values
 
-Curves come from `apps/client/src/theme/tokens.ts`: `settle` appears, `travel` goes from A to B, `engrave` moves HUD gauges; linear for real time, a sine for a pulse. New code imports the easing from there: no new easing function, no raw `cubic-bezier()`; old copies go when the file is touched. A number is written once, in `tokens.ts` or in the constants of its effect. The duration tokens `quick: 160`, `change: 320`, `event: 1000` are added by the first client task that uses them.
+Curves come from `apps/client/src/theme/tokens.ts`: `settle` appears, `travel` goes from A to B, `engrave` moves HUD gauges; linear for real time, a sine for a pulse. New code imports the easing from there: no new easing function, no raw `cubic-bezier()`; old copies go when the file is touched. A number is written once, in `tokens.ts` or in the constants of its effect. The classes below have the duration tokens `DURATION.quick` (160), `change` (320) and `event` (1000), in CSS `--t-quick`, `--t-change`, `--t-event` (#1087).
 
 A response to an action starts within 100 ms.
 
 | Class | For | Start with | Curve | In the client |
 |---|---|---|---|---|
-| Quick | menu, toast, hover, leaving | 160 ms | `settle` | `radial-open` (`Radial.svelte`), `toast-in` (`ToastStack.svelte`) |
-| Change | a value, a level, a token that comes or grows | 220 to 320 ms | `settle` | `TWEEN_MS`, `PRESENCE_MS`, `BUMP_MS` |
+| Quick | menu, toast, hover, leaving | 160 ms (`quick`) | `settle` | `radial-open` (`Radial.svelte`), `toast-in` (`ToastStack.svelte`) |
+| Change | a value, a level, a token that comes or grows | 220 to 320 ms (`change`) | `settle` | `TWEEN_MS`, `PRESENCE_MS`, `BUMP_MS` |
 | Travel | from A to B before the player's eyes | 450 to 600 ms | `travel`; HUD gauges `engrave` | `BUILD_PAY.flightMs`, `DURATION.captureWalk` |
-| Event | rare and large, once | up to 1000 ms | `settle` or ease-out quad | `CAPTURE.ms` |
+| Event | rare and large, once | up to 1000 ms (`event`) | `settle` or ease-out quad | `CAPTURE.ms` |
 | Fight | everything inside a round | a share of `combat.round_ticks` | by role | `PARRY` |
 | Real time | a road, a countdown, a build | as long as it really takes | linear | `net/interpolate.ts` |
 
@@ -52,7 +52,7 @@ The other exception to "no overshoot" is the waiting sketch before a match. Not 
 ## 4. What repeats, what runs in many places
 
 1. **A call for attention pulses 2 to 4 times** (a smooth sine, period 0.8 s or longer), then rests on its static sign. It pulses again when the danger grows. **Exception [owner, 2026-12-28]: the alarm of the own capital pulses as long as the danger lasts.** Motion at the edge of sight is noticed almost always, more beats only distract. [noticing measured, count opinion]
-2. **One call for attention moves at a time**, the most urgent one; the others stand still. [opinion]
+2. **One call for attention moves at a time**, the most urgent one; the others stand still. [opinion] In the client: `hud/edgeCalls.ts` for the signs at the screen edge, which also rest while the capital calls (#1087).
 3. **A progress sign may move as long as its job runs**, in its own place, at the true pace.
 4. **Time budget:** duration times number per match. Over 30 s in total: shorten it, or remove the motion. [opinion]
 5. **Never more than three flashes in any second**, all places together. [standard, WCAG 2.3.1]

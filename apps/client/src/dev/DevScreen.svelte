@@ -221,8 +221,9 @@
   /** A film that goes on (`dev-play`) goes on in the HUD too. */
   const filmPlay: FilmPlay = {
     on: () => filmOn,
-    onsnapshot: (snapshot) => {
+    onsnapshot: (snapshot, events) => {
       untrack(() => {
+        for (const event of events) hud.onEvent(event);
         hud.onSnapshot(snapshot);
       });
     },
@@ -254,11 +255,28 @@
 
   $effect(() => {
     if (fixture !== undefined) {
-      const scene = fixture;
+      // A film stands at `?at=` for the HUD too.
+      const reel = fixture.film?.();
+      const stands = reel === undefined || at === undefined ? null : Math.floor(at);
+      const scene =
+        reel === undefined || stands === null
+          ? fixture
+          : {
+              ...fixture,
+              snapshot: reel.snapshot(stands),
+              events: reel.events.filter((e) => e.tick <= stands),
+            };
       // The HUD reads and writes its own state: feeding it must not make this effect depend on it.
       untrack(() => {
         // `?cp=<hundredths>` sets the own CP of the frozen scene (the CP shortage, #762).
         const { view } = scene.snapshot;
+        // The signs at the screen edge tell how long a danger lasts and what was before it (#1100).
+        for (let tick = reel?.first ?? scene.snapshot.tick; tick < scene.snapshot.tick; tick++) {
+          const ago = ((scene.snapshot.tick - tick) * 1000) / sceneRules.tick_hz;
+          if (reel !== undefined) {
+            hud.cityThreats.onSnapshot(reel.snapshot(tick), performance.now() - ago);
+          }
+        }
         hud.onSnapshot(
           cpPinned === null && fullPinned === null
             ? scene.snapshot
@@ -510,6 +528,7 @@
     anchors={{
       node: (id: number) => canvas?.nodeAnchor(id) ?? null,
       group: (id: string) => canvas?.groupAnchor(id) ?? null,
+      signs: () => canvas?.signBoxes() ?? [],
     }}
   />
   {#if hintCoach !== null}

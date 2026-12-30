@@ -11,6 +11,7 @@
   import CityRadial from './CityRadial.svelte';
   import DevPanel from './DevPanel.svelte';
   import EdgeAlerts from './EdgeAlerts.svelte';
+  import EdgeSigns from './EdgeSigns.svelte';
   import ExitDialog from './ExitDialog.svelte';
   import GroupRadial from './GroupRadial.svelte';
   import MatchSettings from './MatchSettings.svelte';
@@ -80,7 +81,7 @@
   let root: HTMLElement | undefined = $state();
   let top: HTMLElement | undefined = $state();
   let reported: Insets | null = null;
-  // The height of the top bar: the arcs at the screen edge keep below it.
+  // The height of the top bar: the signs at the screen edge keep below it.
   let topInset = $state(48);
 
   const data = $derived(hud.current);
@@ -195,6 +196,14 @@
   {/if}
   {#if gate.has('alerts')}
     <EdgeAlerts threats={hud.threats} {anchors} top={topInset} />
+    <EdgeSigns
+      threats={hud.cityThreats}
+      {anchors}
+      top={topInset}
+      names={hud.nodeName}
+      alarm={() => hud.threats.calls}
+      onshow={showPlace}
+    />
     <div class="alerts" data-coach="alerts">
       <AlertStack alerts={hud.alerts} names={hud.nodeName} onshow={showPlace} />
     </div>
