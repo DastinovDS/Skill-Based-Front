@@ -63,7 +63,7 @@ await page.setContent(`<style>
 body{margin:0;background:#0c0b09;color:#ece4d1;font:16px/1.25 Arial,sans-serif;width:1590px;padding:14px;box-sizing:border-box}
 .r{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px;align-items:flex-start}
 figure{margin:0}figcaption{height:22px;white-space:nowrap}
-h2{font-size:19px;margin:0 0 8px;color:#e6ab42}.old{border:2px dashed #ec6654;padding:10px}
+h2{font-size:19px;margin:0 0 8px;color:#e6ab42}
 </style>
 <h2>THE MAP, close (zoom 1.1 to 1.3, density 2)</h2><div class="r">
 ${close('fight_front', 568, 326, 'own order: a line between two hairlines, barbed head')}
@@ -89,9 +89,9 @@ ${crop('menu-account', 40, 594, 1200, 160, 'the panel of the menu: double rule, 
 ${crop('exit-dialog', 340, 295, 600, 212, 'a dialog: ivory tablet, two-rule button in the enemy red')}
 ${crop('settings', 110, 85, 586, 212, 'labels and titles in Cinzel, text in EB Garamond')}</div></div>
 ${crop('stance', 465, 230, 348, 404, 'a radial menu')}</div>
-<div class="old"><h2>AN OLDER HAND, still in the client: do not copy</h2><div class="r" style="margin:0">
-${crop('split', 175, 420, 320, 240, 'round corners, flat blue button')}
-${crop('terrain', 8, 572, 345, 226, 'rounded panel with a white rim')}</div></div>`);
+<div class="r">
+${crop('split', 121, 340, 420, 400, 'a split: the units themselves, cut by a line')}
+${crop('terrain', 8, 400, 780, 400, 'the terrain mode: muted stone under ink marks, a table with words')}</div>`);
 await page.waitForTimeout(500);
 await page.screenshot({ path: out, type: 'jpeg', quality: 86, fullPage: true });
 await browser.close();
