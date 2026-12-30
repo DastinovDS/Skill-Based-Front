@@ -33,7 +33,7 @@
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    min-height: 100%;
+    min-height: 100dvh;
     padding: 24px 16px;
   }
 
