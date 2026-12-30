@@ -103,7 +103,24 @@ describe('keyLabel', () => {
     expect(keyLabel('PageUp')).toBe('PgUp');
     expect(keyLabel('F4')).toBe('F4');
     expect(keyLabel('Semicolon')).toBe(';');
-    expect(keyLabel('Escape')).toBe('Escape');
+    expect(keyLabel('Escape')).toBe('Esc');
+  });
+
+  it('names a key no binding may take in words, never by its code (#1166)', () => {
+    expect(keyLabel('ShiftLeft')).toBe('Shift');
+    expect(keyLabel('ControlLeft')).toBe('Ctrl');
+    expect(keyLabel('ArrowUp')).toBe('Up arrow');
+    expect(keyLabel('MetaLeft')).toBe('Cmd / Win');
+    expect(keyLabel('AltRight')).toBe('Alt');
+    expect(keyLabel('CapsLock')).toBe('Caps Lock');
+    expect(keyLabel('MediaPlayPause')).toBe('Media Play Pause');
+  });
+
+  it('shows the sharp s as the key cap does, not as SS (#1166)', () => {
+    const label = keyLabel('Minus', new Map([['Minus', 'ß']]));
+    // The capital sharp s: capitals made of it (the CSS of a cap too) keep the one letter.
+    expect(label).toBe('ẞ');
+    expect(label.toUpperCase()).toBe(label);
   });
 
   it("names a character key by the viewer's layout when the browser tells it", () => {

@@ -70,6 +70,56 @@ describe('OrderController', () => {
     vi.useRealTimers();
   });
 
+  describe('a held key acts once (#1165)', () => {
+    /** A press, then the auto repeat of the system. */
+    function hold(controller: OrderController, code: string): void {
+      controller.key(down(code));
+      for (let i = 0; i < 7; i += 1) expect(controller.key(down(code, true))).toBe(true);
+      controller.key(up(code));
+    }
+
+    it('recruit and cancel', () => {
+      const { controller, sent } = setup();
+      controller.click({ kind: 'node', id: home }, false);
+      hold(controller, 'KeyR');
+      hold(controller, 'KeyX');
+      expect(sent).toEqual([
+        { type: 'recruit', node: home },
+        { type: 'cancel_recruit', node: home },
+      ]);
+    });
+
+    it('split: the menu stays open, and a second press closes it', () => {
+      const { controller } = setup();
+      controller.click({ kind: 'group', id: group.id }, false);
+      hold(controller, 'KeyS');
+      expect(controller.splitMenu.current.open).toBe(true);
+      hold(controller, 'KeyS');
+      expect(controller.splitMenu.current.open).toBe(false);
+    });
+
+    it('merge', () => {
+      const { hud, controller, sent } = setup();
+      // A second own group in the node of the first.
+      const mine = snapshot.view.groups.find((g) => g.id === group.id);
+      if (mine === undefined) throw new Error('no group');
+      hud.onSnapshot({
+        ...snapshot,
+        view: { ...snapshot.view, groups: [...snapshot.view.groups, { ...mine, id: 'g_twin' }] },
+      });
+      controller.click({ kind: 'group', id: group.id }, false);
+      hold(controller, 'KeyG');
+      expect(sent).toEqual([{ type: 'merge', groups: [group.id, 'g_twin'] }]);
+    });
+
+    it('release, under rules without the group order', () => {
+      const { controller, sent } = setup();
+      controller.click({ kind: 'group', id: group.id }, false);
+      hold(controller, 'KeyF');
+      expect(sent).toEqual([{ type: 'release_plan', group: group.id }]);
+    });
+  });
+
   it('selects a group, then a node, by clicks; an empty click deselects', () => {
     const { hud, controller } = setup();
     controller.click({ kind: 'group', id: group.id }, false);

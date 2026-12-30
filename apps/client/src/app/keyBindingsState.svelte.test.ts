@@ -73,6 +73,27 @@ describe('KeyBindingsState (#966)', () => {
     expect(page.names().stanceKey).toBe('A');
   });
 
+  it('takes over a change made in another tab and does not save over it (#1166)', () => {
+    const storage = memory();
+    const tabA = new EventTarget();
+    const a = new KeyBindingsState(() => storage, null, tabA);
+    const b = new KeyBindingsState(() => storage, null, new EventTarget());
+    b.bind('terrain', 'KeyY');
+    // The browser tells the other tabs.
+    tabA.dispatchEvent(new StorageEvent('storage', { key: KEYS_STORAGE_KEY }));
+    expect(a.keys.terrain).toBe('KeyY');
+    a.bind('recruit', 'KeyU');
+    expect(new KeyBindingsState(() => storage, null).keys).toEqual({
+      ...DEFAULT_KEYS,
+      terrain: 'KeyY',
+      recruit: 'KeyU',
+    });
+    // The whole store cleared (a `null` key): the defaults.
+    storage.clear();
+    tabA.dispatchEvent(new StorageEvent('storage', { key: null }));
+    expect(a.keys).toEqual(DEFAULT_KEYS);
+  });
+
   it('keeps the US names when the layout map is refused', async () => {
     const page = new KeyBindingsState(() => memory(), {
       getLayoutMap: () => Promise.reject(new Error('not allowed')),

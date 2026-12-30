@@ -62,9 +62,11 @@ describe('KeysDialog (#966)', () => {
 
   it('lists every rebindable action with its key and the fixed keys', () => {
     render();
-    expect(document.querySelectorAll('button.cap')).toHaveLength(13);
+    expect(document.querySelectorAll('button.cap')).toHaveLength(12);
     // The rally point is off in the played ruleset (#1099): its key is not offered.
     expect(document.body.textContent).not.toContain('Rally point');
+    // So is the release of a plan under the group order (#1164).
+    expect(document.body.textContent).not.toContain('Release a plan');
     expect(cap('Recruit').textContent.trim()).toBe('R');
     expect(cap('Mark a problem').textContent.trim()).toBe('F8');
     expect(cap('Go to the alert').textContent.trim()).toBe('Space');
@@ -95,6 +97,15 @@ describe('KeysDialog (#966)', () => {
     press(cap('Recruit'), 'KeyP');
     expect(bindings.keys).toEqual({ ...DEFAULT_KEYS, recruit: 'KeyP', rally: 'KeyR' });
     expect(status()).toBe('Recruit is on P now.');
+  });
+
+  it('a swap with the unlisted release is not told (#1164)', () => {
+    const { bindings } = render();
+    cap('Recruit').click();
+    flushSync();
+    press(cap('Recruit'), 'KeyF');
+    expect(bindings.keys.release).toBe('KeyR');
+    expect(status()).toBe('Recruit is on F now.');
   });
 
   it('Esc cancels the capture and does not close the dialog', () => {
