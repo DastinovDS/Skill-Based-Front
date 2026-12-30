@@ -137,6 +137,20 @@ export interface OrderLocks {
   allowsFacts(facts: CommandFacts): boolean;
   /** A locked control or command was used. */
   refused(): void;
+  /** The places the next click of the card on screen is for (#1145); absent: none. */
+  places?(): StepPlaces;
+}
+
+/**
+ * What the next click of a chapter's card is for, by node: the cities whose menu it asks for and
+ * the places whose own group it asks for. A click anywhere on such a place (its circle, the helmet
+ * in it, its name, its signs, its area) is a click on that thing.
+ */
+export interface StepPlaces {
+  readonly menus: readonly number[];
+  readonly groups: readonly number[];
+  /** Places marked as the destination of the click: no more than the map's own pick. */
+  readonly nodes: readonly number[];
 }
 
 /** The parts of a keyboard event the controller needs (`code`: layout-independent key). */
@@ -782,6 +796,14 @@ export class OrderController implements MapInteraction {
       if (hit.kind === 'stack') return { node: hit.node, group: null };
       return null;
     }
+    // A chapter step that names the place (#1145): what its click would take is lit.
+    const asked = this.#asked(hit);
+    if (asked !== null) {
+      if ('menu' in asked) return { node: asked.menu, group: null };
+      return asked.ids.length === 1
+        ? { node: null, group: asked.ids[0] ?? null }
+        : { node: asked.node, group: null };
+    }
     // Groups selected together: a click on a place orders them there, one on a road picks it.
     if (this.#picks.length > 0) {
       if (hit.kind === 'group' && hit.node === undefined) return { node: null, group: hit.id };
@@ -855,6 +877,7 @@ export class OrderController implements MapInteraction {
         this.deselect();
         return;
       }
+      if (this.#stepClick(picked, shift)) return;
       if (shift && this.#shiftClick(picked)) return;
       // Shift held is the selection (#928): a place or a foreign group is no order then, the map
       // shows none until Shift is released.
@@ -983,6 +1006,64 @@ export class OrderController implements MapInteraction {
         }
       }
     });
+  }
+
+  /** The places the step names for the next click (#1145): the map counts their names and signs. */
+  stepPlaces(): readonly number[] {
+    const places = this.#o.locks?.places?.();
+    return places === undefined ? [] : [...places.menus, ...places.groups, ...places.nodes];
+  }
+
+  /** The own groups standing in `node`. */
+  #groupsAt(node: number): string[] {
+    return (this.#o.hud.current?.groups ?? []).filter((g) => g.node === node).map((g) => g.id);
+  }
+
+  /** What the step's next click on `hit` is for (#1145); null: the click is as in a match. */
+  #asked(hit: PickHit): { menu: number } | { node: number; ids: readonly string[] } | null {
+    const places = this.#o.locks?.places?.();
+    const node = this.#cityOf(hit);
+    if (places === undefined || node === null || this.#o.send === null) return null;
+    if (places.menus.includes(node)) return this.#isOwnNode(node) ? { menu: node } : null;
+    if (!places.groups.includes(node)) return null;
+    const ids = this.#groupsAt(node);
+    return ids.length === 0 ? null : { node, ids };
+  }
+
+  /**
+   * A click in a chapter step that names the place (#1145): the menu of the city opens (and stays
+   * open on a second click), or the group there is selected, whatever was selected before. A
+   * Shift+click on a place of a chapter is a Shift+click on the groups standing there. `false`: the
+   * click goes on as in a match.
+   */
+  #stepClick(hit: PickHit, shift: boolean): boolean {
+    if (this.#o.locks?.places === undefined) return false;
+    if (shift) {
+      const node = this.#cityOf(hit);
+      const ids = node === null ? [] : this.#groupsAt(node);
+      return node !== null && ids.length > 0 && this.#shiftClick({ kind: 'stack', node, ids });
+    }
+    const asked = this.#asked(hit);
+    if (asked === null) return false;
+    if ('menu' in asked) {
+      const menu = this.cityMenu.current;
+      if (menu.open && menu.target === asked.menu) return true;
+      this.deselect();
+      this.#o.hud.select({ kind: 'node', id: asked.menu });
+      this.#hover = { kind: 'node', id: asked.menu };
+      this.cityMenu.open(asked.menu);
+      return true;
+    }
+    const [only] = asked.ids;
+    if (only === undefined || asked.ids.length > 1) {
+      this.deselect();
+      this.#clickStack(asked.node, asked.ids);
+      return true;
+    }
+    this.deselect();
+    this.#o.hud.select({ kind: 'group', id: only });
+    this.#hover = { kind: 'group', id: only, node: asked.node };
+    return true;
   }
 
   /**
@@ -2414,6 +2495,8 @@ export class OrderController implements MapInteraction {
   #previewTarget(): number | null {
     // Shift held: groups are being picked (DEC-48, item K1); the order shows once it is up (#928).
     if (this.#selecting()) return null;
+    // A chapter step that names the place under the pointer (#1145): the click is no order.
+    if (this.#hover !== null && this.#asked(this.#hover) !== null) return null;
     // Groups selected together (DEC-48): any place under the pointer is a target (a group on a
     // road is a pick, not a place).
     if (this.#picks.length > 0) {

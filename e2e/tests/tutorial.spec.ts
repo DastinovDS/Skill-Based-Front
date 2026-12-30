@@ -150,6 +150,38 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   await player.close();
 });
 
+test('chapter III.1: a click exactly on the helmet opens the city menu (#1145)', async ({
+  browser,
+  baseURL,
+}) => {
+  const player = await Player.create(browser, baseURL ?? '', nick('tut3'));
+  const { page } = player;
+  await player.enter();
+  await expect(page.getByRole('radio', { name: 'Invite a friend' })).toBeVisible();
+  await showDone(page, ['units', 'economy']);
+  await page.reload();
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await page.getByRole('radio', { name: /Chapter III/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await card(page, 'choose Barracks');
+  const map = (await (await page.request.get('/api/maps/tut-build')).json()) as MapFile;
+  const fernhill = map.nodes.find((n) => n.name === 'Fernhill');
+  if (fernhill === undefined) throw new Error('Fernhill');
+  // `clickNode` is the middle of the city: the helmet of the own group there.
+  await player.clickNode(map, fernhill.id);
+  const barracks = page.locator('.radial [data-coach-menu="barracks"]');
+  await expect(barracks).toBeVisible();
+  await expect(page.locator('.hud')).toHaveAttribute(
+    'data-selection',
+    `node:${String(fernhill.id)}`,
+  );
+  await barracks.click();
+  // The order is taken: the next stop of the chapter comes.
+  await card(page, 'your units paid with theirs', 60_000);
+  await player.close();
+});
+
 test('the chapter select in progress, the first card of chapter IV and leaving a chapter', async ({
   browser,
   baseURL,

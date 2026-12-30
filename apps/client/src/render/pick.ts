@@ -1,4 +1,5 @@
 import type { MapFile } from '../protocol.gen.ts';
+import type { ScreenBox } from './anchors.ts';
 import { hitHalf, type Point } from './camera.ts';
 import type { CityIcon } from './cityStacks.ts';
 import { edgeEnds, nodePoint, type TokenSpot } from './layout.ts';
@@ -71,6 +72,27 @@ function fortAt(forts: PickScene['forts'], world: Point, scale: number): number 
     }
   }
   return best;
+}
+
+/**
+ * `hit`, or the place a chapter step names when the click is on its name or one of its signs (#1145):
+ * they may stick out past its circle and its area. `at` and the boxes are page CSS px. A piece on a
+ * road keeps its click.
+ */
+export function onPlace(
+  hit: PickHit | null,
+  at: Point,
+  places: readonly { readonly node: number; readonly boxes: readonly ScreenBox[] }[],
+): PickHit | null {
+  if (hit?.kind === 'group' && hit.node === undefined) return hit;
+  const place = places.find((p) =>
+    p.boxes.some(([x0, y0, x1, y1]) => at.x >= x0 && at.x <= x1 && at.y >= y0 && at.y <= y1),
+  );
+  if (place === undefined) return hit;
+  // The helmet in the place stays the hit: the input knows whose it is.
+  const own =
+    (hit?.kind === 'group' || hit?.kind === 'stack') && hit.node === place.node ? hit : null;
+  return own ?? { kind: 'node', id: place.node };
 }
 
 /** The city whose area holds `world`, or `null`. */

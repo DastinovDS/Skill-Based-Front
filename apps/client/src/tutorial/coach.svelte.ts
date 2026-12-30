@@ -34,6 +34,7 @@ import type {
 } from '../protocol.gen.ts';
 import { admits, commandAllowed, type AllowContext, type CommandFacts } from './allow.ts';
 import { beatAt, nodeNamed } from './chapters.ts';
+import type { StepPlaces } from '../match/orderController.ts';
 import { allowOf, gateOf, gateWith, NO_GATE, type Gate } from './gate.ts';
 
 /** The card on screen. */
@@ -400,6 +401,39 @@ export class TutorialCoach {
       if (node !== undefined) out.push({ item: mark.menu, node });
     }
     return out;
+  }
+
+  /**
+   * The places the next click of the card is for (#1145): the cities whose menu it asks for (until
+   * the item is chosen), the places whose own group it marks now and the places it marks themselves.
+   */
+  places(): StepPlaces {
+    const card = this.current.card;
+    const named = (names: (string | null | undefined)[]): number[] =>
+      names.flatMap((name) => {
+        const node = name == null ? undefined : nodeNamed(this.#o.context.map, name);
+        return node === undefined ? [] : [node];
+      });
+    if (card === null) return { menus: [], groups: [], nodes: [] };
+    return {
+      menus: named(
+        card.allMarks.flatMap((m) =>
+          m.menu != null && (m.click ?? 1) >= card.click ? [m.at] : [],
+        ),
+      ),
+      groups: named(this.#groupMarks(card).map((m) => m.group)),
+      nodes: named(card.marks.map((m) => m.node)),
+    };
+  }
+
+  /**
+   * The marks that name the groups to click: the card's own; after "select any group" (A1.2,
+   * "Shift-click the other group") those of the card before it, either may be the other.
+   */
+  #groupMarks(card: CoachCard): readonly Mark[] {
+    const on = beatAt(this.chapter, card.id)?.beat.on;
+    if (on?.ui !== 'select' || on.group != null) return card.marks;
+    return beatAt(this.chapter, this.#shown?.beat ?? null)?.beat.mark ?? [];
   }
 
   /**
