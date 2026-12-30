@@ -34,8 +34,7 @@ async function open(player: Player, chapter: ChapterId): Promise<ChapterPlay> {
   await page
     .getByRole('radio', { name: new RegExp(`Chapter ${ROMAN[play.file.number - 1] ?? ''}:`) })
     .click();
-  await page.getByRole('button', { name: /^(Replay|Play again)$/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: /^Play again: / }).click();
   return play;
 }
 

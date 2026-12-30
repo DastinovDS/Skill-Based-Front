@@ -19,10 +19,10 @@
   import ResultScreen from './ResultScreen.svelte';
   import WelcomeScreen from './WelcomeScreen.svelte';
   import Charter from './tutorial/Charter.svelte';
-  import ChapterSheet from './tutorial/ChapterSheet.svelte';
   import TutorialOffer from './tutorial/TutorialOffer.svelte';
   import RulesScreen from './tutorial/RulesScreen.svelte';
   import type { ChapterId } from '../protocol.gen.ts';
+  import { wayOn, type CharterSeat } from '../tutorial/progress.ts';
 
   interface Props {
     /** Tests pass their own state (fake API and storage). */
@@ -111,7 +111,6 @@
     'rules',
     'password',
     'tutorial',
-    'chapter',
   ]);
   const PLAY: ReadonlySet<string> = new Set(['menu', 'queue', 'invite']);
   let entrance = $state(true);
@@ -167,15 +166,12 @@
     };
   }
 
-  /** "Replay chapter" on a chapter's result: the chapter again, or the chapter select if it fails. */
-  function replay(chapter: ChapterId): void {
-    void app.startChapter(chapter).then((failed) => {
-      if (failed !== null) {
-        app.openTutorial();
-        app.notice = failed;
-      }
-    });
-  }
+  /** Where the result of the chapter on screen leads (`wayOn`). */
+  const next = $derived(
+    screen.name === 'match' && screen.chapter !== undefined
+      ? wayOn(screen.chapter, app.tutorial.current)
+      : null,
+  );
 </script>
 
 {#if screen.name === 'boot'}
@@ -194,36 +190,33 @@
   <PlayScreen ctx={playOf(guest)} view={screen} notice={app.notice} {entrance} />
   {#if app.offer && screen.name === 'menu'}
     <TutorialOffer
-      onanswer={(start: boolean, off: boolean) => {
-        app.answerOffer(start, off);
+      onlater={(off: boolean) => {
+        app.dismissOffer(off);
       }}
+      onstart={(off: boolean) => app.acceptOffer(off)}
     />
   {/if}
 {:else if screen.name === 'tutorial'}
   <Charter
     progress={app.tutorial.current}
     initial={screen.sel}
+    justDone={screen.justDone}
+    matchMap={app.firstMatchMap}
     nick={guest.nick}
     hasPassword={guest.hasPassword}
     map={app.backdrop}
-    onchapter={(chapter: ChapterId) => {
-      app.openChapter(chapter);
+    onselect={(seat: CharterSeat) => {
+      app.chooseSeat(seat);
     }}
-    onmatch={() => app.playFirstMatch()}
+    onstart={(seat: CharterSeat) => app.startSeat(seat)}
     onrules={() => {
       app.openPage('rules');
     }}
     onprofile={() => {
       app.openAccountPage('profile');
     }}
-  />
-{:else if screen.name === 'chapter'}
-  <ChapterSheet
-    chapter={screen.chapter}
-    map={app.backdrop}
-    onstart={() => app.startChapter(screen.chapter)}
-    onchapters={() => {
-      app.openTutorial();
+    onmenu={() => {
+      app.menu();
     }}
   />
 {:else if screen.name === 'rules'}
@@ -324,17 +317,17 @@
           }}
           onexit={() => {
             if (screen.chapter === undefined) app.menu();
-            else app.openTutorial();
+            else app.openTutorial(screen.chapter);
           }}
+          next={next === null ? null : next === 'match' ? 'match' : 'chapter'}
+          onnext={() => (next === null ? Promise.resolve(null) : app.startSeat(next))}
           onchapters={() => {
-            app.activeMatch = null;
-            app.openTutorial();
+            if (screen.chapter !== undefined) app.leaveChapter(screen.chapter);
           }}
-          onreplay={() => {
-            if (screen.chapter !== undefined) replay(screen.chapter);
-          }}
+          onagain={() =>
+            screen.chapter === undefined ? Promise.resolve(null) : app.startSeat(screen.chapter)}
           onchapterdone={(chapter: ChapterId) => {
-            app.tutorial.complete(chapter);
+            app.chapterDone(chapter);
           }}
         />
       {/await}

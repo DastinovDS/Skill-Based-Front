@@ -33,7 +33,7 @@ export function cardKicker(chapter: Chapter): string {
   });
 }
 
-/** The goals of the intro. */
+/** The goals of a chapter, on the chapter select. */
 export function goalsOf(id: ChapterId): string[] {
   const out: string[] = [];
   for (let i = 1; i <= GOAL_COUNT[id]; i++)

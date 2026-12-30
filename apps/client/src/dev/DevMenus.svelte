@@ -5,6 +5,7 @@
   import { Api } from '../api/http.ts';
   import CrashGuard from '../app/CrashGuard.svelte';
   import MatchLoading from '../app/MatchLoading.svelte';
+  import MenuBackdrop from '../app/MenuBackdrop.svelte';
   import MatchScreen from '../app/MatchScreen.svelte';
   import PasswordScreen from '../app/PasswordScreen.svelte';
   import DevBoom from './DevBoom.svelte';
@@ -15,6 +16,7 @@
   import type { PlayerColour } from '../protocol.gen.ts';
   import { PLAYER_COLOUR_IDS, applyPlayerColour } from '../theme/tokens.ts';
   import WelcomeScreen from '../app/WelcomeScreen.svelte';
+  import ChapterSeal from '../hud/ChapterSeal.svelte';
   import ExitDialog from '../hud/ExitDialog.svelte';
   import BootScreen from '../app/BootScreen.svelte';
   import { HOME_KEY } from '../app/home.ts';
@@ -24,11 +26,14 @@
   import { BOARD_SCENES, isBoardScene, ME, sceneApi } from './boardScenes.ts';
   import { RESULT_SCENES, RESULT_SUMMARY, isMenuScene, isPlayScene } from './menuScenes.ts';
   import Charter from '../app/tutorial/Charter.svelte';
-  import ChapterSheet from '../app/tutorial/ChapterSheet.svelte';
   import TutorialOffer from '../app/tutorial/TutorialOffer.svelte';
   import RulesScreen from '../app/tutorial/RulesScreen.svelte';
   import { DEV_RULES } from '../hud/devFeed.ts';
-  import { EMPTY_PROGRESS, type CharterSeat } from '../tutorial/progress.ts';
+  import type { MessageKey } from '../i18n/index.ts';
+  import { FIRST_MATCH } from '../app/appState.svelte.ts';
+  import { backgroundUrl, BUNDLED_MAPS } from '../map/bundledMaps.ts';
+  import { chapterOf, isChapterId, MAIN_CHAPTERS } from '../tutorial/chapters.ts';
+  import { EMPTY_PROGRESS, type CharterSeat, type TutorialProgress } from '../tutorial/progress.ts';
 
   // `?menu=<id>`: one screen before a match with fixed data (see menuScenes.ts).
   const params = new URLSearchParams(window.location.search);
@@ -64,26 +69,51 @@
   const resultSummary: MatchSummary =
     id === 'result-rated' ? { ...RESULT_SUMMARY, colours: ['shell', 'violet'] } : RESULT_SUMMARY;
   const result = RESULT_SCENES[id];
-  // The chapter select at the walkthrough's three moments (R.1 to R.3) and a locked seal chosen.
-  const charter = {
-    'tutorial-charter-first': { progress: EMPTY_PROGRESS, sel: undefined },
-    'tutorial-charter-progress': {
-      progress: { ...EMPTY_PROGRESS, done: ['units', 'economy', 'building'] as const },
-      sel: undefined,
-    },
+  // The chapter select (ui-style 95) for the players it has to serve. `&sel=<seat>` chooses another
+  // one, `&back=<chapter>` comes from its result.
+  const player = (done: TutorialProgress['done'], firstMatch = false): TutorialProgress => ({
+    ...EMPTY_PROGRESS,
+    done,
+    firstMatch,
+  });
+  const middle = player(['units', 'economy', 'building']);
+  const charters: Partial<
+    Record<string, { readonly progress: TutorialProgress; readonly sel?: CharterSeat }>
+  > = {
+    'tutorial-charter-first': { progress: EMPTY_PROGRESS },
+    'tutorial-charter-progress': { progress: middle },
+    'tutorial-charter-other': { progress: middle, sel: 'economy' },
+    'tutorial-charter-locked': { progress: middle, sel: 'defence' },
+    'tutorial-charter-match': { progress: player(MAIN_CHAPTERS) },
     'tutorial-charter-finished': {
-      progress: {
-        ...EMPTY_PROGRESS,
-        done: ['units', 'economy', 'building', 'attack', 'defence', 'group-orders'] as const,
-        firstMatch: true,
-      },
-      sel: undefined,
+      progress: player([...MAIN_CHAPTERS, 'group-orders'], true),
     },
-    'tutorial-charter-locked': {
-      progress: { ...EMPTY_PROGRESS, done: ['units', 'economy', 'building'] as const },
-      sel: 'defence' as CharterSeat,
+    'tutorial-charter-all': {
+      progress: player([...MAIN_CHAPTERS, 'group-orders', 'supply-distribution'], true),
     },
-  }[id as string];
+    'tutorial-charter-early': { progress: player(['units'], true) },
+  };
+  const charter = charters[id];
+  const narrows = BUNDLED_MAPS.find((file) => file.meta.name === FIRST_MATCH.map);
+  const matchMap =
+    narrows === undefined ? null : { file: narrows, ground: backgroundUrl(FIRST_MATCH.map) };
+  const asSeat = (value: string | null): CharterSeat | undefined =>
+    value === 'match' || isChapterId(value) ? value : undefined;
+  const backFrom = params.get('back');
+  // The result of a chapter over its map, still.
+  const seal = (
+    {
+      'tutorial-seal-next': { chapter: 'units', next: 'chapter' },
+      'tutorial-seal-clock': { chapter: 'attack', next: 'chapter', byClock: true },
+      'tutorial-seal-match': { chapter: 'defence', next: 'match' },
+      'tutorial-seal-last': { chapter: 'supply-distribution', next: null },
+    } as const
+  )[id as string];
+  /** `&start=wait`: the match is being made; `&start=fail`: it cannot be made. */
+  const starting = (): Promise<MessageKey | null> =>
+    params.get('start') === 'wait'
+      ? new Promise(() => undefined)
+      : Promise.resolve(params.get('start') === 'fail' ? 'error.api.full' : null);
 </script>
 
 {#if id === 'style'}
@@ -106,25 +136,33 @@
   <DevPlay {id} {map} />
 {:else if id === 'tutorial-offer'}
   <DevPlay id="menu-guest" {map} />
-  <TutorialOffer onanswer={nothing} />
-{:else if id === 'tutorial-sheet' || id === 'tutorial-sheet-advanced'}
-  <ChapterSheet
-    chapter={id === 'tutorial-sheet' ? 'units' : 'group-orders'}
-    {map}
-    onstart={() => Promise.resolve(null)}
-    onchapters={nothing}
-  />
+  <TutorialOffer onlater={nothing} onstart={starting} />
 {:else if charter !== undefined}
   <Charter
     progress={charter.progress}
-    initial={charter.sel}
+    initial={asSeat(params.get('sel')) ?? charter.sel}
+    justDone={isChapterId(backFrom) ? backFrom : undefined}
     nick="Ember"
     hasPassword={false}
     {map}
-    onchapter={nothing}
-    onmatch={() => Promise.resolve(null)}
+    {matchMap}
+    onselect={nothing}
+    onstart={starting}
     onrules={nothing}
     onprofile={nothing}
+    onmenu={nothing}
+  />
+{:else if seal !== undefined}
+  <main class="front">
+    <MenuBackdrop {map} phase="idle" />
+  </main>
+  <ChapterSeal
+    chapter={chapterOf(seal.chapter)}
+    byClock={'byClock' in seal}
+    next={seal.next}
+    onnext={starting}
+    onchapters={nothing}
+    onagain={starting}
   />
 {:else if id === 'rules'}
   <!-- The rules reference on the numbers of the main ruleset (mvp-7: CP 0.5 every 5 s in Balance);

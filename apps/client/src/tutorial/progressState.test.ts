@@ -64,4 +64,29 @@ describe('TutorialProgressState', () => {
     state.clear();
     expect(state.current.done).toEqual([]);
   });
+
+  it('asks again for a progress that did not load, and keeps what was reached meanwhile', async () => {
+    const { api, spy } = server({ ...WIRE, done: ['units'], hints: ['H1'] });
+    spy.tutorialProgress.mockRejectedValueOnce(new Error('down'));
+    const state = new TutorialProgressState(api);
+    await state.load('t');
+    expect(state.current.done).toEqual([]);
+    state.complete('economy');
+    state.hintShown('H2');
+    await state.retry('t');
+    expect(state.current.done).toEqual(['units', 'economy']);
+    expect(state.current.hints).toEqual(['H1', 'H2']);
+    // Loaded: no other question.
+    await state.retry('t');
+    expect(spy.tutorialProgress).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not ask again for another account', async () => {
+    const { api, spy } = server();
+    spy.tutorialProgress.mockRejectedValueOnce(new Error('down'));
+    const state = new TutorialProgressState(api);
+    await state.load('t');
+    await state.retry('other');
+    expect(spy.tutorialProgress).toHaveBeenCalledTimes(1);
+  });
 });

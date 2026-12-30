@@ -1,5 +1,7 @@
 <script lang="ts">
   import { t } from '../../i18n/index.ts';
+  import { loz } from './charterArt.ts';
+  import SealPaints from './SealPaints.svelte';
 
   interface Props {
     /** The chapter numeral (I to V, or I and II on the Advanced road). */
@@ -9,80 +11,95 @@
   }
 
   let { n, advanced = false }: Props = $props();
-  const uid = $props.id();
-
-  const loz = (r: number): string =>
-    `M46 ${String(46 - r)}L${String(46 + r)} 46L46 ${String(46 + r)}L${String(46 - r)} 46Z`;
 </script>
 
-<!-- The seal of a chapter result (Seal): a dark lozenge with an ivory inner rule and the numeral. -->
-<svg class="seal" width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
-  <defs>
-    <radialGradient id="{uid}-g" cx=".38" cy=".32" r=".8">
-      <stop offset="0" stop-color="#2b261e" />
-      <stop offset="1" stop-color="#14110d" />
-    </radialGradient>
-  </defs>
-  <path d={loz(44)} fill="url(#{uid}-g)" class="rim" />
-  <path d={loz(41)} class="lit" />
-  <path d={loz(34)} class="ink" />
-  <path d={loz(30)} class="faint" />
-  {#if advanced}
-    <text x="46" y="40" class="adv">{t('tutorial.sealAdv')}</text>
-    <path d="M37 44.5H55" class="faint" />
-    <text x="46" y="61" class="num small">{n}</text>
-  {:else}
-    <text x="46" y={n.length > 2 ? 53.5 : 54} class="num" class:long={n.length > 2}>{n}</text>
-  {/if}
+<!-- The seal of a chapter result (Seal; docs/design/ui-style.md, section 95): done, so it is pressed
+     in ivory as on the chapter select, once, when the window is there. -->
+<SealPaints />
+<svg class="seal" width="104" height="104" viewBox="-52 -52 104 104" aria-hidden="true">
+  <path d={loz(0, 0, 50)} fill="url(#cs-hole)" class="rim" />
+  <path d={loz(0, 0, 46)} fill="url(#cs-stone)" class="rim" />
+  <g class="press">
+    <path d={loz(0, 0, 46)} fill="url(#cs-ivory)" class="rim" />
+    <path d={loz(0, 0, 42)} class="in" />
+    <path d={loz(0, 0, 35)} class="ring" />
+    {#if advanced}
+      <text y="-7" class="over">{t('tutorial.sealAdv')}</text>
+      <path d="M-10 -2.5H10" class="in" />
+      <text y="15" class="num small">{n}</text>
+    {:else}
+      <text y="8.5" class="num" class:long={n.length > 2}>{n}</text>
+    {/if}
+  </g>
 </svg>
 
 <style>
+  .seal {
+    overflow: visible;
+  }
+
   .rim {
     stroke: #050403;
     stroke-width: 2;
   }
 
-  .lit {
+  .in {
     fill: none;
-    stroke: rgb(214 200 172 / 38%);
+    stroke: #7d7363;
     stroke-width: 1;
   }
 
-  .ink {
+  .ring {
     fill: none;
-    stroke: var(--ink);
-    stroke-width: 1.6;
-  }
-
-  .faint {
-    fill: none;
-    stroke: rgb(236 228 209 / 25%);
-    stroke-width: 1;
+    stroke: #16130f;
+    stroke-width: 1.5;
   }
 
   text {
+    fill: #16130f;
     text-anchor: middle;
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 650;
     letter-spacing: 1px;
   }
 
   .num {
-    fill: var(--ink);
-    font-size: 23px;
+    font-size: 25px;
   }
 
   .num.long {
-    font-size: 20px;
+    font-size: 21px;
   }
 
   .num.small {
-    font-size: 19px;
+    font-size: 20px;
   }
 
-  .adv {
-    fill: var(--ink-soft);
-    font-size: 8.5px;
+  .over {
+    font-size: 9px;
     letter-spacing: 2.2px;
+  }
+
+  /* The stamp of the chapter select: 3 % under and back. */
+  .press {
+    animation: press var(--t-change) var(--ease-settle) 0.4s both;
+  }
+
+  @keyframes press {
+    0% {
+      opacity: 0;
+      transform: scale(1.14);
+    }
+    65% {
+      opacity: 1;
+      transform: scale(0.97);
+    }
+    100% {
+      transform: none;
+    }
+  }
+
+  :global(:root[data-motion='reduced']) .press {
+    animation: none;
   }
 </style>

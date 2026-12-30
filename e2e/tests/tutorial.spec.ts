@@ -3,9 +3,9 @@ import type { MapFile } from '../../apps/client/src/protocol.gen.ts';
 import { nick } from '../support/match.ts';
 import { Player } from '../support/player.ts';
 
-// The tutorial (#806, docs/design/tutorial.md): the entry popup of a new guest, the intro of
-// chapter I, the chapter played by its cards to the result (Seal), a reload in the middle returning
-// to the chapter, and the chapter select. `TUTORIAL_SHOTS=<dir>` also writes the key screens there.
+// The tutorial (#806, docs/design/tutorial.md): the entry popup of a new guest, chapter I played by
+// its cards to the result (Seal), a reload in the middle returning to the chapter, the way on to the
+// next chapter, and the chapter select (#1104). `TUTORIAL_SHOTS=<dir>` also writes the key screens there.
 const SHOTS = process.env['TUTORIAL_SHOTS'];
 
 async function shot(page: Page, name: string, settle = 900): Promise<void> {
@@ -55,15 +55,17 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   const popup = page.getByRole('dialog', { name: 'New to the game?' });
   await expect(popup).toBeVisible();
   await shot(page, '01-popup');
+  // The match cannot be made: the popup says so and stays, and the next try works.
+  await page.route('**/api/tutorial-matches', (route) =>
+    route.fulfill({ status: 503, json: { detail: 'server is full' } }),
+  );
+  await popup.getByRole('button', { name: 'Start the tutorial' }).click();
+  await expect(popup.getByRole('alert')).toContainText('The server is full');
+  await shot(page, '02-popup-full');
+  await page.unroute('**/api/tutorial-matches');
   await popup.getByRole('button', { name: 'Start the tutorial' }).click();
 
-  // The intro of chapter I (Sheet).
-  await expect(page.getByRole('heading', { name: 'Units and movement' })).toBeVisible();
-  await expect(page.getByText('Tutorial · Chapter I of V')).toBeVisible();
-  await shot(page, '02-sheet');
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-
-  // The chapter: no start banner, the first card waits for the army to be selected.
+  // The chapter at once (#1104): no start banner, the first card waits for the army to be selected.
   await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', /^\d+$/, {
     timeout: 60_000,
   });
@@ -127,12 +129,13 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   await card(page, 'From the plains, you see exactly', 60_000);
   await goOn(page);
 
-  // The goal: the result (Seal) over the last frame, the result and two buttons, no lessons (#1075).
+  // The goal: the result (Seal) over the last frame, the result and the ways on, no lessons (#1075).
   const seal = page.getByRole('dialog').filter({ hasText: 'Complete' });
   await expect(seal).toBeVisible({ timeout: 60_000 });
   await expect(seal).toContainText('Units and movement');
   await expect(seal.getByRole('listitem')).toHaveCount(0);
-  await expect(seal.getByRole('button')).toHaveText(['All chapters', 'Replay chapter']);
+  await expect(seal.getByRole('button')).toHaveText(['Next chapter', 'All chapters', 'Play again']);
+  await expect(seal.getByRole('button', { name: 'Next chapter' })).toBeFocused();
   await shot(page, '07-seal');
   await seal.getByRole('button', { name: 'All chapters' }).click();
 
@@ -143,7 +146,7 @@ test('a new guest: the popup, chapter I to its result, a reload in the middle', 
   await expect(
     page.getByRole('radio', { name: /Chapter II: Map and economy, Next/ }),
   ).toHaveAttribute('aria-checked', 'true');
-  await shot(page, '08-charter-after-I');
+  await shot(page, '08-charter-after-I', 2_500);
   // The server recorded the chapter itself, and a reload shows it from the account.
   await expect.poll(async () => (await progress(page))['done']).toEqual(['units']);
   expect(errors).toEqual([]);
@@ -162,8 +165,7 @@ test('chapter III.1: a click exactly on the helmet opens the city menu (#1145)',
   await page.reload();
   await page.getByRole('button', { name: 'How to play' }).click();
   await page.getByRole('radio', { name: /Chapter III/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Building' }).click();
   await card(page, 'choose Barracks');
   const map = (await (await page.request.get('/api/maps/tut-build')).json()) as MapFile;
   const fernhill = map.nodes.find((n) => n.name === 'Fernhill');
@@ -196,15 +198,19 @@ test('the chapter select in progress, the first card of chapter IV and leaving a
   await expect(
     page.getByRole('radio', { name: /Chapter IV: Attack and fight, Next/ }),
   ).toHaveAttribute('aria-checked', 'true');
-  await expect(page.getByRole('radio', { name: /Chapter V: Defence, After IV/ })).toBeVisible();
+  await expect(
+    page.getByRole('radio', { name: 'Chapter V: Defence, Locked. Opens after Attack and fight.' }),
+  ).toBeVisible();
   await shot(page, '09-charter-progress');
   await page.getByRole('radio', { name: /Chapter V: Defence/ }).click();
   await expect(page.getByText('Opens after Attack and fight.')).toBeVisible();
   await shot(page, '10-charter-locked');
+  const locked = page.getByRole('button', {
+    name: 'Start Defence, locked. Opens after Attack and fight.',
+  });
+  await expect(locked).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('radio', { name: /Chapter IV/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Attack and fight' })).toBeVisible();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Attack and fight' }).click();
 
   // Show, do not tell (#1054): the head-on attack first, the shots are told in the fight (#1092).
   await card(page, 'Attack Ashwood with your group');
@@ -279,6 +285,9 @@ test('the rules from the chapter select, and the first match with its hints acro
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await player.enter();
+  await expect(page.getByRole('radio', { name: 'Invite a friend' })).toBeVisible();
+  await showDone(page, ['units', 'economy', 'building', 'attack', 'defence']);
+  await page.reload();
   await page.getByRole('button', { name: 'How to play' }).click();
 
   // The rules reference: short sections, the numbers of the main ruleset from the server.
@@ -292,7 +301,11 @@ test('the rules from the chapter select, and the first match with its hints acro
   await page.getByRole('button', { name: 'Back to chapters' }).click();
 
   // The first match from the chapter select: an easy bot, the hints on.
-  await page.getByRole('button', { name: 'First match' }).click();
+  await expect(page.getByRole('radio', { name: 'First match, Next' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Play: First match' }).click();
   await player.expectPlaying();
   const hint = page.locator('.hints .plate');
   await expect(hint).toContainText('The bigger the map', { timeout: 30_000 });
@@ -349,8 +362,7 @@ test('no card stands while the army walks (P2: A1.3, and IV between its orders)'
   // A1.3: the group order is given, the card "Fernhold waits" is not shown while they walk.
   await page.getByRole('button', { name: 'How to play' }).click();
   await page.getByRole('radio', { name: /Group orders/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Group orders' }).click();
   const group = await mapOf('tut-group');
   await card(page, 'Sent one at a time');
   await player.clickNode(group, node(group, 'Fernhold'));
@@ -366,14 +378,24 @@ test('no card stands while the army walks (P2: A1.3, and IV between its orders)'
   await goOn(page);
   const seal = page.getByRole('dialog').filter({ hasText: 'Complete' });
   await expect(seal).toBeVisible({ timeout: 30_000 });
-  await seal.getByRole('button', { name: 'All chapters' }).click();
-  await expect(page.getByRole('radio', { name: /Chapter I:/ })).toBeVisible({ timeout: 30_000 });
+  // "Next chapter" goes straight into it (#1104); left, it is the one chosen on the chapter select.
+  await seal.getByRole('button', { name: 'Next chapter' }).click();
+  await expect(plate.and(page.locator('[data-card="tutorial.supply-distribution.1"]'))).toBeVisible(
+    {
+      timeout: 60_000,
+    },
+  );
+  await expect(seal).toHaveCount(0);
+  await page.getByRole('button', { name: 'Exit', exact: true }).click();
+  await page.getByRole('button', { name: 'Leave the chapter' }).click();
+  await expect(page.getByRole('radio', { name: /^Advanced II: / })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 
   // IV: the head-on attack, its stops in the fight, the way back; no card on the way there.
-  await page.getByRole('button', { name: 'How to play' }).click();
   await page.getByRole('radio', { name: /Chapter IV/ }).click();
-  await page.getByRole('button', { name: /^(Replay|Play again)$/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Play again: Attack and fight' }).click();
   const attack = await mapOf('tut-attack');
   await card(page, 'Attack Ashwood with your group');
   await march(player, attack, 'Fernhold', 'Ashwood');

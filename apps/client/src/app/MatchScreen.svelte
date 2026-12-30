@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Api } from '../api/http.ts';
-  import { t } from '../i18n/index.ts';
+  import { t, type MessageKey } from '../i18n/index.ts';
   import { loadMatchMap } from '../map/art.ts';
   import type { GeoFile } from '../map/geography.ts';
   import type { ChapterId, MapFile, MatchEndMsg, PlayerId } from '../protocol.gen.ts';
@@ -19,8 +19,10 @@
     onexit: () => void;
     /** A tutorial chapter (#806): see `LiveMatch`. */
     chapter?: ChapterId | null;
+    next?: 'chapter' | 'match' | null;
+    onnext?: (() => Promise<MessageKey | null>) | undefined;
     onchapters?: () => void;
-    onreplay?: () => void;
+    onagain?: (() => Promise<MessageKey | null>) | undefined;
     onchapterdone?: (chapter: ChapterId) => void;
     /** The hints of the match (see `LiveMatch`). */
     hints?: HintProgress | null;
@@ -34,8 +36,10 @@
     onend,
     onexit,
     chapter = null,
+    next = null,
+    onnext,
     onchapters,
-    onreplay,
+    onagain,
     onchapterdone,
     hints = null,
   }: Props = $props();
@@ -85,8 +89,10 @@
     {onend}
     {onexit}
     {chapter}
+    {next}
+    {onnext}
     {onchapters}
-    {onreplay}
+    {onagain}
     {onchapterdone}
     {hints}
   />

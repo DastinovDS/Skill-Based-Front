@@ -1,34 +1,8 @@
 /**
- * The drawing of the chapter select, Charter (#806, round 5; `mockups/tutorial-roadmap.html`,
- * variant 4, as the walkthrough draws it): where each seal sits on the 1168 x 680 sheet, the
- * emblems (the client's menu icons, 24 x 24, 2 px stroke) and the path helpers. Plain data.
+ * The drawing of the seals of the tutorial (#806, #1104): the emblems (the client's menu icons,
+ * 24 x 24, 2 px stroke) and the path helpers. Where the seals stand: `charterRoad.ts`. Plain data.
  */
 import type { CharterSeat } from '../../tutorial/progress.ts';
-
-/** The sheet's own coordinates; the page scales it to the window. */
-export const SHEET = { width: 1168, height: 680 } as const;
-
-/** The middle of each seal on the sheet, and the fork of the Advanced rule after V. */
-export const SEAT: Readonly<Record<CharterSeat | 'fork', readonly [number, number]>> = {
-  units: [150, 172],
-  economy: [322, 172],
-  building: [494, 172],
-  attack: [666, 172],
-  defence: [838, 172],
-  match: [1020, 172],
-  'group-orders': [838, 394],
-  'supply-distribution': [994, 394],
-  fork: [916, 172],
-};
-
-/** The height of the Advanced rule. */
-export const SIDE_Y = 296;
-
-/** The radius of a seal: the first match the largest, the Advanced ones the smallest. */
-export function sealRadius(seat: CharterSeat): number {
-  if (seat === 'match') return 66;
-  return seat === 'group-orders' || seat === 'supply-distribution' ? 46 : 62;
-}
 
 /** The emblem of each chapter: the client's menu icons (`hud/icons.ts`); A2 takes the road sign. */
 export const EMBLEM: Readonly<Record<Exclude<CharterSeat, 'match'>, readonly string[]>> = {

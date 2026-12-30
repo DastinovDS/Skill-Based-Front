@@ -67,14 +67,20 @@ export const MENU_SCENE_IDS = [
   // The style foundation (#841): the specimen of the tokens and primitives, the stone overlay.
   'style',
   'style-overlay',
-  // The tutorial (#806): the entry popup, the intro (Sheet) and the chapter select (Charter).
+  // The tutorial (#806, #1104): the entry popup, the chapter select (Charter) and the result (Seal).
   'tutorial-offer',
-  'tutorial-sheet',
-  'tutorial-sheet-advanced',
   'tutorial-charter-first',
   'tutorial-charter-progress',
-  'tutorial-charter-finished',
+  'tutorial-charter-other',
   'tutorial-charter-locked',
+  'tutorial-charter-match',
+  'tutorial-charter-finished',
+  'tutorial-charter-all',
+  'tutorial-charter-early',
+  'tutorial-seal-next',
+  'tutorial-seal-clock',
+  'tutorial-seal-match',
+  'tutorial-seal-last',
 ] as const;
 
 export type MenuSceneId = (typeof MENU_SCENE_IDS)[number];

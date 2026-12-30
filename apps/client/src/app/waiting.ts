@@ -11,3 +11,9 @@ export const DRAWING_SLOW_MS = 15_000;
  * own 60 s with a map in any case, so this is only a network or proxy that hangs.
  */
 export const BOT_START_TIMEOUT_MS = 90_000;
+
+/**
+ * A chapter of the tutorial and its first match play on maps that are there: the server answers at
+ * once, so a request without an answer by then is a network that hangs.
+ */
+export const TUTORIAL_START_TIMEOUT_MS = 20_000;

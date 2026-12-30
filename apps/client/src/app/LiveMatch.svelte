@@ -24,6 +24,7 @@
     RulesetPublic,
     ServerMsg,
   } from '../protocol.gen.ts';
+  import type { MessageKey } from '../i18n/index.ts';
   import ChapterSeal from '../hud/ChapterSeal.svelte';
   import TutorialCoachView from '../hud/TutorialCoach.svelte';
   import { CAPITAL_RESULT_DELAY_MS } from '../render/style.ts';
@@ -68,10 +69,14 @@
      * goal ends on the chapter's result (Seal) instead of the result screen.
      */
     chapter?: ChapterId | null;
+    /** A chapter: where its result leads (`ChapterSeal`). */
+    next?: 'chapter' | 'match' | null;
+    /** A chapter: the primary button of its result; answers with the line of a failure. */
+    onnext?: () => Promise<MessageKey | null>;
     /** A chapter: "All chapters" on its result, or the chapter left. */
     onchapters?: () => void;
-    /** A chapter: "Replay chapter" on its result. */
-    onreplay?: () => void;
+    /** A chapter: "Play again" on its result; answers like `onnext`. */
+    onagain?: () => Promise<MessageKey | null>;
     /** A chapter's goal was reached (its progress is kept). */
     onchapterdone?: (chapter: ChapterId) => void;
     /**
@@ -93,8 +98,10 @@
       window.location.reload();
     },
     chapter = null,
+    next = null,
+    onnext = () => Promise.resolve(null),
     onchapters = () => undefined,
-    onreplay = () => undefined,
+    onagain = () => Promise.resolve(null),
     onchapterdone = () => undefined,
     hints = null,
   }: Props = $props();
@@ -532,7 +539,14 @@
         }}
       />
     {:else if coach.sealed}
-      <ChapterSeal chapter={chapterFile} byClock={coach.current.byClock} {onchapters} {onreplay} />
+      <ChapterSeal
+        chapter={chapterFile}
+        byClock={coach.current.byClock}
+        {next}
+        {onnext}
+        {onchapters}
+        {onagain}
+      />
     {/if}
   {/if}
 
