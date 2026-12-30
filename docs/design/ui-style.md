@@ -1271,7 +1271,7 @@ log and the match menu from 10.1 and 10.4, and the radial menus from section 11 
 | Road under the cursor | Is not highlighted and does not show the level; the level is read from the number of lanes of the road itself (R1, 9.3) |
 | Order | An arrow from the start of the order to the target along the server's path, the unit moves along it, the part of the road already passed fades. The unit has no trail |
 | Overflow and starvation | An amber pulsing ring of the city and small badges: `!` and the seconds until a unit is lost; `✂` and the seconds until starvation (DEC-19, the ring is dashed). The grace period after a capture: a thin gray ring. The dashed frame and the overflow segments are removed. The ring and the badge are not only color: pulse, dash, sign |
-| Off-screen indicator | An arc at the screen edge (like a hit marker in a shooter) toward your own city outside the camera field, when the opponent is taking it, there is a fight in it, or a scheduled order is aimed at it. A solid arc: an event (6 s), a dashed one: an order. The data is only what the player legitimately sees (the events of own cities, public intents) |
+| Off-screen indicator | Since #1100 the signs of section 94: every own city out of view that the enemy is coming to, fights in or has taken is a tab at the screen edge. The arc of this round (solid: an event, 6 s; dashed: an order) is left for the own capital only, until its sign of section 92 is in the client (#1089). The data is only what the player legitimately sees (own nodes, own fights, public intents) |
 
 Part 2 (#274, tracking #236): units in a city and area selection.
 
@@ -3337,7 +3337,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 | Signal | Decision | What comes next |
 |---|---|---|
-| 1 to 3, the screen edge | form В: the city itself, pressed to the edge, as the tab of section 94; cities close together make a pile | accepted 2026-12-29, section 94; the code is in #1100 |
+| 1 to 3, the screen edge | form В: the city itself, pressed to the edge, as the tab of section 94; cities close together make a pile | accepted 2026-12-29, section 94; in the client since #1100 |
 | 15, overfull city | **amber blocks outside the edge of the city**, one per unit too many, and an amber `12/10`; the last block empties over 3 s; hollow during the 5 safe seconds after a capture (replaces form А, the second row outside the ring: there is no ring any more) | accepted 2026-12-29, section 93 (#1107); in the client since #1107 |
 | 18, hunger to come | form А: the charge that goes next turns amber and melts, a broken link beside it | in the client since #1107 (section 93) |
 | 20, bounce | no sign: the chevrons running home go | none |
@@ -3592,7 +3592,7 @@ Page: [`mockups/city-signs.html`](mockups/city-signs.html) (frames: [`mockups/im
 
 No DEC, protocol or simulation change.
 
-## 94. The signs at the screen edge: what each picture means (#1100) **[accepted: 2 Tab and the pile of round 2, the owner, 2026-12-29; no client code yet]**
+## 94. The signs at the screen edge: what each picture means (#1100) **[accepted: 2 Tab and the pile of round 2, the owner, 2026-12-29; in the client since #1100]**
 
 Signals 1 to 3 of section 88. The owner chose form В, the city itself pressed to the edge, and asked for the sign with its meaning. Round 1 (#1116) showed five forms; he accepted the signs of round 2 (#1121) as the page shows them. #1100 has what is to be built.
 
@@ -3675,7 +3675,7 @@ Placing and drawing three piles takes 0.1 ms. Each sign takes a click or a tap i
 - Three signs on a side, with a rare fourth where no other sign is near, not a hard limit of three.
 - As the page shows them too: only a planned order of the enemy gives a sign, an ordinary one none; "taken" stays 6 s.
 
-**Known and left to check in the code:** beside the alert strip or the capital's band a sign can stand up to 294 px (phone: 405 px) from its place, and about 12 % of the signs cover a part of a city or a name in view.
+@@CODE@@
 
 No DEC, protocol or simulation change.
 

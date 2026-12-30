@@ -186,3 +186,18 @@ describe('the colours outside a match (DEC-49)', () => {
     undo();
   });
 });
+
+describe('less motion (motion.md, section 5)', () => {
+  it('is the one switch of the page: no style asks the system by itself', () => {
+    const styles = import.meta.glob<string>(['../**/*.svelte', '../**/*.css'], {
+      eager: true,
+      import: 'default',
+      query: '?raw',
+    });
+    const asking = Object.entries(styles).filter(([, text]) =>
+      /@media[^{]*prefers-reduced-motion/.test(text),
+    );
+    expect(Object.keys(styles).length).toBeGreaterThan(50);
+    expect(asking.map(([file]) => file)).toEqual([]);
+  });
+});

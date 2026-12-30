@@ -1774,6 +1774,92 @@ for (const strip of STRIPS) {
   });
 }
 
+// The signs at the screen edge (#1100, ui-style 94): the scenes `edge_*` have their frame above. In grey, in every
+// colour of a player, at ratio 2, on a phone, with a city menu open and without the names: `edge-<name>.png`.
+const EDGE = async (page: Page, query: string): Promise<void> => {
+  await page.goto(`/?scene=${query}`);
+  await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', /./);
+  await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
+  await expect(page.locator('.edge-sign').first()).toBeVisible();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(600);
+};
+test('shots of the signs at the screen edge', async ({ page }) => {
+  test.setTimeout(180_000);
+  const shoot = (name: string) => page.screenshot({ path: join(OUT, `edge-${name}.png`) });
+  for (const scene of ['edge_war', 'edge_many']) {
+    await EDGE(page, scene);
+    await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+    await shoot(`${scene.slice(5)}-gray`);
+  }
+  for (const colour of ['lapis', 'minium', 'glacier', 'shell', 'violet', 'madder']) {
+    await EDGE(page, `edge_war&colour=${colour}`);
+    await shoot(`colour-${colour}`);
+  }
+  await EDGE(page, 'edge_war&menus');
+  await page.mouse.click(1129, 425);
+  await page.waitForTimeout(500);
+  await shoot('menu');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await EDGE(page, 'edge_war');
+  await shoot('phone');
+  await EDGE(page, 'edge_many');
+  await shoot('phone-many');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(
+    `window.localStorage.setItem('sbf.settings', JSON.stringify({ cityNames: false, cityCapacity: true }));`,
+  );
+  await EDGE(page, 'edge_war');
+  await shoot('nameless');
+});
+test.describe('the signs at the screen edge at ratio 2', () => {
+  test.use({ deviceScaleFactor: 2 });
+  test('shots', async ({ page }) => {
+    for (const scene of ['edge_war', 'edge_near']) {
+      await EDGE(page, scene);
+      await page.screenshot({ path: join(OUT, `edge-${scene.slice(5)}-2x.png`) });
+    }
+  });
+});
+
+// Their movements (motion.md, section 7) under a held clock: `strip-edge-<name>-<ms>.png`, the ms after the snapshot
+// `at`. A sign comes, a fight joins it, a plan becomes a fight, a city is taken, a sign goes; `-still`: less motion.
+const EDGE_STRIPS = [
+  { name: 'comes', scene: 'edge_war', at: 2411, clip: [1130, 300] },
+  { name: 'joins', scene: 'edge_beside', at: 2652, clip: [1130, 400] },
+  { name: 'fight', scene: 'edge_war', at: 2549, clip: [1130, 300] },
+  { name: 'taken', scene: 'edge_war', at: 2598, clip: [1130, 560] },
+  { name: 'goes', scene: 'edge_war', at: 2689, clip: [1130, 300] },
+  { name: 'top-goes', scene: 'edge_many', at: 2680, clip: [1130, 560] },
+  { name: 'fight-still', scene: 'edge_war', at: 2549, clip: [1130, 300], still: true },
+] as const;
+for (const strip of EDGE_STRIPS) {
+  test(`strip of the signs at the screen edge: ${strip.name}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    if ('still' in strip) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    await page.goto(`/?scene=${strip.scene}&at=${String(strip.at - 1)}`);
+    const canvas = page.locator('.game-canvas');
+    await expect(canvas).toHaveAttribute('data-tick', String(strip.at - 1));
+    await expect(canvas).not.toHaveAttribute('data-background', 'pending');
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(400);
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+    await page.locator('body').dispatchEvent('dev-play');
+    await page.clock.runFor(100);
+    let at = 0;
+    for (const ms of [16, 64, 112, 160, 224, 320, 448, 900]) {
+      await page.clock.runFor(ms - at);
+      at = ms;
+      const [x, y] = strip.clip;
+      await page.screenshot({
+        path: join(OUT, `strip-edge-${strip.name}-${String(ms).padStart(4, '0')}.png`),
+        clip: { x, y, width: 150, height: 240 },
+      });
+    }
+  });
+}
+
 // The node pieces with a group close up (#949: A6 larger provinces, B6 corner ticks): the scene
 // `provinces` zoomed in on Freehold (a city) and Flank (a province), the map alone, in grey scale
 // too (`-gray`): `corner-idle.png`, `corner-hover.png` (the pointer on Flank's group),
