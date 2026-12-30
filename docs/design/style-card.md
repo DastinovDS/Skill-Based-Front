@@ -28,8 +28,8 @@ is zoom 0.55 to 0.8, close is 1.7.
 - **Number in the helmet** (Two inks, #1156, §97; as decided): at least 16.5 px on screen; cut dark into a fully charged helmet, ivory with a dark halo otherwise.
 - **Plates** (`FIGURE`, `STORE`, §93): figures in EB Garamond 700 on a near-black plate, corner 3, no rim. A store is a row of lozenges: solid = a charge,
   empty = room for one.
-- **Roads.** Own (Inlay, #1160, §98; as decided): 3.4 of the player's colour at 0.62 on a dark bed of 6.4, no light in it. Between sides: grey dashes (`ROAD_BUFFER`).
-  In fog: dots (`ROAD_FOG`).
+- **Roads.** Own (Inlay, `ROAD_OWN`, #1160, §98): 3.4 of the player's colour on a dark bed of 6.4 at 0.75, no light in it; the colour at 0.62, the darker
+  ones more (`roadTone`: Minium 0.7, Violet 0.83, Madder 0.88). Between sides: grey dashes (`ROAD_BUFFER`). In fog: dots (`ROAD_FOG`).
 - **Fight** (`lineInk.ts`, `RIBBON_ENGRAVED.attack`, §84 to §86): thin shot lines of 1.9, short strike ticks, a thin arc at the side attacked.
 - **Fog** (`RULED_VEIL`, `engraving.ts`): the ground goes grey under level dark rules; what is remembered is dim and in beads.
 
