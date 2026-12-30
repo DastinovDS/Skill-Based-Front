@@ -4,7 +4,9 @@
  * no spot is free, room is made: while the match waits at the card the camera draws the map away
  * from the lower edge (`room`), and when that does not help either, the card goes to a strip under
  * the map and the view of the map shrinks by it (`dock`). Both stay until no card shows, so the
- * map does not jump from card to card. Plain TypeScript; the component calls `step` every frame.
+ * map does not jump from card to card. A card that may wait (a hint of a match) asks for neither:
+ * with no spot it has no place and `missed` says so (section 8.1). Plain TypeScript; the component
+ * calls `step` every frame.
  */
 import { findSpot, type CardScene, type Size } from './cardPlace.ts';
 import { covers, targetRect, type Placement } from './leader.ts';
@@ -19,6 +21,8 @@ export interface PlacerView {
   readonly mayMove: boolean;
   /** The camera moves by itself now. */
   readonly easing: boolean;
+  /** The card never makes room on the map: with no spot it is not placed (a hint of a match). */
+  readonly waits?: boolean;
   /** The size of the window: another one places the card anew. */
   readonly page: string;
   /** The upper left corner of a card as wide as the last shape in the strip, px. */
@@ -39,6 +43,8 @@ const REST_MS = 60;
 const WAIT_MS = 600;
 /** Kept free round the card in the room or the strip made for it, px. */
 export const STRIP_GAP = 10;
+/** A card that waits looks for a spot again no sooner than this after finding none, ms. */
+const RETRY_MS = 250;
 
 export class CardPlacer {
   /** Where the card stands; null: not placed yet. */
@@ -47,6 +53,9 @@ export class CardPlacer {
   room = 0;
   /** The height of the strip under the map, px; 0: none. */
   dock = 0;
+  /** This frame looked for a spot of a card that waits and found none. */
+  missed = false;
+  #retry = Number.NEGATIVE_INFINITY;
   #card: number | null = null;
   #page = '';
   #size: Size = { w: 0, h: 0 };
@@ -62,6 +71,7 @@ export class CardPlacer {
 
   /** One frame. */
   step(view: PlacerView, now: number): void {
+    this.missed = false;
     if (view.card === null) {
       this.place = null;
       this.#card = null;
@@ -85,7 +95,7 @@ export class CardPlacer {
     }
     if (this.place !== null && !this.#disturbed(view, this.place, now)) return;
     // A moving camera is waited for: the spot is looked for where the map comes to rest.
-    if (view.easing || now < this.#settled) return;
+    if (view.easing || now < this.#settled || now < this.#retry) return;
     const scene = view.scene();
     if (!this.#atRest(scene, now)) return;
     this.#since = null;
@@ -95,6 +105,10 @@ export class CardPlacer {
     if (spot !== null && size !== undefined) {
       this.#size = size;
       this.place = { x: spot.x, y: spot.y, w: size.w };
+    } else if (view.waits === true) {
+      this.place = null;
+      this.missed = true;
+      this.#retry = now + RETRY_MS;
     } else if (view.mayMove && this.room === 0) {
       this.#give((shapes.at(-2)?.h ?? 0) + 2 * STRIP_GAP, 0, now);
     } else {

@@ -90,6 +90,6 @@ describe('alertRows', () => {
     expect(text('coming', others)).toBe(
       'Your capital Place8 is in danger: the enemy is coming. Other cities the enemy is coming for: 1',
     );
-    expect(text('fighting', [])).toBe('Your capital Place8 is in danger: fighting');
+    expect(text('fighting', [])).toBe('Your capital Place8 is under attack');
   });
 });

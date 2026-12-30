@@ -6,7 +6,7 @@
   "ui": ["terrainMode", "cp", "notices", "supply", "warehouse", "buildings", "factories", "recruit", "stance"],
   "always": [{"set_stance": {}}],
   "opponent": [
-    {"at": 230, "move": {"from": "Thornwick", "to": "Old Mill", "planned": true, "bonus": 1}}
+    {"at": 278, "move": {"from": "Thornwick", "to": "Old Mill"}}
   ],
   "beats": [
     {"id": "1", "on": {"start": true}, "pause": "action",

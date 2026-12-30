@@ -3543,7 +3543,7 @@ Three blind automated readers with four stills each (2, 5 and an earlier 1 with 
 - **The band stays beside the alert strips** (the middle 300 px of the upper edge): there the seal goes as far aside as it must, on a phone round the corner.
 - **The signs of other cities** (section 94) stand beside the band and rest while the capital is in danger. The band tells its room side by side, so at a corner the space inside it stays free for them.
 - **Time** is that of the picture: a pause stands, a seek or a reconnect shows the sign as it is, without its movements. The beat never runs faster than the clock on the wall, so a replay at x16 does not flicker. A replay with both views shows the sign of the side drawn as the own one.
-- **The alert strip** has one row for the capital, above all others: its name, "coming" or "fighting", the number of planned orders at it, `+N` for the other cities the enemy is coming for. The alert key goes to the capital first. The strip no longer says whether a planned order has left: the player is not told.
+- **The alert strip** has one row for the capital, above all others: its name with a colon and "enemy coming" or "under attack" (`Bedrock: enemy coming`, owner 2026-12-30: without the colon the city seemed to be the one coming), the number of planned orders at it, `+N` for the other cities the enemy is coming for. The alert key goes to the capital first. The strip no longer says whether a planned order has left: the player is not told.
 - **A tutorial chapter** shows the sign from the beat on that shows the alerts.
 
 ## 93. A city without the capacity ring (#1107, round 2) **[accepted: G Foot, the owner, 2026-12-29; `City capacity` off by default]** **[implemented, #1107]**
@@ -3776,8 +3776,14 @@ A locked chapter says what opens it (`Opens after Defence.`) where the others sa
 - the play sign in the corner of an open seal;
 - `Opens after ...` in the panel of a locked chapter, not under the seals.
 
-- `Opens after ...` in the panel of a locked chapter, not under the seals.
-
 No DEC, protocol, server or simulation change.
 
 **As built (#1104)**, where the client differs from the page: `tutorial.md`, section 7.20.
+
+## 96. The notice on a phone **[accepted: the owner, 2026-12-30]**
+
+Phones are not part of the first release (the backlog issue #1152). Who opens the game on a phone reads, before anything else, `Fines Imperii is played on a computer.` and has one button, `Continue anyway`: the detection can be wrong, and the menu, the profile and replays may still be wanted. No other text.
+
+- **Whom:** a small touch screen without a mouse: the primary pointer is coarse and nothing hovers, and the short side of the screen (not of the window) is under 600 px. Never the user agent. A narrow window on a computer, a laptop with a touch screen and a tablet with a mouse never see it. A tablet without a mouse does not see it either: its screen is not small, the map and the top bar fit and orders are taps; only zoom and pan are missing there too.
+- **Where:** over the first screen, an invite link, a replay link and a reload included. Nothing runs behind it, so an invite stays in the address. The legal pages open without it. Once passed it does not come back in the same browser.
+- **Look:** the stone window of the menu over the menu map, as on the entry; the legal links stay at the foot.

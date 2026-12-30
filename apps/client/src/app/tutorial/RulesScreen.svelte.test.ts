@@ -105,7 +105,7 @@ describe('RulesScreen', () => {
     expect(words).toBeGreaterThanOrEqual(200);
     expect(words).toBeLessThanOrEqual(250);
     expect(text).toContain(
-      'On the roads of your own capital you always see that an enemy is there, even with no group nearby.',
+      'On the land of your own capital you always see that an enemy is there, even with no group nearby.',
     );
     for (const gone of ['retreat', 'rally', 'capacity', 'esc']) {
       expect(text.toLowerCase()).not.toMatch(new RegExp(`\\b${gone}\\b`));

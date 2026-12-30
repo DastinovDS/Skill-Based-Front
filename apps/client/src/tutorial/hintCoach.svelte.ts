@@ -1,9 +1,13 @@
 /**
  * The hints of a match (`docs/design/tutorial.md`, section 5): one card at a time, each shown once
  * per account, never with "Turn off hints", H4 never once its Advanced chapter is done. Of two
- * cases at once the more urgent shows, and the other waits for its next case. A hint never pauses the match; it goes away after `HINT_SHOW_MS` or by its close
- * button. The triggers are `hints.ts`; `current` is replaced when a hint shows or goes, not per
- * snapshot.
+ * cases at once the more urgent shows, and the other waits for its next case. A hint never pauses
+ * the match; it goes away after `HINT_SHOW_MS` or by its close button. The triggers are `hints.ts`.
+ *
+ * A card never moves the map (section 8.1): a hint is a `candidate` until its card has a spot, and
+ * only then `current` and counted as seen. One with no spot waits while its reason holds, and the
+ * others are tried meanwhile, the more urgent first. `current` and `candidate` are replaced when a
+ * hint changes, not per snapshot.
  */
 import type { ChapterId, ServerMsg } from '../protocol.gen.ts';
 import { HintWatcher, type HintShow, type OwnThings } from './hints.ts';
@@ -43,7 +47,9 @@ const REAL_CLOCK: HintClock = {
 export class HintCoach {
   /** The hint on screen, or null. */
   current = $state.raw<HintShow | null>(null);
-  /** Bumped whenever another hint shows: its card and its mark start their motion again. */
+  /** The hint whose card looks for a spot now: not on screen, not seen. */
+  candidate = $state.raw<HintShow | null>(null);
+  /** Bumped whenever another hint is taken up: its card and its mark start their motion again. */
   seq = $state(0);
   readonly #watcher: HintWatcher;
   readonly #progress: HintProgress;
@@ -83,29 +89,79 @@ export class HintCoach {
     this.#pick();
   }
 
-  #pick(): void {
+  /** The hints that may be taken up, the most urgent first; those never to show are let go. */
+  #eligible(): HintShow[] {
     const progress = this.#progress.current;
-    if (progress.hintsOff) return;
-    if (this.current !== null || this.#clock.now() < this.#quietUntil) {
-      this.#watcher.miss();
-      return;
-    }
-    for (const hint of this.#watcher.ready()) {
+    return this.#watcher.ready().filter((hint) => {
       const taughtBy = TAUGHT_BY[hint.id];
-      if (progress.hints.includes(hint.id) || (taughtBy && progress.done.includes(taughtBy))) {
-        this.#watcher.drop(hint.id);
-        continue;
+      if (!progress.hints.includes(hint.id) && !(taughtBy && progress.done.includes(taughtBy))) {
+        return true;
       }
       this.#watcher.drop(hint.id);
-      this.#progress.hintShown(hint.id);
-      this.current = hint;
-      this.seq += 1;
-      this.#held = false;
-      this.#left = HINT_SHOW_MS;
-      this.#run();
+      return false;
+    });
+  }
+
+  #pick(): void {
+    if (this.#progress.current.hintsOff) {
+      this.candidate = null;
+      return;
+    }
+    if (this.current !== null || this.#clock.now() < this.#quietUntil) {
+      this.candidate = null;
       this.#watcher.miss();
       return;
     }
+    const ready = this.#eligible();
+    // A new case before those that wait; else the one being tried stays while its reason holds.
+    this.#take(
+      ready.find((hint) => !this.#watcher.waits(hint.id)) ??
+        ready.find((hint) => hint.id === this.candidate?.id) ??
+        ready[0] ??
+        null,
+    );
+  }
+
+  #take(hint: HintShow | null): void {
+    const was = this.candidate;
+    const same =
+      hint !== null && was?.id === hint.id && was.node === hint.node && was.hud === hint.hud;
+    if (same || (hint === null && was === null)) return;
+    this.candidate = hint;
+    if (hint !== null) this.seq += 1;
+  }
+
+  /** The card of `candidate` `#seq` has a spot: it is on screen and counts as seen. */
+  shown(seq: number): void {
+    const hint = this.candidate;
+    if (hint === null || seq !== this.seq || this.current !== null) return;
+    this.#watcher.drop(hint.id);
+    this.#progress.hintShown(hint.id);
+    this.candidate = null;
+    this.current = hint;
+    this.#held = false;
+    this.#left = HINT_SHOW_MS;
+    this.#run();
+    this.#watcher.miss();
+  }
+
+  /** No spot for the card of `candidate` `#seq`: it waits, and the next one is tried. */
+  noSpot(seq: number): void {
+    const hint = this.candidate;
+    if (hint === null || seq !== this.seq) return;
+    this.#watcher.wait(hint.id);
+    const ready = this.#eligible();
+    const at = ready.findIndex((other) => other.id === hint.id);
+    this.#take(
+      ready.find((other) => !this.#watcher.waits(other.id)) ??
+        ready[(at + 1) % ready.length] ??
+        null,
+    );
+  }
+
+  /** The card on screen has no spot left: it goes, as closed (it was seen). */
+  lost(seq: number): void {
+    if (seq === this.seq) this.close();
   }
 
   #run(): void {
@@ -144,6 +200,7 @@ export class HintCoach {
   /** "Turn off hints": this one goes, no other shows again. */
   turnOff(): void {
     this.#progress.turnHintsOff();
+    this.candidate = null;
     this.close();
   }
 

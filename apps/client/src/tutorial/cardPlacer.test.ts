@@ -75,6 +75,27 @@ describe('a card in its place', () => {
     expect(spot()).toEqual(second);
   });
 
+  it('a card that may wait asks for no room and no strip, and comes when a spot appears', () => {
+    view = { ...view, waits: true };
+    keep = [everything];
+    run(600);
+    expect(placer.place).toBeNull();
+    expect([placer.room, placer.dock]).toEqual([0, 0]);
+    keep = [[584, 344, 696, 456]];
+    run(600);
+    expect(covers(spot(), usual, keep)).toBe(false);
+  });
+
+  it('a card that may wait goes when its last spot is taken', () => {
+    view = { ...view, waits: true };
+    run(300);
+    spot();
+    keep = [everything];
+    run(600);
+    expect(placer.place).toBeNull();
+    expect([placer.room, placer.dock]).toEqual([0, 0]);
+  });
+
   it('asks the camera for room first, then stands in a strip under the map', () => {
     keep = [everything];
     run(150);

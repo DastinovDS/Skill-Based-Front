@@ -651,6 +651,16 @@ def test_attack_the_planned_order_wins() -> None:
     assert (p.end.reason, p.end.winner) == (EndReason.CAPITAL_CAPTURED, 0)
 
 
+def test_attack_the_enemy_takes_old_mill_without_a_planned_order() -> None:
+    """Owner 2026-12-30: no card explained the arrow. The group still marches from Thornwick and
+    stands in Old Mill from the second fight on, taken at the documented tick 333."""
+    told = tell("attack")
+    assert not [i for view in told.seen.values() for i in view.intents if i.owner != 0]
+    assert not any(step.move.planned for step in CHAPTERS["attack"].opponent)
+    (taken,) = told.play.seen("node_captured", node=told.play.ids["Old Mill"])
+    assert (taken.tick, taken.data["player"]) == (333, 1)
+
+
 @pytest.mark.parametrize("bonus", [1, 2])
 def test_attack_a_smaller_bonus_wins_too(bonus: int) -> None:
     """The card asks for +3; the lock takes any bonus, and no choice strands the player."""

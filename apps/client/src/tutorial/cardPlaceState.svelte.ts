@@ -31,6 +31,8 @@ export interface CardAbout {
   ahead?(rects: MapRects, area: Rect): Rect[];
   /** The match stands still at the card. */
   readonly paused: boolean;
+  /** The card waits for a spot and never makes room on the map (a hint of a match). */
+  readonly waits?: boolean;
 }
 
 export class CardPlace {
@@ -46,7 +48,11 @@ export class CardPlace {
   readonly #onroom: (room: CardRoom) => void;
   #told: CardRoom = NO_ROOM;
 
-  constructor(map: MapFile, anchors: MapAnchors, onroom: (room: CardRoom) => void) {
+  constructor(
+    map: MapFile,
+    anchors: MapAnchors,
+    onroom: (room: CardRoom) => void = () => undefined,
+  ) {
     this.#rects = new MapRects(map, anchors);
     this.#anchors = anchors;
     this.#onroom = onroom;
@@ -55,6 +61,11 @@ export class CardPlace {
   /** The place of the card `seq`; null: not placed yet. */
   of(seq: number): Placed | null {
     return seq === this.#seq ? this.#place : null;
+  }
+
+  /** The last frame found no spot for a card that waits. */
+  get missed(): boolean {
+    return this.#placer.missed;
   }
 
   /** One frame. `plate`: the card; `host`: the layer over the map, as large as the view of the match. */
@@ -78,6 +89,7 @@ export class CardPlace {
         },
         mayMove: shown?.paused === true && camera.fitted,
         easing: camera.easing,
+        waits: shown?.waits === true,
         page: `${String(window.innerWidth)}x${String(window.innerHeight)}`,
         strip: () => ({
           x: Math.round((window.innerWidth - stripWidth()) / 2),
