@@ -1,7 +1,8 @@
 /**
  * The key bindings of the page (#966), reactive: the order and HUD keys read `keys` on every key
  * press, every printed key name reads `label()` (so it follows a change at once), Settings changes
- * them. Saved per browser under `sbf.keys` (`keyBindings.ts`).
+ * them. Saved per browser under `sbf.keys` (`keyBindings.ts`); a change made in another tab is taken
+ * over at once, so this tab never saves its old map over it (#1166).
  */
 import {
   bindKey,
@@ -9,6 +10,7 @@ import {
   keyLabel,
   keyNames,
   loadKeys,
+  KEYS_STORAGE_KEY,
   resetKey,
   saveKeys,
   type BindResult,
@@ -37,9 +39,15 @@ export class KeyBindingsState {
   constructor(
     storage: () => Storage = () => window.localStorage,
     layout: LayoutSource | null = layoutSource(),
+    tabs: EventTarget | null = typeof window === 'undefined' ? null : window,
   ) {
     this.#storage = storage;
     this.keys = loadKeys(storage);
+    // `storage` fires in the other tabs only; a `null` key: the whole store was cleared.
+    tabs?.addEventListener('storage', (event) => {
+      const { key } = event as StorageEvent;
+      if (key === KEYS_STORAGE_KEY || key === null) this.keys = loadKeys(storage);
+    });
     layout
       ?.getLayoutMap()
       .then((map) => {

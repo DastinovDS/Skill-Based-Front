@@ -79,7 +79,7 @@ export function hudKey(
   }
   if (chrome.modal) return 'blocked';
   if (input.code === 'Home' || input.code === keys.fit) {
-    actions.fit();
+    if (input.repeat !== true) actions.fit();
     return 'handled';
   }
   return 'pass';

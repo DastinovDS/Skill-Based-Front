@@ -29,11 +29,13 @@ export const KEY_ACTIONS = [
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
 /**
- * The actions of rules the played ruleset has switched off: not listed in the keys dialog, which has
- * no ruleset to ask. The rally point (DEC-48, item H) is off since #1099; take it out of here when a
- * played ruleset turns `recruit.rally_point` on again.
+ * The actions of rules the main ruleset has switched off: not listed in the keys dialog, which has
+ * no ruleset to ask (it also opens from the settings outside a match). The rally point (DEC-48,
+ * item H, #1099) is off since `recruit.rally_point` is; the release of a plan (item A7) since the
+ * group order, `[group_order]`, has none (#1164). Take an action out of here when the played ruleset
+ * turns it on again.
  */
-export const UNLISTED_ACTIONS: ReadonlySet<KeyAction> = new Set(['rally']);
+export const UNLISTED_ACTIONS: ReadonlySet<KeyAction> = new Set(['release', 'rally']);
 
 /** An action -> its key (`KeyboardEvent.code`). */
 export type KeyMap = Readonly<Record<KeyAction, string>>;
@@ -90,6 +92,30 @@ const NAMED: Readonly<Record<string, string>> = {
   NumpadDecimal: 'Num .',
 };
 
+/** The names of the keys no binding may take, for the refusal (#1166). */
+const REFUSED: Readonly<Record<string, string>> = {
+  Escape: 'Esc',
+  Enter: 'Enter',
+  NumpadEnter: 'Num Enter',
+  NumpadEqual: 'Num =',
+  NumpadComma: 'Num ,',
+  Tab: 'Tab',
+  Home: 'Home',
+  ShiftLeft: 'Shift',
+  ShiftRight: 'Shift',
+  ControlLeft: 'Ctrl',
+  ControlRight: 'Ctrl',
+  AltLeft: 'Alt',
+  AltRight: 'Alt',
+  MetaLeft: 'Cmd / Win',
+  MetaRight: 'Cmd / Win',
+  ArrowUp: 'Up arrow',
+  ArrowDown: 'Down arrow',
+  ArrowLeft: 'Left arrow',
+  ArrowRight: 'Right arrow',
+  ContextMenu: 'Menu',
+};
+
 /**
  * A key a binding may take: letters, `0`, the numpad, the punctuation keys, `Space`, a few editing
  * keys and the function keys that do nothing in the browser. Everything else (Esc, Enter, Tab, the
@@ -109,7 +135,8 @@ export function bindable(code: string): boolean {
 /**
  * The readable name of a key: for a character key the character of the viewer's layout when the
  * browser tells it (`layout`, from `navigator.keyboard.getLayoutMap`), else the name on a US
- * keyboard (`KeyE` -> `E`, `Numpad5` -> `Num 5`, `PageUp` -> `PgUp`).
+ * keyboard (`KeyE` -> `E`, `Numpad5` -> `Num 5`, `PageUp` -> `PgUp`). A key no binding may take is
+ * named in words too (`ShiftLeft` -> `Shift`, `CapsLock` -> `Caps Lock`).
  */
 export function keyLabel(code: string, layout: ReadonlyMap<string, string> | null = null): string {
   const letter = /^Key([A-Z])$/.exec(code)?.[1];
@@ -118,12 +145,18 @@ export function keyLabel(code: string, layout: ReadonlyMap<string, string> | nul
   const us = letter ?? digit ?? punctuation;
   if (us !== undefined) {
     const local = layout?.get(code)?.trim() ?? '';
-    return local === '' ? us : local.toUpperCase();
+    if (local === '') return us;
+    // `'ß'.toUpperCase()` is `SS` (#1166), and so is the CSS capitals of a cap: the capital sharp s
+    // is the key's own letter in both.
+    return local === 'ß' ? 'ẞ' : local.toUpperCase();
   }
   const pad = /^Numpad([0-9])$/.exec(code)?.[1];
   if (pad !== undefined) return `Num ${pad}`;
   if (/^F[0-9]+$/.test(code)) return code;
-  return Object.hasOwn(NAMED, code) ? (NAMED[code] ?? code) : code;
+  const named = Object.hasOwn(NAMED, code) ? NAMED[code] : undefined;
+  const refused = Object.hasOwn(REFUSED, code) ? REFUSED[code] : undefined;
+  // Any other key (`CapsLock`, `MediaPlayPause`): the words of its code.
+  return named ?? refused ?? code.replace(/(?<=[a-z])(?=[A-Z])/g, ' ');
 }
 
 /** The action on `code`, or `null`: the key is nobody's. */

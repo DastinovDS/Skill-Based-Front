@@ -1873,11 +1873,13 @@ export class OrderController implements MapInteraction {
       if (!this.#eHeld) this.#wheelSteps.reset();
       if (action === 'planned') return true;
       if (input.type !== 'keydown') return this.#keyUp(input, action);
+      // One press, one action (#1165): the auto repeat of a held key does nothing.
+      if (input.repeat === true && action !== null) return true;
       if (action === 'terrain') {
-        if (input.repeat !== true) this.toggleTerrainMode();
+        this.toggleTerrainMode();
         return true;
       }
-      if (action === 'stance') return this.#qDown(input);
+      if (action === 'stance') return this.#qDown();
       if (input.code === 'Escape' && this.ui.current.fortFrom !== null) {
         // The road pick of a fortification: Esc drops it.
         this.cancelFortify();
@@ -1943,10 +1945,9 @@ export class OrderController implements MapInteraction {
       }
       switch (action) {
         case 'cancel':
-          // Nothing selected on the ordinary map: the last action goes, step by step (#764). A held
-          // key does not repeat it.
+          // Nothing selected on the ordinary map: the last action goes, step by step (#764).
           if (this.isIdle()) {
-            if (input.repeat !== true) this.#undoPress();
+            this.#undoPress();
             return true;
           }
           // A selected own city: its last recruit goes; otherwise the order of the selected group.
@@ -1962,7 +1963,7 @@ export class OrderController implements MapInteraction {
         case 'rally':
           // The recruit rally point of the selected own city (DEC-48, item K7): set it, or clear it.
           if (!this.rallyPoints || this.selectedOwnCity() === null) return false;
-          if (input.repeat !== true) this.startRally();
+          this.startRally();
           return true;
         case 'recruit':
           this.recruit();
@@ -2114,8 +2115,7 @@ export class OrderController implements MapInteraction {
   }
 
   /** Q down: a held key opens the menu under the pointer; Q again closes a menu left open. */
-  #qDown(input: KeyInput): boolean {
-    if (input.repeat === true) return true;
+  #qDown(): boolean {
     if (this.radial.current.open) {
       this.closeRadial();
       return true;
