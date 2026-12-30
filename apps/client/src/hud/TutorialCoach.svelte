@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { settings } from '../app/settingsState.svelte.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import { DICTIONARIES, getLocale, t, tf, type MessageKey } from '../i18n/index.ts';
   import type { OrderController } from '../match/orderController.ts';
@@ -343,6 +344,7 @@
         data-card={card.key}
         class:placed={place !== null}
         class:docked={spot.docked}
+        class:large={settings.matchScale > 1}
         style:width={at?.width}
         style:left={at?.left ?? '-9999px'}
         style:top={at?.top ?? '-9999px'}
@@ -560,14 +562,18 @@
     }
   }
 
-  /* In the narrow card a long kicker leaves the steps no room beside it: they stand under it. */
   .head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 7px;
+  }
+
+  /* Scaled up (ui-style 67) the narrow card comes up more often, and a long kicker leaves the steps no
+     room beside it there: they stand under it. */
+  .large .head {
+    flex-wrap: wrap;
   }
 
   .lab {
