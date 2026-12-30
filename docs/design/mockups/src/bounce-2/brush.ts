@@ -43,10 +43,12 @@ export class Brush {
     readonly g: Graphics,
     private readonly o: { readonly x: number; readonly y: number; readonly home: number; readonly k: number },
     readonly alpha: number,
+    /** -1: the other side, where the higher one is taken. */
+    side: 1 | -1 = 1,
   ) {
     [this.c, this.n] = [Math.cos(o.home), Math.sin(o.home)];
     // The side that lies higher; on an upright road the right one.
-    this.up = Math.abs(this.c) < 0.2 ? (this.n > 0 ? -1 : 1) : this.c > 0 ? -1 : 1;
+    this.up = side * (Math.abs(this.c) < 0.2 ? (this.n > 0 ? -1 : 1) : this.c > 0 ? -1 : 1);
   }
 
   /** From the frame to the map, px. */

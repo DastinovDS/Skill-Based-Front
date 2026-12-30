@@ -3890,3 +3890,34 @@ The owner found one idea in A, B and C (a broken arrow) and asked for a movement
 **Recommendation: 2.** It tells the whole story in one still (there, struck, back), and it goes with the group, so it is still there when the city is attacked again at once; C has to leave then. Its weak point: it is the largest of them and in the colour of an own order.
 
 No DEC, protocol, server or simulation change in any variant.
+
+**Owner, 2026-12-30: 4 Sweep is the closest, but too large and not quite in the one style of the game.** The form is chosen; its size, weight and finish are the next step.
+
+**Sweep, smaller and in the hand of the map** **[awaiting the owner's decision]**. Page: [`mockups/bounce-sweep.html`](mockups/bounce-sweep.html) (frames: [`mockups/img/bounce-sweep/`](mockups/img/bounce-sweep/), sources: [`mockups/src/bounce-sweep/`](mockups/src/bounce-sweep/)).
+
+![Sweep beside the marks of the map, close and with the whole map in view](mockups/img/bounce-sweep/beside-the-marks.jpg)
+
+What was foreign in it: a body of 6.8 px where the widest line of the map, an own order, is 3.2 px; an ink outline round a flat fill, like a sticker, where the map has a dark casing; a plain triangle for a head where every arrow has a barb; a long taper that no line of the map has; strike cuts that spread like a fan and are cut square; a ring 5 px off the helmet that made it larger than the helmet itself.
+
+| Version | Made of | Area it covers, of the old Sweep | Size, px |
+|---|---|---|---|
+| Sweep of round 2 | | 100 % | 55 x 59 |
+| **1 Burin** | a cut that swells from 0.7 to 4.2 px, the player's colour in a dark casing | 57 % | 43 x 48 |
+| **2 Line** (recommended) | the line of the attack arc, 1.8 px, with the head of the undo sign; a shorter way there | 43 % | 39 x 46 |
+| **3 Walked** | the way there in the dots of a walked order, a bar where it struck, the way home in the line of 2 | 41 % | 38 x 47 |
+| **4 Spent** | a hollow band, dark inside, edged in the colour, like a helmet without a charge | 65 % | 43 x 51 |
+
+A group of 2, normal zoom, density 1, with the helmet's own ink left out (`measure.mjs`); an own order covers 2.3 times the old Sweep. All four have the barbed head, the dark casing and, but for 3, the short ink ticks of a shot that strikes. They stay open towards home, lie under every name, helmet and plate, keep off stores, charges and laurels, and take the lower side of the road when the upper one is not free ([versions](mockups/img/bounce-sweep/versions.jpg), [four at once](mockups/img/bounce-sweep/four-at-once.jpg), [beside an own order, and a group of 12](mockups/img/bounce-sweep/orders-and-12.jpg), [strips](mockups/img/bounce-sweep/strips.jpg)).
+
+**Read by one fresh automated reader each**, the whole map in view: every one said "beaten and thrown back" first and had the direction right. The likelihood of the mistakes, of 100:
+
+| | thrown back | reload | timer | undo | selected | ordered to turn | against an own order |
+|---|---|---|---|---|---|---|---|
+| 1 Burin | 80 | 10 | 5 | 20 | 5 | 30 | louder |
+| 2 Line | 80 | 8 | 8 | 20 | 8 | 45 | quieter |
+| 3 Walked | 75 | **30** | **30** | 20 | 5 | 30 | quieter |
+| 4 Spent | 75 | 15 | 10 | 25 | 5 | 40 | louder |
+
+**Recommendation: 2 Line, until home.** It is the only one that was quieter than an own order and not read as a timer. Until home: over the pool maps 47 % of the roads take longer than 6 s, so after 5 s the sign would leave a group that is still walking back, and a group on its way home takes no order that the sign could contradict. Weak point: "ordered to turn" stays the nearest mistake.
+
+No DEC, protocol, server or simulation change.
