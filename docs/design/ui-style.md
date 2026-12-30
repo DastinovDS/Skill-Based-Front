@@ -3787,3 +3787,30 @@ Phones are not part of the first release (the backlog issue #1152). Who opens th
 - **Whom:** a small touch screen without a mouse: the primary pointer is coarse and nothing hovers, and the short side of the screen (not of the window) is under 600 px. Never the user agent. A narrow window on a computer, a laptop with a touch screen and a tablet with a mouse never see it. A tablet without a mouse does not see it either: its screen is not small, the map and the top bar fit and orders are taps; only zoom and pan are missing there too.
 - **Where:** over the first screen, an invite link, a replay link and a reload included. Nothing runs behind it, so an invite stays in the address. The legal pages open without it. Once passed it does not come back in the same browser.
 - **Look:** the stone window of the menu over the menu map, as on the entry; the legal links stay at the foot.
+
+## 97. The number of units with the whole map in view (#1156) **[awaiting the owner's decision]**
+
+Page: [`mockups/unit-number.html`](mockups/unit-number.html) (frames: [`mockups/img/unit-number/`](mockups/img/unit-number/), sources: [`mockups/src/unit-number/`](mockups/src/unit-number/)). The client's renderer at the size of a real screen over recorded `mvp-7` games, and on a board with a group in every place. Numbers and readings: #1156.
+
+**Why it is hard to read.** Today the number is a part of the helmet and shrinks with it. The least size (20 px) counts per size of group, and a big helmet is then pressed into its place, so far out the biggest groups have the smallest numbers: on `ridge` at 1280x720 the font is 10.4 px for 1 to 3 units, 8.3 for 4 to 7 and 6 to 7 above. Ivory on the charge has a contrast of 1.1 (Glacier) to 3.2 (Madder), only its thin edge holds it.
+
+![Today and the five variants, the whole map in view, 1:1](mockups/img/unit-number/whole-map.jpg)
+
+| Variant | The number |
+|---|---|
+| Today | in the dome, it shrinks with the helmet |
+| **A Large** | in the dome, never under 16 px, ivory with a dark edge |
+| **B Two inks** (recommended) | the same size; cut dark into the charge when every unit is charged, ivory with a dark edge otherwise |
+| **C Foot** | on the dark plate at the foot of the place, always, like `5/8`; on a road under the helmet |
+| **D Tab** | on a tab at the edge, on the side the helmet looks to |
+| **E Larger helmet** | in the dome; the helmet and its place are a third larger from far out |
+
+In all five: a big group's helmet is never drawn narrower than a small one's; the range of an enemy has 16 px at the foot of its place and 13 px on the plate on a road; where that plate has no room, the range moves into the helmet, as an exact number does today; `?` has at least 17 px. A full place keeps `8/8`. Up close A and E look as today; the size grows without a corner where the least size ends.
+
+**Measured** on the four pool maps with a group in every place, 1920x1080 and 1280x720, density 1 ([frame](mockups/img/unit-number/every-place.jpg)): signs a number covers, today 3, A 10, B 4, C 23, D 33, E 8. Of a full charge B leaves 69 % visible under one digit, today 58 %, A 36 %. The lowest contrast of B is 4.8 (dark on Madder) ([six colours and grey](mockups/img/unit-number/colours.jpg)).
+
+**Read by fresh automated readers**, two per variant, 234 numbers each, without context: wrong or not read, today 16, A 7, B 6, C 4, D 12, E 7; taken for another number, today 7, A 3, B 0, C 1, D 1, E 4. How far a helmet is charged they could not tell from far out in any variant they were asked about (today, A, B).
+
+**Recommendation: B.** No number was taken for another one, the charge stays visible under it, it covers as little as today, and nothing on the map moves. What it changes up close: the number of a fully charged group is dark ([close up](mockups/img/unit-number/close-up.jpg)).
+
+No DEC, protocol, server or simulation change.
