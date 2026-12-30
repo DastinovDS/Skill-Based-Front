@@ -3,26 +3,13 @@ import type { BakeSpec, BakeTools } from './bake.ts';
 import type { Point } from './camera.ts';
 import type { BuildingKind } from './buildingLayout.ts';
 import { cornerBounds, parseCut, solidCorners } from './cutPath.ts';
-import { foundationOrigin, foundationSize } from './foundationLayout.ts';
-import {
-  BADGE_DOWN,
-  BUILDING,
-  CASING,
-  DARK_PLATE,
-  FOUNDATION,
-  INK,
-  LOZENGE,
-  WARN,
-} from './style.ts';
+import { BADGE_DOWN, BUILDING, CASING, DARK_PLATE, INK, LOZENGE } from './style.ts';
 import { CP_MARK } from '../theme/cpMark.ts';
 import { CUT_ICONS, CUT_SOLIDS } from '../theme/cutIcons.ts';
-import { ENGRAVED } from '../theme/tokens.ts';
 import { scanLines } from '../units/helmet.ts';
 
 // The baked shapes of the Engraved pieces of a city (#847, part 2 of #829): the warehouse lozenges,
-// the barracks and the factory (#954, #1065), the charges of a build and the barracks' foundation of a
-// city that recruits (#1005). Each
-// returns the `BakeSpec` of one look (a bounded key, `bake.ts`); no shadow, no gradient: line and
+// the barracks and the factory (#954, #1065), the charges of a build. Each returns the `BakeSpec` of one look (a bounded key, `bake.ts`); no shadow, no gradient: line and
 // hatching on the dark plate, every coloured mark on a dark casing. Mockups: in-game-style-r5.html,
 // city-buildings-r2.html.
 
@@ -240,264 +227,20 @@ export function owedSpec(on: boolean, color: number, k: number): BakeSpec {
   };
 }
 
-// --- The barracks' foundation while its city recruits (#1005, D2 "Foundation") ------------------------
-
-/** The corners of a box with its corners cut by `ch` (the foundation's outline), clockwise. */
-function chamferCorners(x0: number, y0: number, x1: number, y1: number, ch: number): number[] {
-  return [
-    x0 + ch,
-    y0,
-    x1 - ch,
-    y0,
-    x1,
-    y0 + ch,
-    x1,
-    y1 - ch,
-    x1 - ch,
-    y1,
-    x0 + ch,
-    y1,
-    x0,
-    y1 - ch,
-    x0,
-    y0 + ch,
-  ];
-}
-
-/** Dashes `dash` long `gap` apart along a closed outline (flat x, y pairs), from its first corner. */
-function dashOutline(g: Graphics, corners: readonly number[], dash: number, gap: number): Graphics {
-  const n = corners.length / 2;
-  let carry = 0;
-  for (let i = 0; i < n; i++) {
-    const ax = corners[2 * i] ?? 0;
-    const ay = corners[2 * i + 1] ?? 0;
-    const bx = corners[(2 * i + 2) % (2 * n)] ?? 0;
-    const by = corners[(2 * i + 3) % (2 * n)] ?? 0;
-    const length = Math.hypot(bx - ax, by - ay);
-    let d = carry;
-    while (d < length) {
-      const e = Math.min(length, d + dash);
-      g.moveTo(ax + ((bx - ax) * d) / length, ay + ((by - ay) * d) / length).lineTo(
-        ax + ((bx - ax) * e) / length,
-        ay + ((by - ay) * e) / length,
-      );
-      d += dash + gap;
-    }
-    carry = d - length;
-  }
-  return g;
-}
-
-/** The box of the foundation's sprites round the barracks' seat (its casing and a unit of air). */
-function foundationBakeBox(sockets: number): BakeSpec['box'] {
-  const o = foundationOrigin(sockets);
-  const { width, height } = foundationSize(sockets);
-  const c = FOUNDATION.casing;
-  return {
-    x: o.x - c - 1,
-    y: o.y - c * 0.4 - 1,
-    width: width + 2 * c + 2,
-    height: height + c * 1.4 + 2,
-  };
-}
-
 /**
- * The foundation of a barracks of `sockets` sockets, at the 16-unit icon, round the barracks' seat:
- * a level base under its ground line, on a dark casing that merges with the barracks' own, its
- * plate darker downward, an ink rim with cut corners.
+ * The CP do not pay the next walk to a rally point now (#930): the CP mark in red with a down chevron, `size`
+ * px square, centred. A walk not paid is told by the strip under the bar (#930, C3), not here (#765).
  */
-export function foundationSpec(sockets: number): BakeSpec {
-  const o = foundationOrigin(sockets);
-  const { width, height } = foundationSize(sockets);
-  const { casing: c, chamfer, rim, plate } = FOUNDATION;
-  return {
-    key: `foundation:${String(sockets)}`,
-    box: foundationBakeBox(sockets),
-    draw(into, tools) {
-      const x1 = o.x + width;
-      const y1 = o.y + height;
-      graphics(into)
-        .poly(chamferCorners(o.x - c, o.y - c * 0.4, x1 + c, y1 + c, chamfer + c * 0.6))
-        .fill({ color: CASING, alpha: 0.94 });
-      graphics(into)
-        .poly(chamferCorners(o.x, o.y, x1, y1, chamfer))
-        .fill(tools.ramp(plate.top, plate.bottom));
-      const i = rim.inset;
-      graphics(into)
-        .poly(chamferCorners(o.x + i, o.y + i, x1 - i, y1 - i, rim.chamfer))
-        .stroke({ width: tools.hair(rim.width), color: INK, alpha: rim.alpha, join: 'miter' });
-    },
-  };
-}
-
-/**
- * The amber "needs a look" rim of a foundation (no room, or a fight in the city): dashed on a
- * casing; the view pulses it.
- */
-export function foundationAlertSpec(sockets: number): BakeSpec {
-  const o = foundationOrigin(sockets);
-  const { width, height } = foundationSize(sockets);
-  const { rim, alert } = FOUNDATION;
-  return {
-    key: `foundation-alert:${String(sockets)}`,
-    box: foundationBakeBox(sockets),
-    draw(into, tools) {
-      const i = rim.inset;
-      const corners = chamferCorners(
-        o.x + i,
-        o.y + i,
-        o.x + width - i,
-        o.y + height - i,
-        rim.chamfer,
-      );
-      graphics(into)
-        .poly(corners)
-        .stroke({ width: alert.casing, color: CASING, alpha: 0.9, join: 'miter' });
-      dashOutline(graphics(into), corners, alert.dash, alert.gap).stroke({
-        width: tools.hair(alert.width),
-        color: WARN,
-        cap: 'butt',
-      });
-    },
-  };
-}
-
-/**
- * The body of a socket: a recess (`empty`, `free`), a unit ordered (`queued`), or the hatch under
- * the unit under way (`under`).
- */
-export type SocketLook = 'empty' | 'free' | 'queued' | 'under';
-
-/** A socket's body, its origin at the socket's top left (16-unit icon): the dark plate and the owner's hatch. */
-export function socketSpec(look: SocketLook, color: number): BakeSpec {
-  const { cell, socket } = FOUNDATION;
-  const hatched = look === 'queued' || look === 'under';
-  return {
-    key: `socket:${look}${hatched ? `:${String(color)}` : ''}`,
-    box: { x: -0.5, y: -0.5, width: cell + 1, height: cell + 1 },
-    draw(into, tools) {
-      graphics(into)
-        .rect(0, 0, cell, cell)
-        .fill({ color: DARK_PLATE, alpha: hatched ? 1 : socket.plateAlpha });
-      if (!hatched) return;
-      const square: Point[] = [
-        { x: 0, y: 0 },
-        { x: cell, y: 0 },
-        { x: cell, y: cell },
-        { x: 0, y: cell },
-      ];
-      const g = graphics(into);
-      for (const [a, b] of hatchAcross(square, -Math.PI / 4, socket.hatch.pitch))
-        g.moveTo(a.x, a.y).lineTo(b.x, b.y);
-      g.stroke({
-        width: tools.hair(socket.hatch.width),
-        color,
-        alpha: look === 'queued' ? socket.hatch.queued : socket.hatch.under,
-        cap: 'butt',
-      });
-    },
-  };
-}
-
-/** A socket's own rule over it: barely there on a recess, dashed on a free slot, ink on a unit. */
-export function socketRuleSpec(look: 'empty' | 'free' | 'filled'): BakeSpec {
-  const { cell, socket } = FOUNDATION;
-  const i = socket.inset;
-  return {
-    key: `socket-rule:${look}`,
-    box: { x: -0.5, y: -0.5, width: cell + 1, height: cell + 1 },
-    draw(into, tools) {
-      const corners = [i, i, cell - i, i, cell - i, cell - i, i, cell - i];
-      const style = {
-        width: tools.hair(socket.rule),
-        color: INK,
-        alpha: socket.ruleAlpha[look],
-        join: 'miter' as const,
-        cap: 'butt' as const,
-      };
-      if (look === 'free')
-        dashOutline(graphics(into), corners, socket.dash, socket.gap).stroke(style);
-      else graphics(into).poly(corners).stroke(style);
-    },
-  };
-}
-
-/**
- * The made part of a unit under way: the socket in the owner's colour, lighter at the top; the view
- * scales it from the left.
- */
-export function socketFillSpec(color: number): BakeSpec {
-  const { cell } = FOUNDATION;
-  return {
-    key: `socket-fill:${String(color)}`,
-    box: { x: 0, y: 0, width: cell, height: cell },
-    draw(into, tools) {
-      graphics(into).rect(0, 0, cell, cell).fill(tools.gradient(color));
-    },
-  };
-}
-
-/** The ivory head line of a unit under way, on its casing, a little past the socket at both ends. */
-export function socketHeadSpec(): BakeSpec {
-  const { cell, head } = FOUNDATION;
-  const reach = head.casing / 2 + 0.5;
-  return {
-    key: 'socket-head',
-    box: { x: -reach, y: -head.over - 0.5, width: 2 * reach, height: cell + 2 * head.over + 1 },
-    draw(into, tools) {
-      graphics(into)
-        .moveTo(0, -head.over)
-        .lineTo(0, cell + head.over)
-        .stroke({ width: head.casing, color: CASING, alpha: head.casingAlpha, cap: 'butt' });
-      graphics(into)
-        .moveTo(0, -head.over)
-        .lineTo(0, cell + head.over)
-        .stroke({ width: tools.hair(head.width), color: ENGRAVED.ink, cap: 'butt' });
-    },
-  };
-}
-
-/** The soft ivory glow at the head of a unit under way, at full strength (the view sets its opacity). */
-export function socketGlowSpec(): BakeSpec {
-  const r = FOUNDATION.head.glow;
-  return {
-    key: 'socket-glow',
-    box: { x: -r - 0.5, y: -r - 0.5, width: 2 * r + 1, height: 2 * r + 1 },
-    draw(into) {
-      // Discs from the rim in: stacked, they fall off as the mockup's radial gradient does.
-      const g = graphics(into);
-      for (let i = 0; i < 6; i++) {
-        g.circle(0, 0, r * (1 - i / 6)).fill({ color: ENGRAVED.ink, alpha: 0.2 });
-      }
-    },
-  };
-}
-
-/**
- * The CP mark on the ring (#930, W4): `ink` the mark of a queued recruit's walk (dimmed by
- * `alpha`), `down` the same in red with a down chevron (the CP now do not pay it). `size` world
- * units square, centred. A walk not paid is told by the strip under the bar (#930, C3), not here (#765).
- */
-export type CpMarkLook = 'ink' | 'down';
-
-/** The vertical extent of the mark's glyph in its box, for the fill of a recruit being made. */
-export function cpMarkGlyph(size: number): { readonly top: number; readonly bottom: number } {
-  const k = size / CP_MARK.box.width;
-  return { top: (0 - CP_MARK.box.y) * k - size / 2, bottom: (15.5 - CP_MARK.box.y) * k - size / 2 };
-}
-
-export function cpMarkSpec(look: CpMarkLook, size: number, alpha = 1): BakeSpec {
-  const { box, shapes, casing, ink } = CP_MARK;
+export function cpShortSpec(size: number): BakeSpec {
+  const { box, shapes, casing } = CP_MARK;
   const k = size / box.width;
   const h = size / 2;
-  // The chevron of a shortfall stands after the mark, up and to the right.
-  const right = look === 'down' ? h + 0.8 * h : h + 1;
   return {
-    key: `cp-mark:${look}:${String(size)}:${String(alpha)}`,
-    box: { x: -h - 1, y: -h - 1, width: h + 1 + right, height: 2 * h + 2 },
+    key: `cp-short:${String(size)}`,
+    // The chevron stands after the mark, up and to the right.
+    box: { x: -h - 1, y: -h - 1, width: 2 * h + 1 + 0.8 * h, height: 2 * h + 2 },
     draw(into) {
       const g = graphics(into);
-      g.alpha = alpha;
       const place = (shape: readonly number[]): number[] =>
         shape.map((v, i) => (i % 2 === 0 ? (v - box.x) * k - h : (v - box.y) * k - h));
       for (const shape of shapes) {
@@ -507,21 +250,19 @@ export function cpMarkSpec(look: CpMarkLook, size: number, alpha = 1): BakeSpec 
           join: 'miter',
         });
       }
-      for (const shape of shapes) g.poly(place(shape)).fill(look === 'down' ? BADGE_DOWN : ink);
-      if (look === 'down') {
-        const c = graphics(into);
-        const x = h * 1.15;
-        const y = -h * 0.55;
-        const w = h * 0.45;
-        for (const [tone, width] of [
-          [CASING, 3],
-          [BADGE_DOWN, 1.4],
-        ] as const) {
-          c.moveTo(x - w, y - w / 2)
-            .lineTo(x, y + w / 2)
-            .lineTo(x + w, y - w / 2)
-            .stroke({ width, color: tone, join: 'miter' });
-        }
+      for (const shape of shapes) g.poly(place(shape)).fill(BADGE_DOWN);
+      const c = graphics(into);
+      const x = h * 1.15;
+      const y = -h * 0.55;
+      const w = h * 0.45;
+      for (const [tone, width] of [
+        [CASING, 3],
+        [BADGE_DOWN, 1.4],
+      ] as const) {
+        c.moveTo(x - w, y - w / 2)
+          .lineTo(x, y + w / 2)
+          .lineTo(x + w, y - w / 2)
+          .stroke({ width, color: tone, join: 'miter' });
       }
     },
   };

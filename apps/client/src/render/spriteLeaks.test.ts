@@ -73,7 +73,7 @@ describe('the baked sprites over a long scene', () => {
     const sizes: number[] = [];
     for (let tick = 0; tick < 600; tick++) {
       const snapshot = varied(tick, next);
-      cities.update(snapshot, 50, UPGRADES);
+      cities.update(snapshot, UPGRADES);
       entities.update(interpolateFrame(snapshot, null, tick));
       sprites.endFrame();
       sizes.push(sprites.size);
@@ -101,7 +101,7 @@ describe('the baked sprites over a long scene', () => {
       const next = stream(11);
       for (let tick = 0; tick < 50; tick++) {
         const snapshot = varied(tick, next);
-        cities.update(snapshot, 50, UPGRADES);
+        cities.update(snapshot, UPGRADES);
         entities.update(interpolateFrame(snapshot, null, tick));
       }
       expect(sprites.used).toBeGreaterThan(0);

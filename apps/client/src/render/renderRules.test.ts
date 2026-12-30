@@ -13,7 +13,6 @@ describe('renderRules: the numbers the map draws with, from one ruleset (ARC-C02
       roundTicks: rules.combat.round_ticks,
       orderDelays: { planned: 0 },
       recruitTicks: rules.recruit.unit_ticks,
-      recruitQueueMax: rules.recruit.queue_max,
       rallyCost: rules.recruit.rally_cost,
       provinceWarehouse: rules.city_upgrades.warehouse_province,
       buildings: {

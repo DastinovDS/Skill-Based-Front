@@ -7,14 +7,13 @@ import { CanvasTextMetrics } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEV_RULES, devSnapshot } from '../hud/devFeed.ts';
 import { BUNDLED_MAPS, DEFAULT_MAP } from '../map/bundledMaps.ts';
-import type { EventMsg, MapFile, NodeView, SnapshotMsg } from '../protocol.gen.ts';
+import type { MapFile, NodeView, SnapshotMsg } from '../protocol.gen.ts';
 import { CityView } from './cityView.ts';
 import { createLayers } from './layers.ts';
 import type { BuildingRules } from './renderRules.ts';
 import { NAME_MIDDLE } from './buildingLayout.ts';
-import { ENEMY, FOUNDATION, PROVINCE, YOU, playerColours } from './style.ts';
+import { ENEMY, PROVINCE, YOU, playerColours } from './style.ts';
 import { PLAYER_COLOURS } from '../theme/tokens.ts';
-import { SignFade } from './mapSigns.ts';
 import { testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
@@ -63,19 +62,19 @@ describe('CityView: the barracks of an enemy city next door (DEC-31)', () => {
 
     // Next to an own node, barracks built: the same icon as on an own city (its shape says
     // «barracks»); the owner's hatch, at 45 degrees for the enemy, says whose.
-    view.update(withBarracks(snapshot, enemy.id, true), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, true), UPGRADES);
     const drawn = barracksMark(nodes, enemy.id);
     expect(drawn).toBe(buildingSpec('barracks', ENEMY, true).key);
     expect(barracksMark(nodes, own.id)).toBe(buildingSpec('barracks', YOU, false).key);
 
     // Next door, but no barracks yet (or being built): no mark.
-    view.update(withBarracks(snapshot, enemy.id, false), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, false), UPGRADES);
     expect(barracksMark(nodes, enemy.id)).toBeNull();
 
     // Built again, then the own neighbour is lost: the server sends `null`, the mark goes.
-    view.update(withBarracks(snapshot, enemy.id, true), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, true), UPGRADES);
     expect(barracksMark(nodes, enemy.id)).toBe(drawn);
-    view.update(withBarracks(snapshot, enemy.id, null), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, null), UPGRADES);
     expect(barracksMark(nodes, enemy.id)).toBeNull();
     view.destroy();
   });
@@ -92,12 +91,12 @@ describe('CityView: the barracks of an enemy city next door (DEC-31)', () => {
     const root = container.children.find((c) => c.label === 'building-barracks') as Container;
     const ticks = container.children.find((c) => c.label === 'building-ticks-barracks');
     // Not adjacent (`null`) to built: it just appears.
-    view.update(withBarracks(snapshot, enemy.id, null), null, UPGRADES);
-    view.update(withBarracks(snapshot, enemy.id, true), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, null), UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, true), UPGRADES);
     expect(root.alpha).toBe(1);
     // Known to have none (`false`), then built: a quiet ink-in.
-    view.update(withBarracks(snapshot, enemy.id, false), null, UPGRADES);
-    view.update(withBarracks(snapshot, enemy.id, true), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, false), UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, true), UPGRADES);
     expect(root.alpha).toBe(0);
     view.advance(200);
     expect(root.alpha).toBeGreaterThan(0);
@@ -126,7 +125,7 @@ describe('CityView in the players colours (DEC-49)', () => {
     // Player 0 chose Shell, player 1 Violet: the viewer is player 0.
     const colours = playerColours(0, ['shell', 'violet']);
     const view = new CityView(map, layers, 0, testSprites(), testSprites(), colours);
-    view.update(withBarracks(snapshot, enemy.id, true), null, UPGRADES);
+    view.update(withBarracks(snapshot, enemy.id, true), UPGRADES);
     const nodes = layers.layer.nodes;
     expect(bodyOf(nodes, own.id).spec?.key).toMatch(
       new RegExp(`^city:you:${String(PLAYER_COLOURS.shell)}:`),
@@ -184,7 +183,7 @@ describe('CityView: the warehouse places of an own city (C1, DEC-26)', () => {
     if (own === undefined) throw new Error('no own city');
     const layers = createLayers();
     const view = new CityView(map, layers, 0, testSprites(), testSprites());
-    view.update(snapshot, null, null);
+    view.update(snapshot, null);
     expect(storeOf(layers.layer.nodes, own.id)).toEqual({
       room: own.warehouse_cap ?? own.capacity,
       stock: own.warehouse ?? 0,
@@ -197,7 +196,7 @@ describe('CityView: the warehouse places of an own city (C1, DEC-26)', () => {
     if (foreign === undefined || foreign.warehouse === null) throw new Error('no foreign city');
     const layers = createLayers();
     const view = new CityView(map, layers, 0, testSprites(), testSprites());
-    view.update(snapshot, null, UPGRADES);
+    view.update(snapshot, UPGRADES);
     expect(storeOf(layers.layer.nodes, foreign.id)).toEqual({
       room: foreign.warehouse,
       stock: foreign.warehouse,
@@ -211,7 +210,7 @@ describe('CityView: the warehouse places of an own city (C1, DEC-26)', () => {
     if (hidden === undefined) throw new Error('no hidden foreign city');
     const layers = createLayers();
     const view = new CityView(map, layers, 0, testSprites(), testSprites());
-    view.update(snapshot, null, UPGRADES);
+    view.update(snapshot, UPGRADES);
     expect(barOf(layers.layer.nodes, hidden.id).visible).toBe(false);
     view.destroy();
   });
@@ -238,7 +237,7 @@ describe('CityView: a province is a pale dot (PB, #431, DEC-23)', () => {
     }
     const layers = createLayers();
     const view = new CityView(pool, layers, 0, testSprites(), testSprites());
-    view.update(snapshot, null, UPGRADES);
+    view.update(snapshot, UPGRADES);
     const nodes = layers.layer.nodes;
     expect(bodyOf(nodes, ownProvince.id).spec?.key).toMatch(/^province:you:/);
     expect(bodyOf(nodes, neutralProvince.id).spec?.key).toBe(provinceBodySpec('neutral').key);
@@ -256,7 +255,7 @@ describe('CityView: a province is a pale dot (PB, #431, DEC-23)', () => {
     const layers = createLayers();
     const view = new CityView(pool, layers, 0, testSprites(), testSprites());
     expect(view.radiusOf(ownProvince.id)).toBe(PROVINCE.radius);
-    view.update(snapshot, null, UPGRADES);
+    view.update(snapshot, UPGRADES);
     expect(view.radiusOf(ownProvince.id)).toBe(PROVINCE.radius);
     expect(view.radiusOf(ownProvince.id)).toBeLessThan(view.radiusOf(ownCity?.id ?? 0));
     const edge = signOf(layers.layer.nodes, ownProvince.id, 'edge');
@@ -272,7 +271,7 @@ describe('CityView: a province is a pale dot (PB, #431, DEC-23)', () => {
     expect(node?.warehouse).toBe(0);
     const layers = createLayers();
     const view = new CityView(pool, layers, 0, testSprites(), testSprites());
-    view.update(snapshot, null, UPGRADES);
+    view.update(snapshot, UPGRADES);
     const bar = barOf(layers.layer.nodes, ownProvince.id);
     expect(bar.visible).toBe(false);
     expect(bar.spec).toBeNull();
@@ -288,15 +287,14 @@ describe('CityView: a province is a pale dot (PB, #431, DEC-23)', () => {
     };
     const layers = createLayers();
     const view = new CityView(forged, layers, 0, testSprites(), testSprites());
-    view.update(snapshot, null, UPGRADES);
+    view.update(snapshot, UPGRADES);
     expect(signOf(layers.layer.nodes, ownProvince.id, 'points').visible).toBe(false);
     expect(barracksMark(layers.layer.nodes, ownProvince.id)).toBeNull();
     view.destroy();
   });
 });
 
-describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) and the builds", () => {
-  const rules = { unitTicks: DEV_RULES.recruit.unit_ticks, queueMax: DEV_RULES.recruit.queue_max };
+describe('CityView: the barracks at work and the builds', () => {
   const base = devSnapshot(map, DEV_RULES, 100);
   const own = base.view.nodes.find((n) => n.owner === 0 && n.has_barracks === true);
   const foreign = base.view.nodes.find((n) => n.owner === 1);
@@ -368,254 +366,6 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
       .filter((c) => c.visible)
       .map((c) => ((c as BakedSprite).spec?.key ?? '').split(':')[0] ?? '');
 
-  /** The barracks' foundation of a city (#1005, D2): `null` when it is not on the map. */
-  const foundation = (nodes: Container, id: number): Container | null => {
-    const found = yard(nodes, id).children.find((c) => c.label === 'foundation');
-    return found !== undefined && found.visible ? found : null;
-  };
-  /** What each socket of the foundation shows: `made` (the unit under way or made), `queued`, `free`, `empty`. */
-  const sockets = (nodes: Container, id: number): string[] => {
-    const root = foundation(nodes, id);
-    if (root === null) return [];
-    const layer = (label: string): BakedSprite[] =>
-      (root.children.find((c) => c.label === label) as Container).children as BakedSprite[];
-    const recesses = layer('recesses').filter((_, i) => i % 2 === 0 && _.visible);
-    const cells = layer('cells').filter((_, i) => i % 2 === 0);
-    return recesses.map((recess, j) => {
-      const cell = cells[j];
-      if (cell !== undefined && cell.visible) {
-        return (cell.spec?.key ?? '').startsWith('socket:queued') ? 'queued' : 'made';
-      }
-      return recess.spec?.key === 'socket:free' ? 'free' : 'empty';
-    });
-  };
-  /** The amber rim of a foundation that asks for a look (no room, or a fight in the city). */
-  const rim = (nodes: Container, id: number): boolean => {
-    const root = foundation(nodes, id);
-    return (
-      root?.children.some(
-        (c) => c.visible && ((c as BakedSprite).spec?.key ?? '').startsWith('foundation-alert'),
-      ) ?? false
-    );
-  };
-  /** The made part of the unit under way: the share of its socket it fills. */
-  const made = (nodes: Container, id: number): number => {
-    const root = foundation(nodes, id);
-    const fill = root?.children.find(
-      (c) => c.visible && ((c as BakedSprite).spec?.key ?? '').startsWith('socket-fill'),
-    );
-    return fill === undefined ? 0 : fill.scale.x;
-  };
-  /** The foundation coming or going, played to its end. */
-  const settle = (view: CityView): void => {
-    view.advance(FOUNDATION.fadeMs + 20);
-  };
-
-  it('stands the barracks on its foundation while the city recruits: the unit under way, the rest hatched', () => {
-    const { view, nodes } = make();
-    view.update(
-      withCity({ recruit_queue: 2, recruit_progress: 15 }),
-      rules.unitTicks,
-      UPGRADES,
-      rules.queueMax,
-    );
-    expect(sockets(nodes, own.id)).toEqual(['made', 'queued', 'empty']);
-    expect(made(nodes, own.id)).toBeCloseTo(15 / rules.unitTicks, 9);
-    expect(rim(nodes, own.id)).toBe(false);
-    // One piece: the barracks stands where its foundation does.
-    const root = foundation(nodes, own.id);
-    const barracks = tower(nodes, own.id, 'barracks');
-    expect(root?.x).toBeCloseTo(barracks.x, 9);
-    expect(root?.y).toBeCloseTo(barracks.y, 9);
-    view.destroy();
-  });
-
-  it('shows no foundation for an empty queue, and none on a foreign city', () => {
-    const { view, nodes } = make();
-    view.update(withCity({ recruit_queue: 0 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    expect(foundation(nodes, own.id)).toBeNull();
-    expect(foundation(nodes, foreign.id)).toBeNull();
-    view.destroy();
-  });
-
-  it('dashes the free sockets only on the selected city', () => {
-    const { view, nodes } = make();
-    view.update(withCity({ recruit_queue: 1 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    expect(sockets(nodes, own.id)).toEqual(['made', 'empty', 'empty']);
-    view.setSelected(own.id);
-    expect(sockets(nodes, own.id)).toEqual(['made', 'free', 'free']);
-    // Another selection takes the slots away again.
-    view.setSelected(foreign.id);
-    expect(sockets(nodes, own.id)).toEqual(['made', 'empty', 'empty']);
-    view.destroy();
-  });
-
-  it('stands the barracks on its foundation for a selected city with no queue, but not where it cannot recruit', () => {
-    const { view, nodes } = make();
-    view.update(withCity({ recruit_queue: 0 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    view.setSelected(own.id);
-    settle(view);
-    expect(sockets(nodes, own.id)).toEqual(['free', 'free', 'free']);
-    // The same city without a barracks (the city development is on): the menu has no recruit.
-    view.update(
-      withCity({ recruit_queue: 0, has_barracks: false }),
-      rules.unitTicks,
-      UPGRADES,
-      rules.queueMax,
-    );
-    settle(view);
-    expect(foundation(nodes, own.id)).toBeNull();
-    view.destroy();
-  });
-
-  it('fades the foundation in under the barracks and out when the queue empties: the barracks stays', () => {
-    setReducedMotion(false);
-    const { view, nodes } = make();
-    view.update(withCity({ recruit_queue: 0 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    const barracks = tower(nodes, own.id, 'barracks');
-    const rest = { x: barracks.x, y: barracks.y };
-    view.update(withCity({ recruit_queue: 1 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    view.advance(FOUNDATION.fadeMs / 2);
-    const half = foundation(nodes, own.id)?.alpha ?? 0;
-    expect(half).toBeGreaterThan(0);
-    expect(half).toBeLessThan(1);
-    settle(view);
-    expect(foundation(nodes, own.id)?.alpha).toBe(1);
-    view.update(withCity({ recruit_queue: 0 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    settle(view);
-    expect(foundation(nodes, own.id)).toBeNull();
-    expect({ x: barracks.x, y: barracks.y }).toEqual(rest);
-    view.destroy();
-  });
-
-  it('rims the foundation in amber when the unit made has no room, its socket full', () => {
-    const { view, nodes } = make();
-    view.update(
-      withCity({ recruit_queue: 2, recruit_progress: rules.unitTicks, recruit_waiting: true }),
-      rules.unitTicks,
-      UPGRADES,
-      rules.queueMax,
-    );
-    expect(rim(nodes, own.id)).toBe(true);
-    expect(sockets(nodes, own.id)).toEqual(['made', 'queued', 'empty']);
-    expect(made(nodes, own.id)).toBe(1);
-    view.destroy();
-  });
-
-  it('rims the production stopped by a fight in the city, and only while the fight lasts', () => {
-    const { view, nodes } = make();
-    const change = { recruit_queue: 2, recruit_progress: 10 };
-    view.update(withCity(change, true), rules.unitTicks, UPGRADES, rules.queueMax);
-    expect(rim(nodes, own.id)).toBe(true);
-    // The first socket keeps showing how far the unit got.
-    expect(made(nodes, own.id)).toBeCloseTo(10 / rules.unitTicks, 9);
-    view.update(withCity(change, false), rules.unitTicks, UPGRADES, rules.queueMax);
-    expect(rim(nodes, own.id)).toBe(false);
-    view.destroy();
-  });
-
-  it('a fight on a road is not a fight in the city', () => {
-    const { view, nodes } = make();
-    const road = { ...FIGHT, id: 'r', node: null, edge: 0, point: 1000 };
-    const snapshot = withCity({ recruit_queue: 2, recruit_progress: 10 });
-    view.update(
-      { ...snapshot, view: { ...snapshot.view, fights: [road] } },
-      rules.unitTicks,
-      UPGRADES,
-      rules.queueMax,
-    );
-    expect(rim(nodes, own.id)).toBe(false);
-    view.destroy();
-  });
-
-  it('counts a made unit when it has dropped in from its socket (#1005, #1107)', () => {
-    setReducedMotion(false);
-    const { view, nodes } = make();
-    const garrison = base.view.groups
-      .filter((g) => g.location.kind === 'node' && g.location.node === ownId)
-      .reduce((sum, g) => sum + g.units, 0);
-    const capacity = own.capacity;
-    if (garrison < 1 || capacity <= garrison) throw new Error('the city needs a garrison and room');
-    const snapshot = withCity({ recruit_queue: 1, recruit_progress: 3 });
-    view.update(snapshot, rules.unitTicks, UPGRADES, rules.queueMax);
-    const signs = new SignFade(map.nodes.length);
-    view.showFigures(
-      signs,
-      signs.step(() => true, Infinity),
-    );
-    /** What the figure at the foot says: "4/10". */
-    const figure = (): string =>
-      (signOf(nodes, ownId, 'figure').spec?.key ?? '').split(':')[1] ?? '';
-    const full = `${String(garrison)}/${String(capacity)}`;
-    expect(figure()).toBe(full);
-    const recruited: EventMsg = {
-      type: 'event',
-      tick: NOW,
-      kind: 'recruited',
-      data: { player: 0, node: ownId, group: 'g-new' },
-    };
-    // 0.2 s after the event the unit is on its way: the figure does not count it yet.
-    view.setTick(NOW + 2);
-    view.setRecruits([recruited], 10);
-    view.advance(16);
-    expect(figure()).toBe(`${String(garrison - 1)}/${String(capacity)}`);
-    const drop = city(nodes, ownId).children.find((c) => c.label === 'recruit-drop');
-    expect(drop?.visible).toBe(true);
-    // Landed: the figure counts it, and the edge flashes where it came.
-    view.setTick(NOW + 7);
-    view.setRecruits([recruited], 10);
-    view.advance(16);
-    expect(figure()).toBe(full);
-    expect(drop?.visible).toBe(true);
-    // Over.
-    view.setTick(NOW + 20);
-    view.setRecruits([recruited], 10);
-    view.advance(16);
-    expect(drop?.visible).toBe(false);
-    // A unit that walks to the rally point never drops into the ring.
-    const walk: EventMsg = {
-      type: 'event',
-      tick: NOW + 20,
-      kind: 'rally_walk_paid',
-      data: { player: 0, group: 'g-walk', node: ownId, target: 0, cost: 50 },
-    };
-    const walker: EventMsg = {
-      ...recruited,
-      tick: NOW + 20,
-      data: { ...recruited.data, group: 'g-walk' },
-    };
-    view.update({ ...snapshot, tick: NOW + 20 }, rules.unitTicks, UPGRADES, rules.queueMax);
-    view.setTick(NOW + 22);
-    view.setRecruits([recruited, walker, walk], 10);
-    view.advance(16);
-    expect(figure()).toBe(full);
-    expect(drop?.visible).toBe(false);
-    view.destroy();
-  });
-
-  it('moves no made unit with "less motion": the snapshot at once', () => {
-    setReducedMotion(true);
-    const { view, nodes } = make();
-    view.update(withCity({ recruit_queue: 1 }), rules.unitTicks, UPGRADES, rules.queueMax);
-    view.setTick(NOW + 2);
-    view.setRecruits(
-      [
-        {
-          type: 'event',
-          tick: NOW,
-          kind: 'recruited',
-          data: { player: 0, node: ownId, group: 'g' },
-        },
-      ],
-      10,
-    );
-    view.advance(16);
-    const drop = city(nodes, ownId).children.find((c) => c.label === 'recruit-drop');
-    expect(drop?.visible).toBe(false);
-    expect(foundation(nodes, own.id)?.alpha).toBe(1);
-    view.destroy();
-  });
-
   /** The snapshot at `tick` with the barracks of the own city under way: `owed`, `done_tick`. */
   const building = (owed: number, done: number | null, tick = NOW): SnapshotMsg => ({
     ...withCity({
@@ -629,13 +379,32 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
     factory: { ticks: 100, charges: 4 },
   };
   const show = (view: CityView, snapshot: SnapshotMsg): void => {
-    view.update(snapshot, rules.unitTicks, BUILDS, rules.queueMax);
+    view.update(snapshot, BUILDS);
   };
   /** One frame at the render tick `tick`. */
   const frame = (view: CityView, tick: number, ms = 16): void => {
     view.setTick(tick);
     view.advance(ms);
   };
+
+  it('lights the door of the barracks while the city makes a unit, steady (#1084)', () => {
+    const { view, nodes } = make();
+    view.update(withCity({ recruit_queue: 2, recruit_progress: 3 }), UPGRADES);
+    const door = (): BakedSprite | undefined =>
+      tower(nodes, ownId, 'barracks').children.find((c) =>
+        ((c as BakedSprite).spec?.key ?? '').startsWith('recruit:door'),
+      ) as BakedSprite | undefined;
+    view.setWorking(new Set());
+    expect(door()?.visible ?? false).toBe(false);
+    view.setWorking(new Set([ownId]));
+    expect(door()?.visible).toBe(true);
+    const lit = door()?.alpha;
+    view.advance(700);
+    expect(door()?.alpha).toBe(lit);
+    view.setWorking(new Set());
+    expect(door()?.visible).toBe(false);
+    view.destroy();
+  });
 
   it('shows the owed charges over a dark building, then the hammer over the wall (#1078)', () => {
     setReducedMotion(false);
@@ -880,9 +649,7 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
     // The second charge of three is paid at NOW from the warehouse.
     view.update(
       withCity({ has_barracks: false, building: { kind: 'barracks', done_tick: null, owed: 1 } }),
-      rules.unitTicks,
       upgrades,
-      rules.queueMax,
     );
     const events = [paid(NOW, 1, 0, 1)];
     const play = (tick: number): void => {
@@ -906,9 +673,7 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
         }),
         tick: NOW + 10,
       },
-      rules.unitTicks,
       upgrades,
-      rules.queueMax,
     );
     events.push(paid(NOW + 10, 0, 1, 0));
     play(NOW + 12);
@@ -933,9 +698,7 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
     const view = new CityView(map, layers, 0, testSprites(), testSprites());
     view.update(
       withCity({ has_barracks: false, building: { kind: 'barracks', done_tick: null, owed: 1 } }),
-      rules.unitTicks,
       { ...UPGRADES, barracks: { ticks: 100, charges: 3 } },
-      rules.queueMax,
     );
     const event = {
       type: 'event' as const,
@@ -949,28 +712,6 @@ describe("CityView: the recruit queue on the barracks' foundation (#1005, D2) an
     const layer = layers.layer.effects.children.find((c) => c.label === 'build-pay') as Container;
     expect(layer.children.filter((c) => c.visible)).toHaveLength(0);
     expect(owedRow(layers.layer.nodes, own.id, 'barracks')).toEqual({ shown: 3, paid: 2 });
-    view.destroy();
-  });
-
-  it('pulses the amber rim, and holds it steady with "less motion"', () => {
-    const { view, nodes } = make();
-    view.update(
-      withCity({ recruit_queue: 1, recruit_waiting: true, recruit_progress: rules.unitTicks }),
-      rules.unitTicks,
-      UPGRADES,
-      rules.queueMax,
-    );
-    const ring = foundation(nodes, own.id)?.children.find((c) =>
-      ((c as BakedSprite).spec?.key ?? '').startsWith('foundation-alert'),
-    ) as BakedSprite;
-    setReducedMotion(false);
-    view.pulse(0);
-    const low = ring.alpha;
-    view.pulse(400);
-    expect(ring.alpha).toBeGreaterThan(low);
-    setReducedMotion(true);
-    view.pulse(0);
-    expect(ring.alpha).toBe(1);
     view.destroy();
   });
 });
@@ -1069,11 +810,11 @@ describe('CityView: the warehouse of an own province under economy v2 (DEC-41, i
     if (ownProvince === undefined) throw new Error('no own province');
     const layers = createLayers();
     const view = new CityView(pool, layers, 0, testSprites(), testSprites());
-    view.update(holding(ownProvince.id, 1), null, UPGRADES, null, 1);
+    view.update(holding(ownProvince.id, 1), UPGRADES, 1);
     const bar = barOf(layers.layer.nodes, ownProvince.id);
     expect(bar.visible).toBe(true);
     expect(storeOf(layers.layer.nodes, ownProvince.id)).toMatchObject({ room: 1, stock: 1 });
-    view.update(holding(ownProvince.id, 0), null, UPGRADES, null, 1);
+    view.update(holding(ownProvince.id, 0), UPGRADES, 1);
     expect(storeOf(layers.layer.nodes, ownProvince.id)).toMatchObject({ room: 1, stock: 0 });
     view.destroy();
   });
@@ -1082,9 +823,9 @@ describe('CityView: the warehouse of an own province under economy v2 (DEC-41, i
     if (ownProvince === undefined || neutralProvince === undefined) throw new Error('no province');
     const layers = createLayers();
     const view = new CityView(pool, layers, 0, testSprites(), testSprites());
-    view.update(holding(ownProvince.id, 1), null, UPGRADES, null, 0);
+    view.update(holding(ownProvince.id, 1), UPGRADES, 0);
     expect(barOf(layers.layer.nodes, ownProvince.id).visible).toBe(false);
-    view.update(holding(neutralProvince.id, 1), null, UPGRADES, null, 1);
+    view.update(holding(neutralProvince.id, 1), UPGRADES, 1);
     expect(barOf(layers.layer.nodes, neutralProvince.id).visible).toBe(false);
     view.destroy();
   });
@@ -1129,7 +870,7 @@ describe('CityView: the buildings stand by the name of the city (#1065, C)', () 
     const view = new CityView(map, layers, 0, testSprites(), testSprites());
     const nodes = layers.layer.nodes;
     view.setNames((id) => (id === ownId ? 80 : 0));
-    view.update(withBoth(), null, UPGRADES);
+    view.update(withBoth(), UPGRADES);
     for (const scale of [1, 0.71, 2]) {
       view.setCameraScale(scale);
       const [b, f] = [onScreen(nodes, 'barracks', scale), onScreen(nodes, 'factory', scale)];
@@ -1152,7 +893,7 @@ describe('CityView: the buildings stand by the name of the city (#1065, C)', () 
   it('shows the buildings as long as the names: neither below the zoom that hides them', () => {
     const layers = createLayers();
     const view = new CityView(map, layers, 0, testSprites(), testSprites());
-    view.update(withBoth(), null, UPGRADES);
+    view.update(withBoth(), UPGRADES);
     const shown = (): boolean => yard(layers.layer.nodes, ownId).parent?.visible ?? false;
     view.setCameraScale(0.45);
     expect(shown()).toBe(true);
@@ -1169,7 +910,7 @@ describe('CityView: the buildings stand by the name of the city (#1065, C)', () 
     const nodes = base.view.nodes.map((n) =>
       n.id === ownId ? { ...n, has_barracks: null, factory: false } : n,
     );
-    view.update({ ...base, view: { ...base.view, nodes } }, null, UPGRADES);
+    view.update({ ...base, view: { ...base.view, nodes } }, UPGRADES);
     expect(icon(layers.layer.nodes, 'barracks').visible).toBe(false);
     expect(icon(layers.layer.nodes, 'factory').visible).toBe(false);
     view.destroy();
@@ -1185,12 +926,12 @@ describe('CityView: the buildings stand by the name of the city (#1065, C)', () 
       );
       return { ...base, view: { ...base.view, nodes } };
     };
-    view.update(held(1), null, UPGRADES);
+    view.update(held(1), UPGRADES);
     const ghosts = (): number =>
       yard(layers.layer.nodes, ownId).children.filter((c) => /^building-ghost/.test(c.label))
         .length;
     expect(ghosts()).toBe(0);
-    view.update(held(0), null, UPGRADES);
+    view.update(held(0), UPGRADES);
     expect(ghosts()).toBe(1);
     expect((icon(layers.layer.nodes, 'barracks').children[0] as BakedSprite).spec?.key).toBe(
       buildingSpec('barracks', YOU, false).key,

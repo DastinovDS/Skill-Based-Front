@@ -2849,7 +2849,7 @@ The owner's feedback of 2026-11-11 (#940): the build of a barracks or a factory 
 
 ## 76. The recruit queue at a city and the match clock (#1005) **[the clock: T3 "Cartouche"; recruiting: D2 "Foundation", owner 2026-11-12]** **[implemented]**
 
-> **Replaced (#1107, section 93):** a unit that is made drops to the foot of the city and changes the figure or the number of the helmet, not a cell of the ring.
+> **Replaced, 2026-12-30 (#1084, section 87):** the recruiting of this section, D2 "Foundation" (the base with sockets under the barracks, its amber rim, the drop of a made unit, the CP marks of the queued walks), with its files. The queue is a stack of helmets above the city. The clock stays.
 
 The owner's feedback of 2026-11-12: the recruit display at a city does not look good; the match clock could be styled more interestingly. Mockup round 1 (broad): [`mockups/recruit-timer.html`](mockups/recruit-timer.html) (frames: [`mockups/img/recruit-timer/`](mockups/img/recruit-timer/)), one large view per element and one row of variant buttons (the controls rule of section 23).
 
@@ -3226,7 +3226,7 @@ The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC
 - **The fallen (#1110, section 91)**: `Story.fallen` holds every unit lost to a shot with the moment it was hit, its place is `LinePlaces.lostPose` of that moment, `Story.lastShot` is the moment the last shot of the fight has landed. During the fight a lost unit breaks up as above; after it `fallenView.ts` draws them.
 - **Frames**: the scenes `fight_*` play recorded fights (`scripts/fight_films.py`), `fights_many` is the worst case of `mise run perf`; `mise run shots` adds the strips `strip-*.png`.
 
-## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[accepted, the owner, 2026-12-29; no client code yet]**
+## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[accepted, the owner, 2026-12-29]** **[implemented, #1084]**
 
 Page: [`mockups/recruit-at-city.html`](mockups/recruit-at-city.html) (frames: [`mockups/img/recruit-at-city/`](mockups/img/recruit-at-city/), sources: [`mockups/src/recruit-at-city/`](mockups/src/recruit-at-city/)). The client's renderer over recorded games, with C Title (79), C Hammer (82), the line-up fight (85) and spent units in Soft (86). It would replace the base with sockets under the barracks (section 76). The page shows this look and `Today`, also at quarter speed, in the six player colours.
 
@@ -3294,6 +3294,16 @@ In grey every state keeps its own shape.
 
 No DEC, protocol or simulation change.
 
+**Implemented (#1084, client only).** `render/recruitTeller.ts` tells from the snapshots, the events and the stories of the fights what each stack shows at a render tick; `render/recruitLayout.ts` has the sizes, the places and the movements as pure functions, `render/recruitSeats.ts` the seat of a city, `render/recruitView.ts` and `render/recruitHelmet.ts` the sprites, `render/recruitShapes.ts` what is baked, `RECRUIT` in `render/style.ts` the numbers. A pause, a seek, a replay at any speed and a reconnect need nothing of their own. The dev scenes `recruit_*` play recorded matches (`scripts/recruit_films.py`). Settled in the code, since the page was drawn before sections 85, 91 and 93:
+
+- There is no capacity ring: the stack stands off the edge of the city. A made unit changes the number of the helmet, and the figure at the foot where it is shown, as it arrives; nothing flashes where it lands. The HUD does not wait for it.
+- The seat keeps clear of the laurel, the star and the shield, of the figure and the warehouse at the foot, of the names with their buildings and, at a lower price, of the amber blocks of an overfull city. Over the 94 cities of the pool: 64 within 15 degrees of the top, 21 more than 45 degrees away, a full stack over a road in 1.
+- A line-up takes the stack for an obstacle (`lineBlocks.ts`), also the row it is about to turn into.
+- The door of a barracks at work is lit and steady; the breathing glow is gone.
+- One taken off fades out behind the last one in 0.3 s, one added comes down in 0.25 s; the queue of a lost city sinks and fades in 0.6 s, once the winner has walked in (section 85).
+- The mark of a walk the CP do not pay stands only at the front helmet, and only under `recruit.rally_point` (#1099).
+- The replay shows the stacks of both players when it shows both views, each in the colour of its player.
+
 ## 88. Attention signals: the owner's marks (#1100) **[accepted, the owner, 2026-12-29; no client code yet]**
 
 The owner marked an inventory of the 44 attention signals of a match. #1100 has the full list with the code places; the code starts after the mockups of this pass. The numbers are the inventory's.
@@ -3309,7 +3319,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 **Changed.**
 - CP at the cap (23): the frame stays, the needle under the scale goes while the scale is full.
-- A stalled recruit (24): the recruit stack of section 87. A finished building (35) stays, in the new building look.
+- A stalled recruit (24): the recruit stack of section 87 (in the client since #1084). A finished building (35) stays, in the new building look.
 - Order toasts (32): at most about 10 words, two short sentences, no colon, no key names.
 - Undo (39): the ring arrow round the unit stays, the arrow back towards the city it came from goes.
 - Start (40): "Your capital is here", without the colour and without the opponent's line.

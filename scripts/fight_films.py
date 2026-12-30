@@ -84,10 +84,10 @@ def quiet(seen: Json | None, start: int) -> Json | None:
     return seen if seen is None or seen["level"] == "fog" else {**seen, "tick": start}
 
 
-def main() -> None:
-    rec, fallen = recorder("fight-line-up"), recorder("fallen")
-    cases = [(rec.play, case) for case in rec.CASES]
-    cases += [(fallen.recruit.play, case) for case in fallen.CASES if case.name in FALLEN]
+def write(
+    out: Path, cases: list[tuple[Any, Any]], diff: Any, kinds: set[str], prefix: str = ""
+) -> None:
+    """Plays the ``cases`` (how and what) and writes them with their events of ``kinds``."""
     base: Json | None = None
     rules: object = None
     films: Json = {}
@@ -97,24 +97,33 @@ def main() -> None:
         now = film["first"]
         first = lean(now, start)
         base = first if base is None else base
-        rules = film["rules"]
+        rules = film["rules"] if rules is None else rules
         steps: list[object] = []
         last = first
         for change in film["diffs"]:
             now = apply(now, change)
             seen = lean(now, start)
-            steps.append(None if seen == last else rec.diff(last, seen))
+            steps.append(None if seen == last else diff(last, seen))
             last = seen
-        films[case.name] = {
-            "first": rec.diff(base, first),
+        films[prefix + case.name] = {
+            "first": diff(base, first),
             "steps": steps,
-            "events": [e for e in film["events"] if e["kind"] in KINDS],
+            "events": [e for e in film["events"] if e["kind"] in kinds],
         }
+        if film["rules"] != rules:
+            films[prefix + case.name]["rules"] = film["rules"]
     text = json.dumps(
         {"map": "ridge", "rules": rules, "base": base, "films": films}, separators=(",", ":")
     )
-    OUT.write_text(text + "\n")
-    print(f"{OUT.relative_to(ROOT)}: {len(text)} bytes")
+    out.write_text(text + "\n")
+    print(f"{out.relative_to(ROOT)}: {len(text)} bytes")
+
+
+def main() -> None:
+    rec, fallen = recorder("fight-line-up"), recorder("fallen")
+    cases = [(rec.play, case) for case in rec.CASES]
+    cases += [(fallen.recruit.play, case) for case in fallen.CASES if case.name in FALLEN]
+    write(OUT, cases, rec.diff, KINDS)
 
 
 if __name__ == "__main__":

@@ -25,8 +25,8 @@
   import type { Anchor, ScreenBox } from '../render/anchors.ts';
   import { NO_INSETS, type Insets } from '../render/camera.ts';
   import GameCanvas from '../render/GameCanvas.svelte';
-  import { otherPlayer } from '../render/style.ts';
-  import { colourVar } from '../theme/tokens.ts';
+  import { otherPlayer, type ColourIds } from '../render/style.ts';
+  import { CONTRAST_COLOUR, PLAYER_COLOUR_IDS, colourVar } from '../theme/tokens.ts';
   import { GatedSource } from '../render/renderGate.ts';
   import { FULL_GATE, UI_FLAGS } from '../tutorial/gate.ts';
   import type { UiFlag } from '../protocol.gen.ts';
@@ -175,8 +175,11 @@
     return coach;
   })();
   const fixture = $derived(fixtureScene(sceneId));
-  // A scene may give the players their colours (DEC-49): the map and the HUD follow.
-  const colours = $derived(fixture?.colours ?? null);
+  // A scene may give the players their colours (DEC-49): the map and the HUD follow. `?colour=<id>`: the own one.
+  const ownColour = PLAYER_COLOUR_IDS.find((id) => id === params.get('colour'));
+  const colours: ColourIds | null = $derived(
+    ownColour === undefined ? (fixture?.colours ?? null) : [ownColour, CONTRAST_COLOUR[ownColour]],
+  );
   // A scene may play other rules (#649): the HUD and the menus follow them.
   const sceneRules = $derived.by(() => {
     const base = fixture?.rules ?? rules;

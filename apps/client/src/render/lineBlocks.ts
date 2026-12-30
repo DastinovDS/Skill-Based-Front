@@ -1,7 +1,7 @@
 /**
  * What a line-up should not cover (#1077, ui-style 85), as boxes with a weight: the names with the
- * buildings at their ends, the signs on the edges, the other cities, a selected barracks on its
- * foundation and the last stretch of the enemy's plans. CSS px of the map. No PixiJS.
+ * buildings at their ends, the signs on the edges, the other cities, the recruit
+ * stacks and the last stretch of the enemy's plans. CSS px of the map. No PixiJS.
  */
 import type { MapFile, PlayerId, View } from '../protocol.gen.ts';
 import { ringRadius } from './cityLayout.ts';
@@ -28,8 +28,8 @@ export interface PlaceSigns {
   radiusOf(node: number): number;
   /** The name of a place with its buildings, CSS px of the map; `null`: none is shown. */
   nameBox(node: number): Box | null;
-  /** The barracks on its foundation, world units. */
-  pieceBoxes(): readonly Box[];
+  /** The recruit stacks over the cities (#1084), CSS px of the map. */
+  stackBoxes(): readonly Box[];
 }
 
 const round = (x: number, y: number, half: number, w: number): Block => ({
@@ -66,14 +66,7 @@ export function signBlocks(
     if (sign !== null) out.push(round(x + sign.x, y + sign.y, sign.size, WEIGHT.sign));
     if (!mine) out.push(round(x, y, edgeRadius(radius, zoom) * 0.9, WEIGHT.city));
   }
-  for (const b of signs.pieceBoxes())
-    out.push({
-      x0: b.x0 * zoom,
-      y0: b.y0 * zoom,
-      x1: b.x1 * zoom,
-      y1: b.y1 * zoom,
-      w: WEIGHT.ownName,
-    });
+  for (const b of signs.stackBoxes()) out.push({ ...b, w: WEIGHT.ownName });
   return out;
 }
 

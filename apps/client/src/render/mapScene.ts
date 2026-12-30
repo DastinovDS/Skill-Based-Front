@@ -58,6 +58,8 @@ import { landOf, type LandAt } from './lineLand.ts';
 import { LineStage } from './lineStage.ts';
 import { LineTeller } from './lineTeller.ts';
 import { LineView } from './lineView.ts';
+import { RecruitTeller } from './recruitTeller.ts';
+import { RecruitView } from './recruitView.ts';
 
 /** The casing round the compass points, world units. */
 const COMPASS_CASING = 2;
@@ -147,6 +149,9 @@ export class MapScene {
   private readonly lines: LineView;
   private readonly fallen: FallenView;
   private land: LandAt | null = null;
+  /** The recruit stacks over the cities (#1084): what they show, and the drawing. */
+  private readonly recruits = new RecruitTeller();
+  private readonly stacks: RecruitView;
   private readonly fog: FogView;
   private readonly overlay: OverlayView;
   /** The group order and the rally points on the map (DEC-48): the seal, the waits, the muster rings. */
@@ -234,6 +239,13 @@ export class MapScene {
     this.intents.setWarehouseSlots((node, index) => this.cities.warehouseSlot(node, index));
     this.forts = new FortView(map, this.layers, me, () => this.view.territoryEdges, colours);
     this.effects = new EffectsView(map, this.layers, me, radiusOf, colours);
+    this.stacks = new RecruitView(
+      this.layers.layer.effects,
+      { map, radiusOf, nameWidth: (node) => this.names.widthOf(node) },
+      me,
+      this.screenSprites,
+      colours,
+    );
     this.teller = new LineTeller(map, me);
     this.stage = new LineStage(map, me);
     this.lines = new LineView(
@@ -243,7 +255,11 @@ export class MapScene {
         me,
         radiusOf,
         blocks: (zoom, node) => [
-          ...signBlocks(map, zoom, node, this.cities),
+          ...signBlocks(map, zoom, node, {
+            radiusOf,
+            nameBox: (id) => this.cities.nameBox(id),
+            stackBoxes: () => this.stacks.boxes(),
+          }),
           ...threatBlocks(map, me, this.raw?.view.intents ?? [], radiusOf, zoom),
         ],
         land: (x, y) => {
@@ -357,9 +373,9 @@ export class MapScene {
   signBoxes(): ScreenBox[] {
     return this.map.nodes.flatMap((node) => {
       const { x, y } = this.anchorAt(node, 0);
-      return this.cities
-        .signBoxes(node.id)
-        .map((b) => [x + b.x0, y + b.y0, x + b.x1, y + b.y1] as const);
+      return [...this.cities.signBoxes(node.id), ...this.stacks.boxesOf(node.id)].map(
+        (b) => [x + b.x0, y + b.y0, x + b.x1, y + b.y1] as const,
+      );
     });
   }
 
@@ -398,6 +414,7 @@ export class MapScene {
     this.coach.destroy();
     this.lines.destroy();
     this.fallen.destroy();
+    this.stacks.destroy();
     this.effects.destroy();
     this.intents.destroy();
     this.entities.destroy();
@@ -457,20 +474,20 @@ export class MapScene {
     this.raw = drawn.base;
     this.teller.update(drawn, events);
     const { stories, lying, now } = this.teller;
-    // From here on the map shows a taken city as it was until its winner has walked in, and leaves the
+    const rules = this.source.rules;
+    const reduced = reducedMotion();
+    const { tickHz } = rules;
+    this.recruits.update(drawn, events, stories, now, rules.recruitTicks, tickHz, reduced);
+    // From here on the map counts a made unit once its helmet is in the city, shows a taken city as it was until its winner has walked in, and leaves the
     // pieces in the fights to the line-ups.
-    const staged = this.stage.stage(drawn, stories, now);
+    const staged = this.stage.stage(this.recruits.hold(drawn), stories, now);
     const { frame } = staged;
     const overlay = this.interaction?.overlay() ?? EMPTY_OVERLAY;
     this.setTerrainMode(overlay.terrain);
-    // The selected city shows the free slots of its queue; the marks that ask for a look pulse.
-    this.cities.setSelected(overlay.selection?.kind === 'node' ? overlay.selection.id : null);
     // The area a click would pick or aim at is lit lightly (#762); not the selected city itself.
     const hovered = overlay.hover?.node ?? null;
     const selectedNode = overlay.selection?.kind === 'node' ? overlay.selection.id : null;
     this.view.setHover(hovered === selectedNode ? null : hovered);
-    this.cities.pulse(performance.now());
-    const rules = this.source.rules;
     const announce = frame.base !== this.base;
     if (announce) {
       // The first snapshot shows the map as it is; later changes of owners flood (#819), unless the
@@ -492,19 +509,9 @@ export class MapScene {
       // The Ruled veil over the areas the snapshot hides (#842).
       this.view.setHidden(veilCities(frame.base.view.nodes));
       this.view.setRoads(frame.base.view.edges);
-      this.cities.update(
-        frame.base,
-        rules.recruitTicks,
-        rules.buildings,
-        rules.recruitQueueMax,
-        rules.provinceWarehouse,
-        rules.rallyCost,
-        rules,
-        staged,
-      );
+      this.cities.update(frame.base, rules.buildings, rules.provinceWarehouse, rules, staged);
       this.names.refresh();
     }
-    const tickHz = rules.tickHz;
     const gate = this.source.gate?.() ?? null;
     const coachMarks = this.source.coachMarks?.() ?? null;
     this.showSigns(overlay, coachMarks, gate !== null, announce);
@@ -513,7 +520,15 @@ export class MapScene {
     const delays = rules.orderDelays;
     this.intents.setDelays(delays);
     this.intents.setTickHz(tickHz);
-    const reduced = reducedMotion();
+    // Before the line-ups: one that begins keeps clear of the stack of its city.
+    this.stacks.update(
+      drawn,
+      this.recruits.stacks,
+      this.recruits.made,
+      this.layers.world.scale.x,
+      reduced,
+      { unit: rules.recruitTicks, cost: rules.rallyCost },
+    );
     this.lines.update(stories, now, this.layers.world.scale.x, tickHz, reduced, lying);
     this.fallen.update(stories, lying, now, reduced);
     this.entities.setLineUps({ ...staged, spots: this.lines.groupSpots() });
@@ -533,8 +548,7 @@ export class MapScene {
       }
       return null;
     });
-    // A made unit leaves the barracks' foundation: into the city, or off to the rally point (#1005).
-    this.cities.setRecruits(events, tickHz);
+    this.cities.setWorking(this.recruits.working);
     this.cities.advance(this.frameMs);
     // A tutorial card's marks (#1053): what the map draws round a place it rings (the threat of a
     // plan, the bonus counter over a target) stands clear of its Compass.

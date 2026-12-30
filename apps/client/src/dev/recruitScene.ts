@@ -1,13 +1,11 @@
 /**
- * The `recruit` scene of the dev screen (#1005, D2 "Foundation", ui-style 76): the `economy` moment
- * with the own cities recruiting in every case the barracks' foundation has to handle. Stonegate,
- * the capital with its factory, three units queued; Watchpost, a small city with a built factory, two
- * queued; Forkway, its factory being built (two charges owed, the lozenges beside it) and a fight on
- * the road to Archway (the line-up keeps clear of the foundation), one queued; Wood Hollow, no
- * factory, two queued for the rally point at Firwood (one walk the CP pay, one they do not);
- * Watchhouse, a unit made 0.3 s ago dropping into the ring while the queue slides on; Ford, a unit
- * made with no room (the amber rim); Meadowvale may recruit but has no queue (select it: the free
- * sockets). A picture for the eyes: the numbers only have to be plausible.
+ * The `recruit` scene of the dev screen (#1084, ui-style 87): the `economy` moment with the own cities
+ * recruiting in every case the stack of helmets has to handle. Stonegate, the capital with its factory,
+ * three units queued; Watchpost, a small city with a built factory, two queued; Forkway, its factory
+ * being built (two charges owed) and a fight on the road to Archway (the line-up keeps clear of the
+ * stack), one queued; Wood Hollow, no factory, two queued for the rally point at Firwood; Watchhouse, a
+ * unit made 0.3 s ago on its way into the city; Ford, a unit made with no room (amber, the barrier);
+ * Meadowvale may recruit but has no queue. A picture for the eyes: the numbers only have to be plausible.
  */
 import type {
   EventMsg,
@@ -124,7 +122,7 @@ export function recruitSnapshot(map: MapFile): SnapshotMsg {
   };
 }
 
-/** The unit Watchhouse made 3 ticks before the frame (`recruited`): it drops into the ring. */
+/** The unit Watchhouse made 3 ticks before the frame (`recruited`): it is on its way into the city. */
 export function recruitEvents(): EventMsg[] {
   return [
     { type: 'event', tick: T - 3, kind: 'recruited', data: { player: 0, node: 12, group: MADE } },

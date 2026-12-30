@@ -9,7 +9,6 @@ import {
   BUILDING,
   CAPITAL_RADIUS,
   CAPTURE,
-  FOUNDATION,
   JUMP_STEP_S,
   NODE_RADIUS,
   PROVINCE,
@@ -21,8 +20,6 @@ import {
 } from './style.ts';
 import { reducedMotion } from './motion.ts';
 import { EaseTween } from './tween.ts';
-import { beaconPulse } from './alertLayout.ts';
-import { cityDues, rallyDues } from '../hud/rallyDue.ts';
 import { buildProgress } from './pieceLayout.ts';
 import {
   BUILDING_KINDS,
@@ -37,36 +34,17 @@ import {
   type BuildingKind,
   type BuildingSeat,
 } from './buildingLayout.ts';
-import {
-  activeShare,
-  alertAlpha,
-  foundationAlert,
-  foundationOn,
-  foundationScale,
-  pieceBoxes,
-  socketCount,
-  socketKinds,
-  type Box,
-} from './foundationLayout.ts';
-import { FoundationView } from './foundationView.ts';
-import { RecruitLog, eventAge, recruitShow, type Recruit } from './recruitDrop.ts';
 import { CAPTION, captionKind, captionScale, captionVisible } from './nameLayout.ts';
 import type { MapLayers } from './layers.ts';
 import type { Point } from './camera.ts';
 import type { BakedSprite, SpriteCache } from './bake.ts';
 import { cityBodySpec, provinceBodySpec, stockColor, type CityKind } from './bakedShapes.ts';
 import { buildingSpec } from './pieceShapes.ts';
-import { easeEngrave } from '../theme/tokens.ts';
+import type { Box } from './recruitLayout.ts';
+import { doorSpec } from './recruitShapes.ts';
 import { onPieceFont } from './pieceFont.ts';
 import { PlaceView } from './placeView.ts';
-import {
-  edgeRadius,
-  figureCounts,
-  footOf,
-  storeRow,
-  storeSize,
-  type PlaceLook,
-} from './placeLayout.ts';
+import { figureCounts, footOf, storeRow, storeSize, type PlaceLook } from './placeLayout.ts';
 import { placeLook, type PlaceClocks, type PlaceUnits } from './placeLook.ts';
 import { starvingNodes } from './flowLayout.ts';
 import { isFull, type SignFade } from './mapSigns.ts';
@@ -110,27 +88,10 @@ interface CityState {
   /** Units of either side seen standing in the city: the body is the dark plate under their helmet. */
   readonly occupied: boolean;
   readonly warehouse: number | null;
-  /** Own city: units in the recruit queue (DEC-25); `null` for the rest. */
-  readonly queue: number | null;
-  /** Ticks of production of the current unit. */
-  readonly progress: number;
-  /** Ticks per unit (`ruleset_public.recruit.unit_ticks`); `null`: no queue mark. */
-  readonly unitTicks: number | null;
-  /** The current unit is ready and waits for a place (DEC-25, item 7). */
-  readonly waiting: boolean;
-  /** A fight is going on in the city: production stands (DEC-25, item 9). */
-  readonly paused: boolean;
-  /** Slots of the queue a selected city shows (`recruit.queue_max`); 0: the city cannot recruit. */
-  readonly queueMax: number;
   /** Places of the warehouse: the warehouse capacity (DEC-26), or the charges only. */
   readonly warehouseCap: number | null;
   /** The barracks (DEC-26) and the factory (DEC-41, item 2). */
   readonly buildings: Readonly<Record<BuildingKind, BuildingState>>;
-  /**
-   * #930, W4: the queued recruits that will walk to the rally point, by slot: `true` where the CP
-   * now do not pay the walk. Empty without a rally point.
-   */
-  readonly walks: readonly boolean[];
 }
 
 function buildingKey(t: BuildingState): string {
@@ -145,16 +106,9 @@ function stateKey(s: CityState): string {
     s.garrison,
     s.occupied,
     s.warehouse,
-    s.queue,
-    s.progress,
-    s.unitTicks,
-    s.waiting,
-    s.paused,
-    s.queueMax,
     s.warehouseCap,
     buildingKey(s.buildings.barracks),
     buildingKey(s.buildings.factory),
-    s.walks.map((short) => (short ? 'x' : 'w')).join(''),
   ]
     .map(String)
     .join('|');
@@ -201,16 +155,6 @@ interface BuildingSlot {
  */
 const PAY_HORIZON_MS = 4000;
 
-/** The foundation under the barracks of a recruiting city (#1005, D2). */
-interface Piece {
-  readonly view: FoundationView;
-  /** How much of it is there, 0 .. 1, linear in time, and where it heads. */
-  on: number;
-  target: number;
-  /** A made unit is dropping into the city: the figure counts it once it lands. */
-  held: boolean;
-}
-
 /**
  * The cities of the map (ui-style.md 9.4; Engraved, #847, part 2 of #829): a body whose size
  * follows the capacity class (the disc of the owner's colour on a dark cut, an ink ring, the
@@ -219,15 +163,15 @@ interface Piece {
  * ground and the warnings: `PlaceView`, G "Foot", #1107), the barracks and the
  * factory as the city menu's own icons at the two ends of the city's name (#1065, C "Title"; own, and
  * an enemy's next to an own node, DEC-31), a build at work as a dark building under its owed charges,
- * then under a hammer (#1078, C "Hammer", `buildView.ts`), the recruit queue as a foundation of
- * sockets under the barracks (#1005, D2 "Foundation": a made unit drops from it into the city).
+ * then under a hammer (#1078, C "Hammer", `buildView.ts`). The door of a barracks at work is lit.
+ * The recruits stand over the city (`recruitView.ts`, #1084).
  * The capacity is public and exact (DEC-22).
  *
  * A province (`kind = province`, DEC-23) is a small dot instead of a body, with a thinner edge.
  *
  * Every shape is a baked sprite (`bakedShapes.ts`, `pieceShapes.ts`, `SpriteCache`), one texture per
- * look with a bounded key; the wall of a building at work is a crop of one baked solid and the unit under
- * way a baked cell scaled from its left, so they grow continuously without new textures. `destroy()`
+ * look with a bounded key; the wall of a building at work is a crop of one baked solid, so it
+ * grows continuously without new textures. `destroy()`
  * releases every object.
  */
 /** How long a replaced city body takes to fade out, ms: the city flips at the start of a capture (#819). */
@@ -243,8 +187,6 @@ export class CityView {
   private full: ReadonlySet<number> = new Set();
   /** The places in the fog: their signs stay under its veil. */
   private hidden: ReadonlySet<number> = new Set();
-  /** The cities whose foundation's rim is amber now (it pulses every frame). */
-  private readonly alerting = new Set<number>();
   private readonly buildings: Record<BuildingKind, BuildingSlot>[];
   /** The yards of the cities (#1065): the buildings by the names, over the haze like the names. */
   private readonly yardLayer = new Container({ label: 'city-buildings' });
@@ -255,16 +197,6 @@ export class CityView {
   private readonly named: number[];
   /** The seats of the buildings of each city: at the ends of its name, or closed up under the city. */
   private seats: Readonly<Record<BuildingKind, BuildingSeat>>[];
-  /** The foundation of the barracks, per city once it has recruited (`null`: never yet). */
-  private readonly pieces: (Piece | null)[];
-  /** The pieces whose foundation, fill or made unit moves: stepped every frame. */
-  private readonly stirring = new Set<number>();
-  /** The cities whose foundation is on the map now (on, or fading). */
-  private readonly showing = new Set<number>();
-  /** The own and, in a replay, every `recruited` of the events (#1005). */
-  private readonly recruitLog = new RecruitLog();
-  /** The newest recruit still moving per city this frame. */
-  private recruits = new Map<number, Recruit>();
   /** The width of the name of each city, CSS px (0: none). */
   private nameWidths: readonly number[] = [];
   /** The camera scale, CSS px per world unit. */
@@ -272,10 +204,11 @@ export class CityView {
   /** The victory points are shown (`setPoints`). */
   private pointsOn = true;
   private readonly keys: string[];
-  /** The last state of every city: a change of the selection redraws from it. */
+  /** The last state of every city. */
   private readonly states: (CityState | null)[];
-  /** The selected city: it shows the free slots of its queue. */
-  private selected: number | null = null;
+  /** The cities where a unit is made now, and the lit doors of their barracks. */
+  private working: ReadonlySet<number> = new Set();
+  private readonly doors = new Map<number, BakedSprite>();
   private readonly radii: number[];
   /** The render tick of the frame (fractional): the build time fills by it. */
   private tick = 0;
@@ -333,7 +266,6 @@ export class CityView {
     this.named = map.nodes.map(() => 1);
     this.seats = map.nodes.map(() => buildingSeats(0, 'split'));
     layers.layer.groups.addChildAt(this.yardLayer, 0);
-    this.pieces = map.nodes.map(() => null);
     for (const node of map.nodes) {
       const city = new Container({ x: node.x, y: node.y, label: `node-${String(node.id)}` });
       this.bodies.push(city.addChild(sprites.sprite()));
@@ -491,32 +423,19 @@ export class CityView {
         garrison: 0,
         occupied: false,
         warehouse: null,
-        queue: null,
-        progress: 0,
-        unitTicks: null,
-        waiting: false,
-        paused: false,
-        queueMax: 0,
         warehouseCap: null,
         buildings: { barracks: none, factory: none },
-        walks: [],
       });
     });
   }
 
   /**
-   * A new snapshot: owners, capacity classes, garrisons, warehouses, recruit queues and builds;
-   * `unitTicks`: ticks per recruit (`null`: no queue marks); `queueMax`: the slots of a queue
-   * (`null`: the selected city shows no free ones).
+   * A new snapshot: owners, capacity classes, garrisons, warehouses and builds.
    */
   update(
     base: SnapshotMsg,
-    unitTicks: number | null = null,
     buildings: BuildingRules | null = null,
-    queueMax: number | null = null,
     provinceWarehouse = 0,
-    /** `recruit.rally_cost`, hundredths (#930); 0: no walk marks. */
-    rallyCost = 0,
     clocks: PlaceClocks = NO_RENDER_RULES,
     /** The places of the line-ups (#1077), also while the end of a fight is played out. */
     lineUps: Pick<Staged, 'busy' | 'inside'> = NO_LINE_UPS,
@@ -540,10 +459,12 @@ export class CityView {
       )
         occupied.add(node.id);
     }
-    // A city with a fight in it: its production stands (DEC-25, item 9). Its units stand in the
-    // line-up, not as a helmet in the city, so the city keeps its owner's disc.
-    const paused = new Set(base.view.fights.flatMap((f) => (f.node === null ? [] : [f.node])));
-    const fighting = new Set([...paused, ...lineUps.busy]);
+    // The units of a city with a fight in it stand in the line-up, not as a helmet in the city, so the
+    // city keeps its owner's disc.
+    const fighting = new Set([
+      ...base.view.fights.flatMap((f) => (f.node === null ? [] : [f.node])),
+      ...lineUps.busy,
+    ]);
     for (const id of fighting) occupied.delete(id);
     // At the end of a fight a helmet walks in (or back in).
     for (const id of lineUps.inside) occupied.add(id);
@@ -554,11 +475,6 @@ export class CityView {
     this.jumped = step < 0 || step > JUMP_STEP_S * this.tickHz;
     this.baseTick = base.tick;
     if (this.jumped) for (const slot of this.moving) this.settleSlot(slot);
-    // #930, W4: the walks the CP will pay, the nearest first, as the CP gauge earmarks them.
-    const dues =
-      unitTicks === null
-        ? []
-        : rallyDues(base.view.nodes, this.me, base.view.me.cp, unitTicks, rallyCost);
     const short = new Set(starvingNodes(base.view, this.me));
     this.hidden = new Set(base.view.nodes.filter((n) => n.detail === 'fog').map((n) => n.id));
     const full = new Set<number>();
@@ -575,11 +491,9 @@ export class CityView {
           node,
           {
             garrison: garrison.get(node.id) ?? 0,
-            paused: paused.has(node.id),
             occupied: occupied.has(node.id),
           },
-          { unitTicks, buildings, queueMax, provinceWarehouse },
-          cityDues(dues, node.id).map((d) => d.short),
+          { buildings, provinceWarehouse },
         ),
       );
       const state = this.states[node.id];
@@ -608,48 +522,18 @@ export class CityView {
     this.warm = true;
   }
 
-  /**
-   * The selected city (`null`: none) shows the free slots of its recruit queue. The server decides
-   * what the city can queue; this only draws the room that is left.
-   */
-  setSelected(node: number | null): void {
-    if (node === this.selected) return;
-    const before = this.selected;
-    this.selected = node;
-    for (const id of [before, node]) {
-      const state = id === null ? undefined : this.states[id];
-      if (id !== null && state !== undefined && state !== null) this.set(id, state);
-    }
-  }
-
   /** Draws what stands round the place `id`; the caption under it moves with its store. */
   private showPlace(id: number): void {
     const place = this.places[id];
     const look = this.looks[id];
     if (place === undefined || look === undefined || look === null) return;
-    const held = this.pieces[id]?.held === true;
     const before = place.bottom;
-    place.set(held && look.units !== null ? { ...look, units: Math.max(0, look.units - 1) } : look);
+    place.set(look);
     if (place.bottom === before) return;
     this.placeYard(id);
     const state = this.states[id];
     if (state !== null && state !== undefined) {
       for (const kind of BUILDING_KINDS) this.placeWork(id, state, kind);
-    }
-  }
-
-  /**
-   * Every frame: the amber rims that ask for a look pulse, and the head of a unit under way glows
-   * softly (both steady with "less motion").
-   */
-  pulse(nowMs: number): void {
-    if (this.showing.size === 0) return;
-    const reduced = reducedMotion();
-    const alert = alertAlpha(beaconPulse(nowMs, false), reduced);
-    const { glowAlpha } = FOUNDATION.head;
-    const glow = reduced ? glowAlpha : glowAlpha + 0.05 * Math.sin(nowMs / 170);
-    for (const id of this.showing) {
-      this.pieces[id]?.view.pulse(this.alerting.has(id) ? alert : 0, glow);
     }
   }
 
@@ -699,9 +583,8 @@ export class CityView {
   private seat(id: number): void {
     const state = this.states[id];
     if (state === null || state === undefined) return;
-    if (this.sitDown(id, this.kindsOf(id, state))) {
+    if (this.sitDown(id, this.kindsOf(state))) {
       this.placeBuildings(id, state);
-      this.drawRecruits(id, state, this.selected === id);
       return;
     }
     // The store row of the city grew or shrank with the zoom: the charges over a roof keep off it.
@@ -756,25 +639,6 @@ export class CityView {
   }
 
   /**
-   * Every frame, after `setTick` (#1005): the `recruited` among `events` move their city's queue (a
-   * made unit leaves its socket and drops into the city, or walks to the rally point; the
-   * queue slides one socket on), by their age at the render tick. Nothing moves with "less motion".
-   */
-  setRecruits(events: readonly EventMsg[], tickHz: number): void {
-    this.recruitLog.read(events);
-    const before = this.recruits;
-    this.recruits = new Map();
-    if (!reducedMotion()) {
-      for (const r of this.recruitLog.recent(this.tick, this.baseTick, tickHz)) {
-        if (!this.recruits.has(r.node) && this.pieces[r.node] !== null)
-          this.recruits.set(r.node, r);
-      }
-    }
-    for (const id of before.keys()) this.stirring.add(id);
-    for (const id of this.recruits.keys()) this.stirring.add(id);
-  }
-
-  /**
    * The name of the place `id` with the buildings at its ends (and the figure of its room over it), CSS
    * px of the map at this zoom; `null`: nothing of it shows.
    */
@@ -821,25 +685,22 @@ export class CityView {
     return out;
   }
 
-  /**
-   * The boxes the barracks on its foundation covers now, in world units: the line-ups of fights keep
-   * clear of them (#1005, #1077).
-   */
-  pieceBoxes(): Box[] {
-    const out: Box[] = [];
-    if (!this.yardLayer.visible) return out;
-    for (const id of this.showing) {
-      const state = this.states[id];
-      const barracks = this.buildings[id]?.barracks;
-      if (state === null || state === undefined || barracks === undefined) continue;
-      const sockets = socketCount({ count: state.queue ?? 0, sockets: state.queueMax });
-      for (const b of pieceBoxes(barracks.at, BUILDING.size, sockets, state.walks.length)) {
-        const from = this.yardPoint(id, { x: b.x0, y: b.y0 });
-        const to = this.yardPoint(id, { x: b.x1, y: b.y1 });
-        out.push({ x0: from.x, y0: from.y, x1: to.x, y1: to.y });
+  /** The cities where a unit is made now: the door of their barracks is lit (#1084). */
+  setWorking(working: ReadonlySet<number>): void {
+    if (working.size === 0 && this.working.size === 0) return;
+    for (const id of new Set([...working, ...this.working])) {
+      const on = working.has(id);
+      if (on === this.working.has(id)) continue;
+      let door = this.doors.get(id);
+      if (door === undefined) {
+        const barracks = this.buildings[id]?.barracks;
+        if (barracks === undefined) continue;
+        door = barracks.root.addChild(this.screenSprites.sprite(doorSpec()));
+        this.doors.set(id, door);
       }
+      door.visible = on;
     }
-    return out;
+    this.working = working;
   }
 
   /** The render tick of the frame (fractional): a build's time fills by it, between two snapshots. */
@@ -882,16 +743,13 @@ export class CityView {
 
   private stateOf(
     node: NodeView,
-    city: { garrison: number; paused: boolean; occupied: boolean },
+    city: { garrison: number; occupied: boolean },
     rules: {
-      unitTicks: number | null;
       buildings: BuildingRules | null;
-      queueMax: number | null;
       provinceWarehouse: number;
     },
-    walks: readonly boolean[] = [],
   ): CityState {
-    const { unitTicks, buildings, provinceWarehouse } = rules;
+    const { buildings, provinceWarehouse } = rules;
     // DEC-41, item 13: an own province has a warehouse of `provinceWarehouse` places (0: none). Any
     // other province shows no stock.
     const province = this.map.nodes[node.id]?.kind === 'province';
@@ -918,10 +776,6 @@ export class CityView {
             total: buildings?.factory.ticks ?? 0,
           }
         : null;
-    // Free slots are shown where a unit can be queued: an own city (the view carries its queue), with
-    // the barracks when the city development is on (DEC-26, the same test as the city menu).
-    const recruits =
-      own && node.recruit_queue !== null && (buildings === null || node.has_barracks === true);
     return {
       owner: node.owner,
       capacity: node.capacity,
@@ -930,12 +784,6 @@ export class CityView {
       // The server sends a warehouse only where it may be seen: an own node at any `detail`
       // (DEC-35, detail 3) or a node where an own group stands.
       warehouse: province && !provinceStock ? null : node.warehouse,
-      queue: node.recruit_queue,
-      progress: node.recruit_progress ?? 0,
-      unitTicks,
-      waiting: node.recruit_waiting === true,
-      paused: city.paused,
-      queueMax: recruits ? (rules.queueMax ?? 0) : 0,
       // An own city knows its warehouse capacity (the capacity of the node, DEC-22); a foreign one
       // shows only its charges.
       warehouseCap: provinceStock
@@ -956,7 +804,6 @@ export class CityView {
           known: node.factory !== null,
         },
       },
-      walks,
     };
   }
 
@@ -1016,7 +863,7 @@ export class CityView {
 
   /**
    * Once per frame, by `dtMs` of real time: fades the replaced bodies out, moves the
-   * builds by the render tick, plays the end of a build and eases the recruits' fill.
+   * builds by the render tick and plays the end of a build.
    */
   advance(dtMs: number): void {
     for (let i = this.fading.length - 1; i >= 0; i--) {
@@ -1044,74 +891,11 @@ export class CityView {
       else if (!this.lingers(slot)) this.moving.delete(slot);
     }
     this.drawFlights();
-    for (const id of this.stirring) {
-      if (!this.stepPiece(id, dtMs)) this.stirring.delete(id);
-    }
-  }
-
-  /**
-   * One frame of the barracks' foundation (#1005): it comes or goes, the fill of the
-   * unit under way, a made unit leaving its socket. Returns whether anything still moves.
-   */
-  private stepPiece(id: number, dtMs: number): boolean {
-    const piece = this.pieces[id];
-    const state = this.states[id];
-    if (piece === null || piece === undefined || state === null || state === undefined) {
-      return false;
-    }
-    if (piece.view.root.destroyed) return false;
-    let moving = false;
-    if (piece.on !== piece.target) {
-      const step = dtMs / FOUNDATION.fadeMs;
-      piece.on =
-        piece.target > piece.on
-          ? Math.min(piece.target, piece.on + step)
-          : Math.max(piece.target, piece.on - step);
-      moving = piece.on !== piece.target;
-    }
-    this.seatPiece(id, piece);
-    if (piece.view.stepShare(dtMs)) moving = true;
-    const recruit = this.recruits.get(id) ?? null;
-    const show =
-      recruit === null
-        ? null
-        : recruitShow(eventAge(recruit.tick, this.tick, this.tickHz), recruit.walks);
-    piece.view.setSlide(show?.slide ?? 0);
-    // The made unit drops into the viewer's own garrison: the figure counts it when it lands.
-    const own = this.kindOf(state.owner) === 'you' && state.capacity !== null;
-    const held = show !== null && show.drop !== null && own;
-    if (held !== piece.held) {
-      piece.held = held;
-      this.showPlace(id);
-    }
-    const k = captionScale(this.cameraScale);
-    const at = this.yardPoint(id, this.buildings[id]?.barracks.at ?? { x: 0, y: 0 });
-    const node = this.map.nodes[id] ?? at;
-    piece.view.showDrop(
-      this.yardLayer.visible ? show : null,
-      { x: at.x - node.x, y: at.y - node.y },
-      foundationScale(BUILDING.size) * k,
-      own ? edgeRadius(this.radiusOf(id), this.cameraScale) * k : null,
-    );
-    return moving || recruit !== null;
-  }
-
-  /** Puts the foundation under the barracks, as much of it as is there now. */
-  private seatPiece(id: number, piece: Piece): void {
-    const at = this.buildings[id]?.barracks.at;
-    const root = piece.view.root;
-    if (at !== undefined) root.position.set(at.x, at.y);
-    root.scale.set(foundationScale(BUILDING.size));
-    root.alpha = easeEngrave(piece.on);
-    root.visible = piece.on > 0;
-    if (piece.on > 0) this.showing.add(id);
-    else this.showing.delete(id);
   }
 
   private set(id: number, state: CityState): void {
     this.states[id] = state;
-    const selected = this.selected === id;
-    const key = `${stateKey(state)}|${String(selected)}`;
+    const key = stateKey(state);
     if (this.keys[id] === key) return;
     this.keys[id] = key;
     const node = this.map.nodes[id];
@@ -1133,28 +917,16 @@ export class CityView {
     this.drawBody(id, state);
 
     this.placeBuildings(id, state);
-    this.drawRecruits(id, state, selected);
-  }
-
-  /** Units in the recruit queue the map shows (none without the recruit rules). */
-  private queueOf(state: CityState): number {
-    return state.unitTicks === null ? 0 : Math.max(0, state.queue ?? 0);
-  }
-
-  /** The barracks stands on its foundation: the city recruits, or it is selected and may recruit. */
-  private recruiting(id: number, state: CityState): boolean {
-    return foundationOn(this.queueOf(state), this.selected === id, state.queueMax);
   }
 
   /**
-   * The buildings the snapshot gives a city: built, or being built (nobody's city has any); a city
-   * that recruits shows its barracks (it stands on its foundation) even where the rules draw none.
+   * The buildings the snapshot gives a city: built, or being built (nobody's city has any).
    */
-  private kindsOf(id: number, state: CityState): BuildingKind[] {
+  private kindsOf(state: CityState): BuildingKind[] {
     if (state.owner === null) return [];
     return BUILDING_KINDS.filter((kind) => {
       const b = state.buildings[kind];
-      return b.built || b.build !== null || (kind === 'barracks' && this.recruiting(id, state));
+      return b.built || b.build !== null;
     });
   }
 
@@ -1166,7 +938,7 @@ export class CityView {
   private placeBuildings(id: number, state: CityState): void {
     const slots = this.buildings[id];
     if (slots === undefined) return;
-    const kinds = this.kindsOf(id, state);
+    const kinds = this.kindsOf(state);
     // Without a name one building alone stands in the middle: the seats follow what is there.
     this.sitDown(id, kinds);
     const seats = this.seats[id];
@@ -1434,65 +1206,6 @@ export class CityView {
       slot.ink = null;
       slot.root.alpha = 1;
     }
-  }
-
-  /**
-   * The recruit queue of a city (#1005, D2 "Foundation"): while the city recruits (or, selected,
-   * may recruit) its barracks stands on a foundation of `queue_max` sockets, the unit under way
-   * sweeping its socket in the owner's colour, the units ordered hatched, the rest dark recesses
-   * (dashed free slots when selected); with no room, or a fight in the city, the rim turns amber and
-   * pulses. The CP marks of the queued walks to the rally point stand in a row under it (#930, W4).
-   * All from the snapshot and the rules.
-   */
-  private drawRecruits(id: number, state: CityState, selected: boolean): void {
-    const on = this.recruiting(id, state);
-    const [city, yard] = [this.cities[id], this.yards[id]];
-    const barracks = this.buildings[id]?.barracks;
-    let piece = this.pieces[id] ?? null;
-    if (!on && piece === null) return;
-    if (city === undefined || yard === undefined || barracks === undefined) return;
-    const count = this.queueOf(state);
-    const sockets = socketCount({ count, sockets: state.queueMax });
-    if (piece === null) {
-      const view = new FoundationView(
-        yard,
-        yard.getChildIndex(barracks.root),
-        city,
-        this.screenSprites,
-      );
-      piece = { view, on: 0, target: 0, held: false };
-      this.pieces[id] = piece;
-    }
-    if (on) {
-      piece.view.show(
-        {
-          kinds: socketKinds({
-            count,
-            progress: state.progress,
-            unitTicks: state.unitTicks ?? 0,
-            waiting: state.waiting,
-            sockets,
-            selected,
-          }),
-          share: activeShare({
-            progress: state.progress,
-            unitTicks: state.unitTicks ?? 0,
-            waiting: state.waiting,
-          }),
-          alert: foundationAlert(count, state.waiting, state.paused),
-          color: this.colorOf(state.owner) ?? YOU,
-          walks: state.walks,
-        },
-        !this.warm || reducedMotion(),
-      );
-    }
-    if (foundationAlert(count, state.waiting, state.paused)) this.alerting.add(id);
-    else this.alerting.delete(id);
-    piece.target = on ? 1 : 0;
-    // The first snapshot and "less motion" show it at once.
-    if (!this.warm || reducedMotion()) piece.on = piece.target;
-    this.seatPiece(id, piece);
-    this.stirring.add(id);
   }
 }
 
