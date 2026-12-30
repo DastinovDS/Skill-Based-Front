@@ -8,6 +8,7 @@ import {
   BADGE,
   BADGE_DOWN,
   BADGE_UP,
+  BOUNCE,
   CASING,
   CITY_ENGRAVED,
   CUT,
@@ -15,7 +16,11 @@ import {
   INK,
   DARK_PLATE,
   PROVINCE_ENGRAVED,
+  REWIND,
+  RIBBON_ENGRAVED,
 } from './style.ts';
+import { bounceRadius, bounceShape, type BounceShape } from './bounceLayout.ts';
+import { barbHead, pathLength, pointAlong } from './casedArrow.ts';
 import { hatchAcross } from './hatch.ts';
 import {
   CHIP_HELMET_WIDTH,
@@ -355,6 +360,51 @@ export function fallenSpec(enemy: boolean, color: number): BakeSpec {
       rim.alpha = FALLEN_LOOK.rim.alpha;
       inkFallenRim(rim, kind, (w) => tools.hair(w));
       inkFallen(graphics(into), kind, color, (w) => tools.hair(w));
+    },
+  };
+}
+
+/**
+ * The arrow of a bounce (#1160) in its own frame (`bounceLayout.ts`): the dark casing of the whole of it, the
+ * blow, the head, the line in the colour of its side. `hair`: the thinnest line.
+ */
+export function inkBounce(g: Graphics, shape: BounceShape, color: number, hair: number): void {
+  const line = (points: readonly Point[]): Graphics => {
+    points.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+    return g;
+  };
+  const { blow } = BOUNCE;
+  const { width } = RIBBON_ENGRAVED.attack;
+  const round = { cap: 'round', join: 'round' } as const;
+  line(shape.body).stroke({ width: width + BOUNCE.casing, color: CASING, ...round });
+  for (const tick of shape.blow)
+    line(tick).stroke({ width: blow.casing, color: CASING, alpha: blow.casingAlpha, ...round });
+  for (const tick of shape.blow)
+    line(tick).stroke({ width: Math.max(blow.ink, hair), color: INK, ...round });
+  const { at, dir } = pointAlong(shape.path, pathLength(shape.path));
+  const { ringHead } = REWIND;
+  const head = flat(barbHead(at, dir, ringHead.length, ringHead.width));
+  g.poly(head).stroke({ width: ringHead.casing, color: CASING, join: 'round' });
+  g.poly(head).fill(color);
+  line(shape.body).stroke({ width: Math.max(width, hair), color, ...round });
+}
+
+/**
+ * The finished arrow of a bounce round a helmet `width` wide (a whole number: the view scales the rest away),
+ * faded as one piece. `hair`: the thinnest line, in tenths of its unit, so the keys stay few. It is turned
+ * with its road, so it is baked at twice the density.
+ */
+export function bounceSpec(width: number, color: number, hair: number): BakeSpec {
+  const thin = Math.max(BOUNCE.blow.ink, Math.round(hair * 10) / 10);
+  const r = bounceRadius(width);
+  const reach = r + BOUNCE.blow.gap + BOUNCE.blow.length + 3;
+  return {
+    key: `bounce:${String(width)}:${String(color)}:${String(thin)}`,
+    box: circleBox(Math.ceil(reach)),
+    density: 2,
+    draw(into) {
+      const shape = bounceShape(r);
+      if (shape !== null) inkBounce(graphics(into), shape, color, thin);
     },
   };
 }

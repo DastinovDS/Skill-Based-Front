@@ -136,6 +136,16 @@ export class LineView {
     return this.spots;
   }
 
+  /** Where the helmet `h` of an ending is drawn in this frame, world units; `null`: it is not. */
+  helmSpot(h: Helm): (Point & { readonly width: number; readonly alpha: number }) | null {
+    const crown = this.tokens.get(h);
+    if (crown === undefined) return null;
+    const { view, token } = crown;
+    const z = this.places.zoom;
+    const width = (token.drawnWidth * view.scale.x) / z;
+    return { x: view.x / z, y: view.y / z, width, alpha: view.alpha };
+  }
+
   /** The own units in line-ups, for the pointer. */
   fighters(): readonly Fighter[] {
     return this.picks;

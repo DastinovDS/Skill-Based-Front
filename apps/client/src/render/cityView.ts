@@ -740,6 +740,11 @@ export class CityView {
     };
   }
 
+  /** What stands round the edge of the place `id` and under it but for the name, CSS px from its middle (#1160). */
+  markBoxes(id: number): Box[] {
+    return this.places[id]?.signBoxes().slice(1) ?? [];
+  }
+
   /**
    * What says something of the place `id`, CSS px from its middle: its signs and its name (#1133).
    */

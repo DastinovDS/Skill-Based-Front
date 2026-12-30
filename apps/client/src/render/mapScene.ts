@@ -4,6 +4,7 @@ import type { MapFile, PlayerId } from '../protocol.gen.ts';
 import { throughCities } from '../net/interpolate.ts';
 import { labelResolution, NO_INSETS, type Camera, type Insets } from './camera.ts';
 import { CameraController } from './cameraController.ts';
+import { BounceView } from './bounceView.ts';
 import { CityView } from './cityView.ts';
 import { AlertView } from './alertView.ts';
 import { capitalLandOf, type CapitalLand } from './capitalLand.ts';
@@ -48,7 +49,7 @@ import { SightView } from './sightView.ts';
 import { CoachMarkView } from './coachMarkView.ts';
 import { compassReach, type CoachMarks } from './coachMarks.ts';
 import { ringRadius } from './cityLayout.ts';
-import { laurelAt } from './placeLayout.ts';
+import { edgeRadius, laurelAt } from './placeLayout.ts';
 import {
   DEFAULT_SIGNS,
   SignFade,
@@ -64,7 +65,7 @@ import type { Anchor, CameraState, PlanArrow, ScreenBox, SignHit, Walker } from 
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
 import { JUMP_STEP_S, playerColours, type ColourIds } from './style.ts';
-import { placeSigns, signBlocks, threatBlocks, type PlaceSigns } from './lineBlocks.ts';
+import { placeSigns, signRoom, signBlocks, threatBlocks, type PlaceSigns } from './lineBlocks.ts';
 import { landOf, type LandAt } from './lineLand.ts';
 import { LineStage } from './lineStage.ts';
 import { LineTeller, type Past } from './lineTeller.ts';
@@ -168,6 +169,8 @@ export class MapScene {
   private readonly stage: LineStage;
   private readonly lines: LineView;
   private readonly fallen: FallenView;
+  /** The arrows of those thrown back, on their way home (#1160). */
+  private readonly bounces: BounceView;
   private land: LandAt | null = null;
   /** The recruit stacks over the cities (#1084): what they show, and the drawing. */
   private readonly recruits = new RecruitTeller();
@@ -330,6 +333,34 @@ export class MapScene {
       this.screenSprites,
       this.lines.places,
       me,
+      colours,
+    );
+    const { places } = this.lines;
+    // Under the names and the pieces of the same layer.
+    this.bounces = new BounceView(
+      this.layers.layer.groups,
+      {
+        map,
+        helmSpot: (helm) => this.lines.helmSpot(helm),
+        get far() {
+          return places.far;
+        },
+        onRoad: (id) => this.entities.onRoad(id),
+        placeBoxes: (node) => ({
+          edge: edgeRadius(radiusOf(node), this.layers.world.scale.x),
+          boxes: [...this.cities.markBoxes(node), ...this.stacks.boxesOf(node)],
+        }),
+        placeRoom: (id) => {
+          const zoom = this.layers.world.scale.x;
+          const [node, radius] = [map.nodes[id], radiusOf(id)];
+          const capacity = this.base?.view.nodes[id]?.capacity ?? 0;
+          return {
+            edge: edgeRadius(radius, zoom),
+            boxes: node === undefined ? [] : signRoom(node, radius, capacity, zoom),
+          };
+        },
+      },
+      this.screenSprites,
       colours,
     );
     this.tolls = new TollView(
@@ -570,6 +601,7 @@ export class MapScene {
     this.coach.destroy();
     this.lines.destroy();
     this.fallen.destroy();
+    this.bounces.destroy();
     this.stacks.destroy();
     this.effects.destroy();
     this.intents.destroy();
@@ -746,6 +778,13 @@ export class MapScene {
     this.fog.update(frame.base);
     // Every helmet stands where and as large as this frame draws it: now the numbers in them.
     this.entities.kit.fit();
+    this.bounces.update(
+      this.teller.bounces,
+      now,
+      this.layers.world.scale.x,
+      this.app.renderer.resolution,
+      reduced,
+    );
     this.overlay.setBox(this.box ?? overlay.box ?? null);
     this.overlay.update(overlay, (id) => this.entities.groupPoints().get(id));
     this.groupOrders.update(frame, overlay, this.entities.groupPoints(), tickHz);

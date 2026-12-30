@@ -11,6 +11,7 @@
  *   reconnect nobody can: a fight then is told from its present state, without an opening.
  * - Who comes up a road to a fight that goes on is held back before the lines (`Story.waiting`).
  * - An ending follows what comes next: a new order or a departure cuts it, a new fight takes it over.
+ * - Who was thrown back is followed on its way home (`BounceTurns`, #1160), longer than its story lasts.
  *
  * Pure: no PixiJS, no clock of its own.
  */
@@ -21,6 +22,7 @@ import {
   type RenderGroup,
 } from '../net/interpolate.ts';
 import type { EventMsg, MapFile, PlayerId, SnapshotMsg } from '../protocol.gen.ts';
+import { BounceTurns, type Bounce } from './bounceTurns.ts';
 import { fallenGone } from './fallenLayout.ts';
 import { plateText } from './figureLayout.ts';
 import { Drill, type Slot } from './lineDrill.ts';
@@ -68,9 +70,11 @@ const LEAVING = 200;
 
 /**
  * How far back a jump of a replay goes to tell the fights again, ticks: the ends still played out and
- * the fallen of a fight that is over (8 s), and at most this much for fights one after another.
+ * the fallen of a fight that is over (8 s), and at most this much for fights one after another. `home`: the
+ * end of a fight somebody may still walk home from (the longest road of the pool takes 163), looked for every
+ * `step`.
  */
-const RETELL = { least: 80, most: 1200 } as const;
+const RETELL = { least: 80, most: 1200, home: 240, step: 40 } as const;
 
 /** What a source that knows the whole match shows at an earlier tick (`RenderSource.past`). */
 export type Past = (
@@ -111,11 +115,14 @@ export class LineTeller {
   private shift = 0;
   /** The road each attack came by, by fight: a reconnect finds it again. */
   private readonly cameBy = new Map<string, number>();
+  private readonly turns: BounceTurns;
 
   constructor(
     private readonly map: MapFile,
     private readonly me: PlayerId,
-  ) {}
+  ) {
+    this.turns = new BounceTurns(map);
+  }
 
   /** The stories on the picture, the oldest first. */
   get stories(): readonly Story[] {
@@ -125,6 +132,11 @@ export class LineTeller {
   /** The fights that are over but for their fallen, the oldest first. */
   get lying(): readonly Story[] {
     return this.past;
+  }
+
+  /** Who was thrown back and is on its way home (#1160), the oldest first. */
+  get bounces(): readonly Bounce[] {
+    return this.turns.list();
   }
 
   /** The clock of the frame told last. */
@@ -139,9 +151,14 @@ export class LineTeller {
     const clock = frame.tick + shift;
     const tick = Math.floor(frame.tick + 1e-6);
     const jumped = this.jumps(frame);
+    const ahead = clock >= this.clock;
     this.clock = clock;
     this.shift = shift;
-    if (jumped) this.reset(frame);
+    if (jumped) {
+      if (ahead) this.turns.jumped();
+      else this.turns.clear();
+      this.reset(frame);
+    }
     const ownerOf = (id: string): PlayerId => frame.owners?.get(id) ?? this.me;
     const before = this.facts;
     const fresh = frame.base !== this.base;
@@ -174,6 +191,7 @@ export class LineTeller {
     this.hold(frame);
     this.stepForward();
     this.settleHelms();
+    this.turns.update(frame, clock);
     this.prune();
   }
 
@@ -194,7 +212,8 @@ export class LineTeller {
   private retell(frame: RenderFrame, past: Past): void {
     const to = Math.floor(frame.tick + 1e-6);
     const least = Math.max(0, to - RETELL.most);
-    let from = Math.max(least, Math.min(to - RETELL.least, earliest(frame) - 1));
+    const first = Math.min(earliest(frame), this.thrownBack(frame, past, to));
+    let from = Math.max(least, Math.min(to - RETELL.least, first - 1));
     // The fights of that moment may have begun earlier still.
     for (;;) {
       const there = past(from);
@@ -204,10 +223,36 @@ export class LineTeller {
     }
     this.base = null;
     this.clock = -Infinity;
+    this.turns.clear();
     for (let tick = from; tick < to; tick++) {
       const there = past(tick);
       if (there !== null) this.update(there.frame, there.events);
     }
+  }
+
+  /**
+   * The first of the fights that somebody on a road of `frame` may be going home from: a long way home
+   * lasts longer than anything else a fight leaves behind.
+   */
+  private thrownBack(frame: RenderFrame, past: Past, to: number): number {
+    const roads = new Set([
+      ...frame.enemies.map((e) => e.edge),
+      ...frame.groups.flatMap((g) => (g.location.kind === 'edge' ? [g.location.edge] : [])),
+    ]);
+    const near = (e: EventMsg): boolean => {
+      const { node, edge } = e.data;
+      return [...roads].some((road) => {
+        const ends = this.map.edges[road];
+        return road === edge || (node != null && (ends?.a === node || ends?.b === node));
+      });
+    };
+    let first = to;
+    if (roads.size === 0) return first;
+    // A source hands out only the latest events of a tick, so it is asked in steps.
+    for (let tick = to; tick >= Math.max(0, to - RETELL.home); tick -= RETELL.step)
+      for (const e of past(tick)?.events ?? [])
+        if (e.kind === 'fight_ended' && e.tick < first && near(e)) first = e.tick;
+    return first;
   }
 
   /** Forgets everything; the fights of the snapshot are told as under way. */
@@ -917,9 +962,21 @@ export class LineTeller {
     const say = (fx: Fx): void => {
       story.fx.push(fx);
     };
+    // Only the event tells a side that was thrown back from one that could not pay or was called back.
+    const thrown = (side: PlayerId): void => {
+      if (event === null || side === winner) return;
+      this.turns.add(
+        story.key,
+        story.helms.filter((h) => h.side === side && h.t0 === done),
+        ready,
+      );
+    };
 
     if (node === null || (attacker === null && !captured)) {
-      for (const side of PLAYERS) home(side, ready, BEAT.walk);
+      for (const side of PLAYERS) {
+        home(side, ready, BEAT.walk);
+        thrown(side);
+      }
       say({ kind: 'verdict', t0: done, result: ending });
       story.calm = ready;
       return;
@@ -956,6 +1013,7 @@ export class LineTeller {
       h.gone = story.calm = inside;
     }
     home(foeOf(defender), ready, BEAT.walk + 1);
+    thrown(foeOf(defender));
     say({ kind: 'verdict', t0: done, result: ending });
   }
 

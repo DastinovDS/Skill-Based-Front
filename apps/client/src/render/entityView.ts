@@ -244,6 +244,16 @@ export class EntityView implements EnemyAnchors {
       }));
   }
 
+  /** Where the group or the figure `id` is drawn on a road now, world units, and how much of it; `null`: not drawn. */
+  onRoad(id: string): (Point & { readonly width: number; readonly alpha: number }) | null {
+    const own = this.edgeSpots.get(id);
+    if (own !== undefined) return { x: own.x, y: own.y, width: own.width * own.scale, alpha: 1 };
+    const foe = this.figures.spots().find((spot) => spot.id === id);
+    if (foe?.view.visible !== true) return null;
+    const { at, token, view } = foe;
+    return { ...at, width: token.drawnWidth * view.scale.x, alpha: view.alpha };
+  }
+
   /** The first enemy figure drawn on one of `edges`, or null (#1054: a coach mark follows it). */
   enemyFigureOn(edges: readonly number[]): Point | null {
     for (const spot of this.figures.spots()) {

@@ -3847,7 +3847,7 @@ No DEC, protocol, server or simulation change.
 - **On a road** the plate of an enemy figure keeps 13 px. By the signs of a place what it says moves into the helmet, a number and a range; the range is gone from the plate at 0.7 of its room.
 - **Cost.** One texture per number, ink and baked size in the screen cache; seven baked sizes (10.5 to 40 px), scaled between them, so a zoom makes no texture at its every step. No filter, nothing is made per frame.
 
-## 98. A sign of a bounce, and calmer own roads (#1160) **[accepted, the owner, 2026-12-30: roads B Inlay, implemented; bounce 2 Line of 98.3, fading gradually]**
+## 98. A sign of a bounce, and calmer own roads (#1160) **[accepted, the owner, 2026-12-30: roads B Inlay and bounce 2 Line of 98.3, fading gradually, both implemented]**
 
 Page: [`mockups/bounce-and-roads.html`](mockups/bounce-and-roads.html) (frames: [`mockups/img/bounce-and-roads/`](mockups/img/bounce-and-roads/), sources: [`mockups/src/bounce-and-roads/`](mockups/src/bounce-and-roads/)). The client's renderer on recorded `mvp-7` games of two bots, as either player sees them (the four bounces at once: attacks ordered by hand). Two choices that do not depend on each other. Numbers, readings and movements: #1160.
 
@@ -3928,7 +3928,7 @@ No DEC, protocol, server or simulation change in any variant.
 
 **Owner, 2026-12-30: 4 Sweep is the closest, but too large and not quite in the one style of the game.** The form is chosen; its size, weight and finish are the next step.
 
-**Sweep, smaller and in the hand of the map** **[accepted: 2 Line, fading gradually, the owner, 2026-12-30]**. Page: [`mockups/bounce-sweep.html`](mockups/bounce-sweep.html) (frames: [`mockups/img/bounce-sweep/`](mockups/img/bounce-sweep/), sources: [`mockups/src/bounce-sweep/`](mockups/src/bounce-sweep/)).
+**Sweep, smaller and in the hand of the map** **[accepted: 2 Line, fading gradually, the owner, 2026-12-30; implemented]**. Page: [`mockups/bounce-sweep.html`](mockups/bounce-sweep.html) (frames: [`mockups/img/bounce-sweep/`](mockups/img/bounce-sweep/), sources: [`mockups/src/bounce-sweep/`](mockups/src/bounce-sweep/)).
 
 ![Sweep beside the marks of the map, close and with the whole map in view](mockups/img/bounce-sweep/beside-the-marks.jpg)
 
@@ -3956,3 +3956,14 @@ A group of 2, normal zoom, density 1, with the helmet's own ink left out (`measu
 **Recommendation: 2 Line, until home.** It is the only one that was quieter than an own order and not read as a timer. Until home: over the pool maps 47 % of the roads take longer than 6 s, so after 5 s the sign would leave a group that is still walking back, and a group on its way home takes no order that the sign could contradict. Weak point: "ordered to turn" stays the nearest mistake.
 
 No DEC, protocol, server or simulation change.
+
+**Owner's decision (2026-12-30): 2 Line**, with one change: the arrow does not hold its colour and then vanish, it gets weaker little by little from the bounce on. In the client (`BOUNCE` in `render/style.ts`; who: `bounceTurns.ts`, where and how strong: `bounceLayout.ts`, drawn by `bounceView.ts`):
+
+- **Strength** = 1 - d^1.5; d is the share of the way done between the first and the last place on the road where the sign stands clear of both cities and of the signs round them. It follows from the place of the group alone, so a pause, a seek and any speed of a replay show the same. A straight line and the square were tried too, on a short, a usual and the longest road: the straight line has 0.67 left a third of the way home, where this one has 0.81, and with the whole map in view it was faint before it was read; the square kept its strength for so long that the end looked quick. Line, casing and blow fade as one picture, so no colour turns into another.
+- **Length:** the whole way home, gone where it would touch the city (30 to 45 px before its middle). Worked out for the 604 ways home of the pool maps: at zoom 1 it is seen for 3.4 s or more on half of them, 2 s on short ones (40), 13 s on the longest (163); with the whole map in view 2.2 s or more on half of them. The long ones do not end earlier: the part under 0.2 is the last seventh of the way on every road.
+- **Side:** over the higher side of the road; over the lower one when the signs of the cities leave it clear for a tenth more of the way. A store, a figure, a charge or a laurel that it would touch puts it out. The blow may lie on the edge of the city it was thrown off, never on a sign of it: with the whole map in view, where the helmet waits right at the city, the arrow comes once the helmet has cleared the laurel and the shield (up to 2.5 s after it has turned), at its full strength.
+- **Who:** the attackers of either side after `fight_ended`, when the city stayed with its defender, as long as the group or the figure walks back on the road it came by; the same for the side that lost on a road or at a province. Nobody when the city was taken, the capture was not paid or the attack died.
+- **What the client does not know, so it shows nothing:** the view has neither a mark nor a tick of a bounce, only the event tells of it. Who reloads the page during the way home sees no sign for that group, and an enemy that went out of sight comes back without one (its figure has a new id). A replay finds the end of the fight again (it looks back 24 s, the longest road takes 16.3).
+- **No room:** where two places lie less than about 150 apart (13 of the 604 at zoom 1, 20 with the whole map in view) the helmet stands at one of the two all the way, so the sign shows for a blink or not at all.
+
+Motion: thrown back; the helmet of the attackers steps clear of the city; the arrow grows round it from below over the side of the city to home; 600 ms `travel`; the three ticks of the blow, 300 ms later, 150 ms `settle`; no hold, fades until home; once a bounce, one a group; a new fight, out of sight, a sign of a city in its way (300 ms at most); less motion: it stands at once and fades the same; one small `Graphics` while it grows, then one baked sprite.

@@ -1,7 +1,7 @@
 /**
  * "Less motion" for the map effects (docs/design/ui-style.md, 14.2): the OS setting
  * `prefers-reduced-motion`, or an explicit choice of the player (package F: `setReducedMotion`).
- * Without motion the map shows no flash, wave or bounce arrow, only the numbers.
+ * Without motion the map shows no flash and no wave, only the numbers; what grows stands at once.
  */
 
 let override: boolean | null = null;

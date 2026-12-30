@@ -1772,6 +1772,34 @@ const STRIPS: readonly Strip[] = [
   },
   { name: 'relief-road', scene: 'relief_road', from: 2424, ticks: [0, 6, 12, 16, 19, 24, 27, 32] },
   { name: 'relief-still', scene: 'relief_city', from: 2438, ticks: [0, 20, 32, 42], still: true },
+  // A bounce (#1160): the arrow grows and fades until home, on a short road (40 ticks; own), a usual one (59;
+  // the enemy's) and the longest of the pool maps (163; both sides).
+  {
+    name: 'bounce-short',
+    scene: 'bounce_short',
+    from: 2424,
+    ticks: [0, 4, 6, 8, 10, 12, 16, 20, 24, 28],
+    clip: { x: 500, y: 300, width: 280, height: 200 },
+  },
+  {
+    name: 'bounce-usual',
+    scene: 'bounce_near',
+    from: 2424,
+    ticks: [0, 4, 6, 8, 10, 16, 24, 32, 40, 48],
+  },
+  {
+    name: 'bounce-long',
+    scene: 'bounce_longest',
+    from: 2424,
+    ticks: [0, 4, 6, 8, 10, 40, 75, 110, 145, 156],
+  },
+  {
+    name: 'bounce-still',
+    scene: 'bounce_near',
+    from: 2424,
+    ticks: [0, 4, 6, 24, 40, 48],
+    still: true,
+  },
   // Recruiting (#1084): a unit part by part and into the city, the next one comes forward; one taken off; a
   // fight comes and goes; the city is lost; the walk to the rally point; with less motion.
   {
@@ -1840,6 +1868,7 @@ const STRIPS: readonly Strip[] = [
 ];
 for (const strip of STRIPS) {
   test(`strip of a film: ${strip.name}`, async ({ page }) => {
+    test.setTimeout(180_000);
     if (strip.still === true) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install();
     await page.goto(`/?scene=${strip.scene}&at=${String(strip.from)}`);

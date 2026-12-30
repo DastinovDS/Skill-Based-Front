@@ -37,7 +37,7 @@ async function shoot(name, density, query, act) {
   shots.set(name, { density, src: (await page.screenshot()).toString('base64') });
   await page.close();
 }
-const near = ['fight_front', 'signs', 'forts', 'orders', 'group_select', 'economy', 'figures'];
+const near = ['fight_front', 'signs', 'forts', 'orders', 'group_select', 'economy', 'figures', 'bounce_near'];
 for (const id of near) await shoot(id, 2, `scene=${id}`);
 for (const id of ['fight_far', 'capital_coming', 'economy']) await shoot(`${id}@1`, 1, `scene=${id}`);
 for (const id of ['menu-account', 'exit-dialog', 'settings']) await shoot(id, 1, `menu=${id}`);
@@ -74,7 +74,8 @@ ${close('signs', 175, 570, 'a place: edge, figure, store, shield, star; amber = 
 ${close('forts', 640, 520, 'borders: own level rules, enemy leaning rules and beads; forts')}
 ${close('orders', 880, 520, 'fog: grey ground under rules, dotted road, a memory in beads')}
 ${close('group_select', 440, 515, 'selection: corner ticks, box, the hollow path of an order')}
-${close('economy', 540, 540, 'own road (Inlay), charges on the way, a building by the name')}</div>
+${close('economy', 540, 540, 'own road (Inlay), charges on the way, a building by the name')}
+${close('bounce_near', 480, 425, 'a bounce: the arrow round who was thrown back, fading until home')}</div>
 <h2>THE MAP, density 1</h2><div class="r">
 ${crop('fight_far@1', 90, 84, 740, 440, 'all of the map in view (zoom 0.55): a fight and the orders lead, land stays behind')}
 ${crop('capital_coming@1', 260, 210, 808, 440, 'zoom 1: the alarm of the own capital, thin amber rays, is the loudest sign')}</div>
