@@ -2,7 +2,7 @@
  * The text of a tutorial card (`docs/design/tutorial.md`, section 4.0): a dictionary string with a
  * little markup, cut into segments the card draws, so no markup string reaches the page
  * (`AGENTS.md` 7.4: no `{@html}`). `**word**` is bold; `{click}` the mouse glyph; `{warn_sign}` the
- * amber "waiting for charges" sign of the map; `{shift}`, `{esc}` and `{<action>_key}` a key cap
+ * amber "waiting for charges" sign of the map (`!` in an empty charge); `{shift}`, `{esc}` and `{<action>_key}` a key cap
  * with the player's own binding (Shift and Esc are fixed keys).
  */
 import type { KeyAction } from '../app/keyBindings.ts';

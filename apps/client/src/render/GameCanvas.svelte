@@ -82,6 +82,10 @@
   }
 
   /** The line-ups of the fights on screen (client px): a hint card keeps clear of them. */
+  export function signBoxes(): ScreenBox[] {
+    return scene?.signBoxes() ?? [];
+  }
+
   export function fightBoxes(): ScreenBox[] {
     return scene?.fightBoxes() ?? [];
   }

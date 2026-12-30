@@ -151,6 +151,7 @@
         nodeAnchor: (node: number) => Anchor | null;
         groupAnchor: (group: string) => Anchor | null;
         fightBoxes: () => ScreenBox[];
+        signBoxes: () => ScreenBox[];
       }
     | undefined = $state.raw();
 
@@ -516,6 +517,7 @@
         node: (id: number) => canvas?.nodeAnchor(id) ?? null,
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
         fights: () => canvas?.fightBoxes() ?? [],
+        signs: () => canvas?.signBoxes() ?? [],
       }}
     />
   {/if}

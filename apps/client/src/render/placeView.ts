@@ -2,6 +2,7 @@ import { Container, Graphics, type RenderLayer } from 'pixi.js';
 import type { BakedSprite, SpriteCache } from './bake.ts';
 import type { Point } from './camera.ts';
 import {
+  edgeRadius,
   figureText,
   plateWidth,
   footOf,
@@ -143,6 +144,39 @@ export class PlaceView {
     if (text === null) return null;
     const w = plateWidth(text);
     return { x: -w / 2, y: this.foot.figure - FIGURE.size / 2, w, h: FIGURE.size };
+  }
+
+  /**
+   * The boxes of the place and its signs, CSS px from its middle: the edge, the column under it
+   * (figure and store, down to where the name begins) and the signs on the edge.
+   */
+  signBoxes(): { x0: number; y0: number; x1: number; y1: number }[] {
+    const { look, zoom } = this;
+    if (look === null || zoom <= 0) return [];
+    const r = edgeRadius(look.radius, zoom);
+    const square = (x: number, y: number, h: number) => ({
+      x0: x - h,
+      y0: y - h,
+      x1: x + h,
+      y1: y + h,
+    });
+    const out = [square(0, 0, r)];
+    const charge = this.charge(0);
+    const half = Math.max(
+      (this.figureBox()?.w ?? 0) / 2,
+      charge !== null && this.store.visible ? -charge.x + storeSize(zoom) : 0,
+    );
+    if (half > 0) out.push({ x0: -half, y0: r, x1: half, y1: this.foot.bottom });
+    for (const [sprite, at] of [
+      [this.star, starAt],
+      [this.points, laurelAt],
+      [this.shield, shieldAt],
+    ] as const) {
+      if (!sprite.visible) continue;
+      const { x, y, size } = at(look.radius, zoom);
+      out.push(square(x, y, size));
+    }
+    return out;
   }
 
   /** The middle of the charge `index` of the store, CSS px from the middle of the place; `null`: no store. */

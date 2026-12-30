@@ -1343,7 +1343,9 @@ What the client PR built, and where it differs from 7.7 or from the walkthrough 
 - **Card placement** (`tutorial/leader.ts`) is the walkthrough's: a 10 px grid scored by overlap with every place and
   its name, the marks, the top bar and the open menus (and, since review 5, the arenas of fights at any cost), then by
   the distance to the target; it is done
-  again when the card, its slide or its size changes, or its target moves (the camera).
+  again when the card, its slide or its size changes, or its target moves (the camera). The leader keeps off the signs
+  and names of all places, the marked one included (`MapAnchors.signs`): a spot whose leader would run through one
+  costs more than covering a name, and a standing card whose leader comes to cross one is placed again.
 - **Locks.** `OrderController` takes `locks` (the coach): a command the beat does not allow is not sent, a click on a
   target it does not allow keeps the selection and pulses the card's action line, the keys of hidden pieces do nothing,
   split, merge and release are never in a chapter. A locked menu item has the radial's disabled look, its icon only

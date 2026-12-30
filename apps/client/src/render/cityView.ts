@@ -807,6 +807,21 @@ export class CityView {
   }
 
   /**
+   * What says something of the place `id`, CSS px from its middle: its signs and its name (#1133).
+   */
+  signBoxes(id: number): Box[] {
+    const node = this.map.nodes[id];
+    if (node === undefined) return [];
+    const out = this.places[id]?.signBoxes() ?? [];
+    const name = this.nameBox(id);
+    if (name !== null) {
+      const [x, y] = [node.x * this.cameraScale, node.y * this.cameraScale];
+      out.push({ x0: name.x0 - x, y0: name.y0 - y, x1: name.x1 - x, y1: name.y1 - y });
+    }
+    return out;
+  }
+
+  /**
    * The boxes the barracks on its foundation covers now, in world units: the line-ups of fights keep
    * clear of them (#1005, #1077).
    */

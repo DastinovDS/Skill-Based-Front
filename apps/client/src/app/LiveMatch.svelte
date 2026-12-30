@@ -123,6 +123,7 @@
         nodeAnchor: (node: number) => Anchor | null;
         groupAnchor: (group: string) => Anchor | null;
         fightBoxes: () => ScreenBox[];
+        signBoxes: () => ScreenBox[];
       }
     | undefined = $state.raw();
   let insets: Insets = $state.raw(NO_INSETS);
@@ -497,6 +498,7 @@
           node: (id: number) => canvas?.nodeAnchor(id) ?? null,
           group: (id: string) => canvas?.groupAnchor(id) ?? null,
           fights: () => canvas?.fightBoxes() ?? [],
+          signs: () => canvas?.signBoxes() ?? [],
         }}
       />
     {:else if coach.sealed}
@@ -512,6 +514,7 @@
         node: (id: number) => canvas?.nodeAnchor(id) ?? null,
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
         fights: () => canvas?.fightBoxes() ?? [],
+        signs: () => canvas?.signBoxes() ?? [],
       }}
     />
   {/if}
