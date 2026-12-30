@@ -30,9 +30,12 @@ export const FIGURE = {
   entry: { from: 6, to: 28, ringSeconds: 0.8, tickSeconds: 2, tickHalf: 12 },
 } as const;
 
-/** Opacity of a figure `distance` world units from the border point inside its visible half. */
-export function dissolveAlpha(distance: number): number {
-  return Math.min(1, Math.max(0, distance / FIGURE.dissolve));
+/**
+ * Opacity of a figure `distance` world units from the border point inside its visible half; it is
+ * opaque `reach` units from there.
+ */
+export function dissolveAlpha(distance: number, reach: number = FIGURE.dissolve): number {
+  return Math.min(1, Math.max(0, distance / reach));
 }
 
 /**

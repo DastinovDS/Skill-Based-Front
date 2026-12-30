@@ -1787,6 +1787,14 @@ const STRIPS: readonly Strip[] = [
     from: 2424,
     ticks: [0, 4, 6, 8, 10, 16, 24, 32, 40, 48],
   },
+  // The thrown back enemy goes over from its helmet to its figure near the border point, 3.9 to 5.5 s after
+  // the fight: it goes on as it was, without the sign of one that came out of the fog.
+  {
+    name: 'bounce-handover',
+    scene: 'bounce_near',
+    from: 2424,
+    ticks: [31, 34, 37, 39, 41, 43, 45, 47],
+  },
   {
     name: 'bounce-long',
     scene: 'bounce_longest',

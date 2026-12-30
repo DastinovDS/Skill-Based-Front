@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import type { RenderEnemy } from '../net/interpolate.ts';
-import type { MapFile, PlayerId } from '../protocol.gen.ts';
+import type { EdgeView, MapFile, PlayerId } from '../protocol.gen.ts';
 import { symbolScale, type Point } from './camera.ts';
 import {
   aim,
@@ -19,6 +19,7 @@ import {
 import { borderPermille, borderPoint } from './fogLayout.ts';
 import { edgeEnds, edgePoint, LANE_OFFSET, sideways } from './layout.ts';
 import { reducedMotion } from './motion.ts';
+import { BG, JUMP_STEP_S, NODE_RADIUS, PAPER, PLATE_FILL } from './style.ts';
 import type { Held } from './linePlace.ts';
 import { plateShare, type Box } from './lineWait.ts';
 import { edgeReach } from './placeLayout.ts';
@@ -26,7 +27,6 @@ import { LaneTurns } from './laneTurn.ts';
 import { knownOfFigure } from './rangeLabel.ts';
 import { spreadApart, type SpreadItem } from './spread.ts';
 import { Token, type EntityKit } from './shapes.ts';
-import { BG, NODE_RADIUS, PAPER, PLATE_FILL } from './style.ts';
 
 /** How far out the pointer head stands, clear of the brim of the helmet (world units, #775). */
 const HELMET_HEAD_PUSH = 9;
@@ -36,6 +36,13 @@ const PLATE_REACH = 220;
 
 const ORIGIN: Point = { x: 0, y: 0 };
 const NOWHERE: ReadonlyMap<string, Held> = new Map();
+const NOTHING: ReadonlySet<string> = new Set();
+const UNTOLD: readonly EdgeView[] = [];
+
+/** Whether the half `half` of a road is in fog; a road the view says nothing of counts as fogged. */
+function fogged(road: EdgeView | undefined, half: 0 | 1): boolean {
+  return road === undefined || road.halves[half].detail === 'fog';
+}
 
 /** One enemy figure on a half of a road: its container sits on its lane of the road. */
 interface Figure {
@@ -49,6 +56,8 @@ interface Figure {
   readonly plateText: Text;
   /** The width of the plate now, units of the token. */
   plateWidth: number;
+  /** It is opaque this far from a border point with fog behind it, world units. */
+  readonly reach: number;
   stamp: number;
 }
 
@@ -64,9 +73,11 @@ interface Entry {
  * The enemy figures of the roads in sight (DEC-33), EF2 "Pointer" with "Dissolve and marks" (#354,
  * ui-style 27): every figure of the frame is a ▽ token (the level by its outline and its «?»), a solid
  * pointer head in front of it, aimed from the figure at the node it goes to (`toward_b`, #1158), and a plate with the level
- * under it («4 · 3●» exact, «3-5» range, none at presence). The figure fades in over `FIGURE.dissolve`
- * units from the border point, so it never pops out of the haze. A figure first seen near the border
- * point came out of the fog there: one ring spreads from the point and a tick stays on it for 2 s.
+ * under it («4 · 3●» exact, «3-5» range, none at presence). Where the other half of its road is in fog,
+ * the figure fades in over `FIGURE.dissolve` units from the border point, so it never pops out of the
+ * haze. A figure first seen near such a point came out of the fog there: one ring spreads from the point
+ * and a tick stays on it for 2 s. A figure the client drew until now in another way (a line-up of a
+ * fight gives it back) goes on as it was, and after a jump of the picture nobody is seen to arrive.
  * Leaving into the fog is the memory ghost of the half (`FogView`), which carries a dashed tick on the
  * same point.
  *
@@ -85,7 +96,11 @@ export class FigureView {
   private readonly marks = new Graphics({ label: 'figure-marks' });
   private readonly style: TextStyle;
   private stamp = 0;
-  private started = false;
+  /** The render tick of the last update; `null`: none yet. */
+  private lastTick: number | null = null;
+  /** The roads of the view now and of the one before. */
+  private roads = UNTOLD;
+  private roadsBefore = UNTOLD;
   /** The marks Graphics holds something now. */
   private marked = false;
   private signsOf: (node: number) => readonly Box[] = () => [];
@@ -142,7 +157,8 @@ export class FigureView {
 
   /**
    * The figures of this frame. `tick` is the render tick, `tickHz` its rate, `cameraScale` the zoom;
-   * `held`: where those stand that a fight holds back, world units by id (`LinePlaces.held`).
+   * `held`: where those stand that a fight holds back, world units by id (`LinePlaces.held`);
+   * `drawn`: those the line-ups drew in the frame before; `roads`: the roads of the view, for their fog.
    */
   update(
     enemies: readonly RenderEnemy[],
@@ -151,10 +167,19 @@ export class FigureView {
     cameraScale: number,
     stamp: number,
     held: ReadonlyMap<string, Held> = NOWHERE,
+    drawn: ReadonlySet<string> = NOTHING,
+    roads: readonly EdgeView[] = UNTOLD,
   ): void {
     this.stamp = stamp;
-    const first = !this.started;
-    this.started = true;
+    // The first frame, a replay sought or a reconnect: who stands there was not seen to arrive.
+    const last = this.lastTick;
+    const jumped = last === null || tick < last - 1e-6 || tick - last > tickHz * JUMP_STEP_S;
+    this.lastTick = tick;
+    if (jumped) this.entries.length = 0;
+    if (roads !== this.roads) {
+      this.roadsBefore = this.roads === UNTOLD ? roads : this.roads;
+      this.roads = roads;
+    }
     const placed: {
       figure: Figure;
       counted: boolean;
@@ -170,13 +195,20 @@ export class FigureView {
       const border = borderPermille(this.map, edge);
       const length = Math.hypot(ends.b.x - ends.a.x, ends.b.y - ends.a.y);
       const distance = (Math.abs(pos - border) / 1000) * length;
+      const half = pos < border ? 0 : 1;
+      // Behind the border point is fog: only then there is haze to come out of or to go into.
+      const hazy = fogged(this.roads[edge], half === 0 ? 1 : 0);
       let entry = this.figures.get(figure.id);
       if (entry === undefined) {
-        entry = this.create(edge);
+        const known = drawn.has(figure.id);
+        // One drawn until now is opaque here, wherever that is, and only fades further into the fog.
+        const reach = known ? Math.min(FIGURE.dissolve, Math.max(1, distance)) : FIGURE.dissolve;
+        entry = this.create(edge, reach);
         this.figures.set(figure.id, entry);
-        // Not on the first frame (a figure already there when the view started did not just arrive).
-        if (!first && cameOutOfFog(distance)) {
-          this.entries.push({ edge, half: pos < border ? 0 : 1, tick });
+        const before = this.roadsBefore[edge];
+        const out = hazy || fogged(before, 0) || fogged(before, 1);
+        if (!jumped && !known && out && cameOutOfFog(distance)) {
+          this.entries.push({ edge, half, tick });
         }
       }
       entry.stamp = stamp;
@@ -189,7 +221,7 @@ export class FigureView {
       entry.view.scale.set(scale);
       this.setPlate(entry, plateText(figure));
       // Held back it does not fade as the match takes it over the border point.
-      const shown = dissolveAlpha(distance);
+      const shown = hazy ? dissolveAlpha(distance, entry.reach) : 1;
       const back = held.get(figure.id);
       entry.view.alpha = back === undefined ? shown : Math.max(shown, entry.view.alpha);
       const at = edgePoint(ends.a, ends.b, true, pos);
@@ -316,7 +348,7 @@ export class FigureView {
     );
   }
 
-  private create(edge: number): Figure {
+  private create(edge: number, reach: number): Figure {
     const view = new Container({ label: 'enemy-figure', alpha: 0 });
     const token = new Token(this.kit, this.labelResolution);
     const head = new Graphics();
@@ -343,6 +375,7 @@ export class FigureView {
       plateBack,
       plateText: text,
       plateWidth: 0,
+      reach,
       stamp: this.stamp,
     };
   }
