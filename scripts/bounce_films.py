@@ -41,7 +41,7 @@ def cases(rec: Any) -> list[Any]:
             ticks=150,
             start=150,
         ),
-        # From Birch Copse home to Rise; the enemy from Little Grove to Knoll; from Market to Bridge.
+        # Home from Birch Copse to Rise, from Market to Bridge; the enemy: Little Grove to Knoll.
         rec.Case(
             name="longest",
             map="highway",
