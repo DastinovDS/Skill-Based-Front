@@ -165,8 +165,7 @@ test('chapter III.1: a click exactly on the helmet opens the city menu (#1145)',
   await page.reload();
   await page.getByRole('button', { name: 'How to play' }).click();
   await page.getByRole('radio', { name: /Chapter III/ }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Building' }).click();
   await card(page, 'choose Barracks');
   const map = (await (await page.request.get('/api/maps/tut-build')).json()) as MapFile;
   const fernhill = map.nodes.find((n) => n.name === 'Fernhill');
