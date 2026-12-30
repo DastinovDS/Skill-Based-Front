@@ -3862,19 +3862,6 @@ No sign when the city was taken, when the attackers all died (section 91) and wh
 
 ### 98.2. Own roads
 
-**Owner's decision (2026-12-30): B Inlay** (#1174). An own road of either player is a dark bed 6.4 wide (`#0d1117` at 0.75) with one tone of the owner's colour 3.4 wide over it (`ROAD_OWN`, `roadTone` in `render/style.ts`); the menu picture draws the same. Buffer and fog roads are unchanged. The weak point below is closed by the opacity of the tone, per colour, so that every tone has at least 2:1 against plains and mountains: Lapis, Glacier and Shell 0.62 (the page), Minium 0.70, Violet 0.83, Madder 0.88. Measured on the ground beside every road of the pool maps (with the darkening of the backdrop), the tone against the ground:
-
-| Colour | Plains, mountains: page B, now | Forest, water: page B, now |
-|---|---|---|
-| Lapis | 2.0, 2.0 | 2.7, 2.7 |
-| Minium | 1.7, 2.0 | 2.3, 2.7 |
-| Glacier | 3.0, 3.0 | 4.1, 4.1 |
-| Shell | 2.6, 2.6 | 3.4, 3.4 |
-| Violet | 1.4, 2.0 | 1.9, 2.7 |
-| Madder | 1.4, 2.0 | 1.8, 2.7 |
-
-A charge on the way keeps its own dark casing (9.2 wide, over the whole bed), so its fill never touches the tone.
-
 A nearly white line in a bright band of the player's colour reads as light, though nothing is blurred. Buffer (dashed) and fog (dotted) roads stay as they are.
 
 ![Today and the three looks, the whole map in view](mockups/img/bounce-and-roads/roads-map.jpg)
@@ -3891,7 +3878,18 @@ Light: L* above the ground, summed over the width of the road; over six colours 
 
 No DEC, protocol, server or simulation change in any variant.
 
-**Owner's decision: B Inlay.**
+**Owner's decision (2026-12-30): B Inlay** (#1174). An own road of either player is a dark bed 6.4 wide (`#0d1117` at 0.75) with one tone of the owner's colour 3.4 wide over it (`ROAD_OWN`, `roadTone` in `render/style.ts`); the menu picture draws the same. Buffer and fog roads are unchanged. The weak point below is closed by the opacity of the tone, per colour, so that every tone has at least 2:1 against plains and mountains: Lapis, Glacier and Shell 0.62 (the page), Minium 0.70, Violet 0.83, Madder 0.88. Measured on the ground beside every road of the pool maps (with the darkening of the backdrop), the tone against the ground:
+
+| Colour | Plains, mountains: page B, now | Forest, water: page B, now |
+|---|---|---|
+| Lapis | 2.0, 2.0 | 2.7, 2.7 |
+| Minium | 1.7, 2.0 | 2.3, 2.7 |
+| Glacier | 3.0, 3.0 | 4.1, 4.1 |
+| Shell | 2.6, 2.6 | 3.4, 3.4 |
+| Violet | 1.4, 2.0 | 1.9, 2.7 |
+| Madder | 1.4, 2.0 | 1.8, 2.7 |
+
+A charge on the way keeps its own dark casing (9.2 wide, over the whole bed), so its fill never touches the tone.
 
 ### 98.3. A bounce, second round: an arrow round the helmet
 
