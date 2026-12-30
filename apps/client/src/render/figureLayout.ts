@@ -53,6 +53,16 @@ export function heading(a: Point, b: Point, towardB: boolean): Point {
     : { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
 }
 
+/**
+ * The unit vector from where a figure is drawn to the middle of the city it goes to (#1158): the
+ * pointer aims from the figure, which stands beside the road, not along it. `along` when the figure
+ * stands on that middle.
+ */
+export function aim(from: Point, city: Point, along: Point): Point {
+  const length = Math.hypot(city.x - from.x, city.y - from.y);
+  return length < 1 ? along : { x: (city.x - from.x) / length, y: (city.y - from.y) / length };
+}
+
 /** The three corners of the pointer head round the token centre: the tip in front, the base behind it. */
 export function headCorners(dir: Point): [Point, Point, Point] {
   const { tip, length, width } = FIGURE.head;

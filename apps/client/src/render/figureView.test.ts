@@ -127,16 +127,69 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
     t.destroy();
   });
 
-  it('draws the head again only when the direction changes', () => {
+  it('draws the head once: a turn only rotates it', () => {
     const t = setup();
     t.update([enemy(figure())]);
     const head = (t.layer.children[0] as Container).children[0] as Graphics;
     const drawn = head.context.instructions.length;
-    t.update([enemy(figure({ pos: beyond(150) }))]);
-    expect(head.context.instructions).toHaveLength(drawn);
+    expect(drawn).toBeGreaterThan(0);
     t.update([enemy(figure({ pos: beyond(150), toward_b: false }))]);
-    expect(head.context.instructions.length).toBeGreaterThan(0);
+    expect(head.context.instructions).toHaveLength(drawn);
     t.destroy();
+  });
+
+  // #1158, ui-style 27: the head points at the middle of the city the figure goes to, from where the
+  // figure is drawn (beside the road), for every direction a road of the map has.
+  describe('the pointer aims at the city', () => {
+    /** Degrees between where the head stands (from the token) and the middle of node `id`. */
+    const miss = (container: Container, id: number): number => {
+      const head = container.children[0] as Graphics;
+      const node = map.nodes[id];
+      if (node === undefined) throw new Error('no node');
+      const bounds = head.getBounds();
+      const [hx, hy] = [(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2];
+      const head_ = Math.atan2(hy - container.y, hx - container.x);
+      const city = Math.atan2(node.y - container.y, node.x - container.x);
+      return Math.abs(Math.atan2(Math.sin(head_ - city), Math.cos(head_ - city))) * (180 / Math.PI);
+    };
+
+    it.each(map.edges.flatMap((road) => [[road.id, true] as const, [road.id, false] as const]))(
+      'road %i, toward b: %s',
+      (id, towardB) => {
+        const road = map.edges[id];
+        if (road === undefined) throw new Error('no road');
+        const t = setup();
+        // All the way, up to close by the city.
+        for (const share of [500, 800, 950]) {
+          const pos = towardB ? share : 1000 - share;
+          const f = figure({ pos, toward_b: towardB });
+          t.update([{ edge: id, figure: f, pos }]);
+          const view = t.layer.children[0] as Container;
+          expect(miss(view, towardB ? road.b : road.a)).toBeLessThan(1);
+        }
+        t.destroy();
+      },
+    );
+
+    it('also from a place a fight holds it at, beside its lane', () => {
+      const t = setup();
+      const view = () => t.layer.children[0] as Container;
+      const node = map.nodes[edge.b];
+      if (node === undefined) throw new Error('no node');
+      const at = { x: node.x + 40, y: node.y + 40 };
+      t.view.update([enemy(figure())], 100, 10, 1, 1, new Map([['f1', { ...at, pointer: 1 }]]));
+      expect(miss(view(), edge.b)).toBeLessThan(1);
+      t.destroy();
+    });
+
+    it('also moved apart from another figure at the same place', () => {
+      const t = setup();
+      t.update([enemy(figure({ pos: 900 })), enemy(figure({ id: 'f2', pos: 900 }))]);
+      for (const child of t.layer.children) {
+        expect(miss(child as Container, edge.b)).toBeLessThan(1);
+      }
+      t.destroy();
+    });
   });
 
   it('draws what the frame gives and nothing else: no figure, nothing on the layer', () => {

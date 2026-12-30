@@ -3,6 +3,7 @@ import type { RenderEnemy } from '../net/interpolate.ts';
 import type { MapFile, PlayerId } from '../protocol.gen.ts';
 import { symbolScale, type Point } from './camera.ts';
 import {
+  aim,
   cameOutOfFog,
   dissolveAlpha,
   entryMarks,
@@ -41,8 +42,6 @@ interface Figure {
   readonly plateText: Text;
   /** The width of the plate now, units of the token. */
   plateWidth: number;
-  /** Which way the head was drawn: `toward_b` of the figure. */
-  towardB: boolean | null;
   stamp: number;
 }
 
@@ -57,7 +56,7 @@ interface Entry {
 /**
  * The enemy figures of the roads in sight (DEC-33), EF2 "Pointer" with "Dissolve and marks" (#354,
  * ui-style 27): every figure of the frame is a ▽ token (the level by its outline and its «?»), a solid
- * pointer head in front of it (the nearest node it goes to, `toward_b`) and a plate with the level
+ * pointer head in front of it, aimed from the figure at the node it goes to (`toward_b`, #1158), and a plate with the level
  * under it («4 · 3●» exact, «3-5» range, none at presence). The figure fades in over `FIGURE.dissolve`
  * units from the border point, so it never pops out of the haze. A figure first seen near the border
  * point came out of the fog there: one ring spreads from the point and a tick stays on it for 2 s.
@@ -142,7 +141,13 @@ export class FigureView {
     this.stamp = stamp;
     const first = !this.started;
     this.started = true;
-    const placed: { figure: Figure; counted: boolean; item: SpreadItem }[] = [];
+    const placed: {
+      figure: Figure;
+      counted: boolean;
+      item: SpreadItem;
+      city: Point;
+      along: Point;
+    }[] = [];
     for (const { edge, figure, pos } of enemies) {
       const ends = edgeEnds(this.map, edge);
       if (ends === undefined) continue;
@@ -164,11 +169,6 @@ export class FigureView {
       token.set({ owner: this.enemy, counts, range, inside: false });
       const scale = symbolScale(token.side, cameraScale);
       entry.view.scale.set(scale);
-      const dir = heading(ends.a, ends.b, figure.toward_b);
-      if (entry.towardB !== figure.toward_b) {
-        entry.towardB = figure.toward_b;
-        this.drawHead(entry.head, dir);
-      }
       // The plate hangs under the token: under the strap of the helmet.
       entry.plate.position.set(
         0,
@@ -188,6 +188,8 @@ export class FigureView {
       placed.push({
         figure: entry,
         counted: counts !== null,
+        city: to,
+        along: heading(ends.a, ends.b, figure.toward_b),
         item: {
           at: lane,
           normal: sideways(from, to, ORIGIN, 1),
@@ -196,9 +198,12 @@ export class FigureView {
       });
     }
     const places = spreadApart(placed.map((p) => p.item));
-    placed.forEach(({ figure, counted }, i) => {
+    placed.forEach(({ figure, counted, city, along }, i) => {
       const at = places[i];
       if (at !== undefined) figure.view.position.set(at.x, at.y);
+      // From where the figure stands now, not along its road (#1158).
+      const dir = aim(figure.view.position, city, along);
+      figure.head.rotation = Math.atan2(dir.y, dir.x);
       this.clearSigns(figure, counted, cameraScale);
     });
     for (const [id, figure] of this.figures) {
@@ -246,6 +251,7 @@ export class FigureView {
     const view = new Container({ label: 'enemy-figure', alpha: 0 });
     const token = new Token(this.kit, this.labelResolution);
     const head = new Graphics();
+    this.drawHead(head);
     const plate = new Container({ visible: false });
     const plateBack = new Graphics();
     const text = new Text({
@@ -268,7 +274,6 @@ export class FigureView {
       plateBack,
       plateText: text,
       plateWidth: 0,
-      towardB: null,
       stamp: this.stamp,
     };
   }
@@ -278,13 +283,12 @@ export class FigureView {
     return this.kit.colours[this.enemy];
   }
 
-  private drawHead(g: Graphics, dir: Point): void {
+  /** The head, pointing along +x: a figure only turns it (`rotation`). */
+  private drawHead(g: Graphics): void {
     // The head stands out of the helmet, clear of the brim (#775).
-    const push = HELMET_HEAD_PUSH;
-    const points = headCorners(dir).flatMap((p) => [p.x + dir.x * push, p.y + dir.y * push]);
+    const points = headCorners({ x: 1, y: 0 }).flatMap((p) => [p.x + HELMET_HEAD_PUSH, p.y]);
     // A dark casing under the light outline: the head reads on the red of the enemy's territory.
-    g.clear()
-      .poly(points)
+    g.poly(points)
       .stroke({ width: 4, color: BG, join: 'round' })
       .poly(points)
       .fill(this.color)
