@@ -32,7 +32,7 @@ describe('SignTip', () => {
     flushSync();
     vi.advanceTimersByTime(500);
     flushSync();
-    return document.querySelector('[role="tooltip"]')?.textContent?.trim() ?? null;
+    return document.querySelector('[role="tooltip"]')?.textContent.trim() ?? null;
   }
 
   it('says the line of the sign under the pointer', () => {
