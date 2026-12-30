@@ -77,6 +77,45 @@ describe('ColourPicker (DEC-49)', () => {
     expect(onchange).toHaveBeenLastCalledWith('madder');
   });
 
+  it('chooses once for an arrow key held down (every choice is a request, #1215)', () => {
+    const onchange = setup('lapis');
+    const press = (repeat: boolean): void => {
+      radios()[0]?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, repeat }),
+      );
+    };
+    press(false);
+    for (let i = 0; i < 20; i++) press(true);
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the answer to the latest choice only', async () => {
+    const answers: ((why: MessageKey | null) => void)[] = [];
+    component = mount(ColourPicker, {
+      target: document.body,
+      props: {
+        value: 'lapis',
+        onchange: () =>
+          new Promise<MessageKey | null>((resolve) => {
+            answers.push(resolve);
+          }),
+      },
+    });
+    flushSync();
+    radios()[1]?.click();
+    radios()[2]?.click();
+    answers[1]?.(null);
+    await tick();
+    await tick();
+    answers[0]?.('error.api.rate_limited');
+    await tick();
+    await tick();
+    expect(document.body.querySelector('[role="alert"]')).toBeNull();
+    expect(document.body.querySelector('[role="status"]')?.textContent).toBe(
+      'Colour saved: Glacier.',
+    );
+  });
+
   it('says why a colour was not saved', async () => {
     setup('lapis', 'error.api.network');
     radios()[1]?.click();

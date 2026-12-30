@@ -388,7 +388,9 @@ def change_colour(
     body: ColourChange, request: Request, player: CurrentPlayer, session: DbSession
 ) -> Me:
     """Set the colour the player asks for in the next matches (DEC-49). A running match keeps
-    the colours it started with."""
+    the colours it started with. Rate limited per player."""
+    limits: Limits = request.app.state.limits
+    enforce(limits.account_write, str(player.id), "too many changes")
     player.colour = body.colour.value
     session.commit()
     return _me(request, player, session)

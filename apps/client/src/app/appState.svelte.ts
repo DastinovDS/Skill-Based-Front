@@ -6,7 +6,7 @@
  * without a DOM.
  */
 import { SvelteURLSearchParams } from 'svelte/reactivity';
-import { Api, ApiError, NEW_MAP, type ActiveMatch, type BotLevel } from '../api/http.ts';
+import { Api, ApiError, NEW_MAP, patiently, type ActiveMatch, type BotLevel } from '../api/http.ts';
 import { forgetGuest, loadGuest, saveGuest } from '../api/guestStore.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { loginFailure, passwordFailure, type AccountFailure } from './account.ts';
@@ -279,12 +279,14 @@ export class AppState {
     const before = this.colour;
     const seq = ++this.#colourSeq;
     this.colour = colour;
+    const latest = (): boolean =>
+      seq === this.#colourSeq && this.guest !== null && this.guest.token === guest.token;
     try {
-      const me = await this.api.changeColour(guest.token, colour);
-      if (seq === this.#colourSeq) this.colour = me.colour;
+      const me = await patiently(() => this.api.changeColour(guest.token, colour), latest);
+      if (latest()) this.colour = me.colour;
       return null;
     } catch (error) {
-      if (seq === this.#colourSeq) this.colour = before;
+      if (latest()) this.colour = before;
       if (error instanceof ApiError && error.code === 'unauthorized') {
         this.#fail(error);
         return null;

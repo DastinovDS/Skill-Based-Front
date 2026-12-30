@@ -152,6 +152,35 @@ describe('AppState', () => {
     expect(app.colour).toBe('glacier');
   });
 
+  it('keeps a colour the server puts off with 429 and sends it again after the wait', async () => {
+    vi.useFakeTimers();
+    try {
+      const storage = memory({ [GUEST_STORAGE_KEY]: '{"token":"t","nick":"Old"}' });
+      const me = (colour: PlayerColour) => ({
+        player_id: 1,
+        nick: 'Old',
+        has_password: false,
+        colour,
+      });
+      const changeColour = vi.fn((_token: string, colour: PlayerColour) =>
+        Promise.resolve(me(colour)),
+      );
+      changeColour.mockRejectedValueOnce(new ApiError('rate_limited', 429, 30));
+      const { app } = setup('', storage, { me: () => Promise.resolve(me('lapis')), changeColour });
+      await app.start();
+      const pending = app.changeColour('violet');
+      await vi.advanceTimersByTimeAsync(29_000);
+      expect(app.colour).toBe('violet');
+      expect(changeColour).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(await pending).toBeNull();
+      expect(changeColour).toHaveBeenCalledTimes(2);
+      expect(app.colour).toBe('violet');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('forgets a guest the server does not know', async () => {
     const storage = memory({ [GUEST_STORAGE_KEY]: '{"token":"t","nick":"Old"}' });
     const { app } = setup('', storage, {

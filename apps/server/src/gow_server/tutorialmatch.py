@@ -145,8 +145,14 @@ def get_progress(response: Response, player: CurrentPlayer) -> TutorialProgress:
 
 @progress_router.put("")
 def put_progress(
-    body: TutorialFlags, response: Response, player: CurrentPlayer, session: DbSession
+    body: TutorialFlags,
+    request: Request,
+    response: Response,
+    player: CurrentPlayer,
+    session: DbSession,
 ) -> TutorialProgress:
-    """Replace the interface flags; the chapters done stay the server's."""
+    """Replace the interface flags; the chapters done stay the server's. Rate limited per player."""
+    limits: Limits = request.app.state.limits
+    enforce(limits.account_write, str(player.id), "too many changes")
     response.headers["Cache-Control"] = "no-store"
     return write_flags(session, player, body)

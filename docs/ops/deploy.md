@@ -318,6 +318,7 @@ All limits live in the memory of one process (a server restart zeroes the counte
 | Creating invites (private and public) | player | 10 per minute (`GOW_INVITE_RATE_LIMIT`, `GOW_INVITE_RATE_WINDOW_S`) | `POST /api/matches` |
 | Public reads without a token | client IP | 60 per minute (`GOW_PUBLIC_READ_RATE_LIMIT`) | `GET /api/leaderboard`, `GET /api/players/{id}` (LB-01, #78) |
 | Changing the nick | player | 3 per day | `PUT /api/me/nick` |
+| Small writes to the own account: the colour and the tutorial flags together | player | 120 per minute (`GOW_ACCOUNT_WRITE_RATE_LIMIT`, `GOW_ACCOUNT_WRITE_RATE_WINDOW_S`) | `PUT /api/me/colour`, `PUT /api/me/tutorial` (#1215) |
 | Login by nick and password | client IP | 20 per 10 minutes | `POST /api/login` (#374) |
 | Login by nick and password | `nick_key` and client IP | 10 per 10 minutes | `POST /api/login`: guessing the password of one account from one address (the key includes the address, #492, so nobody else uses up the owner's budget) |
 | Login by nick and password | `nick_key`, all addresses | 200 per 10 minutes (`GOW_LOGIN_NICK_TOTAL_RATE_LIMIT`) | `POST /api/login`: guessing from many addresses; reaching it raises the alert `login_nick_flood` |
@@ -326,6 +327,7 @@ All limits live in the memory of one process (a server restart zeroes the counte
 | Commands in a match | connection | 20/s, burst 60 | WebSocket, flooding leads to a disconnect (SRV-03) |
 | WebSockets that have not sent `hello` | client IP (IPv6: /64) | 10 (`GOW_WS_UNAUTH_PER_IP`) | the socket is closed at once with 1013 (#199, below) |
 | WebSockets that have not sent `hello` | server | 200 (`GOW_WS_UNAUTH_TOTAL`) | the same: a backstop against a flood from many addresses |
+| HTTP requests that use the database at once | server | 10 (`GOW_HTTP_DB_SESSIONS`), each waits up to 3 s for a place (`GOW_HTTP_DB_WAIT_S`) | every endpoint with a database session: 503 with `Retry-After` past the wait (#1215); the rest of the connection pool stays for the bookkeeping of matches (results, starts, `hello`) |
 | Active match | player | 1 | `409` (SRV-09) |
 | Running matches | server | 30 (`GOW_MAX_MATCHES`: the budget of AGENTS.md section 12 for one core), of them against a bot 10 (`GOW_MAX_BOT_MATCHES`, 0 turns bot matches off) | `503` with `Retry-After` on `POST /api/bot-matches`, the second `ready` of an invite and the second `confirm` of the queue; the player stays free (#412) |
 | Per-match maps being made | server | 4 (`GOW_MAPGEN_MAX_PENDING`), one worker (`GOW_MAPGEN_WORKERS`) | past it a private invite or a bot match plays a random pool map at once; the creation of a match is limited as above (#884) |

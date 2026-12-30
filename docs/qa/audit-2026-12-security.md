@@ -28,9 +28,9 @@ auditor's private report; only location, impact and fix direction are here.
 
 | ID | Severity | Finding | Issue | Evidence |
 |---|---|---|---|---|
-| SEC-01 | medium | No global or per-action rate limit on several DB-backed endpoints: a cheap client can transiently starve the shared DB layer (pool, threads, the single SQLite writer) and delay every match's bookkeeping | #1215 | code path; magnitude a hypothesis (not load-tested) |
-| SEC-02 | low | `SlidingWindowLimiter.hit()` is O(active keys) per call; a distributed flood with many distinct keys turns the limiter itself into a CPU sink | report only | code path |
-| SEC-03 | low | `GET /api/players/{id}` is unauthenticated and keyed by sequential ids, exposing every player's match history, outcomes and opponent nicks; enumerable (likely intended) | report only | code path |
+| SEC-01 | medium | No global or per-action rate limit on several DB-backed endpoints: a cheap client can transiently starve the shared DB layer (pool, threads, the single SQLite writer) and delay every match's bookkeeping | #1215, fixed (PR #1217) | code path; a deterministic test |
+| SEC-02 | low | `SlidingWindowLimiter.hit()` is O(active keys) per call; a distributed flood with many distinct keys turns the limiter itself into a CPU sink | fixed with #1215 (PR #1217) | code path |
+| SEC-03 | low | `GET /api/players/{id}` is unauthenticated and keyed by sequential ids, exposing every player's match history, outcomes and opponent nicks; enumerable | accepted: intended by design (LB-01, #78), owner decision 2026-12-30 | code path |
 
 No critical or high finding. The hardening of the two earlier audits holds (classification below);
 the fog projection, the opaque ids and the event whitelist are still sound.
@@ -70,6 +70,19 @@ the fog projection, the opaque ids and the event whitelist are still sound.
   reserve a small connection budget for match bookkeeping; optionally a modest `/api/*` request limit
   at Caddy as defense in depth.
 - **Effort**: S to M. Protocol: no. SIM_VERSION: no. DB schema: no.
+- **Status**: fixed (#1215, PR #1217).
+  - Confirmed by a deterministic test (`apps/server/tests/test_http_db_slots.py`): with the whole pool
+    held by HTTP requests a `hello` got no answer. HTTP requests now hold at most 10 of the 15
+    connections (`GOW_HTTP_DB_SESSIONS`, `db.http_slot`); past a wait of 3 s they get 503 with
+    `Retry-After`, and results, rows of new matches and `hello` keep the rest. A request gives its session back
+    before the response is sent, so a slow download holds none.
+  - The two writes without a limit, `PUT /api/me/tutorial` and `PUT /api/me/colour` (missed above),
+    share one limit per player, 120 per minute (`GOW_ACCOUNT_WRITE_RATE_LIMIT`). The client sends a
+    change that was put off again.
+  - The authenticated reads got no limit of their own: a limit per player needs the token lookup,
+    which is the whole database cost of those reads. The bound above covers them.
+  - Not followed: a tighter `public_read` and a limit at Caddy. Both count per address, and behind a
+    proxy or a tunnel all players may share one.
 
 ## SEC-02: the sliding-window limiter is O(active keys) per hit (low)
 
@@ -87,6 +100,8 @@ the fog projection, the opaque ids and the event whitelist are still sound.
 - **Fix**: forget lazily per accessed key (trim only that key's deque on its own hit) and sweep empty
   keys on a periodic timer or an occasional amortized pass, instead of scanning every key on every hit.
 - **Effort**: S. Protocol: no. DB schema: no.
+- **Status**: fixed (#1215, PR #1217): a hit trims only its own key, all keys are swept once per
+  window.
 
 ## SEC-03: full match history of every player is public and enumerable (low)
 
@@ -104,6 +119,7 @@ the fog projection, the opaque ids and the event whitelist are still sound.
   for profiles, or key them by a non-sequential opaque id, or restrict the visible history to rated
   matches / the caller's own.
 - **Effort**: S. Protocol: no (profiles are HTTP). DB schema: no.
+- **Status**: accepted: intended by design (LB-01, #78), owner decision 2026-12-30. No change.
 
 ## Status of the earlier audits
 
@@ -155,7 +171,7 @@ the fog projection, the opaque ids and the event whitelist are still sound.
 ## What was not checked / is a hypothesis
 
 - The magnitude of SEC-01 under real concurrency (pool/thread/SQLite-writer saturation) was not
-  load-tested; it is a code-path hypothesis. A `stack:agent` load run would quantify it.
+  load-tested. The starvation of the pool itself was confirmed later by a deterministic test (#1215).
 - The Docker userland-proxy half of SRV-05 (#415) needs the VPS; not reproducible on this machine.
 - No expanded Hypothesis fuzz of all `mvp-7` commands was run for a sim crash; the existing
   `test_command_fuzz.py` was read, not extended.

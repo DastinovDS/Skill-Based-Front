@@ -274,7 +274,7 @@ export interface paths {
     /**
      * Change Colour
      * @description Set the colour the player asks for in the next matches (DEC-49). A running match keeps
-     *     the colours it started with.
+     *     the colours it started with. Rate limited per player.
      */
     put: operations['change_colour_api_me_colour_put'];
     post?: never;
@@ -525,7 +525,7 @@ export interface paths {
     get: operations['get_progress_api_me_tutorial_get'];
     /**
      * Put Progress
-     * @description Replace the interface flags; the chapters done stay the server's.
+     * @description Replace the interface flags; the chapters done stay the server's. Rate limited per player.
      */
     put: operations['put_progress_api_me_tutorial_put'];
     post?: never;

@@ -369,7 +369,8 @@ async def run(self) -> None:
 
 - Only the SHA-256 of the token is stored in the database.
 - Incoming messages are validated with `TypeAdapter(ClientMsg).validate_json(raw)`, models with `extra="forbid"` and `hide_input_in_errors=True` (otherwise the token ends up in the error text and in the logs).
-- Rate limits: creating guests, matches, joining the queue, commands in a match.
+- Rate limits: creating guests, matches, joining the queue, small writes to the own account (the colour and the tutorial flags, #1215), commands in a match.
+- HTTP requests hold at most `GOW_HTTP_DB_SESSIONS` of the 15 database connections (`db.http_slot`, part of `DbSession`; past the wait 503 with `Retry-After`), the rest stays for the bookkeeping of matches, which uses `app.state.sessions` (#1215).
 - The ruleset `test-short` is available only in the dev and e2e environments.
 
 ---

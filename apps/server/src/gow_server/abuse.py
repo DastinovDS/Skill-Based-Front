@@ -16,8 +16,8 @@ from gow_server.settings import Settings
 
 class Limits:
     """The limiters of the actions a player can repeat: match creation, queue entry, nick change,
-    password change, client reports (#810), and of logins (by IP, by nick and IP, by nick);
-    public reads by client IP."""
+    password change, writes to the own account (#1215), client reports (#810), and of logins (by
+    IP, by nick and IP, by nick); public reads by client IP."""
 
     def __init__(self, settings: Settings, clock: Clock) -> None:
         self.match_create = SlidingWindowLimiter(
@@ -32,6 +32,10 @@ class Limits:
         )
         self.nick_change = SlidingWindowLimiter(
             settings.nick_change_rate_limit, settings.nick_change_rate_window_s, clock
+        )
+        # The colour and the tutorial flags together (#1215).
+        self.account_write = SlidingWindowLimiter(
+            settings.account_write_rate_limit, settings.account_write_rate_window_s, clock
         )
         self.password = SlidingWindowLimiter(
             settings.password_rate_limit, settings.password_rate_window_s, clock

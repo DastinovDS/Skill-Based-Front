@@ -164,6 +164,15 @@ describe('Api accounts (#374)', () => {
     expect(untimed).toMatchObject({ code: 'rate_limited', retryAfterS: null });
   });
 
+  it('keeps the wait of a busy server (503) too', async () => {
+    const busy = new Response('{"detail":"server is busy, try again in a moment"}', {
+      status: 503,
+      headers: { 'Retry-After': '1' },
+    });
+    const error = await new Api(() => Promise.resolve(busy)).me('t').catch((e: unknown) => e);
+    expect(error).toMatchObject({ code: 'full', retryAfterS: 1 });
+  });
+
   it('tells a queue ban from the entry rate limit and keeps the time left (DEC-34)', async () => {
     const ban = { detail: { code: 'queue_banned', message: 'locked', retry_after_s: 287 } };
     const banned = await new Api(respond(429, ban)).joinQueue('t').catch((e: unknown) => e);

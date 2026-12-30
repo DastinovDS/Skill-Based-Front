@@ -75,7 +75,7 @@ export class ApiError extends Error {
   constructor(
     readonly code: ApiErrorCode,
     readonly status: number,
-    /** 429: seconds to wait, from `Retry-After` (or the ban body), when the server named them. */
+    /** 429, 503: seconds to wait, from `Retry-After` (or the ban body), when the server named them. */
     readonly retryAfterS: number | null = null,
   ) {
     super(`api error: ${code} (${String(status)})`);
@@ -104,7 +104,9 @@ export function parseRetryAfter(header: string | null): number | null {
 async function errorOf(response: Response): Promise<ApiError> {
   let code = STATUS_CODES[response.status] ?? 'server';
   let retryAfter =
-    response.status === 429 ? parseRetryAfter(response.headers.get('Retry-After')) : null;
+    response.status === 429 || response.status === 503
+      ? parseRetryAfter(response.headers.get('Retry-After'))
+      : null;
   if (response.status === 503) {
     // The 503 bodies differ: a full or busy server says so, a restarting one has no maps or says "restarting".
     try {
@@ -138,6 +140,29 @@ async function errorOf(response: Response): Promise<ApiError> {
     }
   }
   return new ApiError(code, response.status, retryAfter);
+}
+
+/** How often `patiently` sends again before it gives up. */
+const PATIENT_RETRIES = 5;
+
+/**
+ * Sends a small change of the account and, when the server puts it off (429, or 503 "busy"), sends
+ * it again after `Retry-After`: the change is not lost (#1215). `wanted` is asked after each wait:
+ * false (a newer change, another account) gives up with the last error, as any other error does.
+ */
+export async function patiently<T>(send: () => Promise<T>, wanted: () => boolean): Promise<T> {
+  for (let left = PATIENT_RETRIES; ; left--) {
+    try {
+      return await send();
+    } catch (error) {
+      const putOff =
+        error instanceof ApiError && (error.code === 'rate_limited' || error.code === 'full');
+      if (!putOff || left === 0) throw error;
+      const waitMs = (error.retryAfterS ?? 1) * 1000;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      if (!wanted()) throw error;
+    }
+  }
 }
 
 export interface Guest {

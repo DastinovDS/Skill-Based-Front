@@ -22,17 +22,24 @@
   let failure = $state.raw<MessageKey | null>(null);
   /** The colour just saved, read out once (a screen reader hears the choice was kept). */
   let saved = $state.raw<PlayerColour | null>(null);
+  /** The number of the latest choice: only its answer is told. */
+  let picks = 0;
 
   async function pick(colour: PlayerColour): Promise<void> {
     if (colour === current && failure === null) return;
     failure = null;
     saved = null;
+    const mine = ++picks;
     const why = await onchange(colour);
+    if (mine !== picks) return;
     failure = why;
     saved = why === null ? colour : null;
   }
 
-  /** Radio keys (as `Segments`): the arrows move the choice and the focus round, Home and End jump. */
+  /**
+   * Radio keys (as `Segments`): the arrows move the choice and the focus round, Home and End jump.
+   * Every choice is a request, so a key held down chooses once (#1215).
+   */
   function onkeydown(event: KeyboardEvent, at: number): void {
     const last = PLAYER_COLOUR_IDS.length - 1;
     let next: number | null = null;
@@ -43,6 +50,7 @@
     const colour = next === null ? undefined : PLAYER_COLOUR_IDS[next];
     if (next === null || colour === undefined) return;
     event.preventDefault();
+    if (event.repeat) return;
     buttons[next]?.focus();
     void pick(colour);
   }
