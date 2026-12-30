@@ -144,7 +144,7 @@ depends = ["visual:browser"]
 run = "sh scripts/client_shots.sh perf"
 
 [tasks."shots:publish"]
-description = "Put the PNGs of .shots/ on the branch shots/<N> of origin and print markdown for the PR description (arg: issue or PR number). Needs bash"
+description = "Put the PNGs of .shots/ on the branch shots/<PR> of origin and print markdown for the PR description (arg: the PR number, from a checkout of its branch). Needs bash and gh"
 usage = 'arg "<number>"'
 run = "bash scripts/publish_shots.sh {{usage.number}}"
 

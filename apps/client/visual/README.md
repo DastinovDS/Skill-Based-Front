@@ -55,7 +55,7 @@ Commands (from the repository root; `mise run` installs Playwright Chromium itse
   (`current` by default; the directory is in `.gitignore`, `SHOTS_DIR` moves it) without comparing: for the agent and the owner,
   to look at the appearance with their own eyes. The names are stable: `<scene>.png` the whole screen with the HUD, `<scene>-map.png` the map only,
   `replay.png`. The dev server runs on a free port, Playwright stops it;
-- `mise run shots:publish <number>`: PNGs from `.shots/` to the branch `shots/<number>` and ready markdown links for the PR description;
+- `mise run shots:publish <PR>`: PNGs from `.shots/` to the branch `shots/<PR>` and ready markdown links for the PR description;
 - `pnpm -C apps/client test:visual:update`: write the references anew after an intended change of look (there is no `mise run` command
   for this: an update is always deliberate). It rewrites only the references that fail the 1% tolerance; a change of look that is
   smaller than that (shading, a shadow) leaves them as they were, so for a change that touches every frame add `--update-snapshots=all`
@@ -71,8 +71,9 @@ Commands (from the repository root; `mise run` installs Playwright Chromium itse
 4. `mise run test:visual`. A failed comparison is either a regression (fix it) or an intended change: then
    `pnpm -C apps/client test:visual:update` for darwin and the Linux references (the Playwright container, below); both sets
    are committed together with the edit.
-5. `mise run shots:publish <PR or issue number>`, put the links into the PR description: "before" and "after", which scenes were viewed and what was seen.
-   After the PR is merged: `git push origin --delete shots/<number>`.
+5. `mise run shots:publish <PR>`, put the links into the PR description: "before" and "after", which scenes were viewed and what was seen.
+   It takes only the number of a PR and runs only in a checkout of that PR's branch, so open the PR first.
+   Keep the branch `shots/<PR>` after the merge, until the first release: deleting it empties the pictures in the PR (owner, 2026-12-30).
 
 The travel time of an order (#432): `mise run shots` takes `eta-<name>.png` (the map alone) with the parameter
 `?eta=<from>,<to>,<ticks>[,<via>...]` that pins the label and the route (the nodes it goes through, #448) to a frozen scene (a fixture has no server to answer `reach`): `eta-artery-near` (a road

@@ -16,15 +16,15 @@ Mockups: [`mockups/ui-style.html`](mockups/ui-style.html) (v2, the match screen 
 [`mockups/map-style-2.html`](mockups/map-style-2.html) (round 2: volume, textures, fog, roads, #335),
 [`mockups/objects-style.html`](mockups/objects-style.html) (units, cities, barracks and "Defense", menu icons, #337),
 [`mockups/progress-style.html`](mockups/progress-style.html) (CP bar and the progress of barracks construction, warehouse upgrades and recruiting, #430: **[accepted]** 2026-10-28, section 32; the owner asked for it on 2026-10-28, after the mechanics freeze, so the postponement of section 23 does not apply to it),
-[`mockups/start-menu.html`](mockups/start-menu.html) (the start menu and the pre-match screens, #471: **[awaiting the owner's decision]**, section 31; asked for before the release on 2026-10-28),
-[`mockups/lobby-invite-bot.html`](mockups/lobby-invite-bot.html) (the lobby, invite and bot screens in the language of the new menu, #473: **[awaiting the owner's decision]**, section 34; planned before the release, owner, 2026-10-29),
+[`mockups/start-menu.html`](mockups/start-menu.html) (the start menu and the pre-match screens, #471: **[accepted]** A "Front", 2026-10-28, section 31; asked for before the release on 2026-10-28),
+[`mockups/lobby-invite-bot.html`](mockups/lobby-invite-bot.html) (the lobby, invite and bot screens in the language of the new menu, #473: **[accepted]** D "Dock", 2026-10-29, section 34; planned before the release, owner, 2026-10-29),
 [`mockups/tokens-cities-orders.html`](mockups/tokens-cities-orders.html) (planned orders, unit tokens, cities and provinces, #431, round 1; asked for before the release on 2026-10-28) its round 2 [`mockups/tokens-cities-orders-r2.html`](mockups/tokens-cities-orders-r2.html) and round 3 [`mockups/tokens-cities-orders-r3.html`](mockups/tokens-cities-orders-r3.html) and round 4 [`mockups/tokens-cities-orders-r4.html`](mockups/tokens-cities-orders-r4.html) (planned orders ODb **[accepted]**, units and cities stay as they are, 2026-10-29, section 33), [`mockups/provinces-defense.html`](mockups/provinces-defense.html) (provinces in the current look, the "Defense" counter and the barracks placement, #431, #349: **[awaiting the owner's decision]**, section 35),
-[`mockups/menu-background.html`](mockups/menu-background.html) (the background of the start menu: animation concepts and a dedicated menu map, #474: **[awaiting the owner's decision]**, section 36; asked for before the release on 2026-10-28). All of them are
-[`mockups/leaderboard-profile.html`](mockups/leaderboard-profile.html) (the leaderboard and the player profile in the language of the start menu and the lobby screens, #78: **[awaiting the owner's decision]**, section 38; a new screen, so a mockup first),
+[`mockups/menu-background.html`](mockups/menu-background.html) (the background of the start menu: animation concepts and a dedicated menu map, #474: **[accepted]** BG5 on MM1, 2026-10-29, section 36; asked for before the release on 2026-10-28). All of them are
+[`mockups/leaderboard-profile.html`](mockups/leaderboard-profile.html) (the leaderboard and the player profile in the language of the start menu and the lobby screens, #78: **[accepted]** S "Split", 2026-10-29, section 38; a new screen, so a mockup first),
 [`mockups/map-geography.html`](mockups/map-geography.html) (map geography: water cells, rivers as area borders, areas touch only along roads, #537, DEC-36: **[accepted]** 2026-10-29, W4 Painted without a dark line along water, section 39; the owner's feedback on #429, 2026-10-29),
-[`mockups/supply-terrain.html`](mockups/supply-terrain.html) (nicer supply lines in the Supply view, a terrain and vision concept, rivers and lakes as visual borders, #429: **[awaiting the owner's decision]**, section 37; moved before the release by the owner, 2026-10-29),
+[`mockups/supply-terrain.html`](mockups/supply-terrain.html) (nicer supply lines in the Supply view, a terrain and vision concept, rivers and lakes as visual borders, #429: **[accepted]** B Pipes and B Patterns, 2026-10-29, section 37; moved before the release by the owner, 2026-10-29),
 [`mockups/map-overlays.html`](mockups/map-overlays.html) (the Supply mode panel, the travel-time marker of an order, the recruit and city-upgrade icons of the city menu, #627: **[accepted]**, section 40; the owner's review of 2026-10-30),
-[`mockups/out-of-game-style.html`](mockups/out-of-game-style.html) (five complete style directions for every screen outside the match, the opening scene and an in-game carry-over, #826: **[awaiting the owner's decision]**, section 50),
+[`mockups/out-of-game-style.html`](mockups/out-of-game-style.html) (five complete style directions for every screen outside the match, the opening scene and an in-game carry-over, #826: **[decided]** Lapis, 2026-11-08, section 50),
 self-contained: open in a browser. The screenshots of our client and the images of the mockups are in
 [`mockups/img/`](mockups/img/). We do not put other people's screenshots and assets into the repository: the moodboard has
 only links and our descriptions.
@@ -41,10 +41,10 @@ recommendation are ready, there is no choice, there is no code. **[replaced]**: 
 | --- | --- | --- |
 | 1 Owner's decisions | [accepted] | in force |
 | 5 Principles | [accepted]; item 10 refined by section 20 | in force |
-| 6 Palette | [accepted] (blue is own, red is the enemy, amber is the alert); the pair `--vp`/`--warn` changed (R2): `--vp` is now the paler gilt `#e8d594`, lighter than the amber alert (#1069) | implemented |
+| 6 Palette | [accepted] (amber is the alert; the sides wear their chosen colours, DEC-49); the pair `--vp`/`--warn` changed (R2): `--vp` is now the paler gilt `#e8d594`, lighter than the amber alert (#1069) | implemented |
 | 9 Map | [accepted] as implemented (#222, #224, #256, #272, #325); arena 9.9 [replaced by DEC-32, then by the line-up, sections 84 to 86] | implemented |
 | 10, 11, 18, 19 HUD and menus | [accepted] by the decisions of the owner's rounds 2-4 | implemented |
-| 13 Screens outside the match, IM1, IM11, IM13, IM20 | [proposed], package E; new design decisions on them are **postponed** until the mechanics are done (section 23) | **not done** (K6-K11) |
+| 13 Screens outside the match, IM1, IM11, IM13, IM20 | [proposed], package E; since redone (sections 44 onwards) | **not done** (K6-K11) |
 | 14.1 Sound, onboarding, package F | [proposed] | not checked |
 | 20-23 (animation, icons, constraints, process) | 23 [accepted] (the owner's practice of 2026-10-21), 20-22 [proposed] | new |
 | 24 Style directions | [accepted] 2026-10-21: D3 for the shading, without relief (refined by section 26); #332 closed | shading **implemented: #347, PR #409** (see 26.3) |
@@ -52,9 +52,11 @@ recommendation are ready, there is no choice, there is no code. **[replaced]**: 
 | 27 Orders, fight on the map, arena | [accepted] 2026-10-21 (27.3, shots: 29.4): orders and ribbons as now, IN3 "Sight", the bonus "◇ +N" on the head, LY2 "Over the haze", FX3, EF2 "Pointer" with "Dissolve and marks", arena AR1; #339 closed | waits for implementation: #330 (arena AR1, in progress), **implemented: IN3 "Crosshair" and the bonus on the head #353 (the bonus pill came with #330); EF2 "Pointer" with "Dissolve and marks" #354; fight effects FX3 #351, PR #373; layers LY2 "Over the haze" #346, PR #368; shots SH1 instead of the exchange arrows of the arena #352, PR #376** |
 | 28 Map objects and menu icons | [accepted] 2026-10-21 (28.1): U1 and the row of squares U4, C1, B1, I1 (B2 later, no issue is opened); #337 closed | waits for implementation: the row of squares U4 (#433, moved from #348, waits for a mockup, #431), B1 (#349); **implemented: U1 as part of BL1 #347, PR #409; cities C1 (warehouse places filled / frame / dashed, the province as a hollow ring) #348, PR #437**; implemented (menu icons I1): PR #362; the icon of the list of the groups of a city (`stackGroup`, #350): see the PR that closes #350 |
 | 33 Planned orders, units, cities | [accepted] 2026-10-29: planned orders ODb; units and cities stay as they are now; rounds 1-4 kept for reference | **ODb implemented: #519** |
-| 35 Provinces, the Defense counter, the barracks placement | [awaiting the owner's decision] (#431 provinces, #349 counter and placement) | mockup only |
+| 35 Provinces, the Defense counter, the barracks placement | [accepted] 2026-10-29: PB, D1, L1 (section 35) | see section 35 |
 | 32 Progress indicators | [accepted] 2026-10-28 (32): CP bar C "Track", queue, barracks and warehouse build A "Cells", the alert ring for a unit ready with no room and for production stopped by a fight; #430 closed | **implemented: #439** |
 | 29 Shots in a fight | [accepted] 2026-10-21 (29.4): SH1 "Tracers", the strength "Stronger", the distance of the groups as now (46) | the strength "Stronger" and the common part (pools, the effects layer, the particle core) **implemented: #351, PR #373**; tracers SH1 **implemented: #352, PR #376** |
+
+The table ends at section 35; a later section has its status in its heading.
 
 Contents:
 
@@ -104,7 +106,7 @@ Contents:
 
 Accepted by the owner (not reconsidered):
 
-- own is always blue, the enemy is always red (in a live match for either player);
+- ~~own is always blue, the enemy is always red (in a live match for either player)~~ **[replaced by DEC-49, #906]** each player is drawn in the colour they chose (section 6);
 - stance: a radial menu on `Q`;
 - "Exit" and a double `Esc` = a forfeit with confirmation;
 - the "last seen" ghosts fade on the client after 2 minutes;
@@ -294,10 +296,10 @@ Not doing: IM17.
    else appears on request or on an event (Mini Metro, Polytopia).
 2. **Three readings** (Into the Breach). The first: who is where, the score, the time. The second: CP, stance,
    alerts. The third: hover tooltips and the selection card.
-3. **Shape plus color, always** (AGENTS.md, 7.4). Own: blue and a single outline. The enemy:
-   red and a double outline. A charge: a filled or an empty part of the figure. An alert: amber color,
+3. **Shape plus color, always** (AGENTS.md, 7.4). Own: the player's colour (DEC-49) and a single outline. The enemy:
+   the opponent's colour and a double outline. A charge: a filled or an empty part of the figure. An alert: amber color,
    the `!` icon, a pulse and a countdown.
-4. **Red means only "the enemy".** Errors, rejections and alerts are not red.
+4. ~~**Red means only "the enemy".** Errors, rejections and alerts are not red.~~ **[replaced]** The sides wear their chosen colours (DEC-49); alerts are amber; the one refusal shown on the screen, not enough CP, is red (#762: the CP number takes `--enemy`, the cut-off arrow Minium).
 5. **One quantity, one variable.** The number of units sets the size of the unit, the share of charged
    sets the fill, the capacity sets the size of a city, the road width sets the thickness.
 6. **The enemy's intents in the same grammar as your own.** An own arrow differs from the enemy's by
@@ -305,7 +307,7 @@ Not doing: IM17.
 7. **A response to every action** within 100 ms: visible (a ghost, a highlight) and optionally audible.
    Nothing important by sound only.
 8. **Every icon has a caption or a tooltip** (Against the Storm, Northgard).
-9. **Minimum screen size.** A meaningful map symbol is not smaller than 20 px on the screen.
+9. **Minimum screen size.** A meaningful map symbol is not smaller than 20 px on the screen. In the client this floor is the helmet's (`UNIT_MIN_SIDE_PX`); the signs of a place have smaller floors of their own (`SIGN`, `STORE` in `render/style.ts`, section 93).
 10. **Motion for response, not for decoration.** A response starts within 100 ms and lasts 160 to 320 ms; a rare event may
     take up to 1 s; real time takes its own time. Accepted looks keep their times. "Less motion": [`motion.md`](motion.md), section 5.
     **[accepted]** (owner, 2026-12-28)
@@ -315,8 +317,9 @@ Not doing: IM17.
 ## 6. Palette and tokens
 
 **Superseded for the interface by section 58 (#841):** the CSS variables below now point at the Lapis and
-Engraved tokens (`--bg` is `var(--stone-bg)`, `--you` is `var(--own)` and so on). The table stays the palette
-of the map (`render/style.ts`) until the map's Engraved piece (#829).
+Engraved tokens (`--bg` is `var(--stone-bg)`, `--you` is `var(--own)` and so on). The map is Engraved too (#829,
+done): the hex values of the table below are history, the colours in force are in `theme/tokens.ts` and
+`render/style.ts`.
 
 **Player colours (DEC-49, #906):** the set of colours a player can choose is Engraved six (Lapis `#86a6ea`, Minium `#e5785e`, Glacier `#a6e0e8`, Shell `#f4b4a4`, Violet `#966fd6`, Madder `#c8587e`), [accepted] (owner, 2026-11-10); implemented (#906): the hex values are `PLAYER_COLOURS` of `theme/tokens.ts` and `--colour-<id>` of `app.css`; a match, a replay and the result card set `--own` and `--enemy` to the two players' colours (the class `player-sides` derives `--you`, `--ok` and the hatches from them), the map takes the colour of the owner's player id; Lapis and Minium stay the look without colours (an old replay, the screens outside a match). Outside a match (#964) the page root sets `--own` to the colour the player chose and `--enemy` to a contrasting one (`CONTRAST_COLOUR`, never the same), so the profile, the versus lines, How to play and the picker show the choice; a match, a replay and the result card override both with the match's colours. The rule "red means only the opponent" is retired; the cut-off arrow of a refused order (`GHOST_CP`) keeps Minium as an alarm, told by its cross. Rules and proposed defaults: `docs/design/mechanics.md`, DEC-49.
 
@@ -359,15 +362,15 @@ is in the PR description of #208):
 - **In grayscale** (achromatopsia) blue and red are close in lightness (brightness 0.33 and 0.22),
   so the single and the double outline are mandatory. Check: Chrome DevTools, Rendering, "Emulate
   vision deficiencies", the Achromatopsia mode; the sides must differ by the outline.
-- **Replay:** if a participant of the match watches, their side is blue; otherwise player 1 is blue, player 2
-  is red, with a caption with the nick next to it.
+- **Replay:** each player in their chosen colour (DEC-49; an old replay without colours: Lapis and Minium), with a
+  caption with the nick next to it.
 
 ---
 
 ## 7. Typography and interface scale
 
-- Font: the system stack `system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif`.
-  A custom font (Inter, OFL) only if the difference between operating systems becomes noticeable in the playtest.
+- **Fonts: Cinzel and EB Garamond** (section 58, `FONT` in `theme/tokens.ts`); they replaced the system stack. Some
+  names and small counters on the map still use the system font (style card, "An older hand").
 - Sizes at 100% scale: 16 px the body text of the screens and the selection card, 15 px HUD,
   13 px secondary, 12 px only key captions and micro captions above numbers. The VP score and the timer
   18 px bold. A screen title 24 px, the outcome word on the result 40 px.
@@ -425,7 +428,7 @@ are about 100 units apart), unless "px on the screen" is said.
 The order of the layers (AGENTS.md, 7.2): background → territory → roads → nodes → fog → groups →
 intents → effects (the groups moved above the fog in #419, 9.8). Only the content is added:
 
-- `background`: the baked background, a `--bg` dimming with alpha 0.18 (round 3: it was 0.3), terrain stamps; the owner's territory fill with alpha 0.2 (round 3, #272: it was 0.13, then 0.07, it got lost on the baked background);
+- `background`: the baked background, a `--bg` dimming with alpha 0.18 (round 3: it was 0.3), terrain stamps; ~~the owner's territory fill with alpha 0.2 (round 3, #272)~~ **[replaced by #842]** no fill, the engraved border in the owner's colour tells the land (`BORDER_ENGRAVING`);
 - `territory`: a thin 1 px line (`CELL_LINE`, light, alpha 0.16) around every area, including between areas of one owner (a shared edge once; the map edge is not drawn); on top of it the border of the owner's area as a light 2 px line in the owner's color (Northgard), stronger;
 - `nodes`: capacity rings and the warehouse bar;
 - `groups`: packets under the helmets, motion trails under the packets;
@@ -1107,7 +1110,7 @@ warehouse strip), `render/fogView.ts` (only the soft fog 9.8).
 
 - [x] The tokens of section 6 in `app.css` and `style.ts`; colors on the map and in the HUD only from them.
 - [x] Your own are blue with a single outline, the opponent is red with a double one in a live match for either player;
-      in a replay by the rule of section 6.
+      in a replay by the rule of section 6. (Colours since replaced by DEC-49.)
 - [x] Terrain stamps per 9.2, the terrain icon at the city is removed, the picture is the same on restart.
 - [x] Background dimming 0.3; the territory border is a line in the owner's color (9.1).
 - [x] Roads per 9.3 (thickness, lanes, a width dot on hover, construction as hatching, an
@@ -1447,14 +1450,12 @@ the look of most frames or costs more than a day) **does not start with code.** 
    decision: an entry **[accepted]** with a date in this guide.
 4. **Code** after the choice: separate implementation issues (the client after the server part, if there is one).
 
-**New design rounds are postponed until the mechanics are done (the owner's decision, 2026-10-21).** All the accepted style decisions (sections 24-29) are implemented as written (issues #344-#354 and #330). **New** visual and UI decisions (a new round of mockups, a redesign, additional variants: for example, B2 "Building and rampart", the variants BL3-2 and BL3-3, AR2 and AR3, SH2-SH5) start only after all the key parts of the mechanics and game logic are done (the mechanics freeze, `mechanics.md`; tracking #282). Until then such items get no mockups and no issues, and are marked **postponed**; small edits and bugs of the existing interface go straight into code, as below.
-
 **Small edits go straight into code**, without a mockup: a color, unifying a shape, spacing, sizes, fixing an overlap. The boundary: if an edit changes
 the look of most frames or has a noticeable alternative, it is a major decision.
 
 **The loop of an agent that changes the look** (commands: AGENTS.md, section 3; details: `apps/client/visual/README.md`): `mise run shots before` before the edit,
 `mise run shots after` after it, read the PNGs of both (Read), edit until it looks right. If the change moves, the shots are a strip: 0, 10, 25, 50, 75, 100 % and at rest, at density 1 and 2, once with less motion ([`motion.md`](motion.md), section 7), and the PR says whether it was also seen moving. Then `mise run test:visual`; links to the frames
-(`mise run shots:publish <number>`) and the list of scenes viewed go into the PR description. The `visual` references are updated by the author of an intended edit.
+(`mise run shots:publish <PR>`) and the list of scenes viewed go into the PR description. The `visual` references are updated by the author of an intended edit.
 
 ---
 
@@ -1857,7 +1858,7 @@ In the code comments of the mockups the Latin spellings E1-E3 (for IN1-IN3, the 
 
 ## 31. Start menu redesign (#471)
 
-Status: **[awaiting the owner's decision]**. The owner asked for the redesign before the release on 2026-10-28 (the item "Start menu: redesign" of #252 and #282 section 2), so the postponement of section 23 does not apply to it. It supersedes the proposal of section 13.2 for the menu and the welcome screen once chosen; sections 13.3 to 13.9 stay as the default for the other screens until then.
+Status: **[accepted: variant A "Front", 2026-10-28]**; the main screen was since replaced by III Plinth (section 69). The owner asked for the redesign before the release on 2026-10-28 (the item "Start menu: redesign" of #252 and #282 section 2), so the postponement of section 23 does not apply to it. It supersedes the proposal of section 13.2 for the menu and the welcome screen once chosen; sections 13.3 to 13.9 stay as the default for the other screens until then.
 
 Mockup: [`mockups/start-menu.html`](mockups/start-menu.html), frames in [`mockups/img/start-menu/`](mockups/img/start-menu/). It shows the current look (**Now**) and four variants for the same 15 states: welcome (and its error), menu for a guest, an account in calibration k/5 (DEC-34) and a rated account, the account menu, a match in progress, the queue (searching, long wait with the bot offer, opponent found, confirmed), the queue ban with the time left, a network error, and the bot, friend, lobby and replays places.
 
@@ -2120,7 +2121,7 @@ No variant needs a DEC, a protocol change or a new rule. **Recommendation: D** (
 
 Checked in grayscale (`gray-d-board.png`, `gray-d-profile-other.png`): the own row is a band, a triangle and the word You; a result is a filled dot, a ring or a half dot with its word; the replay state is a shape and a word; calibration is cells and "k/5".
 
-**Owner's decision:** awaiting the owner's decision.
+**Owner's decision (2026-10-29):** variant **S "Split"**, not the recommended D (the status above).
 
 ## 39. Map geography: water cells, rivers as area borders (#537, DEC-36)
 
@@ -2384,7 +2385,7 @@ The owner accepted this Lapis set outside the match and picked **III Intaglio** 
 
 **Implemented (#842):** `gow_maps.bake` and `gow_maps.geo` bake III Intaglio for every map (`mise run maps:bake`, now with the fixtures too): the palette and the six carved signs of the round 2 script, the dark stone water with the engraved water lines (drawn over the grain, as in the script) and the cut coast. The reeds and the light shallows of W4 are gone. The client no longer dims the baked picture (`BACKDROP_DIM` stays for the flat fallback).
 
-## 52. In-game style, round 1: variants on the Intaglio map (#829) **[awaiting the owner's decision]**
+## 52. In-game style, round 1: variants on the Intaglio map (#829) **[decided: III Engraved, round 2 follows]**
 
 This round carries Lapis into every element of a match, on the fixed Intaglio background. Mockup: [`mockups/in-game-style.html`](mockups/in-game-style.html) (the fonts and the background are the round 2 assets), frames in [`mockups/img/in-game-style/`](mockups/img/in-game-style/). Eight scenes (whole map, front close-up, city menu, group menu, fight arena and kill feed, capture, HUD with alerts and tooltips, a specimen sheet of every piece), a side-by-side compare of all six variants, zoom, grayscale, reduced motion and a time scrubber; shots, the bonus octagram, packets, the bounce, the gathering of a scheduled order, the kill feed and the Fitted flood play. The arena keeps its structure; the octagram and the kill feed (section 48) and the flood (section 49) keep their behaviour; only the material changes.
 
@@ -2399,7 +2400,7 @@ This round carries Lapis into every element of a match, on the fixed Intaglio ba
 
 Common to I to V: no glow anywhere; the amber fight sign is a ring of small cut wedges, a buffer road a row of cut lozenges, a road in fog fine beads (no dashes); an unknown enemy figure is an open shape (hatched, wired, stippled, sunk or outlined); the ghost of a sent order is the ribbon's outline only; a road fortification is a crenellated line (the wall of cartography); a road upgrade lays its work along the road; a shot is a tapered sliver with a fading tail and its hit throws fragments; the flood front is the variant's line on the scaled area outline. The HUD is the round 2 stone strip in each variant's material, the radial menus are sectors of that material. All keep the baked sprites and `SpriteCache` keys and add no per-object filter. Recommendation in #829: I Lapidary with the fog of II (the owner tint kept under the fog).
 
-## 53. In-game style, round 2: Engraved in depth (#829) **[awaiting the owner's decision]**
+## 53. In-game style, round 2: Engraved in depth (#829) **[decided: its picks went into round 3]**
 
 The owner picked **III Engraved** of round 1 (section 52): line and hatching, the owner told by colour and hatch direction (own horizontal, the enemy 45 degrees), kept through the fog. Round 2 goes deep on it, with two binding rules: only the mechanics of `rulesets/mvp-5.toml`, and as little text in the match as possible. Mockup: [`mockups/in-game-style-r2.html`](mockups/in-game-style-r2.html) (round 1 is unchanged). Frames: [`mockups/img/in-game-style-r2/`](mockups/img/in-game-style-r2/). The mockup has nine topics with their variants (0 is the client today), a compare of every variant, grayscale, reduced motion, a time scrubber with the story marked on it, a map zoom (50 to 250 %), and the combined scenes of the picks (whole map, front, city menu, group menu, fight, capture, Supply view, zoom proof).
 
@@ -2422,7 +2423,7 @@ The owner picked **III Engraved** of round 1 (section 52): line and hatching, th
 Common to all picks: no glow, every coloured mark on a dark casing, and a charge always solid against hatched.
 
 
-## 54. In-game style, round 3: the Engraved picks and the open topics (#829) **[awaiting the owner's decision]**
+## 54. In-game style, round 3: the Engraved picks and the open topics (#829) **[decided: its picks went into round 4]**
 
 The owner's round 2 picks (section 53) are applied: CP **Rule and needle**, undo **Rewind**, forts **Frontier wall**, plan fill **Eased steps**, menus **Cut and ring**. Round 3 polishes them and opens the topics the owner asked to see more of. Mockup: [`mockups/in-game-style-r3.html`](mockups/in-game-style-r3.html) (rounds 1 and 2 are unchanged). Frames: [`mockups/img/in-game-style-r3/`](mockups/img/in-game-style-r3/). The page has 17 topics, each with its round 2 look (or the client today) as the first variant. It also has compare, grayscale, reduced motion, a scrubber with the story marked, a map zoom and a frame camera in the address (`fc=x,y,zoom`). The combined scenes are the whole map, the front (a fight where both sides fire and one where only one side does), the fight, the capture, the Supply view, the city menu and the group menu. A scene compare shows the round 2 picks against the round 3 picks.
 
@@ -2461,7 +2462,7 @@ Common to all: no glow, every coloured mark on a dark casing, a charge solid aga
 
 **Implemented (#842):** map O1 Border band and fog N1 Ruled veil with the line weights of round 2 (`apps/client/src/render/engraving.ts`, `veilView.ts`). The band is a textured fill of strips 13 units deep along the land borders (no tint inside the land; the «Supply» mode keeps its flat tint); the border is engraved (cut, rule, the own second rule, the enemy beads); the thin line between areas is a faint cut. The veil greys a copy of the picture under the hidden areas, lays the dark veil and the rules over them in the fog layer, draws the band and the borders of the hidden areas again over it, and the ticked edge of sight. The hatch and the rules are one small tiling texture each with mipmaps, in zoom buckets, the lines in between faded into the same tile, their screen width kept; every hairline is at least one device pixel (rounded up to a quarter octave). No filter, no mask: the redraws happen only when the owners, the hidden set, the zoom bucket or the hairline floor change. The fog covers the hidden land only, not the water beside it (the mockup veils the water by its nearest land).
 
-## 55. In-game style, round 4: the locked set and the last open topics (#829) **[awaiting the owner's decision]**
+## 55. In-game style, round 4: the locked set and the last open topics (#829) **[decided: locked with round 5, section 57]**
 
 The owner's round 3 picks are locked into one set. Mockup: [`mockups/in-game-style-r4.html`](mockups/in-game-style-r4.html) (rounds 1 to 3 are unchanged). Frames: [`mockups/img/in-game-style-r4/`](mockups/img/in-game-style-r4/). The page opens on **Combined**: every locked pick together in the canonical scenes (whole map; the front with a Parry fight and both walls on one border; the capture with Walk in; the Supply view with Canal; cities building and recruiting; a city menu open; hover cards revealing; the group menu). Compare in Combined sets the open topics as in round 3 against my round 4 picks. Controls: compare, grayscale, reduced motion, **Slow ×5**, a scrubber, map zoom and a frame camera in the address.
 
@@ -2486,7 +2487,7 @@ The owner's round 3 picks are locked into one set. Mockup: [`mockups/in-game-sty
 
 **Estimate.** Round 3 came to 15.75 days. Round 4 adds 1 day to the forts (3 in all), 0.5 day for the CP motion, 0.5 day for the combined builds (2 in all), 1 day for the reveal and 1.5 days for the batteries. The fort icon (0.25 day) and the highlights (1 day) stay at their round 3 estimates. The whole locked set, with my picks for the open topics, comes to about 20 days of client work.
 
-## 56. Out-of-game style, round 3: the fog intro, the layouts and the menu edges (#826) **[awaiting the owner's decision]**
+## 56. Out-of-game style, round 3: the fog intro, the layouts and the menu edges (#826) **[decided, 2026-11-08: round 2 layout, intro B Grain, edges Double rule, captions Spare]**
 
 The owner's feedback on round 2 (section 51) is applied in [`mockups/out-of-game-style-r3.html`](mockups/out-of-game-style-r3.html) (rounds 1 and 2 are unchanged). Frames: [`mockups/img/out-of-game-style-r3/`](mockups/img/out-of-game-style-r3/). The page has four independent switches (intro, layout, edges, captions), a compare mode (A and B side by side, or every layout, every edge or every intro at once), grayscale, reduced motion, zoom, a replayable intro with a scrubber, and the state in the address (`#s=main&st=cal&i=b&l=1&e=2&sp=0&cmp=layouts`). Every screen of round 2 is there in every layout; the main screen, Play a bot, Invite a friend, Open matches and the Leaderboard come first in the side list.
 
@@ -2521,7 +2522,7 @@ The owner's feedback on round 2 (section 51) is applied in [`mockups/out-of-game
 
 Checks: a script renders every screen state in every layout under edges II and III (with spare captions) and finds nothing leaving the board or its framed panel. Text on the panel stone: ivory 11.1 to 14.4:1, secondary 5.6 to 7.3:1, own 5.2 to 6.7:1, enemy 4.5 to 5.9:1, the rail numerals 4.2 to 5.5:1, button rules 3.0 to 3.9:1. The stone texture's light clouds are cut to a third so they never read as soft lights. Calibration is cells (filled, open) plus the words. The intro frame costs about 2.7 ms on average at 1x and 9.7 ms at 2x in headless Chromium (A is 0.3 ms cheaper); building the noise fields once takes 20 to 50 ms before the scene. No DEC, protocol, simulation or server change.
 
-## 57. In-game style, round 5: builds, the reveal and charges (#829) **[awaiting the owner's decision]**
+## 57. In-game style, round 5: builds, the reveal and charges (#829) **[accepted: every recommendation, the reveal somewhat slower, 2026-11-08]** **[implemented]**
 
 > **Replaced (#1107, section 93):** the capacity ring, the lozenge of the points and the chevrons on the helmet. A place has an edge; the points stand in a laurel, the chevrons in a shield, both on the edge.
 
@@ -2992,7 +2993,7 @@ plinth's way marker, the next one the Compass, a closed one the dashed ring and 
 one the check lozenge; the detail is the eyebrow, the name and one line, then Start (Replay, Play, Play again;
 "Locked" with "Opens after ..." for a closed one) and Rules; the brand in the bar is the way back to the main menu.
 
-## 78. Progress looks: build, recruit, next charge (#1055) **[awaiting the owner's decision]**
+## 78. Progress looks: build, recruit, next charge (#1055) **[replaced: decided by stages, sections 79, 80, 82 and 87]**
 
 Review 5 (2026-11-14): players could not tell a build under way at a city (paying, then building), could not tell recruiting, and could neither find nor read when the next charge is made. Mockup round 1 (broad): [`mockups/progress-looks.html`](mockups/progress-looks.html) (frames: [`mockups/img/progress-looks/`](mockups/img/progress-looks/)), one large view of a `mvp-7` front with the top bar, one row of variant buttons per piece, zoom, play, pause and a scrubber, grey and reduced motion under More; the three pieces are shown together, each in its picked variant.
 
@@ -3048,7 +3049,7 @@ The blind check (14 unlabelled crops, an outside reader): the stance was read ri
 
 Narrow windows (#1069): under 900 px the key cap goes and the chip keeps 52 px, so the rail keeps 52 px (6.5 px a tick in War); under 960 px the factory counter is hidden, and with it the factory's lozenge (the capital's moment stays). After a reconnect the rail dims with the rest of the left group. A ruleset or view without the stance counters (`me.capital_ticks` null) shows the chip alone at its old height.
 
-## 81. Own and enemy pieces beyond colour (#1071) **[awaiting the owner's decision]**
+## 81. Own and enemy pieces beyond colour (#1071) **[decided: today's look stays for now, the owner; the variants are kept for a later round]**
 
 The UI audit of 2026-11-15 (finding 2) found that own and enemy helmets differ in hue but hardly in lightness. The domes of today's pair are 1.21:1 apart, and every allowed pair of DEC-49 is under 3:1 (Violet/Madder 1.08:1). In grey, for a colour-blind player, and at a glance in a busy fight, only the Rim/Cut shape tells the sides apart, and at the normal and far zoom that shape is a few pixels. The owner kept Rim/Cut (section 9.5); the round asks for a second carrier.
 
@@ -3810,7 +3811,7 @@ Phones are not part of the first release (the backlog issue #1152). Who opens th
 - **Where:** over the first screen, an invite link, a replay link and a reload included. Nothing runs behind it, so an invite stays in the address. The legal pages open without it. Once passed it does not come back in the same browser.
 - **Look:** the stone window of the menu over the menu map, as on the entry; the legal links stay at the foot.
 
-## 97. The number of units with the whole map in view (#1156) **[awaiting the owner's decision]**
+## 97. The number of units with the whole map in view (#1156) **[accepted: B Two inks, the owner, 2026-12-30]**
 
 Page: [`mockups/unit-number.html`](mockups/unit-number.html) (frames: [`mockups/img/unit-number/`](mockups/img/unit-number/), sources: [`mockups/src/unit-number/`](mockups/src/unit-number/)). The client's renderer at the size of a real screen over recorded `mvp-7` games, and on a board with a group in every place. Numbers and readings: #1156.
 
@@ -3837,7 +3838,7 @@ In all five: a big group's helmet is never drawn narrower than a small one's; th
 
 No DEC, protocol, server or simulation change.
 
-## 98. A sign of a bounce, and calmer own roads (#1160) **[awaiting the owner's decision]**
+## 98. A sign of a bounce, and calmer own roads (#1160) **[accepted, the owner, 2026-12-30: roads B Inlay; bounce 2 Line of 98.3, fading gradually]**
 
 Page: [`mockups/bounce-and-roads.html`](mockups/bounce-and-roads.html) (frames: [`mockups/img/bounce-and-roads/`](mockups/img/bounce-and-roads/), sources: [`mockups/src/bounce-and-roads/`](mockups/src/bounce-and-roads/)). The client's renderer on recorded `mvp-7` games of two bots, as either player sees them (the four bounces at once: attacks ordered by hand). Two choices that do not depend on each other. Numbers, readings and movements: #1160.
 
@@ -3907,7 +3908,7 @@ No DEC, protocol, server or simulation change in any variant.
 
 **Owner, 2026-12-30: 4 Sweep is the closest, but too large and not quite in the one style of the game.** The form is chosen; its size, weight and finish are the next step.
 
-**Sweep, smaller and in the hand of the map** **[awaiting the owner's decision]**. Page: [`mockups/bounce-sweep.html`](mockups/bounce-sweep.html) (frames: [`mockups/img/bounce-sweep/`](mockups/img/bounce-sweep/), sources: [`mockups/src/bounce-sweep/`](mockups/src/bounce-sweep/)).
+**Sweep, smaller and in the hand of the map** **[accepted: 2 Line, fading gradually, the owner, 2026-12-30]**. Page: [`mockups/bounce-sweep.html`](mockups/bounce-sweep.html) (frames: [`mockups/img/bounce-sweep/`](mockups/img/bounce-sweep/), sources: [`mockups/src/bounce-sweep/`](mockups/src/bounce-sweep/)).
 
 ![Sweep beside the marks of the map, close and with the whole map in view](mockups/img/bounce-sweep/beside-the-marks.jpg)
 

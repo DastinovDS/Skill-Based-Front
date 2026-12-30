@@ -1342,7 +1342,7 @@ parting volley; the recommendation of #626, the owner chose N).
 
 The owner's decision of 2026-11-06, while designing the arena badges (#776). A plains defender had one silent charge: `R = charged - 1` in every round (DEC-24, item F2). The charge does not cancel a shot, may survive the fight unused, and with no discharged unit around a surplus shot kills a charged unit outright (1/1 on plains), the only exception to "a charged unit cannot be killed directly". Bonuses and penalties should be one-off and read the same way: mountains give a shot, plains take a charge, the badge is gone.
 
-**Behind a flag.** Everything below applies only under the optional key `combat.terrain_burn = true` and revises DEC-24, item F2 for a negative terrain there and nowhere else. An absent key is left out of `ruleset_hash()`, so every other ruleset keeps its hash and its behavior; `mvp-4` plays the silence of item F2. The key is on in `rulesets/mvp-4-stances.toml` (the owner's playtest ruleset); the hash of that ruleset changed, the previous one stays in `rulesets/archive/`. `ruleset_public.combat.terrain_burn` tells the client.
+**Behind a flag** (history, before #894: there is no flag now, see the note above)**.** Everything below applies only under the optional key `combat.terrain_burn = true` and revises DEC-24, item F2 for a negative terrain there and nowhere else. An absent key is left out of `ruleset_hash()`, so every other ruleset keeps its hash and its behavior; `mvp-4` plays the silence of item F2. The key is on in `rulesets/mvp-4-stances.toml` (the owner's playtest ruleset); the hash of that ruleset changed, the previous one stays in `rulesets/archive/`. `ruleset_public.combat.terrain_burn` tells the client.
 
 1. **The condition is the old one**, checked once at contact (item F2): the defender of a node has a charged unit standing in the node at contact and `terrain.defense_mod` of the node is negative. On edges and in neutral nodes there is no terrain (item F3).
 2. **The burn [revised by #1083].** In the tick of contact the defender loses `-mod` charges: charged units become discharged, the charges are gone. The order in that tick: the groups join the fight; then the check whether anybody can shoot (item B5), with the pending burn already taken off; then the burn, before anything else of the fight. The first shots are a round later, so the burn does not use a shot of the side and the attacker gets no free tempo.
@@ -1804,7 +1804,7 @@ Alternatives (not chosen, besides those listed per item):
 
 ---
 
-### Player colour choice (DEC-49, #906) **[accepted]** (the set); items 2 to 5 **[proposed]**
+### Player colour choice (DEC-49, #906) **[accepted]** (the set); items 2 to 5 **[proposed]**, implemented as written (#906: server #917, client #918)
 
 The owner's idea of 2026-11-10: each player chooses a colour, and a match and its replay show each player in their chosen colour. Today the client palette is relative (`YOU = ENGRAVED.own`, `ENEMY = ENGRAVED.enemy` in `apps/client/src/render/style.ts`): a player always sees themselves in Lapis and the opponent in Minium. This is a visual and profile decision; the simulation does not change (no `SIM_VERSION` bump). The candidates were compared in the mockup `docs/design/mockups/player-colours.html` (PR #909, round 1) against the style fit list of the issue (contrast of at least 3:1 on the casing `#060504`, no yellow or gold, no neutral-like tones, pigment not neon).
 
