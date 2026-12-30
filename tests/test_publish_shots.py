@@ -94,8 +94,18 @@ def test_publishes_and_republishes_under_the_own_pr(repo: Repo) -> None:
 )
 def test_refuses_and_leaves_origin_as_it_was(repo: Repo, number: str, told: str) -> None:
     # The pictures of the other PR, already on origin.
-    repo.git(repo.work, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit",
-             "-q", "--allow-empty", "-m", "theirs")
+    repo.git(
+        repo.work,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@localhost",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "theirs",
+    )
     repo.git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/shots/8")
     before = repo.branches()
 
@@ -107,8 +117,18 @@ def test_refuses_and_leaves_origin_as_it_was(repo: Repo, number: str, told: str)
 
 
 def test_a_local_branch_of_another_name_publishes_by_its_upstream(repo: Repo) -> None:
-    repo.git(repo.work, "-c", "user.name=t", "-c", "user.email=t@localhost", "commit",
-             "-q", "--allow-empty", "-m", "work")
+    repo.git(
+        repo.work,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@localhost",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "work",
+    )
     repo.git(repo.work, "push", "-q", "origin", "HEAD:refs/heads/feature/mine")
     repo.git(repo.work, "fetch", "-q", "origin")
     repo.git(repo.work, "checkout", "-q", "-b", "local-name", "--track", "origin/feature/mine")
