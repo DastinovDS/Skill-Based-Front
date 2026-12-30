@@ -1,7 +1,7 @@
 /**
- * The hints of the first match (`docs/design/tutorial.md`, section 5): one card at a time, each
- * shown once in this browser, never with "Turn off hints", H4 never once its Advanced
- * chapter is done. A hint never pauses the match; it goes away after `HINT_SHOW_MS` or by its close
+ * The hints of a match (`docs/design/tutorial.md`, section 5): one card at a time, each shown once
+ * per account, never with "Turn off hints", H4 never once its Advanced chapter is done. Of two
+ * cases at once the more urgent shows, and the other waits for its next case. A hint never pauses the match; it goes away after `HINT_SHOW_MS` or by its close
  * button. The triggers are `hints.ts`; `current` is replaced when a hint shows or goes, not per
  * snapshot.
  */
@@ -61,18 +61,30 @@ export class HintCoach {
     this.#clock = clock;
   }
 
-  /** Every message of the match: the snapshots and the events feed the triggers. */
+  /**
+   * Every message of the match: the snapshots and the events feed the triggers. A card is picked on
+   * a snapshot only, so the cases of one tick compete by urgency.
+   */
   onMessage(msg: ServerMsg): void {
-    if (msg.type === 'snapshot') this.#watcher.onSnapshot(msg);
-    else if (msg.type === 'event') this.#watcher.onEvent(msg);
-    else return;
+    if (msg.type === 'event') this.#watcher.onEvent(msg);
+    if (msg.type !== 'snapshot') return;
+    this.#watcher.onSnapshot(msg);
+    this.#pick();
+  }
+
+  /** The client did not send an order to `group`: a fight holds it (H6). */
+  onHeld(group: string): void {
+    this.#watcher.onHeld(group);
     this.#pick();
   }
 
   #pick(): void {
     const progress = this.#progress.current;
-    if (this.current !== null || progress.hintsOff) return;
-    if (this.#clock.now() < this.#quietUntil) return;
+    if (progress.hintsOff) return;
+    if (this.current !== null || this.#clock.now() < this.#quietUntil) {
+      this.#watcher.miss();
+      return;
+    }
     for (const hint of this.#watcher.ready()) {
       const taughtBy = TAUGHT_BY[hint.id];
       if (progress.hints.includes(hint.id) || (taughtBy && progress.done.includes(taughtBy))) {
@@ -86,6 +98,7 @@ export class HintCoach {
       this.#held = false;
       this.#left = HINT_SHOW_MS;
       this.#run();
+      this.#watcher.miss();
       return;
     }
   }

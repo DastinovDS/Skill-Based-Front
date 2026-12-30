@@ -37,7 +37,7 @@
   import { HintWatcher } from '../tutorial/hints.ts';
   import { HintSource } from '../tutorial/hintSource.ts';
   import { cardKicker } from './tutorial/texts.ts';
-  import type { Anchor, ScreenBox } from '../render/anchors.ts';
+  import type { Anchor, ScreenBox, SignHit } from '../render/anchors.ts';
   import { NO_INSETS, type Insets } from '../render/camera.ts';
   import GameCanvas from '../render/GameCanvas.svelte';
   import { renderRules } from '../render/renderRules.ts';
@@ -73,8 +73,8 @@
     /** A chapter's goal was reached (its progress is kept). */
     onchapterdone?: (chapter: ChapterId) => void;
     /**
-     * The first match the chapter select started (#806, section 5): its hints, kept in the
-     * tutorial progress; null in any other match.
+     * The hints of the match (#806, section 5), kept in the tutorial progress; null: none (a
+     * tutorial chapter, or the progress is not loaded).
      */
     hints?: HintProgress | null;
   }
@@ -101,7 +101,7 @@
   const chapterFile = $derived(chapter === null ? null : chapterOf(chapter));
   // The coach exists once `welcome` gave the side and the HUD (its locks read the own groups).
   let coach = $state.raw<TutorialCoach | null>(null);
-  // The hints of the first match (#806, section 5); null in any other match.
+  // The hints of the match (#806, section 5); null in a tutorial chapter.
   let hintCoach = $state.raw<HintCoach | null>(null);
 
   // `welcome` brings the ruleset and the side, so the HUD exists only after it.
@@ -125,6 +125,7 @@
         fightBoxes: () => ScreenBox[];
         signBoxes: () => ScreenBox[];
         capitalBand: () => ScreenBox[];
+        signAt: (x: number, y: number) => SignHit | null;
       }
     | undefined = $state.raw();
   let insets: Insets = $state.raw(NO_INSETS);
@@ -303,6 +304,9 @@
       book: live.orders,
       send: (cmd) => live.send(cmd),
       alerts: hud.alerts,
+      onHeld: (group) => {
+        hintCoach?.onHeld(group);
+      },
       focusNode: (node) => canvas?.focusNode(node),
       queryReach: (group) => {
         live.queryReach(group);
@@ -483,6 +487,7 @@
         group: (id: string) => canvas?.groupAnchor(id) ?? null,
         signs: () => canvas?.signBoxes() ?? [],
         capital: () => canvas?.capitalBand() ?? [],
+        signAt: (x: number, y: number) => canvas?.signAt(x, y) ?? null,
       }}
     />
   {/if}

@@ -7,7 +7,7 @@ import { HintWatcher } from './hints.ts';
 import { hintMarks } from './hintSource.ts';
 import { EMPTY_PROGRESS, type HintId, type TutorialProgress } from './progress.ts';
 
-// The hints of the first match (#806, docs/design/tutorial.md section 5) on a recorded view: the
+// The hints of a match (#806, #1092, docs/design/tutorial.md section 5) on a recorded view: the
 // artery scene of the dev screen (player 0, the capital Stonegate is node 0, own cities 1, 2, 3, 6,
 // 9). The expected hints and places are the triggers of section 5.
 const MAP = BUNDLED_MAPS.find((m) => m.meta.name === 'artery') as MapFile;
@@ -16,6 +16,7 @@ const TICK_HZ = 10;
 
 function at(tick: number, change: (view: SnapshotMsg['view']) => void = () => undefined) {
   const view = structuredClone(BASE.view);
+  view.intents = []; // The scene shows enemy plans: they would bring H7 into every case.
   change(view);
   return { type: 'snapshot', tick, view } as const satisfies SnapshotMsg;
 }
@@ -57,7 +58,7 @@ function ids(watcher: HintWatcher): HintId[] {
   return watcher.ready().map((hint) => hint.id);
 }
 
-describe('the triggers of the first-match hints', () => {
+describe('the triggers of the hints', () => {
   it('H1: 5 s into the match, at the own capital', () => {
     const watcher = new HintWatcher(MAP, 0, TICK_HZ);
     watcher.onSnapshot(at(49));
@@ -219,17 +220,71 @@ describe('the hint coach', () => {
     expect(coach.current).toBeNull();
   });
 
-  it('one hint at a time: the next waits for the close and a short gap', () => {
+  it('one hint at a time: a case that comes while a card stands waits for its next one', () => {
     const { coach, advance } = coachWith();
     coach.onMessage(at(50));
     coach.onMessage(event('cp_burned', { player: 0, cp: 50 }));
+    coach.onMessage(at(51));
     expect(coach.current?.id).toBe('H1');
     coach.close();
-    coach.onMessage(at(51));
-    expect(coach.current).toBeNull();
     advance(HINT_GAP_MS);
     coach.onMessage(at(52));
+    expect(coach.current).toBeNull();
+    coach.onMessage(event('cp_burned', { player: 0, cp: 50 }));
+    coach.onMessage(at(53));
     expect(coach.current).toMatchObject({ id: 'H3', variant: 'cp' });
+  });
+
+  it('two first cases at once: the more urgent one, the other at its next case', () => {
+    const { coach, progress, advance } = coachWith(memoryProgress({ hints: ['H1'] }));
+    // The recruit comes first on the wire, the starvation is the more urgent one.
+    coach.onMessage(event('recruited', { player: 0, node: 1, group: '7' }));
+    coach.onMessage(event('starvation', { player: 0, node: 3, warehouse: 1, units: 0 }));
+    coach.onMessage(at(60));
+    expect(coach.current).toMatchObject({ id: 'H8', node: 3 });
+    coach.close();
+    advance(HINT_GAP_MS);
+    coach.onMessage(at(80));
+    expect(coach.current).toBeNull();
+    coach.onMessage(event('recruited', { player: 0, node: 2, group: '8' }));
+    coach.onMessage(at(81));
+    expect(coach.current).toMatchObject({ id: 'H9', node: 2 });
+    expect(progress.current.hints).toEqual(['H1', 'H8', 'H9']);
+  });
+
+  it('H9: only the first recruit of the account, and only an own one', () => {
+    const { coach, advance, progress } = coachWith(memoryProgress({ hints: ['H1'] }));
+    coach.onMessage(event('recruited', { player: 1, node: 21, group: '1' }));
+    coach.onMessage(at(60));
+    expect(coach.current).toBeNull();
+    coach.onMessage(event('recruited', { player: 0, node: 1, group: '2' }));
+    coach.onMessage(at(61));
+    expect(coach.current).toMatchObject({ id: 'H9', node: 1 });
+    coach.close();
+    advance(HINT_GAP_MS);
+    coach.onMessage(event('recruited', { player: 0, node: 1, group: '3' }));
+    coach.onMessage(at(90));
+    expect(coach.current).toBeNull();
+    expect(progress.current.hints).toEqual(['H1', 'H9']);
+  });
+
+  it('H6: a refused order to a group in a fight, at the fight', () => {
+    const { coach } = coachWith(memoryProgress({ hints: ['H1'] }));
+    coach.onMessage(at(60, (view) => (view.fights = [fight(['g1'], true)])));
+    coach.onHeld('g2');
+    expect(coach.current).toBeNull();
+    coach.onHeld('g1');
+    expect(coach.current).toMatchObject({ id: 'H6', node: 4 });
+  });
+
+  it('H7: an enemy planned order, at its target; an own one is none', () => {
+    const intent = (owner: 0 | 1) =>
+      ({ id: 'i1', owner, kind: 'planned_move', origin: 21, target: 2, created_tick: 50 }) as const;
+    const watcher = new HintWatcher(MAP, 0, TICK_HZ);
+    watcher.onSnapshot(at(10, (view) => (view.intents = [intent(0)])));
+    expect(ids(watcher)).toEqual([]);
+    watcher.onSnapshot(at(11, (view) => (view.intents = [intent(1)])));
+    expect(watcher.ready()).toMatchObject([{ id: 'H7', node: 2 }]);
   });
 
   it('"Turn off hints" closes the hint and no other shows', () => {
@@ -240,6 +295,7 @@ describe('the hint coach', () => {
     expect(progress.current.hintsOff).toBe(true);
     advance(HINT_GAP_MS);
     coach.onMessage(event('cp_burned', { player: 0, cp: 50 }));
+    coach.onMessage(at(60));
     expect(coach.current).toBeNull();
   });
 
@@ -266,6 +322,7 @@ describe('the hint coach', () => {
   it('the map rings the place of a hint, wide for capacity and fights', () => {
     const h2 = { id: 'H2', variant: null, node: 3, road: null, hud: null } as const;
     expect(hintMarks(h2, 1, 0).nodes).toEqual([{ id: 3, ring: true }]);
+    expect(hintMarks({ ...h2, id: 'H8' }, 1, 0).nodes).toEqual([{ id: 3, ring: true }]);
     const h1 = { ...h2, id: 'H1', node: 0 } as const;
     expect(hintMarks(h1, 2, 0).nodes).toEqual([{ id: 0, ring: false }]);
     const h3 = { id: 'H3', variant: 'cp', node: null, road: null, hud: 'cp' } as const;

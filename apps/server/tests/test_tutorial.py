@@ -482,8 +482,8 @@ def test_progress_keeps_the_rest_when_a_chapter_or_hint_is_gone(settings: Settin
 @pytest.mark.parametrize(
     "patch",
     [
-        {"hints": ["H9"]},
-        {"hints": ["H1"] * 6},
+        {"hints": ["H5"]},
+        {"hints": ["H1"] * 9},
         {"first_match_id": "not-a-number"},
         {"first_match_id": "1" * 40},
         {"import_done": ["units"]},  # the old browser import is gone

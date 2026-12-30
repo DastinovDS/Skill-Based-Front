@@ -17,6 +17,7 @@
     type Rect,
     type Target,
   } from '../tutorial/leader.ts';
+  import { wideRing } from '../tutorial/hintSource.ts';
   import { richText, type Segment } from '../tutorial/rich.ts';
   import RichText from './RichText.svelte';
 
@@ -90,8 +91,7 @@
     }
     const a = h.node === null ? null : anchors.node(h.node);
     if (a === null) return null;
-    const wide = h.id === 'H2' || h.id === 'H4';
-    return { kind: 'circle', x: a.x, y: a.y, r: a.r + (wide ? 13 : 8) };
+    return { kind: 'circle', x: a.x, y: a.y, r: a.r + (wideRing(h.id) ? 13 : 8) };
   }
 
   /**
@@ -207,7 +207,7 @@
     `M${String(x)} ${String(y - r)}L${String(x + r)} ${String(y)}L${String(x)} ${String(y + r)}L${String(x - r)} ${String(y)}Z`;
 </script>
 
-<!-- A hint of the first match (#806, section 5): the chapter card (Leader) without the step
+<!-- A hint of a match (#806, section 5): the chapter card (Leader) without the step
      lozenges, with a close button and "Turn off hints". It never pauses the match; the map rings
      its place (render/coachMarkView.ts), an outline marks a HUD piece. -->
 {#if hint !== null}

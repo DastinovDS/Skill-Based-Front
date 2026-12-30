@@ -221,6 +221,28 @@ describe('CityView: the warehouse places of an own city (C1, DEC-26)', () => {
   });
 });
 
+describe('CityView: the signs with a line on hover (#1092)', () => {
+  beforeEach(() => {
+    vi.spyOn(CanvasTextMetrics, 'measureText').mockImplementation(
+      (text: string) => ({ width: text.length * 7, height: 14 }) as CanvasTextMetrics,
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const snapshot = devSnapshot(map, DEV_RULES, 100);
+
+  it('the warehouse row only where the warehouse shows', () => {
+    const own = snapshot.view.nodes.find((n) => n.owner === 0 && n.warehouse_cap !== null);
+    const hidden = snapshot.view.nodes.find((n) => n.owner === 1 && n.warehouse === null);
+    if (own === undefined || hidden === undefined) throw new Error('the scene changed');
+    const view = new CityView(map, createLayers(), 0, testSprites(), testSprites());
+    view.update(snapshot, null);
+    expect(view.lineSigns(own.id).map((b) => b.sign)).toContain('warehouse');
+    expect(view.lineSigns(hidden.id).map((b) => b.sign)).not.toContain('warehouse');
+    view.destroy();
+  });
+});
+
 describe('CityView: a province is a pale dot (PB, #431, DEC-23)', () => {
   // The pool maps (DEC-27) have provinces; the first one starts with two own provinces.
   const pool = BUNDLED_MAPS.find((m) => m.meta.name === 'crossroads') as MapFile;

@@ -1,6 +1,6 @@
 /**
  * The tutorial progress of the account, reactive (`progress.ts`; `docs/design/tutorial.md`, 7.8):
- * a chapter done, the entry popup turned off, the first match and its hints. The server keeps it
+ * a chapter done, the entry popup turned off, the first match, the hints. The server keeps it
  * (`GET` and `PUT /api/me/tutorial`); a change shows at once and is sent in the background, in
  * order. The chapters done are the server's to record (it sees the goal); a chapter completed here
  * is shown at once and the server has it by the time the match ends. Without the server the
@@ -18,6 +18,8 @@ import {
 
 export class TutorialProgressState {
   current = $state.raw<TutorialProgress>(EMPTY_PROGRESS);
+  /** `current` is the account's: without it a hint could show again and overwrite its flags. */
+  loaded = $state(false);
   readonly #api: Api;
   #token: string | null = null;
   /** The sends in flight, one after the other: the last flags win. */
@@ -34,6 +36,7 @@ export class TutorialProgressState {
   async load(token: string): Promise<void> {
     this.#token = token;
     this.current = EMPTY_PROGRESS;
+    this.loaded = false;
     let loaded: TutorialProgress;
     try {
       loaded = fromWire(await this.#api.tutorialProgress(token));
@@ -42,12 +45,14 @@ export class TutorialProgressState {
     }
     if (this.#token !== token) return; // another account loaded meanwhile
     this.current = loaded;
+    this.loaded = true;
   }
 
   /** The account left (log out, forgotten): the next one loads its own. */
   clear(): void {
     this.#token = null;
     this.current = EMPTY_PROGRESS;
+    this.loaded = false;
   }
 
   #send(): void {
@@ -99,7 +104,7 @@ export class TutorialProgressState {
     }
   }
 
-  /** A hint of the first match showed: never again. */
+  /** A hint showed: never again. */
   hintShown(id: HintId): void {
     if (!this.current.hints.includes(id)) {
       this.#set({ ...this.current, hints: [...this.current.hints, id] });

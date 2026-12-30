@@ -250,7 +250,7 @@ test('the rules from the chapter select, and the first match with its hints acro
   await page.getByRole('button', { name: 'First match' }).click();
   await player.expectPlaying();
   const hint = page.locator('.hints .plate');
-  await expect(hint).toContainText('Bigger maps run faster', { timeout: 30_000 });
+  await expect(hint).toContainText('The bigger the map', { timeout: 30_000 });
   await expect(hint).toContainText('Turn off hints');
   // The card is placed and cut in (the burin) before it is shot.
   await expect(page.locator('.hints .plate.placed')).toBeVisible();
@@ -258,14 +258,14 @@ test('the rules from the chapter select, and the first match with its hints acro
   await shot(page, '15-hint-H1');
   await hint.getByRole('button', { name: 'Close the hint' }).click();
   await expect(hint).toHaveCount(0);
-  await expect.poll(async () => (await progress(page))['hints']).toEqual(['H1']);
+  await expect.poll(async () => (await progress(page))['hints']).toContain('H1');
   expect(typeof (await progress(page))['first_match_id']).toBe('string');
 
   // A reload returns to the first match with its hints: with H1 forgotten, it shows again.
   await putProgress(page, { hints: [] });
   await page.reload();
   await player.expectPlaying();
-  await expect(hint).toContainText('Bigger maps run faster', { timeout: 30_000 });
+  await expect(hint).toContainText('The bigger the map', { timeout: 30_000 });
   await hint.getByRole('button', { name: 'Turn off hints' }).click();
   await expect(hint).toHaveCount(0);
   await expect.poll(async () => (await progress(page))['hints_off']).toBe(true);

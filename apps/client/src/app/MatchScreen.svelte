@@ -22,7 +22,7 @@
     onchapters?: () => void;
     onreplay?: () => void;
     onchapterdone?: (chapter: ChapterId) => void;
-    /** The first match of the tutorial: its hints (see `LiveMatch`). */
+    /** The hints of the match (see `LiveMatch`). */
     hints?: HintProgress | null;
   }
 

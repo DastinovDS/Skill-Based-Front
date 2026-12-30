@@ -1,5 +1,5 @@
 /**
- * The map's source in the first match (#806, section 5): the match session's frames as they are
+ * The map's source in a match with hints (#806, section 5): the match session's frames as they are
  * (the gate is "everything"), plus the Compass mark of the hint on screen (`render/coachMarkView.ts`).
  * Plain TypeScript.
  */
@@ -9,13 +9,17 @@ import type { CoachMarks } from '../render/coachMarks.ts';
 import type { RenderSource } from '../render/source.ts';
 import type { HintShow } from './hints.ts';
 
-/** The marks of one hint: the wide ring round a place over its capacity or in a fight. */
+/** The hints whose ring is wide: a place over its capacity, cut off, or in a fight. */
+export function wideRing(id: HintShow['id']): boolean {
+  return id === 'H2' || id === 'H4' || id === 'H6' || id === 'H8';
+}
+
+/** The marks of one hint. */
 export function hintMarks(hint: HintShow, seq: number, since: number): CoachMarks {
-  const wide = hint.id === 'H2' || hint.id === 'H4';
   return {
     seq,
     since,
-    nodes: hint.node === null ? [] : [{ id: hint.node, ring: wide }],
+    nodes: hint.node === null ? [] : [{ id: hint.node, ring: wideRing(hint.id) }],
     groupsAt: [],
     roads: hint.road === null ? [] : [hint.road],
     charges: [],

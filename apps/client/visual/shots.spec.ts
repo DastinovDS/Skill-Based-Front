@@ -53,9 +53,9 @@ for (const shot of GATE_SHOTS) {
   });
 }
 
-// A hint of the first match over a frozen scene (#806): the card, its leader and the mark.
+// A hint of a match over a frozen scene (#806): the card, its leader and the mark.
 for (const shot of HINT_SHOTS) {
-  test(`shot of the first-match hint ${shot.name}`, async ({ page }) => {
+  test(`shot of the hint ${shot.name}`, async ({ page }) => {
     await page.goto(`/?scene=${shot.scene}&hint=${shot.hint}`);
     await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', String(shot.tick));
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');

@@ -182,7 +182,7 @@ export const STATUS_SCENES = [
 ] as const;
 
 /**
- * The hints of the first match pinned over a frozen scene (#806, docs/design/tutorial.md section 5;
+ * The hints of a match pinned over a frozen scene (#806, docs/design/tutorial.md section 5;
  * `/?scene=<id>&hint=<id>[,<node>]`, src/dev/hintPin.ts): `mise run shots` takes `hint-<name>.png`.
  * On `artery`: the capital Stonegate (0), the own city Watchpost (3), the fight in Forkway (4), the
  * own city Wood Hollow (6). No `visual` references (the scene without a hint is the reference).
@@ -193,6 +193,10 @@ export const HINT_SHOTS: readonly { name: string; scene: string; tick: number; h
   { name: 'H3', scene: 'artery', tick: 2400, hint: 'H3' },
   { name: 'H3cp', scene: 'artery', tick: 2400, hint: 'H3cp' },
   { name: 'H4', scene: 'artery', tick: 2400, hint: 'H4,4' },
+  { name: 'H6', scene: 'artery', tick: 2400, hint: 'H6,4' },
+  { name: 'H7', scene: 'artery', tick: 2400, hint: 'H7,4' },
+  { name: 'H8', scene: 'artery', tick: 2400, hint: 'H8,6' },
+  { name: 'H9', scene: 'artery', tick: 2400, hint: 'H9,3' },
 ];
 
 /**

@@ -642,8 +642,8 @@ export const en = {
   'hint.kicker': 'Hint · {title}',
   'hint.close': 'Close the hint',
   'hint.off': 'Turn off hints',
-  'hint.H1.title': 'A bigger map',
-  'hint.H1': 'Bigger maps run faster: here charges and CP come in faster than in the tutorial.',
+  'hint.H1.title': 'Map size',
+  'hint.H1': 'The bigger the map, the faster charges and CP come in.',
   'hint.H2.title': 'Over its capacity',
   'hint.H2':
     '**{node}** holds more units than it has room for, so it is losing them one by one. Move some out.',
@@ -657,6 +657,21 @@ export const en = {
   'hint.H4':
     'Your groups arrived one by one. A **group order** brings them in together (Advanced I).',
   'hint.H4.act': '{shift}-click to select several',
+  'hint.H6.title': 'No way back',
+  'hint.H6': 'A group in a **fight** cannot leave it. You can send it help.',
+  'hint.H7.title': 'Enemy planned order',
+  'hint.H7':
+    'This arrow is an enemy **planned order**. You see its target, but its bonus shots only when the fight starts. An ordinary order shows no arrow.',
+  'hint.H8.title': 'Cut off',
+  'hint.H8':
+    '**{node}** is cut off from your capital and loses charges, first from its **warehouse**, then from its units.',
+  'hint.H9.title': 'New recruits',
+  'hint.H9':
+    'A new recruit has no **charge** yet and takes one from the **warehouse** of its city.',
+  'sign.warehouse':
+    'These diamonds are the **warehouse**: a filled one is a charge, an empty one is room for one.',
+  'sign.groundUp': 'In the **mountains**, the defender gets a bonus shot.',
+  'sign.groundDown': 'On the **plains**, the defender loses a charge when a fight starts.',
   // The rules reference (#806, docs/design/tutorial.md section 6): the numbers of the main ruleset.
   'rules.eyebrow': 'How to play',
   'rules.title': 'Rules',

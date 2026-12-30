@@ -965,7 +965,7 @@ export interface components {
       detail?: components['schemas']['ValidationError'][];
     };
     /** @enum {string} */
-    HintId: 'H1' | 'H2' | 'H3' | 'H4';
+    HintId: 'H1' | 'H2' | 'H3' | 'H4' | 'H6' | 'H7' | 'H8' | 'H9';
     /** InviteOut */
     InviteOut: {
       /** Code */

@@ -18,9 +18,9 @@ from sqlalchemy.orm import Session
 from gow_protocol.tutorial import CHAPTER_IDS, ChapterId
 from gow_server.models import Player
 
-type HintId = Literal["H1", "H2", "H3", "H4"]
-HINT_IDS: Final[tuple[HintId, ...]] = ("H1", "H2", "H3", "H4")
-"""The hints of the first match (section 5)."""
+type HintId = Literal["H1", "H2", "H3", "H4", "H6", "H7", "H8", "H9"]
+HINT_IDS: Final[tuple[HintId, ...]] = ("H1", "H2", "H3", "H4", "H6", "H7", "H8", "H9")
+"""The hints of a match (section 5); H5 left with the rally point (#1099)."""
 
 MATCH_ID: Final = r"^[0-9]{1,18}$"
 """A match id on the wire: the decimal row id."""
@@ -40,7 +40,7 @@ class TutorialProgress(BaseModel):
     first_match_id: str | None = None
     """The first match while it runs (a reload returns to it with its hints)."""
     hints: list[HintId] = Field(default_factory=list[HintId])
-    """The hints of the first match already shown (``HINT_IDS``)."""
+    """The hints already shown (``HINT_IDS``)."""
     hints_off: bool = False
 
 
