@@ -43,7 +43,7 @@
 <style>
   .dev {
     position: absolute;
-    top: 56px;
+    top: calc(52px * var(--match-scale, 1) + 4px);
     left: 8px;
     z-index: 4;
     display: flex;

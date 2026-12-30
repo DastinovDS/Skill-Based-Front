@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { settings } from '../app/settingsState.svelte.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import { DICTIONARIES, getLocale, t, tf, type MessageKey } from '../i18n/index.ts';
   import type { OrderController } from '../match/orderController.ts';
@@ -273,6 +274,7 @@
 
   const leader = $derived(spot.leader);
   const place = $derived(spot.of(view.seq));
+  const at = $derived(spot.styles(view.seq));
   const leaderLen = $derived(
     leader === null ? 0 : Math.hypot(leader.to.x - leader.from.x, leader.to.y - leader.from.y),
   );
@@ -342,9 +344,10 @@
         data-card={card.key}
         class:placed={place !== null}
         class:docked={spot.docked}
-        style:width={place === null ? undefined : `${String(place.w)}px`}
-        style:left="{place?.x ?? -9999}px"
-        style:top="{place?.y ?? -9999}px"
+        class:large={settings.matchScale > 1}
+        style:width={at?.width}
+        style:left={at?.left ?? '-9999px'}
+        style:top={at?.top ?? '-9999px'}
         aria-live="polite"
         bind:this={plate}
       >
@@ -488,6 +491,7 @@
 
   /* --- The plate (Leader) ---------------------------------------------------------------------- */
   .plate {
+    zoom: var(--match-scale, 1);
     position: absolute;
     box-sizing: border-box;
     width: 340px;
@@ -564,6 +568,12 @@
     justify-content: space-between;
     gap: 10px;
     margin-bottom: 7px;
+  }
+
+  /* Scaled up (ui-style 67) the narrow card comes up more often, and a long kicker leaves the steps no
+     room beside it there: they stand under it. */
+  .large .head {
+    flex-wrap: wrap;
   }
 
   .lab {

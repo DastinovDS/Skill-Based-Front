@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settings } from '../app/settingsState.svelte.ts';
   import { t, tf } from '../i18n/index.ts';
   import type { CityThreat, CityThreatKind, CityThreats } from '../match/cityThreats.ts';
   import type { MapAnchors } from '../render/anchors.ts';
@@ -40,7 +41,7 @@
   ].join(',');
   /**
    * The strip of the alerts hangs in the middle of the upper edge: so far to each side of the middle and so deep
-   * no sign stands, whether it is there or not, so a strip that comes moves no sign.
+   * no sign stands, whether it is there or not, so a strip that comes moves no sign (px at 100 %).
    */
   const STRIP = { half: 130, deep: 34 } as const;
   /** The camera rests once it stood still for so long, ms. */
@@ -107,12 +108,13 @@
         lookedAt = now;
         soft = (anchors.signs?.() ?? []).map((b) => box(...b));
       }
+      const scale = settings.matchScale;
       const busy: Box[] = [
         {
-          x0: width / 2 - STRIP.half,
+          x0: width / 2 - STRIP.half * scale,
           y0: top,
-          x1: width / 2 + STRIP.half,
-          y1: top + STRIP.deep,
+          x1: width / 2 + STRIP.half * scale,
+          y1: top + STRIP.deep * scale,
         },
       ];
       for (const piece of document.querySelectorAll(INTERFACE)) {

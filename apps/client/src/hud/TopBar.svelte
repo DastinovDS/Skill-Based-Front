@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { settings } from '../app/settingsState.svelte.ts';
   import { sound } from '../audio/soundState.svelte.ts';
   import HelmetIcon from '../units/HelmetIcon.svelte';
   import { getLocale, t, tf } from '../i18n/index.ts';
@@ -179,7 +180,7 @@
 
 <!-- The Engraved top bar (ui-style 53, the round 5 Combined view): a dark strip under a double rule,
      numbers and signs only; the words are the accessible names and the tooltips. -->
-<header class="bar" class:stale>
+<header class="bar" class:stale class:tight={settings.matchScale > 1}>
   <div class="left">
     {#if data !== null && gate.has('cp')}
       <div
@@ -1073,7 +1074,7 @@
     position: relative;
     display: flex;
     box-sizing: content-box;
-    width: clamp(80px, 14vw, 190px);
+    width: clamp(80px, calc(14vw / var(--match-scale, 1)), 190px);
     height: 8px;
     padding: 1px 0;
     border-top: 1px solid var(--ink);
@@ -1101,6 +1102,42 @@
   .tug-enemy {
     flex: 1 1 0;
     background: var(--hatch-enemy);
+  }
+
+  /* Scaled up (ui-style 67) the bar has less room than its window at 100 %: between 1240 and 910 px of
+     it the gauge and the tug give way, never a piece, and the score leaves the middle before anything
+     lies over its neighbour. */
+  .tight {
+    --room: calc(100vw / var(--match-scale));
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .tight .left {
+    gap: 10px;
+  }
+
+  .tight .right {
+    gap: 6px;
+  }
+
+  .tight .cp :global(.gauge > svg) {
+    width: clamp(118px, calc(118px + (var(--room) - 910px) * 0.176), 176px);
+    height: auto;
+  }
+
+  .tight .score {
+    gap: 7px;
+    min-width: max-content;
+  }
+
+  .tight .tug {
+    width: clamp(64px, calc(64px + (var(--room) - 910px) * 0.33), 190px);
+  }
+
+  .tight .timer {
+    margin-right: 2px;
   }
 
   /* The match clock (#1005, T3 "Cartouche"): a fixed box, so nothing beside it moves. */

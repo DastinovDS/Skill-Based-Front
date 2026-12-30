@@ -9,7 +9,7 @@
   import type { KeyAction } from '../app/keyBindings.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import Segments from '../app/Segments.svelte';
-  import { MOTIONS, type Motion } from '../app/settings.ts';
+  import { MOTIONS, UI_SCALES, type Motion, type UiScale } from '../app/settings.ts';
   import { settings } from '../app/settingsState.svelte.ts';
 
   interface Props {
@@ -71,6 +71,10 @@
     ['Esc', 'help.key.escape'],
   ]);
 
+  const scales = $derived(
+    UI_SCALES.map((n) => ({ value: n, label: tf('settings.scale.value', { n }) })),
+  );
+
   /** The two switches of the signs on the map (#1107). */
   const MAP_SIGNS = [
     ['cityNames', 'settings.cityNames'],
@@ -86,11 +90,12 @@
 
 {#if open}
   <!-- The settings of a match (owner 2026-11-12): the keys with their rebinding, the sound, the
-       motion and the signs of the places, as the Settings screen offers them; no legend and no rules (the match is not the
+       interface scale, the motion and the signs of the places, as the Settings screen offers them; no legend and no rules (the match is not the
        place to learn them). The match runs on under it (nothing pauses). -->
   <div class="dlg-backdrop fit">
     <div
       class="dlg rule-frame panel"
+      class:large={settings.matchScale > 1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="mset-title"
@@ -161,6 +166,17 @@
             <section aria-labelledby="mset-display">
               <h3 class="sec" id="mset-display">{t('settings.display')}</h3>
               <div class="set">
+                <span class="sl">{t('settings.scale')}</span>
+                <Segments
+                  label={t('settings.scale')}
+                  options={scales}
+                  value={settings.scale}
+                  onchange={(scale: UiScale) => {
+                    settings.set({ scale });
+                  }}
+                />
+              </div>
+              <div class="set">
                 <span class="sl">{t('settings.motion')}</span>
                 <Segments
                   label={t('settings.motion')}
@@ -202,13 +218,15 @@
     </div>
   </div>
   {#if editingKeys}
-    <KeysDialog
-      onclose={() => {
-        editingKeys = false;
-        // The focus goes back to the button that opened the dialog.
-        keysActs?.querySelector('button')?.focus();
-      }}
-    />
+    <div class="over">
+      <KeysDialog
+        onclose={() => {
+          editingKeys = false;
+          // The focus goes back to the button that opened the dialog.
+          keysActs?.querySelector('button')?.focus();
+        }}
+      />
+    </div>
   {/if}
 {/if}
 
@@ -223,6 +241,10 @@
     width: min(940px, 100%);
     max-height: calc(100% - 8px);
     padding: 34px 40px 30px;
+  }
+
+  .over {
+    zoom: var(--match-scale, 1);
   }
 
   .body {
@@ -372,6 +394,15 @@
   .range .num {
     min-width: 3ch;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Scaled up (ui-style 67) the panel has less room: it closes up as in a short window. */
+  .dlg.panel.large {
+    padding: 24px 32px 22px;
+  }
+
+  .large .cols {
+    column-gap: 32px;
   }
 
   /* A short window: the sheet closes up, and scrolls inside its frame where it still does not fit. */

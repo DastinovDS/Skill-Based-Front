@@ -3,6 +3,7 @@
  * pieces of the interface, the open menus, and the rectangles of the things on the map by name.
  * Client px. `cardPlace.ts` finds the spot.
  */
+import { settings } from '../app/settingsState.svelte.ts';
 import type { MapFile } from '../protocol.gen.ts';
 import type { MapAnchors } from '../render/anchors.ts';
 import { BIG_RING } from '../hud/radial.ts';
@@ -29,7 +30,7 @@ const INTERFACE = [
 ].join(',');
 /** Kept free round a piece of the interface, px. */
 const HUD_GAP = 8;
-/** Kept free under the last notice for the next one, px. */
+/** Kept free under the last notice for the next one, px at the interface scale 100 %. */
 const TOAST_ROOM = 52;
 /** The outline of a marked piece of the interface reaches so far, px. */
 const OUTLINE = 14;
@@ -51,8 +52,10 @@ export function interfaceRects(): Rect[] {
     if (r.width > 0 && r.height > 0) out.push(grown(r, HUD_GAP));
   }
   const toasts = document.querySelector('.toasts')?.getBoundingClientRect();
-  if (toasts !== undefined && toasts.width > 0 && toasts.height > 0)
-    out.push([toasts.x - HUD_GAP, toasts.y, toasts.right + HUD_GAP, toasts.bottom + TOAST_ROOM]);
+  if (toasts !== undefined && toasts.width > 0 && toasts.height > 0) {
+    const next = toasts.bottom + TOAST_ROOM * settings.matchScale;
+    out.push([toasts.x - HUD_GAP, toasts.y, toasts.right + HUD_GAP, next]);
+  }
   return out;
 }
 

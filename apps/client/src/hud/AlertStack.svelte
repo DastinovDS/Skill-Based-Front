@@ -133,6 +133,7 @@
 
 <style>
   .alerts {
+    zoom: var(--match-scale, 1);
     position: absolute;
     top: 52px;
     left: 50%;

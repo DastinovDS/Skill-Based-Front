@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { settings } from '../app/settingsState.svelte.ts';
   import { t, tf } from '../i18n/index.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import type { GroupChoice, OrderController } from '../match/orderController.ts';
   import type { MapAnchors } from '../render/anchors.ts';
   import { placeFigure, type GroupInfo, type NodeInfo } from './hudData.ts';
   import Radial from './Radial.svelte';
-  import { BAR_CLEAR, GROUP_RING, spreadAngles, type RadialItem } from './radial.ts';
+  import { barClear, GROUP_RING, spreadAngles, type RadialItem } from './radial.ts';
 
   interface Props {
     orders: OrderController;
@@ -92,7 +93,7 @@
     at={() => anchors.group(target)}
     ring={GROUP_RING}
     figure={place !== null && place.mine.units >= place.capacity ? placeFigure(place) : null}
-    top={BAR_CLEAR}
+    top={barClear(settings.matchScale)}
     hover={menu.hover}
     onhover={(id: string | null) => {
       orders.groupMenu.hover(id as GroupChoice | null);

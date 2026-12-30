@@ -42,6 +42,7 @@
 
 <style>
   .banner {
+    zoom: var(--match-scale, 1);
     position: absolute;
     top: 30%;
     left: 50%;

@@ -61,6 +61,7 @@
    * no clicks (`pointer-events: none`), so the map under it stays usable.
    */
   .legend {
+    zoom: var(--match-scale, 1);
     position: absolute;
     /* The HUD is a flex column: without an explicit `top` the banner would stretch from its static position. */
     top: auto;

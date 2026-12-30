@@ -46,7 +46,7 @@ export const SEAL = { map: 14, edge: 22, grow: 1.4, air: 4 } as const;
  * the band has its full weight, and how long before its ends it begins to run out. */
 export const EDGE = { air: 5, half: 190, takeover: 40, runOut: 80 } as const;
 
-/** The middle of the upper edge belongs to the alert strips: half their room and how deep they hang. */
+/** The middle of the upper edge belongs to the alert strips: half their room and how deep they hang, at 100 %. */
 export const STRIPS = { half: 150, depth: 76 } as const;
 
 /** The beat of the sign, ms, and how long it comes, changes and goes. */
@@ -186,14 +186,14 @@ const touches = (b: Box, p: Point, r: number): boolean =>
 export const clearOf = (boxes: readonly Box[], p: Point, r: number): boolean =>
   !boxes.some((b) => touches(b, p, r));
 
-/** The room of the alert strips on the screen `view`. */
-export function stripsBox(view: Box): Box {
+/** The room of the alert strips on the screen `view`, drawn at the interface scale `scale`. */
+export function stripsBox(view: Box, scale = 1): Box {
   const middle = (view.x0 + view.x1) / 2;
   return {
-    x0: middle - STRIPS.half,
+    x0: middle - STRIPS.half * scale,
     y0: view.y0,
-    x1: middle + STRIPS.half,
-    y1: view.y0 + STRIPS.depth,
+    x1: middle + STRIPS.half * scale,
+    y1: view.y0 + STRIPS.depth * scale,
   };
 }
 
@@ -212,11 +212,17 @@ const ASIDE = 80;
  * leaves the screen, a little aside when the seal of radius `size` would cover a place or its name (`boxes`)
  * there, and always beside the alert strips.
  */
-export function edgePlace(view: Box, city: Point, size: number, boxes: readonly Box[]): EdgePlace {
+export function edgePlace(
+  view: Box,
+  city: Point,
+  size: number,
+  boxes: readonly Box[],
+  scale = 1,
+): EdgePlace {
   const frame = shrink(view, EDGE.air);
   const track = rectTrack(frame);
   const inner = shrink(view, size + 6);
-  const strips = stripsBox(view);
+  const strips = stripsBox(view, scale);
   const seat = (u: number): Point => {
     const { at } = track.point(u);
     return { x: clamp(at.x, inner.x0, inner.x1), y: clamp(at.y, inner.y0, inner.y1) };
@@ -228,7 +234,9 @@ export function edgePlace(view: Box, city: Point, size: number, boxes: readonly 
     return null;
   };
   const found =
-    find(ASIDE, [strips, ...boxes]) ?? find((view.x1 - view.x0) / 2 + STRIPS.half, [strips]) ?? u;
+    find(ASIDE, [strips, ...boxes]) ??
+    find((view.x1 - view.x0) / 2 + STRIPS.half * scale, [strips]) ??
+    u;
   return { frame, u: found, at: seat(found) };
 }
 

@@ -193,5 +193,8 @@ export function stanceRates(rules: RulesetPublic, factories: number = 1): Stance
   }));
 }
 
-/** A radial that follows its object is nudged into the window, and clear of the top bar (52 px and its rule). */
-export const BAR_CLEAR = 56;
+/**
+ * A radial that follows its object is nudged into the window, and clear of the top bar (52 px at the
+ * scale of the interface, and its rule).
+ */
+export const barClear = (scale: number): number => 52 * scale + 4;

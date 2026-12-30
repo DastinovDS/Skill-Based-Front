@@ -76,6 +76,24 @@ export function motionOverride(motion: Motion): boolean | null {
   return motion === 'system' ? null : motion === 'reduced';
 }
 
+/**
+ * The least room of a match, in px of its interface: narrower, the top bar has no room for all its
+ * pieces (`.tight`, `hud/TopBar.svelte`); lower, the cards take too much of the map. A match is never
+ * scaled past it: 150 % needs a window of 1366 x 720, 1280 x 720 takes 140 %.
+ */
+export const MATCH_ROOM = { width: 910, height: 480 } as const;
+/** The scale of a match goes in steps of 5 %. */
+const STEPS = 20;
+
+/**
+ * The scale of the interface over the map (`--match-scale`, ui-style 67): the chosen one, or the
+ * largest that fits a small window; never under 1.
+ */
+export function matchScale(scale: UiScale, width: number, height: number): number {
+  const fits = Math.min(width / MATCH_ROOM.width, height / MATCH_ROOM.height);
+  return Math.min(scale / 100, Math.max(1, Math.floor(fits * STEPS) / STEPS));
+}
+
 /** The value of the root CSS variable `--ui-scale` (a plain number, 1.25 for 125 %). */
 export function scaleValue(scale: UiScale): string {
   return String(scale / 100);

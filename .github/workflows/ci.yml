@@ -418,7 +418,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # The five chapters are played through in real time by their cards (#1092): a runner and a stack
-    # of their own, beside every other test.
+    # of their own, beside every other test, for each interface scale.
     strategy:
       fail-fast: false
       matrix:
@@ -426,7 +426,10 @@ jobs:
           - part: matches
             args: --grep-invert "the cards of the chapter"
           - part: cards
-            args: --grep "the cards of the chapter"
+            args: --grep "the cards of the chapter" --grep-invert "at 150 %"
+          # The same chapters with the interface scale 150 % (#1173).
+          - part: cards-150
+            args: --grep "at 150 % the cards of the chapter"
     steps:
       - uses: actions/checkout@v7
         with:

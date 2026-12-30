@@ -6,6 +6,7 @@
  * Loaded by Dialog.svelte; the classes are global and prefixed `dlg-`.
  */
 .dlg-backdrop {
+  zoom: var(--match-scale, 1);
   position: absolute;
   inset: 0;
   z-index: 20;

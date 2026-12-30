@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { settings } from '../app/settingsState.svelte.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import { t, tf, type MessageKey } from '../i18n/index.ts';
   import type { MapFile } from '../protocol.gen.ts';
@@ -62,6 +63,7 @@
     spot.destroy();
   });
   const place = $derived(spot.of(coach.seq));
+  const at = $derived(spot.styles(coach.seq));
   const leader = $derived(spot.leader);
 
   /** The middle of the arrow of an enemy planned order to `node`. */
@@ -204,9 +206,10 @@
       <section
         class="plate"
         class:placed={place !== null}
-        style:width={place === null ? undefined : `${String(place.w)}px`}
-        style:left="{place?.x ?? -9999}px"
-        style:top="{place?.y ?? -9999}px"
+        class:large={settings.matchScale > 1}
+        style:width={at?.width}
+        style:left={at?.left ?? '-9999px'}
+        style:top={at?.top ?? '-9999px'}
         aria-live="polite"
         aria-label={tf('hint.kicker', { title })}
         bind:this={plate}
@@ -355,6 +358,7 @@
 
   /* --- The plate (Leader) ---------------------------------------------------------------------- */
   .plate {
+    zoom: var(--match-scale, 1);
     position: absolute;
     box-sizing: border-box;
     width: 340px;
@@ -440,6 +444,11 @@
     text-transform: uppercase;
     color: var(--ink-dim);
     white-space: nowrap;
+  }
+
+  /* Scaled up (ui-style 67) the narrow card comes up more often: a long kicker takes two lines. */
+  .large .lab {
+    white-space: normal;
   }
 
   .x {

@@ -176,6 +176,15 @@ describe('edgePlace', () => {
     }
   });
 
+  it('stays beside the strips drawn at the interface scale 150 % (ui-style 67)', () => {
+    const large = stripsBox(view, 1.5);
+    const usual = stripsBox(view);
+    expect(large.x1 - large.x0).toBe(1.5 * (usual.x1 - usual.x0));
+    expect(large.y1 - large.y0).toBe(1.5 * (usual.y1 - usual.y0));
+    const { at } = edgePlace(view, { x: (view.x0 + view.x1) / 2, y: -900 }, 22, [], 1.5);
+    expect(clearOf([large], at, 26)).toBe(true);
+  });
+
   it('stands in a corner when the capital is behind it', () => {
     const { at } = edgePlace(view, { x: -1280, y: 1552 }, 22, []);
     expect(at).toEqual({ x: 28, y: 772 });

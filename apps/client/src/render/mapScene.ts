@@ -847,7 +847,7 @@ export class MapScene {
       this.capitalSigns = { zoom, ...this.boxesRound(id, base.view, zoom) };
     const { position } = this.layers.world;
     const { width, height } = this.app.screen;
-    const { left, top, right, bottom } = this.insets;
+    const { left, top, right, bottom, scale: hudScale = 1 } = this.insets;
     const beat = source.dangerBeat;
     capital.update({
       danger,
@@ -861,6 +861,7 @@ export class MapScene {
       places: this.capitalSigns?.places ?? [],
       eye: { x: position.x, y: position.y, zoom },
       screen: { x0: left, y0: top, x1: width - right, y1: height - bottom },
+      hudScale,
       resolution: this.app.renderer.resolution,
     });
   }

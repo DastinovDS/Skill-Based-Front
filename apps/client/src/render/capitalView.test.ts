@@ -35,6 +35,7 @@ function stage() {
       places: [],
       eye: { x: 640 - at.x * zoom, y: 400 - at.y * zoom, zoom },
       screen: { x0: 0, y0: 48, x1: 1280, y1: 800 },
+      hudScale: 1,
       resolution: 1,
       ...over,
     });
