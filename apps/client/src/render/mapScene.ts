@@ -5,6 +5,15 @@ import { labelResolution, NO_INSETS, type Camera, type Insets } from './camera.t
 import { CameraController } from './cameraController.ts';
 import { CityView } from './cityView.ts';
 import { AlertView } from './alertView.ts';
+import { capitalLandOf, type CapitalLand } from './capitalLand.ts';
+import { CapitalView } from './capitalView.ts';
+import {
+  capitalDanger,
+  capitalNode,
+  dangerFrom,
+  type CapitalDanger,
+} from '../match/capitalDanger.ts';
+import type { Box } from './lineWait.ts';
 import { EffectsView } from './effectsView.ts';
 import { hairFloor } from './engraving.ts';
 import { FrameGuard } from './frameGuard.ts';
@@ -60,6 +69,9 @@ import { LineTeller, type Past } from './lineTeller.ts';
 import { LineView } from './lineView.ts';
 import { RecruitTeller } from './recruitTeller.ts';
 import { RecruitView } from './recruitView.ts';
+
+/** Half the room of a helmet that waits or lies beside a fight, CSS px. */
+const HELMET_ROOM = 18;
 
 /** The casing round the compass points, world units. */
 const COMPASS_CASING = 2;
@@ -165,6 +177,21 @@ export class MapScene {
   private readonly tolls: TollView;
   private readonly sight: SightView;
   private readonly alerts: AlertView;
+  /** The own capital in danger (#1089); `null`: the map gives the player no capital. */
+  private readonly capital: CapitalView | null;
+  private readonly capitalId: number | null;
+  /** What it is in and where the enemy comes from, by the snapshot drawn; what stands round it. */
+  private danger: CapitalDanger = 'none';
+  private dangerWays: { ways: readonly number[]; guess: readonly number[] } = {
+    ways: [],
+    guess: [],
+  };
+  private capitalSigns: { zoom: number; signs: readonly Box[]; places: readonly Box[] } | null =
+    null;
+  /** Who waits beside a line-up in this frame (#1136), world units by id. */
+  private held: ReadonlyMap<string, Point> = new Map();
+  /** The time of the last picture, ticks. */
+  private shownTick: number | null = null;
   /** The goal marks of a tutorial card (#806). */
   private readonly coach: CoachMarkView;
   /** The marks the bonus counter was last cleared of. */
@@ -181,6 +208,7 @@ export class MapScene {
   private targets: ReadonlySet<number> = new Set();
   private targetsOf: { overlay: OverlayState; coach: CoachMarks | null } | null = null;
   private readonly controller: CameraController;
+  private readonly me: PlayerId;
   private source: RenderSource | null;
   /** The snapshot drawn: as it came, and as the map shows it (`LineStage`). */
   private raw: RenderFrame['base'] | null = null;
@@ -197,9 +225,11 @@ export class MapScene {
   constructor(
     private readonly app: Application,
     private readonly map: MapFile,
-    insets: Insets = NO_INSETS,
+    private insets: Insets = NO_INSETS,
     options: SceneOptions = {},
   ) {
+    const me = options.player ?? 0;
+    this.me = me;
     this.source = options.source ?? null;
     this.interaction = options.interaction ?? null;
     this.onsnapshot = options.onsnapshot;
@@ -209,7 +239,6 @@ export class MapScene {
     this.places = map.nodes.map((node) => node.id);
     this.nameFade = new SignFade(map.nodes.length);
     this.figureFade = new SignFade(map.nodes.length);
-    const me = options.player ?? 0;
     const colours = playerColours(me, options.colours);
     // Label resolution 1 is a placeholder: the controller reports the first camera right away.
     const hasBackground = options.backgroundUrl !== undefined && options.backgroundUrl !== null;
@@ -308,6 +337,18 @@ export class MapScene {
     this.undo = new UndoView(map, this.layers, radiusOf);
     this.sight = new SightView(map, this.layers, me, radiusOf);
     this.alerts = new AlertView(map, this.layers, me, radiusOf, colours);
+    app.stage.addChild(this.layers.world);
+    this.capitalId = capitalNode(map, me);
+    this.capital =
+      this.capitalId === null
+        ? null
+        : new CapitalView(
+            this.layers.layer.territory,
+            app.stage,
+            this.screenSprites,
+            colours[me],
+            this.landOfCapital,
+          );
     this.coach = new CoachMarkView(map, this.layers, radiusOf, this.sprites);
     this.controller = new CameraController(
       app.canvas,
@@ -323,7 +364,6 @@ export class MapScene {
       onwheel: this.onWheel,
       onbox: this.onBox,
     });
-    app.stage.addChild(this.layers.world);
     app.renderer.on('resize', this.onResize);
     app.ticker.add(this.onFrame);
     if (options.backgroundUrl !== undefined && options.backgroundUrl !== null) {
@@ -336,6 +376,7 @@ export class MapScene {
     this.raw = null;
     this.base = null;
     this.baseTick = null;
+    this.shownTick = null;
   }
 
   setInteraction(interaction: MapInteraction | null): void {
@@ -406,6 +447,7 @@ export class MapScene {
 
   /** The part of the screen the HUD covers; while the camera is fitted, the map moves out of it. */
   setInsets(insets: Insets): void {
+    this.insets = insets;
     this.controller.setInsets(insets);
   }
 
@@ -416,6 +458,7 @@ export class MapScene {
     this.controller.destroy();
     this.fog.destroy();
     this.alerts.destroy();
+    this.capital?.destroy();
     this.coach.destroy();
     this.lines.destroy();
     this.fallen.destroy();
@@ -492,6 +535,7 @@ export class MapScene {
     // From here on the map counts a made unit once its helmet is in the city, shows a taken city as it
     // was until its winner has walked in, and leaves the pieces in the fights to the line-ups.
     const held = this.lines.hold(stories, now, this.layers.world.scale.x, reduced, lying);
+    this.held = held;
     const staged = this.stage.stage(this.recruits.hold(drawn), stories, now, held);
     const { frame } = staged;
     const overlay = this.interaction?.overlay() ?? EMPTY_OVERLAY;
@@ -601,6 +645,7 @@ export class MapScene {
     this.forts.advance(this.frameMs);
     this.sight.update(this.terrainOn, frame.base.view.nodes, this.layers.world.scale.x);
     this.alerts.update(overlay.beacon, performance.now());
+    this.showCapital(drawn, fresh, gate === null || gate.has('alerts'), reduced);
     // A tutorial chapter (#806): the victory points by its gate, and the goal marks of its card.
     this.cities.setPoints(gate === null || gate.has('vp'));
     const points = this.entities.groupPoints();
@@ -673,6 +718,123 @@ export class MapScene {
     if (figures.length > 0) this.cities.showFigures(this.figureFade, figures);
     if (names.length > 0) this.cities.showNames(this.nameFade, names);
     if (names.length + figures.length > 0) this.names.show(this.nameFade, names, figures);
+  }
+
+  /** The land of the own capital: the lines of its sign run inside it. */
+  private readonly landOfCapital = (): CapitalLand =>
+    capitalLandOf(this.map, this.capitalId ?? 0, {
+      cells: this.view.cells,
+      edges: this.view.territoryEdges,
+    });
+
+  /** The sign of the own capital in danger (#1089), by the snapshot on the picture. */
+  private showCapital(drawn: RenderFrame, fresh: boolean, on: boolean, reduced: boolean): void {
+    const { capital, capitalId: id, source } = this;
+    if (capital === null || id === null || source === null) return;
+    const { base, owners } = drawn;
+    if (fresh) {
+      this.danger = capitalDanger(base.view, this.map, this.me, owners);
+      if (this.danger !== 'none') this.dangerWays = this.waysTo(id, drawn);
+      this.capitalSigns = null;
+    }
+    const { tickHz } = source.rules;
+    const tick = drawn.tick + (drawn.over ?? 0);
+    const step = this.shownTick === null ? Infinity : tick - this.shownTick;
+    this.shownTick = tick;
+    const { x: zoom } = this.layers.world.scale;
+    const danger = on ? this.danger : 'none';
+    if (danger !== 'none' && this.capitalSigns?.zoom !== zoom)
+      this.capitalSigns = { zoom, ...this.boxesRound(id, base.view, zoom) };
+    const { position } = this.layers.world;
+    const { width, height } = this.app.screen;
+    const { left, top, right, bottom } = this.insets;
+    const beat = source.dangerBeat;
+    capital.update({
+      danger,
+      now: (tick * 1000) / tickHz,
+      frameMs: this.frameMs,
+      jump: step < 0 || step > JUMP_STEP_S * tickHz,
+      reduced,
+      ...(beat === undefined ? {} : { heldBeat: beat }),
+      ...this.dangerWays,
+      signs: this.capitalSigns?.signs ?? [],
+      places: this.capitalSigns?.places ?? [],
+      eye: { x: position.x, y: position.y, zoom },
+      screen: { x0: left, y0: top, x1: width - right, y1: height - bottom },
+      resolution: this.app.renderer.resolution,
+    });
+  }
+
+  /** The ways the enemy comes to the capital by, and those from its cities next to it (radians). */
+  private waysTo(id: number, { base, owners }: RenderFrame): typeof this.dangerWays {
+    const { nodes, edges } = this.map;
+    const city = nodes[id] ?? { x: 0, y: 0 };
+    const way = (n: number): number =>
+      Math.atan2((nodes[n]?.y ?? 0) - city.y, (nodes[n]?.x ?? 0) - city.x);
+    const next = edges.flatMap(({ a, b }) => (a === id ? [b] : b === id ? [a] : []));
+    const foes = next.filter((n) => (base.view.nodes[n]?.owner ?? this.me) !== this.me);
+    return {
+      ways: dangerFrom(base.view, this.map, this.me, owners).map(way),
+      guess: foes.map(way),
+    };
+  }
+
+  /**
+   * What the seal of the capital keeps clear of, px of the map at `zoom`: on the map the line-ups with who
+   * waits beside them, the fallen, the signs, the names and the recruit stacks, with the room of a full
+   * stack over the capital; at the edge of the screen (`places`) the places and their names.
+   */
+  private boxesRound(
+    id: number,
+    view: RenderFrame['base']['view'],
+    zoom: number,
+  ): { signs: readonly Box[]; places: readonly Box[] } {
+    const places: Box[] = [];
+    const signs: Box[] = [];
+    for (const { id: at, x, y } of this.map.nodes) {
+      const put = (list: Box[], b: Box): void => {
+        list.push({
+          x0: x * zoom + b.x0,
+          y0: y * zoom + b.y0,
+          x1: x * zoom + b.x1,
+          y1: y * zoom + b.y1,
+        });
+      };
+      const r = this.cities.radiusOf(at) * zoom;
+      for (const b of [{ x0: -r, y0: -r, x1: r, y1: r }, ...this.cities.signBoxes(at)])
+        put(places, b);
+      for (const b of this.stacks.boxesOf(at)) put(signs, b);
+    }
+    const node = view.nodes[id];
+    const home = this.map.nodes[id];
+    if (node !== undefined && home !== undefined) {
+      const stack = this.stacks.fixedBoxes({ ...node, recruit_queue: 4 }, zoom, null);
+      for (const b of stack?.full ?? [])
+        signs.push({
+          x0: home.x * zoom + b.x0,
+          y0: home.y * zoom + b.y0,
+          x1: home.x * zoom + b.x1,
+          y1: home.y * zoom + b.y1,
+        });
+    }
+    for (const { x, y, w, h } of this.lines.boxes(this.teller.stories, this.teller.now))
+      signs.push({ x0: x * zoom, y0: y * zoom, x1: (x + w) * zoom, y1: (y + h) * zoom });
+    for (const { x, y } of [...this.held.values(), ...this.fallen.spots()])
+      signs.push({
+        x0: x * zoom - HELMET_ROOM,
+        y0: y * zoom - HELMET_ROOM,
+        x1: x * zoom + HELMET_ROOM,
+        y1: y * zoom + HELMET_ROOM,
+      });
+    return { signs: [...signs, ...places], places };
+  }
+
+  /** The band of the capital at the edge of the screen (page px): the signs of the cities stand beside it. */
+  capitalBand(): ScreenBox[] {
+    const boxes = this.capital?.bandBoxes ?? [];
+    if (boxes.length === 0) return [];
+    const { left, top } = this.app.canvas.getBoundingClientRect();
+    return boxes.map((b): ScreenBox => [left + b.x0, top + b.y0, left + b.x1, top + b.y1]);
   }
 
   /** The signs of the first frame are there at once. */

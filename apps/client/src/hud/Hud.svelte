@@ -9,7 +9,6 @@
   import AlertStack from './AlertStack.svelte';
   import CityRadial from './CityRadial.svelte';
   import DevPanel from './DevPanel.svelte';
-  import EdgeAlerts from './EdgeAlerts.svelte';
   import EdgeSigns from './EdgeSigns.svelte';
   import ExitDialog from './ExitDialog.svelte';
   import GroupRadial from './GroupRadial.svelte';
@@ -190,13 +189,12 @@
     <DevPanel {dev} />
   {/if}
   {#if gate.has('alerts')}
-    <EdgeAlerts threats={hud.threats} {anchors} top={topInset} />
     <EdgeSigns
       threats={hud.cityThreats}
       {anchors}
       top={topInset}
       names={hud.nodeName}
-      alarm={() => hud.threats.calls}
+      alarm={() => hud.alerts.capital !== null}
       onshow={showPlace}
     />
     <div class="alerts" data-coach="alerts">

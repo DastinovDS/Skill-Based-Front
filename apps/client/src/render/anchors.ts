@@ -34,6 +34,11 @@ export interface MapAnchors {
    * Absent: none known.
    */
   signs?(): readonly ScreenBox[];
+  /**
+   * The band of the own capital in danger at the edge of the screen (#1089): the signs there stand beside it.
+   * Absent: none known.
+   */
+  capital?(): readonly ScreenBox[];
 }
 
 export const NO_ANCHORS: MapAnchors = {

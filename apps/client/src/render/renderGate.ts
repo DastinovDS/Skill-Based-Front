@@ -154,6 +154,10 @@ export class GatedSource implements RenderSource {
     return this.#source.floodHoldMs;
   }
 
+  get dangerBeat(): RenderSource['dangerBeat'] {
+    return this.#source.dangerBeat;
+  }
+
   frame(): RenderFrame | null {
     return this.#gate.frame(this.#source.frame());
   }

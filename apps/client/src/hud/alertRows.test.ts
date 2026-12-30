@@ -20,7 +20,6 @@ const incoming = (node: number, over: Partial<IncomingAlert> = {}): IncomingAler
   kind: 'incoming',
   node,
   count: 1,
-  ticksLeft: 32,
   ...over,
 });
 
@@ -66,15 +65,31 @@ describe('alertRows', () => {
     );
   });
 
-  it('writes the incoming rows, also when the orders have left already', () => {
+  // An intent stands while the plan waits and after it has left (DEC-17): the text must hold for both.
+  it('writes the incoming rows without a word on when they leave', () => {
     setLocale('en');
     const [row] = alertRows([], [incoming(3, { count: 2 })]);
     if (row === undefined) throw new Error('no row');
-    expect(alertRowText(row, 10, names)).toBe(
-      'They are coming for Place3 (orders: 2): they leave in 3.2 s',
+    expect(alertRowText(row, 10, names)).toBe('They are coming for Place3 (orders: 2)');
+    const [many] = alertRows([], [incoming(3), incoming(5)]);
+    if (many === undefined) throw new Error('no row');
+    expect(alertRowText(many, 10, names)).toBe('They are coming for 2 cities, Place3 among them');
+  });
+
+  // #1089: the strip says in words what the broken and the whole sign mean.
+  it('names the capital first, says what it is in, and counts the other cities', () => {
+    setLocale('en');
+    const others = [incoming(3), incoming(8, { count: 2 })];
+    const rows = alertRows([overflow(7)], others, { node: 8, danger: 'coming' });
+    expect(rows.map((r) => r.kind)).toEqual(['capital', 'overflow']);
+    expect(rows[0]).toMatchObject({ cities: 2, orders: 2 });
+    const text = (danger: 'coming' | 'fighting', list: IncomingAlert[]): string => {
+      const [row] = alertRows([], list, { node: 8, danger });
+      return row === undefined ? '' : alertRowText(row, 10, names);
+    };
+    expect(text('coming', others)).toBe(
+      'Your capital Place8 is in danger: the enemy is coming. Other cities the enemy is coming for: 1',
     );
-    const [gone] = alertRows([], [incoming(3, { ticksLeft: null })]);
-    if (gone === undefined) throw new Error('no row');
-    expect(alertRowText(gone, 10, names)).toContain('already on the way');
+    expect(text('fighting', [])).toBe('Your capital Place8 is in danger: fighting');
   });
 });

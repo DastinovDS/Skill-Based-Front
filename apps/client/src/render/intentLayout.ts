@@ -398,11 +398,6 @@ export function delayProgress(createdTick: number, tick: number, delayTicks: num
   return Math.min(1, Math.max(0, (tick - createdTick) / delayTicks));
 }
 
-/** Whole ticks until a planned order departs; 0 once it has (the countdown shown to the player). */
-export function delayLeft(createdTick: number, tick: number, delayTicks: number): number {
-  return Math.max(0, createdTick + delayTicks - Math.floor(tick));
-}
-
 /** The reject code of a move the CP did not pay for: its ghost is the cut-off arrow (#762). */
 export const CP_REJECT = 'NOT_ENOUGH_CP';
 

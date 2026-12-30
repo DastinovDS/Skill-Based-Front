@@ -1237,7 +1237,7 @@ disagree).
 - **Gating** (`tutorial/gate.ts`, plain TypeScript): the set of `ui` flags of the current beat (the chapter's start
   set, plus the beats' `ui`, minus their `hide`). The HUD reads it from the coach state (`$state.raw`, replaced on a
   beat change only): `TopBar` hides the CP gauge, the factory counter, the stance chip, the VP rail and the clock by
-  flag; `EdgeAlerts`, `AlertStack` and `ToastStack` by `alerts` and `notices`; tips drop the lines of hidden flags. The
+  flag; `EdgeSigns`, `AlertStack` and `ToastStack` by `alerts` and `notices`; tips drop the lines of hidden flags. The
   map reads it once per beat as a `RenderGate` passed to the views (plain TS, `AGENTS.md` 7.2): `cityView` skips the
   warehouse row, the VP badge and the building marks, the packets view the packets, `alertView` the pocket and
   starvation marks, `entityView` the terrain badges. Outside a chapter the gate is "everything", so a match changes in

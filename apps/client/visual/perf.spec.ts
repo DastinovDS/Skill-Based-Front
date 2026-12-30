@@ -26,6 +26,7 @@ const SCENES = [
   { id: 'recruit_far', tick: 2716 },
   { id: 'edge_war', tick: 2612 },
   { id: 'edge_many', tick: 2620 },
+  { id: 'fight_capital', tick: 2517 },
 ] as const;
 
 /** How long the frames are counted, ms. */

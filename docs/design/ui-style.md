@@ -1271,7 +1271,7 @@ log and the match menu from 10.1 and 10.4, and the radial menus from section 11 
 | Road under the cursor | Is not highlighted and does not show the level; the level is read from the number of lanes of the road itself (R1, 9.3) |
 | Order | An arrow from the start of the order to the target along the server's path, the unit moves along it, the part of the road already passed fades. The unit has no trail |
 | Overflow and starvation | An amber pulsing ring of the city and small badges: `!` and the seconds until a unit is lost; `✂` and the seconds until starvation (DEC-19, the ring is dashed). The grace period after a capture: a thin gray ring. The dashed frame and the overflow segments are removed. The ring and the badge are not only color: pulse, dash, sign |
-| Off-screen indicator | Since #1100 the signs of section 94: every own city out of view that the enemy is coming to, fights in or has taken is a tab at the screen edge. The arc of this round (solid: an event, 6 s; dashed: an order) is left for the own capital only, until its sign of section 92 is in the client (#1089). The data is only what the player legitimately sees (own nodes, own fights, public intents) |
+| Off-screen indicator | Since #1100 the signs of section 94: every own city out of view that the enemy is coming to, fights in or has taken is a tab at the screen edge. The own capital has a sign of its own, the band of section 92 (#1089). The arc of this round is gone. The data is only what the player legitimately sees (own nodes, own fights, public intents) |
 
 Part 2 (#274, tracking #236): units in a city and area selection.
 
@@ -3353,7 +3353,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 **A full city (29, owner, 2026-12-29; #1106).** When no unit fits, the `Recruit` sector of the city menu is grey and says `City full` where the price stands, so it is not taken for a lack of CP. `R` on a selected full city opens that menu and sends nothing; with the menu open it does nothing. A `CITY_FULL` refusal that comes between two snapshots shows nothing. In a tutorial beat where recruit is hidden or locked, the locked sector stays as it is. The server says that the city is full (`AGENTS.md` 7.1).
 
-## 89. The own capital in danger (#1089) **[accepted: the form and variation C Seal, the owner, 2026-12-29; the outline is 3 Rays, section 92; no client code yet]**
+## 89. The own capital in danger (#1089) **[accepted: the form and variation C Seal, the owner, 2026-12-29; the outline is 3 Rays, section 92]** **[implemented, #1089: section 92]**
 
 > **The owner, 2026-12-29:** variation **C Seal**, but he does not like how the outline looks. Section 92 is the second round, on the outline, where he chose **3 Rays**. The text and the table below are round 1.
 
@@ -3473,7 +3473,7 @@ No DEC, protocol or simulation change.
 - **A capital**: they come 0.9 s after the tick, the result opens 1.5 s after it.
 - Scenes `fallen_city`, `fallen_road`, `fallen_far`, `fallen_fog`; strips `strip-fallen*`.
 
-## 92. The outline of the capital in danger (#1089, round 2) **[accepted: 3 Rays, the owner, 2026-12-29; no client code yet]**
+## 92. The outline of the capital in danger (#1089, round 2) **[accepted: 3 Rays, the owner, 2026-12-29]** **[implemented, #1089]**
 
 > **The owner, 2026-12-29, on round 1:** "What I do not like is that it is too thick and coarse, it does not fit the style of the game."
 
@@ -3528,6 +3528,16 @@ Three blind automated readers with four stills each (2, 5 and an earlier 1 with 
 **Recommendation: 1 Neatline.** It is drawn with the weights of the game and still reaches 83 to 101 % of the old signal at the far zoom in grey. If it is still too much, 4 Swelled line is the quieter one.
 
 **Decision (owner, 2026-12-29): 3 Rays [accepted]** (Neatline was recommended). It stays with variation C Seal (section 89) and the movements above. **Known weakness, to check in the code at the far zoom and in grey:** it is the weakest signal far out (75 % coming, 60 % fighting), and its ticks blur the gaps that tell coming from fighting; the alert strip says it in words. No DEC, protocol or simulation change.
+
+**Implemented (#1089, client only).** `match/capitalDanger.ts` answers none, coming or fighting from the player's view (the table of section 89 and nothing else); the map, the band and the alert strip all read it. `render/capitalLand.ts` finds the line inside the land and the places of the seal, `render/capitalTrack.ts` what of it is on the screen, `render/capitalLayout.ts` holds the numbers, the clock of the movements, the seat of the seal and the place of the band, `render/capitalRays.ts` draws the outline, `render/capitalView.ts` puts it together; the seal is baked (`render/capitalShapes.ts`). The outline is drawn once for each of 13 steps of the beat and kept, so a frame with the camera at rest draws nothing. The dev scenes `capital_*` play recorded matches (`scripts/capital_films.py`). Settled in the code, since the page was drawn before sections 85, 87, 91 and 93:
+
+- **The gaps are longer and the ground is darker far out** (the known weakness). A piece is 5 spaces between strokes, a gap 3: 26 px and 15.6 instead of 27 and 12 on the map, 32 and 19 at the edge. The shade under the outline goes from 34 % at the normal zoom to 55 % at the far one, so in grey the pieces stand as dark bars apart from each other. The lines keep their widths. When the fight begins the gaps close from the end of each piece on, and nothing else moves.
+- **The seal keeps clear** of the city, its name and buildings, a full recruit stack above it (also while it is empty), the line-ups with who waits beside them, the fallen, the signs of the neighbours and the alert strips. When one of them comes too near it moves as for a new way of the enemy.
+- **The band stays beside the alert strips** (the middle 300 px of the upper edge): there the seal goes as far aside as it must, on a phone round the corner.
+- **The signs of other cities** (section 94) stand beside the band and rest while the capital is in danger. The band tells its room side by side, so at a corner the space inside it stays free for them.
+- **Time** is that of the picture: a pause stands, a seek or a reconnect shows the sign as it is, without its movements. The beat never runs faster than the clock on the wall, so a replay at x16 does not flicker. A replay with both views shows the sign of the side drawn as the own one.
+- **The alert strip** has one row for the capital, above all others: its name, "coming" or "fighting", the number of planned orders at it, `+N` for the other cities the enemy is coming for. The alert key goes to the capital first. The strip no longer says whether a planned order has left: the player is not told.
+- **A tutorial chapter** shows the sign from the beat on that shows the alerts.
 
 ## 93. A city without the capacity ring (#1107, round 2) **[accepted: G Foot, the owner, 2026-12-29; `City capacity` off by default]** **[implemented, #1107]**
 
@@ -3685,7 +3695,7 @@ Placing and drawing three piles takes 0.1 ms. Each sign takes a click or a tap i
 - A plan that stays after a fight ended does not call again: the danger did not grow.
 - After a lost connection a danger that goes on does not begin anew, and a city lost meanwhile has no sign.
 - The replay has no signs (it has no alerts of a player either).
-- Until the capital's sign is in the client (#1089) its old arc stays beside the signs, for the capital alone; the signs keep off it and rest while it pulses.
+- The band of the own capital in danger (section 92, #1089) took the place of the old arc: the signs stand beside it and rest while it beats.
 
 No DEC, protocol or simulation change.
 

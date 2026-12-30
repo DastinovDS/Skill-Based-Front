@@ -66,18 +66,20 @@ describe('overflowAlerts', () => {
 
 describe('AlertState with overcrowding', () => {
   it('keeps the overflow list per snapshot and sends Space to the soonest city first', () => {
-    const alerts = new AlertState(0, DEV_RULES);
+    const alerts = new AlertState(0, DEV_RULES, DEFAULT_MAP);
     expect(alerts.nextNode()).toBeNull();
-    alerts.onSnapshot(with_({ [a]: { attrition_in: 20 }, [b]: { attrition_in: 8 } }));
+    // Quiet but for the overcrowding: a fight by the capital would go first (#1089).
+    const crowded = with_({ [a]: { attrition_in: 20 }, [b]: { attrition_in: 8 } });
+    alerts.onSnapshot({ ...crowded, view: { ...crowded.view, fights: [] } });
     expect(alerts.overflow.map((x) => x.node)).toEqual([b, a]);
     expect([alerts.nextNode(), alerts.nextNode(), alerts.nextNode()]).toEqual([b, a, b]);
-    alerts.onSnapshot(base);
+    alerts.onSnapshot({ ...base, view: { ...base.view, fights: [] } });
     expect(alerts.overflow).toEqual([]);
     expect(alerts.nextNode()).toBeNull();
   });
 
   it('forgets the overflow on a reset', () => {
-    const alerts = new AlertState(0, DEV_RULES);
+    const alerts = new AlertState(0, DEV_RULES, DEFAULT_MAP);
     alerts.onSnapshot(with_({ [a]: { attrition_in: 20 } }));
     alerts.reset();
     expect(alerts.overflow).toEqual([]);

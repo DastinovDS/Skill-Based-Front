@@ -107,8 +107,11 @@ describe('MapScene', () => {
       });
       await settle();
 
-      // The scene is on the stage alone, with its layers, and shows the background alive.
-      expect(app.stage.children).toEqual([scene.layers.world]);
+      // The scene is on the stage alone, its layers and over them the band of the own capital (#1089), and
+      // shows the background alive.
+      expect(app.stage.children).toHaveLength(2);
+      expect(app.stage.children[0]).toBe(scene.layers.world);
+      expect(app.stage.children[1]?.label).toBe('capital-edge');
       expect(scene.layers.layer.background.children.length).toBeGreaterThan(0);
       const background = textures(scene.layers.layer.background).find(
         (t) => t === assets.cache.get(URL),
@@ -122,6 +125,7 @@ describe('MapScene', () => {
     // Once per scene (the hourglass glyph of the travel time is loaded too, #627).
     expect(assets.load.mock.calls.filter(([url]) => url === URL)).toHaveLength(5);
     scene?.destroy();
+    expect(app.stage.children).toHaveLength(0);
     expect(assets.unload).not.toHaveBeenCalled();
   });
 

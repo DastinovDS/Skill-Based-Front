@@ -90,6 +90,11 @@
     return scene?.fightBoxes() ?? [];
   }
 
+  /** The band of the own capital in danger at the edge of the screen (client px); empty: none (#1089). */
+  export function capitalBand(): ScreenBox[] {
+    return scene?.capitalBand() ?? [];
+  }
+
   /** The screen margins the HUD covers: "fit map" keeps the map out of them. */
   export function setInsets(next: Insets): void {
     insets = next;

@@ -2,7 +2,8 @@
  * The stack of alerts under the top bar (ui-style 10.4 and 12): one row per kind of alert, with
  * the count when several cities are concerned. Pure: `AlertStack.svelte` only draws the rows.
  */
-import { getLocale, t, tf } from '../i18n/index.ts';
+import { getLocale, tf } from '../i18n/index.ts';
+import type { CapitalAlert } from '../match/alerts.svelte.ts';
 import type { IncomingAlert } from '../match/incoming.ts';
 import type { OverflowAlert } from '../match/overflow.ts';
 import { formatSeconds } from './format.ts';
@@ -15,7 +16,7 @@ interface OverflowRow {
   readonly first: OverflowAlert;
 }
 
-/** Cities that enemy planned orders aim at: the one they leave for first, and the counts. */
+/** Cities that enemy planned orders aim at: the first one, and the counts. */
 interface IncomingRow {
   readonly kind: 'incoming';
   readonly cities: number;
@@ -24,18 +25,41 @@ interface IncomingRow {
   readonly first: IncomingAlert;
 }
 
-export type AlertRow = OverflowRow | IncomingRow;
+/** The own capital in danger (#1089), and the other cities planned orders aim at. */
+interface CapitalRow {
+  readonly kind: 'capital';
+  /** The cities in all, the capital with them. */
+  readonly cities: number;
+  /** Planned orders at the capital. */
+  readonly orders: number;
+  readonly first: CapitalAlert;
+}
 
-/** The rows to show: overcrowding first (it costs a unit), then the incoming attacks. */
+export type AlertRow = CapitalRow | OverflowRow | IncomingRow;
+
+/**
+ * The rows to show: the capital in danger first (losing it ends the match), then overcrowding (it costs
+ * a unit), then the incoming attacks; the capital's row speaks for those too.
+ */
 export function alertRows(
   overflow: readonly OverflowAlert[],
   incoming: readonly IncomingAlert[],
+  capital: CapitalAlert | null = null,
 ): AlertRow[] {
   const rows: AlertRow[] = [];
+  if (capital !== null) {
+    const others = incoming.filter((alert) => alert.node !== capital.node);
+    rows.push({
+      kind: 'capital',
+      cities: 1 + others.length,
+      orders: incoming.find((alert) => alert.node === capital.node)?.count ?? 0,
+      first: capital,
+    });
+  }
   const hot = overflow[0];
   if (hot !== undefined) rows.push({ kind: 'overflow', cities: overflow.length, first: hot });
   const near = incoming[0];
-  if (near !== undefined) {
+  if (near !== undefined && capital === null) {
     rows.push({
       kind: 'incoming',
       cities: incoming.length,
@@ -64,12 +88,15 @@ export function alertRowText(row: AlertRow, tickHz: number, names: NodeNamer): s
         })
       : tf('alert.overflowMany', { count: row.cities, node: names(first.node), when });
   }
-  const { first } = row;
-  const when =
-    first.ticksLeft === null
-      ? t('alert.incomingGone')
-      : tf('alert.incomingIn', { seconds: seconds(first.ticksLeft) });
+  if (row.kind === 'capital') {
+    const { node, danger } = row.first;
+    const text = tf(danger === 'fighting' ? 'alert.capitalFighting' : 'alert.capitalComing', {
+      node: names(node),
+    });
+    return row.cities === 1 ? text : tf('alert.capitalMore', { text, count: row.cities - 1 });
+  }
+  const node = names(row.first.node);
   return row.cities === 1
-    ? tf('alert.incoming', { node: names(first.node), count: first.count, when })
-    : tf('alert.incomingMany', { count: row.cities, node: names(first.node), when });
+    ? tf('alert.incoming', { node, count: row.first.count })
+    : tf('alert.incomingMany', { count: row.cities, node });
 }

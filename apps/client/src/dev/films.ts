@@ -2,7 +2,8 @@
  * The films of the dev scenes: real `mvp-7` matches on the map `ridge`, tick by tick. The fights `fight_*`
  * (#1077, `fightFilms.json`, written by `scripts/fight_films.py`), the recruiting cities `recruit_*` (#1084,
  * `recruitFilms.json`, `scripts/recruit_films.py`), the threatened cities `edge_*` (#1100, `edgeFilms.json`,
- * `scripts/edge_films.py`), and `crowd`, the worst case of the frame time.
+ * `scripts/edge_films.py`), the own capital in danger `capital_*` (#1089, `capitalFilms.json`,
+ * `scripts/capital_films.py`), and `crowd`, the worst case of the frame time.
  */
 import { interpolateFrame } from '../net/interpolate.ts';
 import type {
@@ -15,6 +16,7 @@ import type {
 import { renderRules } from '../render/renderRules.ts';
 import type { RenderSource } from '../render/source.ts';
 import { arterySnapshot } from './arteryScene.ts';
+import capitals from './capitalFilms.json';
 import edges from './edgeFilms.json';
 import fights from './fightFilms.json';
 import recruits from './recruitFilms.json';
@@ -48,7 +50,10 @@ function apply(old: unknown, diff: Diff): unknown {
 }
 
 export type FilmName =
-  keyof typeof fights.films | keyof typeof recruits.films | keyof typeof edges.films;
+  | keyof typeof fights.films
+  | keyof typeof recruits.films
+  | keyof typeof edges.films
+  | keyof typeof capitals.films;
 
 /** What a file of films holds: the first snapshot of the first one, the rules, the films by name. */
 interface Reels {
@@ -56,7 +61,7 @@ interface Reels {
   readonly rules: unknown;
   readonly films: Readonly<Record<string, unknown>>;
 }
-const FILES: readonly Reels[] = [fights, recruits, edges];
+const FILES: readonly Reels[] = [fights, recruits, edges, capitals];
 
 const loaded = new Map<FilmName, Film>();
 
@@ -241,9 +246,15 @@ export class FilmSource implements RenderSource {
     private readonly hold: number,
     private readonly play: FilmPlay | null = null,
     private readonly clock: () => number = () => performance.now(),
+    /** The sign of the capital stands at this part of its beat until the film goes on (`?beat=`). */
+    private readonly beat = 0,
   ) {
     this.rules = renderRules(film.rules);
     this.tick = film.first;
+  }
+
+  get dangerBeat(): number | undefined {
+    return this.since === null ? this.beat : undefined;
   }
 
   frame(): ReturnType<RenderSource['frame']> {

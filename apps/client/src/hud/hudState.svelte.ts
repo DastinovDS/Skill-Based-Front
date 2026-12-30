@@ -21,7 +21,6 @@ import {
 import type { PendingWalk } from './rallyDue.ts';
 import { AlertState } from '../match/alerts.svelte.ts';
 import { CityThreats } from '../match/cityThreats.ts';
-import { ThreatLog } from '../match/threats.ts';
 import { t } from '../i18n/index.ts';
 import { TOAST_HOLD_MS, ToastState } from './toastState.svelte.ts';
 import { nodeNamer, type NodeNamer } from './nodeName.ts';
@@ -55,9 +54,6 @@ export class HudState {
 
   /** What happens at the own cities, for the signs at the screen edge: plain data, read every frame. */
   readonly cityThreats: CityThreats;
-
-  /** The same for the own capital and its arc, until its own sign is here (#1089). */
-  readonly threats: ThreatLog;
 
   /** Toasts of the match (an enemy capture, a capture not paid, a building done, the last minute). */
   readonly toasts = new ToastState();
@@ -107,14 +103,9 @@ export class HudState {
     this.#ctx = ctx;
     this.#startBanner = options.startBanner ?? true;
     this.nodeName = nodeNamer(ctx.map);
-    this.alerts = new AlertState(
-      ctx.me,
-      ctx.rules,
-      ctx.map.nodes.filter((n) => n.kind === 'province').map((n) => n.id),
-    );
+    this.alerts = new AlertState(ctx.me, ctx.rules, ctx.map);
     this.cityThreats = new CityThreats(ctx.me, ctx.map, ctx.rules.tick_hz);
     this.#capital = ctx.map.nodes.find((n) => n.capital_of === ctx.me)?.id ?? null;
-    this.threats = new ThreatLog(ctx.me, this.#capital);
   }
 
   /** The context of the match: ruleset, side, nicks, map. */
@@ -146,7 +137,6 @@ export class HudState {
     this.#supplyCycle(snapshot);
     this.alerts.onSnapshot(snapshot);
     this.cityThreats.onSnapshot(snapshot);
-    this.threats.onSnapshot(snapshot);
     this.#startOnce(snapshot);
     this.#lastMinute(snapshot);
     this.#publish();
@@ -182,9 +172,8 @@ export class HudState {
     return this.#snapshot?.view.fights.some((f) => f.groups.includes(id)) ?? false;
   }
 
-  /** A visible event: the threats, the rally walks and the toasts read it (there is no journal, #765). */
+  /** A visible event: the rally walks and the toasts read it (there is no journal, #765). */
   onEvent(event: EventMsg): void {
-    this.threats.onEvent(event, (node) => this.#snapshot?.view.nodes[node]?.owner);
     this.#rallyAndCredit(event);
     this.#chargeMade(event);
     const toast = toastOf(event, this.#ctx.me, this.nodeName);
