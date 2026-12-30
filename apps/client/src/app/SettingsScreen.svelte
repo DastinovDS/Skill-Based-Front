@@ -445,9 +445,6 @@
 
   /* Drawn by the game (`Slider`): WebKit fills no part of a native range by `accent-color`. */
   .range .vol {
-    --slider-thumb: 16px;
-    --slider-fill: var(--ink);
-
     display: flex;
     width: 220px;
     max-width: 100%;

@@ -10,7 +10,7 @@ import {
   sightLevel,
   signAt,
 } from './sightLayout.ts';
-import { BG, PAPER } from './style.ts';
+import { DARK_PLATE, INK } from './style.ts';
 
 /**
  * The sight signs of the terrain map mode (#429): three bars beside every place that is not yours
@@ -59,16 +59,14 @@ export class SightView {
         total + 2 * pad.x * k,
         pad.height * k,
         radius,
-      )
-        .fill({ color: BG, alpha: 0.9 })
-        .stroke({ color: PAPER, alpha: 0.5, width: 1 });
+      ).fill({ color: DARK_PLATE, alpha: 0.9 });
       heights.forEach((h, i) => {
         const x = at.x - total / 2 + i * (width + gap) * k;
         const y = at.y + (base - h) * k;
-        if (i < level) g.rect(x, y, width * k, h * k).fill(PAPER);
+        if (i < level) g.rect(x, y, width * k, h * k).fill(INK);
         else
           g.rect(x + 0.4, y + 0.4, width * k - 0.8, h * k - 0.8).stroke({
-            color: PAPER,
+            color: INK,
             alpha: 0.55,
             width: 0.8,
           });

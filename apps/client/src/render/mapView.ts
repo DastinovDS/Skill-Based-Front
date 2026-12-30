@@ -57,7 +57,6 @@ import {
   HOVER_AREA,
   MAP_BORDER,
   PAPER,
-  PATTERN_GROUND,
   ROAD_BUFFER,
   ROAD_FOG,
   ROAD_LANE,
@@ -69,7 +68,7 @@ import {
   sideColours,
   type PlayerColours,
 } from './style.ts';
-import { patternMarks } from './patternLayout.ts';
+import { drawPatternGround } from './patternGround.ts';
 import { TerrainView } from './terrainView.ts';
 import { territoryOf } from './territory.ts';
 import type { GeoFile } from '../map/geography.ts';
@@ -1010,32 +1009,10 @@ export class MapView {
     g.stroke({ width: this.hair(AREA_LINE.width), color: ENGRAVE.cut, alpha: AREA_LINE.alpha });
   }
 
-  /** A flat colour per area and the marks of its terrain, one Graphics drawn once. */
+  /** The ground of the terrain mode: under the frame and over the dimming. */
   private drawPatternGround(): Graphics {
-    const g = new Graphics({ label: 'pattern-ground' });
-    const { dot, fir, hatch } = PATTERN_GROUND;
-    // Under the frame and over the dimming.
+    const g = drawPatternGround(this.map, this.cells, this.convex);
     this.stampParent.addChildAt(g, this.stampParent.getChildIndex(this.mapFrame));
-    const { width, height } = this.map.meta;
-    g.rect(0, 0, width, height).fill(this.convex ? PATTERN_GROUND.floor : PATTERN_GROUND.water);
-    this.map.nodes.forEach((node, i) => {
-      const cell = this.cells[i];
-      if (cell === undefined || cell.length === 0) return;
-      // Over the water the land needs the floor under its translucent fill.
-      if (!this.convex) g.poly(cell).fill(PATTERN_GROUND.floor);
-      g.poly(cell).fill({ color: PATTERN_GROUND.fill[node.terrain], alpha: PATTERN_GROUND.alpha });
-      const marks = patternMarks(cell, node.terrain, this.convex);
-      for (const at of marks.dots) g.circle(at.x, at.y, dot.radius);
-      if (marks.dots.length > 0) g.fill({ color: BG, alpha: dot.alpha });
-      for (const at of marks.firs) {
-        g.moveTo(at.x - fir.halfWidth, at.y + fir.down)
-          .lineTo(at.x, at.y - fir.up)
-          .lineTo(at.x + fir.halfWidth, at.y + fir.down);
-      }
-      if (marks.firs.length > 0) g.stroke({ color: BG, alpha: fir.alpha, width: fir.width });
-      for (const [p, q] of marks.hatches) g.moveTo(p.x, p.y).lineTo(q.x, q.y);
-      if (marks.hatches.length > 0) g.stroke({ color: BG, alpha: hatch.alpha, width: hatch.width });
-    });
     g.visible = this.terrainMode;
     return g;
   }
