@@ -51,6 +51,17 @@ describe('the render gate', () => {
     );
   });
 
+  it('tells nothing of a full city while recruit is hidden (#1106)', () => {
+    const full = {
+      ...snapshot.view,
+      nodes: snapshot.view.nodes.map((n) => ({ ...n, recruit_full: true })),
+    };
+    const hidden = gateView(full, without('recruit'));
+    expect(hidden.nodes.every((n) => n.recruit_full === null)).toBe(true);
+    const shown = gateView(full, without('fort'));
+    expect(shown.nodes.every((n) => n.recruit_full === true)).toBe(true);
+  });
+
   it('keeps the gated frame and events while their input stays the same', () => {
     const gate = new FrameGate();
     gate.setGate(new Set<UiFlag>());

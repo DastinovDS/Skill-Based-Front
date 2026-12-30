@@ -613,6 +613,11 @@
     stroke-dasharray: 4 3;
   }
 
+  /* `City full` is what the player has to read on the grey sector (#1106). */
+  .sector.disabled[data-coach-menu='recruit'] text.line {
+    opacity: 0.85;
+  }
+
   .sector.disabled .glyph {
     opacity: 0.35;
   }

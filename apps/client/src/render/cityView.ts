@@ -20,7 +20,6 @@ import {
   type PlayerColours,
 } from './style.ts';
 import { reducedMotion } from './motion.ts';
-import { capacityPulse, type CapacityPulse } from './capacityPulse.ts';
 import { EaseTween } from './tween.ts';
 import { beaconPulse } from './alertLayout.ts';
 import { cityDues, rallyDues } from '../hud/rallyDue.ts';
@@ -244,8 +243,6 @@ export class CityView {
   private full: ReadonlySet<number> = new Set();
   /** The places in the fog: their signs stay under its veil. */
   private hidden: ReadonlySet<number> = new Set();
-  /** The city whose edge swells now (`pulseFull`), `null`: none. */
-  private swelling: number | null = null;
   /** The cities whose foundation's rim is amber now (it pulses every frame). */
   private readonly alerting = new Set<number>();
   private readonly buildings: Record<BuildingKind, BuildingSlot>[];
@@ -639,18 +636,6 @@ export class CityView {
     if (state !== null && state !== undefined) {
       for (const kind of BUILDING_KINDS) this.placeWork(id, state, kind);
     }
-  }
-
-  /**
-   * Every frame: the edge of the city a recruit was refused for want of room swells (#765, B21; until
-   * #1106 takes the refusal away); `pulse` is the newest refusal, `null`: none.
-   */
-  pulseFull(pulse: CapacityPulse | null, nowMs: number): void {
-    const look = pulse === null ? null : capacityPulse(nowMs - pulse.at, reducedMotion());
-    const id = look === null || pulse === null ? null : pulse.node;
-    if (this.swelling !== null && this.swelling !== id) this.places[this.swelling]?.swell(1, 1);
-    this.swelling = id;
-    if (id !== null && look !== null) this.places[id]?.swell(look.scale, look.alpha);
   }
 
   /**

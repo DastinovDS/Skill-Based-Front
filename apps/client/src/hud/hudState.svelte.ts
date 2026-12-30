@@ -162,6 +162,11 @@ export class HudState {
     return this.#snapshot?.view.groups.find((g) => g.id === id) ?? null;
   }
 
+  /** The newest snapshot says no unit fits in the own city `node` (`NodeView.recruit_full`, #1106). */
+  recruitFull(node: number): boolean {
+    return this.#snapshot?.view.nodes[node]?.recruit_full === true;
+  }
+
   /** The newest snapshot shows the own group `id` in a fight (`FightView.groups`). */
   inFight(id: string): boolean {
     return this.#snapshot?.view.fights.some((f) => f.groups.includes(id)) ?? false;

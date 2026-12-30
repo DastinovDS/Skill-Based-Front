@@ -94,6 +94,16 @@
         aria: tf('city.recruitWalk', { cost: base.price.cp, walk }),
       };
     };
+    // #1106: a full city says so where the price stands, so it is not taken for a lack of CP. A
+    // locked sector (a tutorial beat) keeps its own look and tells nothing.
+    const full =
+      city?.recruitFull === true &&
+      menu.target !== null &&
+      !orders.cityChoiceLocked('recruit', menu.target);
+    const fullText = (): Pick<RadialItem, 'lines' | 'aria'> => ({
+      lines: [t('city.full')],
+      aria: tf('price.label', { label: t('city.recruit'), price: t('city.full') }),
+    });
     const sector = (choice: CityChoice): Omit<RadialItem, 'angle'> => {
       switch (choice) {
         case 'recruit':
@@ -101,10 +111,10 @@
             id: 'recruit',
             icon: 'recruit',
             label: t('city.recruit'),
-            ...recruitPrice(),
+            ...(full ? fullText() : recruitPrice()),
             key: keyBindings.label('recruit'),
             compact: true,
-            disabled: poor(costs.recruit) || queued >= orders.recruitQueueMax,
+            disabled: full || poor(costs.recruit) || queued >= orders.recruitQueueMax,
           };
         case 'barracks':
           return {

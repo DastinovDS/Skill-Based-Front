@@ -446,7 +446,6 @@ export class MapScene {
     const selectedNode = overlay.selection?.kind === 'node' ? overlay.selection.id : null;
     this.view.setHover(hovered === selectedNode ? null : hovered);
     this.cities.pulse(performance.now());
-    this.cities.pulseFull(overlay.cityFull ?? null, performance.now());
     const rules = this.source.rules;
     const announce = frame.base !== this.base;
     if (announce) {

@@ -4,7 +4,6 @@
  * `RenderSource` and forwards pointer events to `click` and `hover`. The scene draws, it decides
  * nothing.
  */
-import type { CapacityPulse } from './capacityPulse.ts';
 
 /**
  * What is under the pointer: an own group (by id), the icon of several own groups standing in a
@@ -136,8 +135,6 @@ export interface OverlayState {
   readonly group?: GroupPreview | null;
   /** The own city whose rally point is being picked (DEC-48, item K7); `null`: no pick. */
   readonly rallyFrom?: number | null;
-  /** The newest recruit refused for want of room (#765, B21): the edge of its city swells; `null`: none. */
-  readonly cityFull?: CapacityPulse | null;
   /** Where the groups of a group order can go, all the server's answers (`reach`, `split`) together. */
   readonly pickTargets?: readonly number[];
   /** The places an alert or a toast on screen speaks of: their names show (`City names` off). */
@@ -213,7 +210,6 @@ export const EMPTY_OVERLAY: OverlayState = {
   box: null,
   group: null,
   rallyFrom: null,
-  cityFull: null,
   pickTargets: [],
   spoken: [],
 };

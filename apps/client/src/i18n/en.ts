@@ -356,6 +356,7 @@ export const en = {
   'unit.s': 's',
   'city.title': 'City {node}',
   'city.recruit': 'Recruit',
+  'city.full': 'City full',
   'city.recruitWalk': 'Recruit, {cost} CP, then {walk} CP when it walks to the rally point',
   'city.cost': '{cost} CP',
   'city.barracks': 'Barracks',
