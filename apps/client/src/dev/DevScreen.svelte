@@ -277,6 +277,8 @@
             hud.cityThreats.onSnapshot(reel.snapshot(tick), performance.now() - ago);
           }
         }
+        // A pinned hint stays; the frozen view tells its card what is the player's own (#1146).
+        hintCoach?.onMessage(scene.snapshot);
         hud.onSnapshot(
           cpPinned === null && fullPinned === null
             ? scene.snapshot

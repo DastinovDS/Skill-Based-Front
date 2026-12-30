@@ -1642,7 +1642,10 @@ fight came in under a standing card:
 - the interface: the top bar, every panel, the banner, the warnings, the notices with room for the next one, the signs at
   the edge of the screen, the band of the own capital in danger (ui-style, #1089), the renderer's plate;
 - an open menu of a city, a group or the stance;
-- what the player must click: every click of the order, not only the next one;
+- what the player must click: every click of the order, not only the next one. A hint of a match asks for no order, and
+  the player may give one at any moment: its card never covers an own group (the place it stands in, or the whole road it
+  walks or fights on), so no click on it is lost (#1146). The own places and those a road away from an own group are kept
+  free as the room of the next menu is (below), as long as there is a spot beside them;
 - what the text is about (`mark`, `subject`, `areas`): the place with its helmet, name, badges, warehouse row and
   recruiting stack, the road, the arrow of a planned order, the enemy group on the road, the terrain labels;
 - every fight on the map with its line-ups and the groups that wait before it.
