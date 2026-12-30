@@ -2241,3 +2241,136 @@ test.describe('the supply rail', () => {
     });
   }
 });
+
+// The menus and tips at the pointer at the interface scale over the map (ui-style 67):
+// `scale-<name>-<percent>.png`. The scale is set with the menu open, as the player's setting would
+// change it, and the hits are checked against the drawn sectors, just inside and outside each edge.
+const SCALED = [
+  { name: 'city', scene: 'snapshot_fog', tick: 300, clicks: [[335, 360]] },
+  { name: 'city-edge', scene: 'group_order', tick: 2400, clicks: [[120, 519]] },
+  {
+    name: 'group',
+    scene: 'snapshot_fog',
+    tick: 300,
+    clicks: [
+      [335, 430],
+      [335, 430],
+    ],
+  },
+  { name: 'stack', scene: 'snapshot_clash', tick: 400, clicks: [[535, 418]] },
+  { name: 'stance', scene: 'stances', tick: 2400, key: 'KeyQ' },
+  { name: 'split', scene: 'snapshot_fog', tick: 300, clicks: [[335, 430]], key: 'KeyS' },
+] as const;
+
+// Run in the page (no DOM types here): the sectors whose picture lies at a point of the ring, and the
+// one the menu lights there, for points just inside each edge of every sector and past the ring.
+const HIT_PROBE = `(() => {
+  const svg = document.querySelector('.radial svg[role="menu"]');
+  const frame = svg.querySelector('circle.frame:not(.hole)').getBoundingClientRect();
+  const hole = svg.querySelector('circle.frame.hole').getBoundingClientRect();
+  const scale = Number(document.querySelector('.radial').style.zoom);
+  const cx = frame.x + frame.width / 2;
+  const cy = frame.y + frame.height / 2;
+  const outer = frame.width / 2 - 4 * scale;
+  const inner = hole.width / 2 + 3 * scale;
+  const points = [];
+  for (const r of [inner - 2, inner + 2, outer - 2, outer + 2]) {
+    // Never exactly on an edge between two sectors (those are whole degrees).
+    for (let a = 2.5; a < 360; a += 4) {
+      const t = (a * Math.PI) / 180;
+      points.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+    }
+  }
+  return points;
+})()`;
+
+const UNDER = (x: number, y: number): string => `(() => {
+  const svg = document.querySelector('.radial svg[role="menu"]');
+  const at = new DOMPoint(${String(x)}, ${String(y)});
+  const drawn = [...svg.querySelectorAll('.sector')].find((g) => {
+    const plate = g.querySelector('.plate');
+    return plate.isPointInFill(at.matrixTransform(plate.getScreenCTM().inverse()));
+  });
+  return drawn && !drawn.matches('.disabled, .locked') ? drawn.dataset.coachMenu : null;
+})()`;
+
+// The places of the clicks are those of the default window (1280x800): a menu is opened there,
+// and the window shrinks under it.
+async function openMenu(page: Page, menu: (typeof SCALED)[number]): Promise<void> {
+  // No opening animation: a frame of a slow machine would catch the menu half grown.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(`/?scene=${menu.scene}&menus`);
+  await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', String(menu.tick));
+  await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
+  for (const [x, y] of 'clicks' in menu ? menu.clicks : []) {
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(300);
+  }
+  if ('key' in menu) {
+    // A tap keeps the menu open (a hold chooses on release).
+    await page.keyboard.press(menu.key);
+  }
+  await page.mouse.move(1200, 750);
+  await expect(page.locator('.radial')).toBeVisible();
+}
+
+for (const menu of SCALED) {
+  for (const scale of [100, 125, 150]) {
+    test(`shot of the ${menu.name} menu at the interface scale ${String(scale)}`, async ({
+      page,
+    }) => {
+      // Hundreds of hit probes, each a round trip to a page drawing without a GPU.
+      test.slow();
+      await openMenu(page, menu);
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.evaluate(
+        `import('/src/app/settingsState.svelte.ts').then((m) => m.settings.set({ scale: ${String(scale)} }))`,
+      );
+      await page.waitForTimeout(700);
+      await expect(page.locator('.radial')).toBeVisible();
+      await page.screenshot({ path: join(OUT, `scale-${menu.name}-${String(scale)}.png`) });
+      // Nothing of the menu is cut by the window.
+      const box = await page.locator('.radial svg').first().boundingBox();
+      if (box === null) throw new Error('no menu');
+      expect(box.x).toBeGreaterThanOrEqual(-1);
+      expect(box.y).toBeGreaterThanOrEqual(-1);
+      expect(box.x + box.width).toBeLessThanOrEqual(1281);
+      expect(box.y + box.height).toBeLessThanOrEqual(721);
+      if (menu.name === 'split') return;
+      const points = await page.evaluate<[number, number][]>(HIT_PROBE);
+      for (const [x, y] of points) {
+        await page.mouse.move(x, y);
+        const lit = await page.evaluate(
+          `document.querySelector('.radial .sector.hover')?.dataset.coachMenu ?? null`,
+        );
+        expect(lit, `at ${x.toFixed(1)}, ${y.toFixed(1)}`).toBe(await page.evaluate(UNDER(x, y)));
+      }
+    });
+  }
+  test(`shot of the ${menu.name} menu in a small window`, async ({ page }) => {
+    await page.addInitScript(
+      `window.localStorage.setItem('sbf.settings', JSON.stringify({ scale: 150 }));`,
+    );
+    await openMenu(page, menu);
+    await page.setViewportSize({ width: 960, height: 600 });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: join(OUT, `scale-${menu.name}-960.png`) });
+  });
+}
+
+for (const scale of [100, 150]) {
+  test(`shot of the tips at the interface scale ${String(scale)}`, async ({ page }) => {
+    await page.goto('/?scene=economy&menus');
+    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', '2400');
+    await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
+    // The group of Watchhouse; the scale changes under the resting pointer.
+    await page.mouse.move(556, 327);
+    await page.mouse.move(557, 328);
+    await expect(page.locator('[role="tooltip"]')).toBeVisible();
+    await page.evaluate(
+      `import('/src/app/settingsState.svelte.ts').then((m) => m.settings.set({ scale: ${String(scale)} }))`,
+    );
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: join(OUT, `scale-tip-${String(scale)}.png`) });
+  });
+}

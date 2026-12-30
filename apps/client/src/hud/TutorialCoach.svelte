@@ -67,7 +67,8 @@
     if (el === null) return null;
     const rect = el.getBoundingClientRect();
     if (rect.width === 0) return null;
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, r };
+    const scale = settings.matchScale;
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, r: r * scale };
   }
 
   /** The numbers of a stance stand right under its picture: its ring is close and single. */
