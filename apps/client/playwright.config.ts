@@ -6,8 +6,9 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'visual',
   // shots.spec.ts is `mise run shots` (playwright.shots.config.ts): screenshots, no assertions;
-  // perf.spec.ts is `mise run perf` (playwright.perf.config.ts): timings, no assertions.
-  testIgnore: ['**/shots.spec.ts', '**/perf.spec.ts'],
+  // perf.spec.ts is `mise run perf` (playwright.perf.config.ts): timings, no assertions;
+  // *.webkit.spec.ts is `mise run test:webkit` (playwright.webkit.config.ts).
+  testIgnore: ['**/shots.spec.ts', '**/perf.spec.ts', '**/*.webkit.spec.ts'],
   // Software WebGL on a CI runner draws a few frames per second: give the stability check time.
   timeout: 60_000,
   expect: { timeout: 30_000 },

@@ -125,6 +125,11 @@ description = "Screenshot tests of the dev scenes against the references, as job
 depends = ["visual:browser"]
 run = "pnpm --silent -C apps/client test:visual"
 
+[tasks."test:webkit"]
+description = "The client's tests that need Safari's engine (visual/*.webkit.spec.ts) in Playwright's WebKit, not part of CI; the browser once: mise exec -- pnpm -C apps/client exec playwright install webkit"
+depends = ["setup:client"]
+run = "pnpm --silent -C apps/client test:webkit"
+
 [tasks.shots]
 description = "PNG of every dev scene into .shots/<label>/ (args: [label], default current, then Playwright arguments after --, e.g. `shots before -- --grep fight`; no comparison, look at them with Read). POSIX shell"
 usage = '''

@@ -90,6 +90,16 @@ describe('KeysDialog (#966)', () => {
     expect(status()).toBe('Recruit is on X now; Cancel, undo moved to R.');
   });
 
+  // Safari does not focus a clicked button (nor does `click()` here): the key goes to whatever
+  // has the focus, which must be the cap.
+  it('a clicked key takes the focus, so the next key is its own', () => {
+    const { bindings } = render();
+    cap('Recruit').click();
+    flushSync();
+    press(document.activeElement ?? document.body, 'KeyX');
+    expect(bindings.keys.recruit).toBe('KeyX');
+  });
+
   it('takes the key of an unlisted action without naming it', () => {
     const { bindings } = render();
     cap('Recruit').click();
