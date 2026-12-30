@@ -186,7 +186,7 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       const t = setup();
       t.update([enemy(figure({ pos: 900 })), enemy(figure({ id: 'f2', pos: 900 }))]);
       for (const child of t.layer.children) {
-        expect(miss(child as Container, edge.b)).toBeLessThan(1);
+        expect(miss(child, edge.b)).toBeLessThan(1);
       }
       t.destroy();
     });
