@@ -197,27 +197,32 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
   });
 
   describe('the pointer goes by a city', () => {
-    /** The tip of the pointer and the ring of a city, as the design gives them (camera 1:1). */
-    const TIP = 39;
-    /** The head's alpha and how far the helmet and the tip stay from the ring of the nearer city. */
+    /** The pointer head as the design gives it (camera 1:1): tail, tip, and the fade over its length. */
+    const [TAIL, TIP, FADE] = [25, 39, 14];
+    const [a, b] = [map.nodes[edge.a], map.nodes[edge.b]];
+
+    /** The head at `pos`: its alpha, its turn, how far its tip and its tail stay from the rings. */
     function at(t: ReturnType<typeof setup>, pos: number, towardB: boolean) {
       t.update([enemy(figure({ pos, toward_b: towardB }))]);
       const view = t.layer.children[0] as Container;
-      const token = t.view.tokens()[0];
-      if (token === undefined) throw new Error('no token');
+      const head = view.children[0] as Graphics;
       const k = view.scale.x;
-      let touch = Infinity;
-      let tip = Infinity;
-      for (const id of [edge?.a ?? -1, edge?.b ?? -1]) {
-        const node = map.nodes[id];
-        if (node === undefined) throw new Error('no node');
-        const x = Math.max(Math.abs(node.x - view.x) - (token.width / 2) * k, 0);
-        const dy = node.y - view.y;
-        const y = dy - Math.min(token.bottom * k, Math.max(token.top * k, dy));
-        touch = Math.min(touch, Math.hypot(x, y) - RING);
-        tip = Math.min(tip, Math.hypot(node.x - view.x, dy) - TIP * k - RING);
-      }
-      return { alpha: (view.children[0] as Graphics).alpha, touch, tip };
+      const [from, to] = towardB ? [a, b] : [b, a];
+      if (from === undefined || to === undefined) throw new Error('no node');
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      const way = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+      const dir = { x: Math.cos(head.rotation), y: Math.sin(head.rotation) };
+      const toGo = (to.x - view.x) * way.x + (to.y - view.y) * way.y;
+      return {
+        alpha: head.alpha,
+        turn: (Math.acos(Math.min(1, dir.x * way.x + dir.y * way.y)) * 180) / Math.PI,
+        /** The tip, short of the ring of the city ahead. */
+        ahead: toGo - TIP * k - RING,
+        /** The tail, clear of the ring of the city behind. */
+        behind:
+          Math.hypot(view.x + dir.x * TAIL * k - from.x, view.y + dir.y * TAIL * k - from.y) - RING,
+        fade: FADE * k,
+      };
     }
 
     it.each([true, false])(
@@ -225,27 +230,61 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       (towardB) => {
         const t = setup();
         const seen: number[] = [];
-        for (let pos = 0; pos <= 1000; pos += 5) {
+        let turned = 0;
+        for (let step = 0; step <= 500; step++) {
+          const pos = towardB ? step * 2 : 1000 - step * 2;
           const now = at(t, pos, towardB);
-          if (now.touch <= 0) expect(now.alpha).toBe(0);
-          if (now.tip >= 0) expect(now.alpha).toBe(1);
+          // Never on a ring: gone when the tip touches the one ahead, not yet there behind.
+          if (now.ahead <= 0 || now.behind <= 0) expect(now.alpha).toBe(0);
+          if (now.ahead >= now.fade && now.behind >= now.fade) expect(now.alpha).toBe(1);
+          if (now.alpha > 0) turned = Math.max(turned, now.turn);
           seen.push(now.alpha);
           // The same place, the same look: nothing runs on time.
           expect(at(t, pos, towardB).alpha).toBe(now.alpha);
         }
-        expect(seen[0]).toBe(0);
+        // It never turns sharply while it shows.
+        expect(turned).toBeLessThan(10);
+        // Leaving, its tail is soon clear of the ring behind; the tip never lies on the one ahead.
+        expect(seen[0]).toBeLessThan(1);
         expect(seen.at(-1)).toBe(0);
-        expect(seen.some((a) => a > 0 && a < 1)).toBe(true);
-        // Up from one city, down into the other: it goes once and comes once, no flicker.
+        expect(seen.some((v) => v > 0 && v < 1)).toBe(true);
+        // Out of one city, down into the other: it comes once and goes once, no flicker.
         const peak = seen.indexOf(1);
         const last = seen.lastIndexOf(1);
         expect(peak).toBeGreaterThan(0);
-        seen.slice(1, peak + 1).forEach((a, i) => expect(a).toBeGreaterThanOrEqual(seen[i] ?? 1));
-        seen.slice(last + 1).forEach((a, i) => expect(a).toBeLessThanOrEqual(seen[last + i] ?? 0));
-        expect(seen.slice(peak, last + 1).every((a) => a === 1)).toBe(true);
+        seen.slice(1, peak + 1).forEach((v, i) => {
+          expect(v).toBeGreaterThanOrEqual(seen[i] ?? 1);
+        });
+        seen.slice(last + 1).forEach((v, i) => {
+          expect(v).toBeLessThanOrEqual(seen[last + i] ?? 0);
+        });
+        expect(seen.slice(peak, last + 1).every((v) => v === 1)).toBe(true);
         t.destroy();
       },
     );
+
+    it('a figure moved aside loses the pointer before it turns far from its road', () => {
+      // Two at one place: the second is moved off the road (#547) and aims back at the city.
+      const t = setup();
+      let turned = 0;
+      let full = false;
+      for (let pos = 0; pos <= 1000; pos += 2) {
+        t.update([
+          enemy(figure({ pos, toward_b: true })),
+          enemy(figure({ id: 'f2', pos, toward_b: true })),
+        ]);
+        const view = t.layer.children[1] as Container;
+        const head = view.children[0] as Graphics;
+        if (a === undefined || b === undefined) throw new Error('no node');
+        const off = head.rotation - Math.atan2(b.y - a.y, b.x - a.x);
+        const turn = Math.abs((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI);
+        if (head.alpha > 0) turned = Math.max(turned, turn);
+        full ||= head.alpha === 1;
+      }
+      expect(full).toBe(true);
+      expect(turned).toBeLessThan(30);
+      t.destroy();
+    });
 
     it('a figure held on an open road keeps what its line-up gives it', () => {
       const t = setup();

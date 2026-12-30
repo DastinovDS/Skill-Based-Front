@@ -64,12 +64,18 @@ export function aim(from: Point, city: Point, along: Point): Point {
 }
 
 /**
- * How much of the pointer shows by a city: full while its tip is clear of the ring of the city, gone
- * once the helmet touches it, in between by the distance left. `gap`: from the edge of the helmet to
- * the ring; `overhang`: how far the tip stands out ahead of the helmet. Both in one unit.
+ * The pointer aims at the city, off its road: for a figure moved far aside that is a sharp turn.
+ * Degrees from the way of the road: full up to `full`, gone from `gone`.
  */
-export function pointerShare(gap: number, overhang: number): number {
-  return overhang > 0 ? Math.min(1, Math.max(0, gap / overhang)) : gap > 0 ? 1 : 0;
+export const POINTER_TURN = { full: 20, gone: 30 } as const;
+
+/**
+ * How much of the pointer shows by a city: gone once it touches the ring of the city, full from
+ * `fade` clear of it, in between by the distance left. `gap`: from the pointer (its tip on the way in,
+ * its tail on the way out) to the ring. Both in one unit.
+ */
+export function pointerShare(gap: number, fade: number): number {
+  return Math.min(1, Math.max(0, gap / fade));
 }
 
 /** The three corners of the pointer head round the token centre: the tip in front, the base behind it. */

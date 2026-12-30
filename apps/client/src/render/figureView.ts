@@ -11,6 +11,7 @@ import {
   headCorners,
   heading,
   plateText,
+  POINTER_TURN,
   pointerShare,
 } from './figureLayout.ts';
 import { borderPermille, borderPoint } from './fogLayout.ts';
@@ -68,8 +69,10 @@ interface Entry {
  * same point.
  *
  * Everything is drawn from the frame's `RenderEnemy`: position, direction and level are the server's.
- * By a city the pointer goes: it fades as the helmet comes up to the ring of either end of its road
- * and is gone when they touch, by distance alone.
+ * By a city the pointer goes: it is gone by the time its tip would run onto the ring of the city it
+ * goes to, and comes once its tail is clear of the ring of the one it left, fading over the length of
+ * its head, by distance alone. It also goes before it would turn far from the way of its road
+ * (`POINTER_TURN`), so it never lies on a city and never twists to aim at one close by.
  * A new `id` is a new figure; a figure that is gone is destroyed. Pools: the figure objects live as
  * long as the figure, the marks are one Graphics redrawn each frame.
  */
@@ -156,6 +159,7 @@ export class FigureView {
       pointer: number;
       item: SpreadItem;
       city: Point;
+      left: Point;
       along: Point;
     }[] = [];
     for (const { edge, figure, pos } of enemies) {
@@ -211,6 +215,7 @@ export class FigureView {
         counted: counts !== null,
         pointer: back?.pointer ?? 1,
         city: to,
+        left: from,
         along: heading(ends.a, ends.b, figure.toward_b),
         item: {
           at: lane,
@@ -220,14 +225,15 @@ export class FigureView {
       });
     }
     const places = spreadApart(placed.map((p) => p.item));
-    placed.forEach(({ figure, counted, pointer, city, along }, i) => {
+    placed.forEach(({ figure, counted, pointer, city, left, along }, i) => {
       const at = places[i];
       if (at !== undefined) figure.view.position.set(at.x, at.y);
       // From where the figure stands now, not along its road (#1158).
       const dir = aim(figure.view.position, city, along);
       figure.head.rotation = Math.atan2(dir.y, dir.x);
       // A held one keeps what its line-up gives it, unless it stands on a city.
-      figure.head.alpha = Math.min(pointer, this.pointerByCities(figure, cameraScale));
+      const byCities = this.pointerByCities(figure, dir, { city, left, along }, cameraScale);
+      figure.head.alpha = Math.min(pointer, byCities);
       this.clearSigns(figure, counted, cameraScale);
     });
     for (const [id, figure] of this.figures) {
@@ -272,29 +278,38 @@ export class FigureView {
     token.setNumber(1 - share);
   }
 
-  /** The share of the pointer left by the two cities of the road of `figure` (`pointerShare`). */
-  private pointerByCities({ view, token, edge }: Figure, cameraScale: number): number {
+  /**
+   * The share of the pointer left by the cities of the road of `figure`: the one it goes to (`city`)
+   * and the one it `left`; `dir`: the way the pointer is aimed, `along`: the way of the road.
+   */
+  private pointerByCities(
+    { view, edge }: Figure,
+    dir: Point,
+    { city, left, along }: { city: Point; left: Point; along: Point },
+    cameraScale: number,
+  ): number {
     const road = this.map.edges[edge];
     if (road === undefined) return 1;
     const k = view.scale.x;
-    const [half, top, bottom] = [(token.width / 2) * k, token.top * k, token.bottom * k];
-    const tip = (HELMET_HEAD_PUSH + FIGURE.head.tip) * k;
-    let share = 1;
-    for (const id of [road.a, road.b]) {
-      const node = this.map.nodes[id];
-      if (node === undefined) continue;
-      const x = node.x - view.x;
-      const y = node.y - view.y;
-      // From the middle of the city to the nearest point of the helmet.
-      const near = Math.hypot(
-        x - Math.min(half, Math.max(-half, x)),
-        y - Math.min(bottom, Math.max(top, y)),
-      );
-      const ring = edgeReach(this.radiusOf(id), cameraScale);
-      // Full while the tip is clear of the ring (`tip` from the middle of the figure), gone at `near`.
-      share = Math.min(share, pointerShare(near - ring, tip - (Math.hypot(x, y) - near)));
-    }
-    return share;
+    const { tip, length } = FIGURE.head;
+    const [tail, front] = [(HELMET_HEAD_PUSH + tip - length) * k, (HELMET_HEAD_PUSH + tip) * k];
+    const ring = (at: Point): number => {
+      const id = [road.a, road.b].find((n) => {
+        const node = this.map.nodes[n];
+        return node?.x === at.x && node.y === at.y;
+      });
+      return edgeReach(id === undefined ? NODE_RADIUS : this.radiusOf(id), cameraScale);
+    };
+    // On the way in by the road left to go: the tip is never nearer to the city than that.
+    const toGo = (city.x - view.x) * along.x + (city.y - view.y) * along.y;
+    const ahead = toGo - front - ring(city);
+    const behind = Math.hypot(view.x + dir.x * tail - left.x, view.y + dir.y * tail - left.y);
+    const turn = (Math.acos(Math.min(1, dir.x * along.x + dir.y * along.y)) * 180) / Math.PI;
+    return Math.min(
+      pointerShare(ahead, length * k),
+      pointerShare(behind - ring(left), length * k),
+      pointerShare(POINTER_TURN.gone - turn, POINTER_TURN.gone - POINTER_TURN.full),
+    );
   }
 
   private create(edge: number): Figure {
