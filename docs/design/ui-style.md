@@ -3675,7 +3675,15 @@ Placing and drawing three piles takes 0.1 ms. Each sign takes a click or a tap i
 - Three signs on a side, with a rare fourth where no other sign is near, not a hard limit of three.
 - As the page shows them too: only a planned order of the enemy gives a sign, an ordinary one none; "taken" stays 6 s.
 
-@@CODE@@
+**In the client (#1100).** `match/cityThreats.ts` (what happens where, from the snapshots only), `hud/edgePiles.ts` (the rule of the pile), `hud/edgeCalls.ts` (the calls for attention), `hud/edgeSignShapes.ts`, `hud/edgeSigns.ts` and `hud/EdgeSigns.svelte`. What differs from the page or was open:
+
+- The two weak points, measured in the client on two films at the normal zoom, 120 resting camera positions a screen, four moments: a sign stands at most 181 px from its place on a wide screen (1 % beyond 166 px), 242 px on a phone (1 % beyond 223 px); 10 % of the signs cover a part of a city or a name on a wide screen, 20 % on a phone.
+- A call that runs is finished beat by beat: a more urgent one takes over at the end of a beat, an equal one waits, one that waited longer than its own beats is not played.
+- A sign keeps the arrow of the plan it showed first while that plan stands, also when a second plan aims at the city.
+- A plan that stays after a fight ended does not call again: the danger did not grow.
+- After a lost connection a danger that goes on does not begin anew, and a city lost meanwhile has no sign.
+- The replay has no signs (it has no alerts of a player either).
+- Until the capital's sign is in the client (#1089) its old arc stays beside the signs, for the capital alone; the signs keep off it and rest while it pulses.
 
 No DEC, protocol or simulation change.
 
