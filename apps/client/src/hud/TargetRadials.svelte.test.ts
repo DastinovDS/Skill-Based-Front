@@ -1,9 +1,9 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getLocale, setLocale } from '../i18n/index.ts';
+import { getLocale, setLocale, t } from '../i18n/index.ts';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import { OrderBook } from '../match/orderBook.ts';
-import { OrderController } from '../match/orderController.ts';
+import { OrderController, type OrderLocks } from '../match/orderController.ts';
 import type { Command } from '../protocol.gen.ts';
 import type { MapAnchors } from '../render/anchors.ts';
 import CityRadial from './CityRadial.svelte';
@@ -38,6 +38,7 @@ describe('the radial menus of a city and of a group', () => {
     queue: number | null = 0,
     rules = DEV_RULES,
     built: Partial<Pick<NodeInfo, 'hasBarracks' | 'recruitFull'>> | null = null,
+    locks: OrderLocks | null = null,
   ) {
     const hud = new HudState({
       me: 0,
@@ -53,6 +54,7 @@ describe('the radial menus of a city and of a group', () => {
       rules,
       book: new OrderBook(),
       send: (cmd) => sent.push(cmd),
+      locks,
     });
     // The city the menu knows about: the selected node of the snapshot with the facts over it.
     if (built !== null) hud.select({ kind: 'node', id: home });
@@ -99,6 +101,29 @@ describe('the radial menus of a city and of a group', () => {
     flushSync();
     expect(recruitSector(target)?.textContent).not.toContain('City full');
     expect(recruitSector(target)?.querySelector('.figure')).not.toBeNull();
+  });
+
+  it('a locked recruit in a full city keeps the look and the tip of the lock (tutorial)', () => {
+    const locks: OrderLocks = {
+      shows: () => true,
+      allows: () => false,
+      allowsFacts: () => false,
+      refused: () => undefined,
+    };
+    const { target, orders } = render(
+      0,
+      DEV_RULES,
+      { hasBarracks: true, recruitFull: true },
+      locks,
+    );
+    orders.cityMenu.open(home);
+    flushSync();
+    const sector = recruitSector(target);
+    expect(sector?.classList.contains('locked')).toBe(true);
+    expect(sector?.querySelector('.lock')).not.toBeNull();
+    expect(sector?.querySelector('title')?.textContent).toBe(t('tutorial.locked'));
+    expect(sector?.getAttribute('aria-label')).not.toContain('City full');
+    expect(sector?.textContent).not.toContain('City full');
   });
 
   it('shows nothing until a city or a group is clicked', () => {
