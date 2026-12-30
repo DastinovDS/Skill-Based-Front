@@ -3968,3 +3968,26 @@ No DEC, protocol, server or simulation change.
 - **No room:** where two places lie less than about 150 apart (13 of the 604 at zoom 1, 20 with the whole map in view) the helmet stands at one of the two all the way, so the sign shows for a blink or not at all.
 
 Motion: thrown back; the helmet of the attackers steps clear of the city; the arrow grows round it from below over the side of the city to home; 600 ms `travel`; the three ticks of the blow, 300 ms later, 150 ms `settle`; no hold, fades until home; once a bounce, one a group; a new fight, out of sight, a sign of a city in its way (300 ms at most); less motion: it stands at once and fades the same; one small `Graphics` while it grows, then one baked sprite.
+
+## 99. The parts still in the older hand (#1207) **[awaiting the owner's decision]**
+
+Page: [`mockups/older-hand.html`](mockups/older-hand.html) (frames: [`mockups/img/older-hand/`](mockups/img/older-hand/), sources: [`mockups/src/older-hand/`](mockups/src/older-hand/)). What the style card lists as an older hand, each in two finished versions beside today's look, drawn by the map view of the client over a recorded moment of a `mvp-7` match. The whole table with sizes, risks and the measurements is in the issue.
+
+![The whole map with every recommended version](mockups/img/older-hand/joint-whole-map-new.jpg)
+
+| Part | A | B |
+|---|---|---|
+| Pointer of an enemy on a road ([sheet](mockups/img/older-hand/sheet-1-enemy-on-a-road.jpg)) | **the barbed head of the orders, close to the brim (recommended)** | the same and three rules behind the helmet |
+| Plate under it | only for a group charged in part | **the charges and a lozenge, always (recommended)** |
+| Out of the fog ([strip](mockups/img/older-hand/strip-out-of-the-fog.jpg)) | **a cut across the road, a small hollow barb, one fine ring (recommended)** | a gate whose leaves swing into the seen half |
+| Names ([sheet](mockups/img/older-hand/sheet-2-names-and-counters.jpg)) | **EB Garamond 700, 17 px; provinces 600, 16 px (recommended)** | Cinzel 700, 12.5 px |
+| Small counters | **on a halo (recommended)** | on a near-black plate |
+| Travel time and bonus ([sheet](mockups/img/older-hand/sheet-3-travel-time.jpg)) | **the ruled disc of the hourglass, a square plate with one rule (recommended)** | one plate for both |
+| Split dialog ([sheet](mockups/img/older-hand/sheet-4-split.jpg)) | **the numbers in the helmets, a ruled scale with a lozenge (recommended)** | the units themselves, cut by a line |
+| Terrain mode ([sheet](mockups/img/older-hand/sheet-5-terrain-mode.jpg)) | **muted stone under ink marks, a table with words (recommended)** | the baked map dimmed under the marks, a table with bars |
+
+- **The number of units keeps one place:** in both versions it stays in the helmet on the whole way, as for own groups; so do a range and a `?`, also of a memory in the fog. The plate says only what the helmet does not: the charges.
+- **Room for the pointer:** with the whole map in view (zoom 0.5) today's pointer never shows on the half of the city it goes to on 163 of the 604 ways of the pool maps; A on 28, B on none (`pointer.mjs`). The 28 are halves of 40 px or less.
+- **Names are measured, not judged** (`names.mjs`): Garamond is read at least as well as the system font, over every ground of the pool maps and in fog, but for one step of the provinces; Cinzel and an italic for the provinces fall behind when small.
+
+No DEC, protocol, server or simulation change.

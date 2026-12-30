@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The parts in the older hand</title>
+<!-- Built by src/older-hand/build.mjs: edit the sources there, not this file. -->
+<style>
+@font-face{font-family:'EB Garamond';src:url(__FONT__) format('woff2');font-weight:400 800;font-style:normal;font-display:block}
+:root{--stone:#16130f;--panel:#1d1a15;--ink:#ece4d1;--ink-soft:#cfc4ab;--ink-dim:#ada38f;--rule:#7d7363;--line:#6f6657}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0a08;color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header{padding:8px 14px;background:var(--stone)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px}
+.bar+.bar{margin-top:7px;min-height:30px}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.group>span{margin-right:4px;color:var(--ink-dim);font-size:13px}
+button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);padding:6px 10px;font:500 13px/1 system-ui,sans-serif;cursor:pointer;border-radius:0;min-height:30px}
+button:hover{border-color:var(--rule);color:var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+#host{position:relative;overflow:hidden}
+#frame{display:block;border:0;transform-origin:0 0;background:#0d1117}
+.grey #host{filter:grayscale(1)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="group" id="moments" role="group" aria-label="What to look at"></div>
+    <div class="group" id="all" role="group" aria-label="All parts at once"></div>
+    <button id="play" type="button" aria-pressed="false">Play</button>
+    <button id="more" type="button" aria-expanded="false" aria-controls="extra">More</button>
+  </div>
+  <div class="bar" id="rows"></div>
+  <div class="bar" id="extra" hidden>
+    <div class="group" id="sizes" role="group" aria-label="Window"><span aria-hidden="true">Window</span></div>
+    <div class="group" id="scales" role="group" aria-label="Interface scale"><span aria-hidden="true">Interface scale</span></div>
+    <div class="group" id="colours" role="group" aria-label="Colours"><span aria-hidden="true">Colours</span></div>
+    <div class="group" id="speeds" role="group" aria-label="Speed"><span aria-hidden="true">Speed</span></div>
+    <div class="group" id="flags" role="group" aria-label="View"></div>
+  </div>
+</header>
+<main id="stage"><div id="host"><iframe id="frame" title="The game"></iframe></div></main>
+<script id="screen" type="application/json">__SCREEN__</script>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
