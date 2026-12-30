@@ -203,7 +203,7 @@
     margin: 10px 0 0;
     font: 500 17px/1.35 var(--font-text);
     text-decoration: underline;
-    text-decoration-color: var(--enemy);
+    text-decoration-color: var(--warn);
     text-decoration-thickness: 2px;
     text-underline-offset: 5px;
   }
