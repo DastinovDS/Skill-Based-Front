@@ -8,7 +8,8 @@ import type {
   PlayerId,
   SnapshotMsg,
 } from '../protocol.gen.ts';
-import { dashSegments, edgeEnds, unitSide } from './layout.ts';
+import { edgeEnds, unitSide } from './layout.ts';
+import { drawMemoryTick, entryScale } from './figureShapes.ts';
 import {
   ageLabel,
   ghostAlpha,
@@ -138,7 +139,9 @@ export class FogView {
   /** Camera scale for the minimum size of the ghosts on screen; they are redrawn at once. */
   setCameraScale(scale: number): void {
     if (scale === this.cameraScale) return;
+    const tickScale = entryScale(this.cameraScale);
     this.cameraScale = scale;
+    if (entryScale(scale) !== tickScale) this.drawHalfTicks();
     for (const ghost of [...this.nodeGhosts, ...this.halfGhosts]) {
       if (ghost !== null && ghost.view.visible) {
         ghost.setScale(symbolScale(ghost.token.side, scale));
@@ -180,17 +183,8 @@ export class FogView {
       if (at === undefined || ends === undefined) continue;
       const length = Math.hypot(ends.b.x - ends.a.x, ends.b.y - ends.a.y);
       if (length === 0) continue;
-      const nx = (-(ends.b.y - ends.a.y) / length) * 12;
-      const ny = ((ends.b.x - ends.a.x) / length) * 12;
-      for (const [from, to] of dashSegments(
-        { x: at.x - nx, y: at.y - ny },
-        { x: at.x + nx, y: at.y + ny },
-        3,
-        3,
-      )) {
-        g.moveTo(from.x, from.y).lineTo(to.x, to.y);
-      }
-      g.stroke({ width: 3, color: this.kit.colours[this.enemy], alpha, cap: 'round' });
+      const along = { x: (ends.b.x - ends.a.x) / length, y: (ends.b.y - ends.a.y) / length };
+      drawMemoryTick(g, at, along, this.kit.colours[this.enemy], alpha, this.cameraScale);
     }
   }
 

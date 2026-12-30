@@ -17,7 +17,7 @@
     display: flex;
     gap: 12px;
     padding: 2px 8px;
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--scrim);
     font-size: 12px;
   }

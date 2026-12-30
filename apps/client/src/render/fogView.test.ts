@@ -105,7 +105,8 @@ describe('FogView, the memory of the halves of a road', () => {
     view.update(withHalves(half('exact', null), half('exact', null)));
     expect(strokes()).toBe(0);
     view.update(withHalves(half('exact', null), half('fog', seen())));
-    expect(strokes()).toBe(1);
+    // The casing and the line of the colour.
+    expect(strokes()).toBe(2);
     // The memory is gone from the view: the tick goes with it.
     view.update(withHalves(half('exact', null), half('fog', null)));
     expect(strokes()).toBe(0);

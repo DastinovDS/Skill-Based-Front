@@ -96,7 +96,6 @@
     height: 32px;
     padding: 0 8px;
     border: 1px solid var(--border);
-    border-radius: 6px;
     background: var(--surface-2);
     color: var(--text);
     font: inherit;
@@ -137,7 +136,6 @@
     gap: 10px;
     padding: 10px 14px;
     border: 1px solid var(--warn);
-    border-radius: 8px;
     background: var(--surface);
     color: var(--warn);
     font-size: 15px;

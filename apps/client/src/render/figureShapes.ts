@@ -2,7 +2,11 @@
 import type { Graphics, Text } from 'pixi.js';
 import type { Point } from './camera.ts';
 import { FIGURE, headCorners, plateWidth, type EntryMarks } from './figureLayout.ts';
+import { dashSegments } from './layout.ts';
 import { CASING, DARK_PLATE, INK } from './style.ts';
+
+/** Three dashes on the length of the cut, both of its ends marked. */
+const MEMORY_DASH = { dash: 6, gap: 2 } as const;
 
 /** The barbed head of the game's arrows, along +x from its notch, in CSS px. */
 export function drawHead(g: Graphics, length: number, color: number): void {
@@ -31,8 +35,8 @@ export function drawPlate(g: Graphics, text: Text, color: number): number {
   return width;
 }
 
-/** A stroke of the entry keeps its width on the screen from far out and does not grow close up. */
-const entryScale = (zoom: number): number =>
+/** A stroke of the entry and of the tick of a memory keeps its width on the screen from far out and does not grow close up. */
+export const entryScale = (zoom: number): number =>
   zoom > 0 && zoom < 0.8 ? 0.8 / zoom : zoom > 2 ? 2 / zoom : 1;
 
 /**
@@ -74,4 +78,33 @@ export function drawEntry(
     .poly(barb)
     .fill({ color: DARK_PLATE, alpha })
     .stroke({ width: k, color, alpha: alpha * 0.8, join: 'miter' });
+}
+
+/**
+ * The tick of a memory at the border point `at` of a road going along `along` (a unit vector): the cut
+ * of `drawEntry`, broken into dashes because the place is not seen now.
+ */
+export function drawMemoryTick(
+  g: Graphics,
+  at: Point,
+  along: Point,
+  color: number,
+  alpha: number,
+  zoom: number,
+): void {
+  const k = entryScale(zoom);
+  const half = FIGURE.entry.tickHalf * k;
+  const dashes = dashSegments(
+    { x: at.x + along.y * half, y: at.y - along.x * half },
+    { x: at.x - along.y * half, y: at.y + along.x * half },
+    MEMORY_DASH.dash * k,
+    MEMORY_DASH.gap * k,
+  );
+  for (const [width, tone] of [
+    [3.8, CASING],
+    [1.5, color],
+  ] as const) {
+    for (const [from, to] of dashes) g.moveTo(from.x, from.y).lineTo(to.x, to.y);
+    g.stroke({ width: width * k, color: tone, alpha, cap: 'butt' });
+  }
 }

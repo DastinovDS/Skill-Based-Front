@@ -310,7 +310,7 @@
     min-height: 32px;
     padding: 0 10px;
     border: 1px solid var(--neutral);
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--surface-2);
     color: inherit;
     font: inherit;
@@ -397,7 +397,6 @@
     height: 10px;
     overflow: hidden;
     border: 1px solid var(--paper);
-    border-radius: 3px;
   }
 
   .tug-blue {
@@ -491,7 +490,6 @@
     margin: 0;
     padding: 6px 14px;
     border: 1px solid var(--paper);
-    border-radius: 16px;
     background: var(--surface);
     font-size: 16px;
     font-weight: 700;
@@ -510,7 +508,6 @@
     margin: 0;
     padding: 6px 12px;
     border: 1px dashed var(--warn);
-    border-radius: 6px;
     background: var(--surface);
     color: var(--warn);
   }

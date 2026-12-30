@@ -34,7 +34,7 @@
 <svelte:window {onkeydown} />
 
 <main class="failure" role="alert">
-  <div class="card">
+  <div class="panel">
     <span class="badge"><Icon name="alert" size={26} /></span>
     <h1>{title}</h1>
     <p>{text}</p>
@@ -64,7 +64,7 @@
     color: var(--text);
   }
 
-  .card {
+  .panel {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -74,7 +74,6 @@
     padding: 24px 28px;
     border: 1px solid var(--border);
     border-left: 4px solid var(--warn);
-    border-radius: 10px;
     background: var(--surface);
   }
 
