@@ -9,7 +9,7 @@ import {
   type CaptionKind,
 } from './nameLayout.ts';
 import type { SignFade } from './mapSigns.ts';
-import { BG, PAPER } from './style.ts';
+import { haloText, usePieceFont } from './pieceFont.ts';
 
 interface Caption {
   readonly kind: CaptionKind;
@@ -40,15 +40,12 @@ export class NameView {
     private readonly topOf: (node: number) => number,
     resolution: number,
   ) {
-    const style = (kind: CaptionKind): TextStyle =>
-      new TextStyle({
-        fontFamily: 'system-ui, sans-serif',
-        fontSize: CAPTION[kind].fontSize,
-        fontWeight: CAPTION[kind].weight,
-        fill: PAPER,
-        stroke: { color: BG, width: CAPTION.strokePx, join: 'round' },
-      });
+    const style = (kind: CaptionKind): TextStyle => {
+      const { fontSize, halo, weight } = CAPTION[kind];
+      return new TextStyle(haloText(fontSize, halo, weight));
+    };
     this.styles = { city: style('city'), province: style('province') };
+    usePieceFont([this.styles.city, this.styles.province]);
     this.holder = new Container({ label: 'node-names' });
     layers.layer.groups.addChildAt(this.holder, 0);
     this.captions = map.nodes.map((node) => {
@@ -62,7 +59,7 @@ export class NameView {
           anchor: { x: 0.5, y: 0 },
           alpha: CAPTION[kind].alpha,
           resolution,
-          y: CAPTION.gapPx,
+          y: CAPTION.gapPx - CAPTION[kind].lift,
         }),
       );
       box.visible = false;
@@ -83,8 +80,9 @@ export class NameView {
    * the buildings of the city stand at its two ends (#1065).
    */
   widthOf(id: number): number {
-    const text = this.captions[id]?.text;
-    return text === undefined ? 0 : Math.max(0, text.getLocalBounds().width - CAPTION.strokePx);
+    const caption = this.captions[id];
+    if (caption === undefined || caption === null) return 0;
+    return Math.max(0, caption.text.getLocalBounds().width - CAPTION[caption.kind].halo);
   }
 
   /** The text resolution: the device pixel ratio. */

@@ -8,6 +8,7 @@
   import { NO_INSETS, type Insets } from './camera.ts';
   import type { MapInteraction } from './interaction.ts';
   import { createSceneSprites, MapScene, type SceneSprites } from './mapScene.ts';
+  import { pieceFontReady } from './pieceFont.ts';
   import type { RenderSource } from './source.ts';
   import { CANVAS_BACKGROUND, type ColourIds } from './style.ts';
 
@@ -53,6 +54,8 @@
   }: Props = $props();
 
   const FPS_REPORT_MS = 500;
+  /** The map waits this long for the font of its names; a later one still replaces the fallback. */
+  const FONT_WAIT_MS = 2000;
 
   // PixiJS objects live outside Svelte reactivity (AGENTS.md §7.2): plain locals, no $state.
   // The canvas element belongs to Svelte markup, so PixiJS never inserts or removes DOM nodes.
@@ -234,6 +237,8 @@
       };
     };
 
+    // The names of the map are measured and drawn in their own font: it is there first (#1207).
+    const font = pieceFontReady(FONT_WAIT_MS);
     pending
       .init({
         canvas,
@@ -243,6 +248,7 @@
         autoDensity: true,
         background: CANVAS_BACKGROUND,
       })
+      .then(() => font)
       .then(() => {
         // init() is async: the component may already be unmounted when it resolves.
         if (disposed) {

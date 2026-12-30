@@ -4,7 +4,7 @@ import { BEACON, beaconPulse } from './alertLayout.ts';
 import type { MapLayers } from './layers.ts';
 import { nodePoint } from './layout.ts';
 import { reducedMotion } from './motion.ts';
-import { PAPER, sideColours, type PlayerColours } from './style.ts';
+import { INK, sideColours, type PlayerColours } from './style.ts';
 
 /**
  * The beacon: the pulsing ring around the own capital in the first three seconds of a match (ui-style
@@ -37,7 +37,7 @@ export class AlertView {
     g.circle(at.x, at.y, radius).stroke({ width: BEACON.width, color: this.colours[this.me] });
     g.circle(at.x, at.y, radius + BEACON.width + 1).stroke({
       width: BEACON.outerWidth,
-      color: PAPER,
+      color: INK,
       alpha: 0.9,
     });
   }

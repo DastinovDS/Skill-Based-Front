@@ -8,7 +8,7 @@ import type { MapFile } from '../protocol.gen.ts';
 import type { Point } from './camera.ts';
 import { ringRadius } from './cityLayout.ts';
 import { ribbonShape, tailStart } from './intentLayout.ts';
-import { CAPTION, captionKind, captionVisible } from './nameLayout.ts';
+import { captionFoot, captionKind, captionVisible } from './nameLayout.ts';
 import {
   edgeLines,
   edgeRadius,
@@ -153,8 +153,7 @@ function around({ map, radiusOf, nameWidth }: Ground, id: number, z: number): Ar
     const [low, deep] = [footOf(look, z, 0).bottom, footOf(look, z, 1).bottom];
     if (captionVisible(caption, z)) {
       const w = nameWidth(node.id) / 2 + (kind === 'province' ? 0 : BUILDING.size + BUILDING.gap);
-      const height = CAPTION.gapPx + 1.3 * CAPTION[caption].fontSize;
-      out.names.push({ x0: x - w, x1: x + w, y0: y + low, y1: y + deep + height });
+      out.names.push({ x0: x - w, x1: x + w, y0: y + low, y1: y + deep + captionFoot(caption) });
     }
     if (node.id !== id) {
       out.signs.push(round(x, y, edgeLines(look, z).outer));

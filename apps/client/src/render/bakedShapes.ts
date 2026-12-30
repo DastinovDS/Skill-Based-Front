@@ -35,6 +35,7 @@ import {
 } from './helmetInk.ts';
 import { helmet, helmetExtent, type Helmet, type HelmetKind } from '../units/helmet.ts';
 import type { Point } from './camera.ts';
+import { haloText, pieceFamily, usePieceFont } from './pieceFont.ts';
 import {
   badgeBox,
   badgeCount,
@@ -466,13 +467,8 @@ function badgeTextStyle(size: number, color: number): TextStyle {
   const key = `${String(size)}:${String(color)}`;
   let style = badgeStyles.get(key);
   if (style === undefined) {
-    style = new TextStyle({
-      fontFamily: 'system-ui, sans-serif',
-      fontSize: badgeFont(size),
-      fontWeight: '800',
-      fill: color,
-      stroke: { color: CUT, width: 3, join: 'round' },
-    });
+    style = new TextStyle({ ...haloText(badgeFont(size)), fill: color });
+    usePieceFont([style]);
     badgeStyles.set(key, style);
   }
   return style;
@@ -490,7 +486,7 @@ export function chevronBadgeSpec(dir: BadgeDir, count: number, size: number): Ba
   const labelWidth = badgeLabelWidth(size, n);
   const color = dir === 'up' ? BADGE_UP : BADGE_DOWN;
   return {
-    key: `badge:${dir}:${String(n)}:${String(size)}`,
+    key: `badge:${dir}:${String(n)}:${String(size)}:${pieceFamily().slice(0, 3)}`,
     box: badgeBox(size, n, labelWidth),
     draw(into) {
       const strokes = chevronStrokes(dir, size, n);

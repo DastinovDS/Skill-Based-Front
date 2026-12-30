@@ -1,10 +1,9 @@
-import { Assets, Container, Graphics, Sprite, Text, TextStyle, Texture } from 'pixi.js';
+import { Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { t } from '../i18n/index.ts';
 import type { MapFile, PlayerId } from '../protocol.gen.ts';
 import { badgeScale } from './alertLayout.ts';
 import { chevronHalfWidth, drawBonusChevron } from './bonusChevron.ts';
 import { etaPlace, secondsRight } from './etaLayout.ts';
-import hourglassUrl from './glyphs/hourglass.png';
 import type { Point } from './camera.ts';
 import {
   EMPTY_OVERLAY,
@@ -19,6 +18,8 @@ import { hairFloor } from './engraving.ts';
 import { easeSettle } from '../theme/tokens.ts';
 import { reducedMotion } from './motion.ts';
 import type { MapLayers } from './layers.ts';
+import { haloText, usePieceFont } from './pieceFont.ts';
+import { drawHourglass, sealDisc } from './sealShapes.ts';
 import { CornerTicks } from './cornerTicks.ts';
 import { nodePoint, type TokenSpot } from './layout.ts';
 import { ringRadius } from './cityLayout.ts';
@@ -26,9 +27,7 @@ import { edgeReach } from './placeLayout.ts';
 import {
   BONUS_MARK,
   GROUP_ORDER,
-  ETA_FONT_SIZE,
   ETA_MARK,
-  BG,
   CAPITAL_RADIUS,
   CASED,
   DARK_PLATE,
@@ -38,7 +37,6 @@ import {
   PATH_SHADOW,
   REFUSED,
   RIBBON_ENGRAVED,
-  PAPER,
   YOU,
   REACH_RING,
   CASING,
@@ -123,13 +121,12 @@ export class OverlayView {
   private readonly ghosts = new Graphics();
   private overlay: OverlayState = EMPTY_OVERLAY;
   /**
-   * The time to the hovered reachable node (E4 "Hourglass", #627): a disc with the hourglass glyph
-   * beside the road, the seconds on its far side; no window. The disc is drawn once, only the
-   * container moves.
+   * The time to the hovered reachable node (E4 "Hourglass", #627; the seal of a group order, #1207): the
+   * ruled disc with its hourglass beside the road, the seconds on its far side; no window. The disc is
+   * drawn once, only the container moves.
    */
   private readonly eta = new Container({ label: 'order-eta', visible: false });
   private readonly etaDisc = new Graphics();
-  private readonly etaGlyph = new Sprite();
   private readonly etaText: Text;
   /**
    * The path on hover (Cased running, hollow, 54i, #851): the shadow of the order a click would
@@ -145,28 +142,16 @@ export class OverlayView {
   /** Whether ghosts were drawn last frame (they are cleared once when the last one goes). */
   private ghostsDrawn = false;
   private deviceResolution = 1;
-  private destroyed = false;
-  private readonly etaStyle = new TextStyle({
-    fontFamily: 'system-ui, sans-serif',
-    fontSize: ETA_FONT_SIZE,
-    fontWeight: '700',
-    fill: PAPER,
-    stroke: { color: BG, width: 3, join: 'round' },
-  });
+  private readonly etaStyle = new TextStyle(haloText(ETA_MARK.fontSize, 3.2));
   /** The bonus counter over the target of a planned order (#793); drawn again when its text changes. */
   private readonly bonus = new Container({ label: 'plan-bonus', visible: false });
-  private readonly bonusPill = new Graphics();
+  private readonly bonusPlate = new Graphics();
   private readonly bonusText: Text;
-  /** The text the pill was drawn for (empty: not drawn yet). */
+  /** The text the plate was drawn for (empty: not drawn yet). */
   private bonusKey = '';
   /** How far a tutorial's Compass reaches round a place (world units): the counter stands over it. */
   private compassReach: ReadonlyMap<number, number> = new Map();
-  private readonly bonusStyle = new TextStyle({
-    fontFamily: 'system-ui, sans-serif',
-    fontSize: BONUS_MARK.fontSize,
-    fontWeight: '700',
-    fill: PAPER,
-  });
+  private readonly bonusStyle = new TextStyle(haloText(BONUS_MARK.fontSize, 0));
   private tickHz = 10;
   private cameraScale = 1;
   /**
@@ -180,12 +165,7 @@ export class OverlayView {
     readonly text: Text;
   }[] = [];
   private readonly pickLayer = new Container({ label: 'group-picks' });
-  private readonly sealStyle = new TextStyle({
-    fontFamily: 'system-ui, sans-serif',
-    fontSize: GROUP_ORDER.seal.fontSize,
-    fontWeight: '600',
-    fill: INK,
-  });
+  private readonly sealStyle = new TextStyle(haloText(GROUP_ORDER.seal.fontSize, 0));
   /** The Shift+drag box (A1): a dark band with an ink hairline either side and lozenge corners. */
   private readonly boxShape = new Graphics({ label: 'select-box' });
   private box: WorldRect | null = null;
@@ -213,35 +193,17 @@ export class OverlayView {
       anchor: { x: 0, y: 0.5 },
       resolution: 1,
     });
-    const M = ETA_MARK;
-    this.etaDisc
-      .circle(0, 0, M.radius)
-      .fill({ color: BG, alpha: M.fillAlpha })
-      .stroke({ width: M.rim.width, color: PAPER, alpha: M.rim.alpha });
+    usePieceFont([this.etaStyle, this.bonusStyle, this.sealStyle]);
+    sealDisc(this.etaDisc, { x: 0, y: 0 }, ETA_MARK.radius, false);
+    drawHourglass(this.etaDisc, { x: 0, y: 0 }, ETA_MARK.hourglass, 1, this.own);
     this.bonusText = new Text({
       text: '',
       style: this.bonusStyle,
       anchor: { x: 0, y: 0.5 },
       resolution: 1,
     });
-    this.bonus.addChild(this.bonusPill, this.bonusText);
-    this.etaGlyph.anchor.set(0.5);
-    this.etaGlyph.visible = false;
-    this.eta.addChild(this.etaDisc, this.etaGlyph, this.etaText);
-    // The glyph is a static file of the client (img-src 'self'); the Assets cache keeps it for the
-    // next match. Without it the disc and the seconds still say what the mark is.
-    void Assets.load<Texture>(hourglassUrl).then(
-      (texture) => {
-        if (this.destroyed) return;
-        this.etaGlyph.texture = texture;
-        this.etaGlyph.width = M.glyph;
-        this.etaGlyph.height = M.glyph;
-        this.etaGlyph.visible = true;
-      },
-      (error: unknown) => {
-        console.warn('hourglass glyph failed to load', error);
-      },
-    );
+    this.bonus.addChild(this.bonusPlate, this.bonusText);
+    this.eta.addChild(this.etaDisc, this.etaText);
     layers.layer.intents.addChild(
       this.lines,
       this.path,
@@ -533,10 +495,10 @@ export class OverlayView {
   }
 
   /**
-   * The bonus counter over the target (#793): "^ +3" (the green chevron of a bonus, #797) in a pill
-   * just above the city's ring, as big on screen at any zoom, with no gathering time (owner
-   * 2026-11-11, #940: the fill of the order says it). The pill is drawn again only when its text
-   * changes.
+   * The bonus counter over the target (#793): "^ +3" (the green chevron of a bonus, #797) on a square
+   * plate with one rule (#1207) just above the city's ring, as big on screen at any zoom, with no
+   * gathering time (owner 2026-11-11, #940: the fill of the order says it). The plate is drawn again
+   * only when its text changes.
    */
   private placeBonus(state: OverlayState): void {
     const mark = state.bonus ?? null;
@@ -549,7 +511,7 @@ export class OverlayView {
     if (value !== this.bonusKey) this.drawBonus(value);
     const M = BONUS_MARK;
     const scale = badgeScale(this.cameraScale);
-    // The ring is in world units, the pill and its lift keep their size on screen.
+    // The ring is in world units, the plate and its lift keep their size on screen.
     // Over the Compass of a tutorial card that marks the target (review 5, P7: the ring never covers it).
     const ring = Math.max(
       this.radiusOf(mark.node) + REACH_RING.gap,
@@ -585,11 +547,20 @@ export class OverlayView {
     const d = chevronHalfWidth(M.chevron);
     const width = M.padding * 2 + 2 * d + M.gap + this.bonusText.width;
     const left = -width / 2;
-    const g = this.bonusPill;
-    g.clear();
-    g.roundRect(left, -M.height / 2, width, M.height, M.height / 2)
-      .fill({ color: BG, alpha: M.fillAlpha })
-      .stroke({ width: M.rim.width, color: this.own, alpha: M.rim.alpha });
+    const g = this.bonusPlate;
+    const { height, casing, rule } = M;
+    g.clear()
+      .rect(left - casing, -height / 2 - casing, width + 2 * casing, height + 2 * casing)
+      .fill(CASING)
+      .rect(left, -height / 2, width, height)
+      .fill({ color: DARK_PLATE, alpha: M.fillAlpha })
+      .rect(
+        left + rule.width / 2,
+        (rule.width - height) / 2,
+        width - rule.width,
+        height - rule.width,
+      )
+      .stroke({ width: rule.width, color: INK, alpha: rule.alpha, join: 'miter' });
     // The chevron of a bonus, as on the plan banner, the pill of a planned order and the badges.
     const cx = left + M.padding + d;
     drawBonusChevron(g, cx, 0, M.chevron);
@@ -646,9 +617,6 @@ export class OverlayView {
   }
 
   destroy(): void {
-    this.destroyed = true;
-    // The glyph texture belongs to the Assets cache: only the sprite goes.
-    this.etaGlyph.texture = Texture.EMPTY;
     this.eta.destroy({ children: true });
     this.bonus.destroy({ children: true });
     this.bonusStyle.destroy();

@@ -29,6 +29,7 @@ import { IntentView } from './intentView.ts';
 import { createLayers, type MapLayers } from './layers.ts';
 import { MapView } from './mapView.ts';
 import { NameView } from './nameView.ts';
+import { onPieceFont } from './pieceFont.ts';
 import {
   EMPTY_OVERLAY,
   type MapInteraction,
@@ -269,8 +270,14 @@ export class MapScene {
     this.cities = new CityView(map, this.layers, me, this.sprites, this.screenSprites, colours);
     const radiusOf = (node: number): number => this.cities.radiusOf(node);
     this.names = new NameView(map, this.layers, (node) => this.cities.captionTop(node), 1);
-    // The buildings stand at the ends of the names (#1065).
-    this.cities.setNames((node) => this.names.widthOf(node));
+    // The buildings stand at the ends of the names (#1065), and once more if their font comes late.
+    const seatNames = (): void => {
+      this.cities.setNames((node) => this.names.widthOf(node));
+    };
+    seatNames();
+    onPieceFont(() => {
+      if (!this.destroyed) seatNames();
+    });
     this.entities = new EntityView(
       map,
       this.layers,

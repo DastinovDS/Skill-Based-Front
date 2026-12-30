@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { setLocale } from '../i18n/index.ts';
 import type { EnemyGroup } from '../protocol.gen.ts';
 import {
+  brim,
   cameOutOfFog,
   dissolveAlpha,
   entryMarks,
   FIGURE,
   headCorners,
   heading,
-  plateAlpha,
+  headLength,
   plateScale,
   plateText,
 } from './figureLayout.ts';
@@ -25,31 +25,24 @@ const figure = (fields: Partial<EnemyGroup>): EnemyGroup => ({
   ...fields,
 });
 
-describe('plateText: the level of the figure', () => {
-  setLocale('en');
-
-  it('writes units and charged where the half is seen exactly', () => {
-    expect(plateText(figure({}))).toBe('4 · 3●');
+// ui-style 99, A: the plate has the charges alone, and only where the helmet cannot say them.
+describe('plateText: the charges of a group charged in part', () => {
+  it('writes the charges, never the units: those stand in the helmet', () => {
+    expect(plateText(figure({}))).toBe('3');
+    expect(plateText(figure({ units: 12, charged: 11 }))).toBe('11');
   });
 
-  it('writes the range where the half is seen as a range, never charges', () => {
-    const range = figure({
-      detail: 'range',
-      units: null,
-      charged: 9,
-      units_range: { low: 3, high: 5 },
-    });
-    expect(plateText(range)).toBe('3-5');
-    expect(plateText({ ...range, units_range: { low: 21, high: null } })).toBe('21+');
+  it('has no plate where the fill says it: all charged, none charged', () => {
+    expect(plateText(figure({ charged: 4 }))).toBeNull();
+    expect(plateText(figure({ charged: 0 }))).toBeNull();
   });
 
-  it('has no plate at presence: the dashed token with its question mark says it', () => {
+  it('has no plate for a range, at presence and for numbers the level does not carry', () => {
+    const units_range = { low: 3, high: 5 };
+    expect(plateText(figure({ detail: 'range', units: null, units_range }))).toBeNull();
+    expect(plateText(figure({ detail: 'range', units_range }))).toBeNull();
     expect(plateText(figure({ detail: 'presence', units: null, charged: null }))).toBeNull();
-  });
-
-  it('does not make up numbers the level does not carry', () => {
     expect(plateText(figure({ units: null, charged: null }))).toBeNull();
-    expect(plateText(figure({ detail: 'range', units_range: null }))).toBeNull();
   });
 });
 
@@ -83,32 +76,40 @@ describe('heading and the pointer head', () => {
     expect(heading(a, a, true)).toEqual({ x: 1, y: 0 });
   });
 
-  it('puts the tip in front of the token and the base behind it, on the road', () => {
-    const [tip, left, right] = headCorners({ x: 1, y: 0 });
-    expect(tip).toEqual({ x: FIGURE.head.tip, y: 0 });
-    expect(left.x).toBeCloseTo(FIGURE.head.tip - FIGURE.head.length);
-    expect(right.x).toBeCloseTo(left.x);
-    expect(left.y).toBeCloseTo(-right.y);
-    expect(Math.abs(left.y - right.y)).toBeCloseTo(FIGURE.head.width);
+  it('is barbed: the tip ahead, the notch between the barbs', () => {
+    const [tipX, tipY, , barb, notch, middle, , other] = headCorners(12);
+    expect([tipX, tipY, middle]).toEqual([12, 0, 0]);
+    expect(notch).toBeGreaterThan(0);
+    expect(barb).toBe(-(other ?? 0));
+    // As the head of the orders: about as wide as long.
+    expect(2 * (barb ?? 0)).toBeCloseTo(13, 0);
   });
 
-  it('turns with the direction: the head of a figure going the other way points the other way', () => {
-    const [forward] = headCorners({ x: 1, y: 0 });
-    const [back] = headCorners({ x: -1, y: 0 });
-    expect(back.x).toBe(-forward.x);
-    const [down] = headCorners({ x: 0, y: 1 });
-    expect(down).toEqual({ x: 0, y: FIGURE.head.tip });
+  it('keeps a least and a most size on the screen', () => {
+    expect(headLength(1)).toBe(12);
+    expect(headLength(0.4)).toBe(9.5);
+    expect(headLength(4)).toBe(22);
+  });
+
+  it('stands off the brim of the helmet, whichever way it looks', () => {
+    expect(brim(18, 14, 10, { x: 1, y: 0 })).toBeCloseTo(18);
+    expect(brim(18, 14, 10, { x: 0, y: -1 })).toBeCloseTo(14);
+    expect(brim(18, 14, 10, { x: 0, y: 1 })).toBeCloseTo(10);
+    // Round a corner of the box it is farther out than either side, never as far as the corner.
+    const corner = brim(18, 18, 18, { x: Math.SQRT1_2, y: Math.SQRT1_2 });
+    expect(corner).toBeGreaterThan(18);
+    expect(corner).toBeLessThan(18 * Math.SQRT2);
   });
 });
 
 describe('entryMarks: a figure that came out of the fog', () => {
-  it('spreads one ring and fades it within 0.8 s', () => {
+  it('spreads one ring and fades it within 0.7 s', () => {
     const start = entryMarks(0, false).ring;
     const mid = entryMarks(0.4, false).ring;
     expect(start?.radius).toBeCloseTo(FIGURE.entry.from);
     expect(mid?.radius).toBeGreaterThan(start?.radius ?? Infinity);
     expect(mid?.alpha).toBeLessThan(start?.alpha ?? 0);
-    expect(entryMarks(0.8, false).ring).toBeNull();
+    expect(entryMarks(0.7, false).ring).toBeNull();
   });
 
   it('keeps the tick for 2 s, fading over the last second', () => {
@@ -137,16 +138,11 @@ describe('cameOutOfFog', () => {
   });
 });
 
-describe('the plate and the helmet (ui-style 97)', () => {
-  it('keeps the text of the plate at 13 px or more and its own size close up', () => {
+describe('the size of the plate (ui-style 97)', () => {
+  it('keeps the number of the plate at 15 px or more and its own size close up', () => {
     for (const s of [0.4, 0.8, 1, 1.2, 2, 3]) {
-      expect(plateScale(s) * s * FIGURE.plate.fontSize).toBeGreaterThanOrEqual(13);
+      expect(plateScale(s) * s * FIGURE.plate.fontSize).toBeGreaterThanOrEqual(15);
     }
     expect(plateScale(3)).toBeCloseTo(1, 1);
-  });
-
-  it('a number fades over by the room of the plate, a range is gone from the plate sooner', () => {
-    expect([0, 0.5, 1].map((share) => plateAlpha(share, true))).toEqual([0, 0.5, 1]);
-    expect([0, 0.7, 1].map((share) => plateAlpha(share, false))).toEqual([0, 0, 1]);
   });
 });
