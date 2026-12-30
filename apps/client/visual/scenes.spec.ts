@@ -7,13 +7,17 @@ import { SCENES } from './scenes.ts';
 
 for (const scene of SCENES) {
   test(`scene ${scene.id} matches the reference`, async ({ page }) => {
+    test.setTimeout(120_000);
     // The old unit look setting (#784, removed by #801) may still sit in a viewer's browser: it
     // must change nothing, so the frame still matches the helmet reference.
     await page.addInitScript(`window.localStorage.setItem('sbf.units', 'triangle');`);
     // `menus` lets a frozen scene take the keys of the player (orders go nowhere).
     await page.goto(`/?scene=${scene.id}${scene.keys === undefined ? '' : '&menus'}`);
-    // The renderer marks the canvas host once a frame of the snapshot is drawn.
-    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', String(scene.tick));
+    // The renderer marks the canvas host once a frame of the snapshot is drawn. A film (`fight_*`,
+    // `fallen_*`) draws up to 80 frames on its way there, half a second each on a busy runner.
+    await expect(page.locator('.game-canvas')).toHaveAttribute('data-tick', String(scene.tick), {
+      timeout: 60_000,
+    });
     // The baked background loads on its own: the map is not ready before it.
     await expect(page.locator('.game-canvas')).not.toHaveAttribute('data-background', 'pending');
     // The keys of the scene then the pointer away from the map.
