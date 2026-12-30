@@ -15,9 +15,13 @@ Write each failure down with the browser and the match clock, and press `F8` (on
 
 ## Before the evening
 
-- [ ] The host: `mise run stack`, then `mise run share` (`docs/ops/deploy.md`, section 9), and `caffeinate -dims` in a
-  second tab so the Mac does not sleep. Send the printed link to the other person; it changes on every run.
-- [ ] Both open the link and enter a nick. Each browser is its own guest.
+- [ ] The host: `mise run stack` (not while someone plays: a restart ends the running match), and `caffeinate -dims`
+  in a second tab so the Mac does not sleep.
+- [ ] Both open the permanent address of the owner's stack, not `localhost`: the invite link is built from the address
+  in the browser (`apps/client/src/app/InvitePlinth.svelte`, `window.location.origin`), so a `localhost` link would not
+  reach the other person. Only if the permanent address is down: `mise run share` (`docs/ops/deploy.md`, section 9),
+  and send its printed link; it changes on every run.
+- [ ] Both enter a nick. Each browser is its own guest.
 
 ## Match 1: a private match on Narrows, show everything (take your time)
 

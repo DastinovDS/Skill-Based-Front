@@ -7,8 +7,10 @@ Easy bot), on their own computer, over a link. About 40 minutes each, one person
 
 - `GOW_GUEST_RATE_LIMIT=100 mise run stack`: behind the tunnel all visitors count as one address (10 new guests an
   hour by default).
-- In a second tab: `mise run share`. It prints a `https://...trycloudflare.com` link; anyone with it reaches your
-  stack, so send it only to the testers. The link changes on every run.
+- The players open the permanent address of the owner's stack (a named tunnel, the same every time). `mise run share`
+  is only the fallback when that address is down: it prints a new `https://...trycloudflare.com` link on every run,
+  and anyone with it reaches your stack.
+- Do not run `mise run stack` while somebody plays: a restart ends the running match.
 - The Mac must not sleep: `caffeinate -dims` in a third tab, power plugged in, lid open.
 - Do not run `stack:reset` until you have copied the replays (below).
 - A call with the player sharing their screen. Ask before recording it.
