@@ -170,6 +170,8 @@ export interface Story {
   readonly fallen: { readonly unit: Unit; readonly t: number }[];
   /** When the last shot of the fight landed; `null`: it goes on. */
   lastShot: number | null;
+  /** A new fight in the same place takes its fallen away at this time. */
+  cleared: number;
   ending: Ending | null;
   /** The clock of the tick the fight ended in, and that tick. */
   end: number | null;

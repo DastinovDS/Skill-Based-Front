@@ -3134,7 +3134,7 @@ The blind readings, the critique, the table and the recommendation (**B Field**,
 
 The same page: [`mockups/fight-line-up.html`](mockups/fight-line-up.html) (frames: [`mockups/img/fight-line-up-3/`](mockups/img/fight-line-up-3/), sources: [`mockups/src/fight-line-up/`](mockups/src/fight-line-up/)). It keeps section 84 except for what is written here.
 
-**Spent and charged.** Charged is the helmet filled with the player's colour, as today. A shot takes the charge and in the same moment its helmet goes out. A dead unit breaks up and is gone within 0.4 s. Three looks of "spent" on one switch:
+**Spent and charged.** Charged is the helmet filled with the player's colour, as today. A shot takes the charge and in the same moment its helmet goes out. A dead unit breaks up and is gone within 0.4 s; once the fight is decided it lies where it was hit as one of the fallen (section 91, #1110). Three looks of "spent" on one switch:
 
 - **1 Dark**: dark inside (`DARK_PLATE`), the player's colour only in the outline and the gear, heavier than the ivory edge of a charged one. No ivory on it.
 - **2 Dark and charge**: the same, and a charged helmet carries the charge of the store (the lozenge) in its dome.
@@ -3223,7 +3223,7 @@ The readings, the table and the recommendation (**2 Soft**) are in #1077. No DEC
 - **The number on the big helmet** is left out where the figure at the foot of the place says it (section 93).
 - **An own order of a group that fights on its road** is not drawn: its ribbon would lie over both sides.
 - **Less motion**: the state after each round, without the ways between.
-- **For the fallen (#1110)**: `Story.fallen` holds every unit lost to a shot with the moment it was hit, its place is `LinePlaces.poseOf` of that moment, `Story.lastShot` is the moment the last shot of the fight has landed. Until then a lost unit breaks up as above.
+- **The fallen (#1110, section 91)**: `Story.fallen` holds every unit lost to a shot with the moment it was hit, its place is `LinePlaces.lostPose` of that moment, `Story.lastShot` is the moment the last shot of the fight has landed. During the fight a lost unit breaks up as above; after it `fallenView.ts` draws them.
 - **Frames**: the scenes `fight_*` play recorded fights (`scripts/fight_films.py`), `fights_many` is the worst case of `mise run perf`; `mise run shots` adds the strips `strip-*.png`.
 
 ## 87. Recruiting at a city, stage 3 (#1084, Refs #1055) **[accepted, the owner, 2026-12-29; no client code yet]**
@@ -3419,7 +3419,7 @@ As today: 3 of 20.
 
 No DEC, protocol or simulation change.
 
-## 91. The fallen after a fight (#1110) **[accepted: C Struck, the owner, 2026-12-29; no client code yet]**
+## 91. The fallen after a fight (#1110) **[accepted: C Struck, the owner, 2026-12-29]** **[implemented, #1110]**
 
 > **The owner, 2026-12-29:** "I like variant C best" (the recommendation was A). Row 12 of section 88 follows from it.
 
@@ -3442,6 +3442,17 @@ Page: [`mockups/fallen.html`](mockups/fallen.html) (frames: [`mockups/img/fallen
 **What the readings say.** Without the fallen nobody could name a loss a second later; with any variant the readers could, and nobody took a fallen unit for a living one. The fallen do not tell the winner: a beaten attacker beside the fallen defenders of a held city was read as the winner.
 
 No DEC, protocol or simulation change.
+
+**In the client (#1110).** During the fight a hit unit still breaks up and is gone (section 85); the fallen come after it.
+
+- `fallenLayout.ts` has the times and the places, `fallenView.ts` draws, `fallenSpec` in `bakedShapes.ts` is the look: one texture a side, one sprite a unit from a pool. `LineTeller.lying` keeps a fight that is over until its fallen are gone; `Story.cleared` is the moment a new fight starts in the same city or on the same road: then they are gone without a fade.
+- **Where they lie in the picture**: over the veil of the fog, under everything else that stands or says something: units, names, stores, orders, signs, the remembered enemies. A place that goes back into the fog keeps the fallen the player saw for their time.
+- **Two on one spot.** A reinforcement takes the free place of a fallen unit and may be hit there too. The later one lies a step aside (12 px), so that every loss can be counted.
+- **From far out** they lie where the line-up would have stood, on ground it would have looked for: not under names and stores.
+- **Only what was seen.** A fight met in the middle leaves whom it lost from then on. After a jump of the picture (a seek, a long gap) the fights before it leave nothing.
+- **Less motion**: there and gone at once, no fade.
+- **A capital**: they come 0.9 s after the tick, the result opens 1.5 s after it.
+- Scenes `fallen_city`, `fallen_road`, `fallen_far`, `fallen_fog`; strips `strip-fallen*`.
 
 ## 92. The outline of the capital in danger (#1089, round 2) **[accepted: 3 Rays, the owner, 2026-12-29; no client code yet]**
 

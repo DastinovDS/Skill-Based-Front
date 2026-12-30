@@ -9,6 +9,7 @@ import { EffectsView } from './effectsView.ts';
 import { hairFloor } from './engraving.ts';
 import { FrameGuard } from './frameGuard.ts';
 import { EntityView } from './entityView.ts';
+import { FallenView } from './fallenView.ts';
 import { FogView } from './fogView.ts';
 import { veilCities } from './fogLayout.ts';
 import { FortView } from './fortView.ts';
@@ -137,10 +138,14 @@ export class MapScene {
   private readonly entities: EntityView;
   private readonly intents: IntentView;
   private readonly effects: EffectsView;
-  /** The fights (#1077): what happens in them, what the rest of the map shows meanwhile, the drawing. */
+  /**
+   * The fights (#1077): what happens in them, what the rest of the map shows meanwhile, the drawing, and
+   * the fallen after them (#1110).
+   */
   private readonly teller: LineTeller;
   private readonly stage: LineStage;
   private readonly lines: LineView;
+  private readonly fallen: FallenView;
   private land: LandAt | null = null;
   private readonly fog: FogView;
   private readonly overlay: OverlayView;
@@ -250,6 +255,14 @@ export class MapScene {
       },
       this.screenSprites,
       this.entities.kit,
+      colours,
+    );
+    // Before the fog view: over the veil, under the ghosts of the remembered enemies.
+    this.fallen = new FallenView(
+      this.layers.layer.fog,
+      this.screenSprites,
+      this.lines.places,
+      me,
       colours,
     );
     this.tolls = new TollView(
@@ -384,6 +397,7 @@ export class MapScene {
     this.alerts.destroy();
     this.coach.destroy();
     this.lines.destroy();
+    this.fallen.destroy();
     this.effects.destroy();
     this.intents.destroy();
     this.entities.destroy();
@@ -442,7 +456,7 @@ export class MapScene {
     const fresh = drawn.base !== this.raw;
     this.raw = drawn.base;
     this.teller.update(drawn, events);
-    const { stories, now } = this.teller;
+    const { stories, lying, now } = this.teller;
     // From here on the map shows a taken city as it was until its winner has walked in, and leaves the
     // pieces in the fights to the line-ups.
     const staged = this.stage.stage(drawn, stories, now);
@@ -499,7 +513,9 @@ export class MapScene {
     const delays = rules.orderDelays;
     this.intents.setDelays(delays);
     this.intents.setTickHz(tickHz);
-    this.lines.update(stories, now, this.layers.world.scale.x, tickHz, reducedMotion());
+    const reduced = reducedMotion();
+    this.lines.update(stories, now, this.layers.world.scale.x, tickHz, reduced, lying);
+    this.fallen.update(stories, lying, now, reduced);
     this.entities.setLineUps({ ...staged, spots: this.lines.groupSpots() });
     this.entities.update(frame);
     this.entities.advance(this.frameMs);

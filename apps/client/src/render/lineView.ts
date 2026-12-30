@@ -177,15 +177,19 @@ export class LineView {
       });
   }
 
-  /** One frame: `t` is the clock of the stories, `zoom` the camera scale. */
+  /**
+   * One frame: `t` is the clock of the stories, `zoom` the camera scale; `lying`: the stories whose
+   * places are still asked for (`FallenView`).
+   */
   update(
     stories: readonly Story[],
     t: number,
     zoom: number,
     tickHz: number,
     reduced: boolean,
+    lying: readonly Story[] = [],
   ): void {
-    this.places.begin(zoom, stories);
+    this.places.begin(zoom, stories, lying);
     this.helmets.used = 0;
     this.marks.used = 0;
     if (this.drewLines) this.lines.clear();
@@ -359,8 +363,8 @@ export class LineView {
   }
 
   /**
-   * Hit: it breaks up and is gone, nothing of it stays that could be taken for a spent one. Where it
-   * stood and when is in `Story.fallen` and `Unit.fell`; what lies there after it is #1110's.
+   * Hit: it breaks up and is gone, nothing of it stays that could be taken for a spent one. Once the
+   * fight is decided it lies where it was hit (`fallenView.ts`).
    */
   private fall(u: Unit, on: number, pose: Pose, falls: number, o: Point): void {
     const q = easeOutQuad(falls);

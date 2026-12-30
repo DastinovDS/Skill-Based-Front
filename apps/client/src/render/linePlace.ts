@@ -87,12 +87,13 @@ export class LinePlaces {
     return this.zoom < LINE_ZOOM;
   }
 
-  /** The camera and the stories of this frame. */
-  begin(zoom: number, stories: readonly Story[]): void {
+  /** The camera and the stories of this frame; `lying`: over, only their fallen are still drawn. */
+  begin(zoom: number, stories: readonly Story[], lying: readonly Story[] = []): void {
     if (zoom !== this.zoom) this.gathered.clear();
     this.zoom = zoom;
     this.stories = stories;
-    for (const s of this.kept.keys()) if (!stories.includes(s)) this.kept.delete(s);
+    for (const s of this.kept.keys())
+      if (!stories.includes(s) && !lying.includes(s)) this.kept.delete(s);
     for (const h of this.gathered.keys())
       if (!stories.some((s) => s.helms.includes(h))) this.gathered.delete(h);
     if (this.far) return;
@@ -121,7 +122,10 @@ export class LinePlaces {
     return s.node === null ? 0 : edgeRadius(this.world.radiusOf(s.node), this.zoom);
   }
 
-  /** The ground a story stands on since its arrival `epoch`. */
+  /**
+   * The ground a story stands on since its arrival `epoch`. From far out nobody stands there, but its
+   * fallen lie there after it.
+   */
   field(s: Story, epoch = s.epochs.length - 1): Field {
     let kept = this.kept.get(s);
     if (kept === undefined) {
@@ -155,7 +159,6 @@ export class LinePlaces {
       ],
       marks: [marked(s, inner, t), marked(s, s.outer, t)],
     };
-    if (this.far) return base;
     return findField({
       origin: this.origin(s),
       base,
@@ -239,6 +242,11 @@ export class LinePlaces {
     return this.track(s, u.side, u.keys, u.helm === null ? t : Math.min(t, u.helm.t0), null);
   }
 
+  /** Where a unit was hit at `t`, in its place of the line-up from far out too (`Story.fallen`). */
+  lostPose(s: Story, u: Unit, t: number): Pose {
+    return this.track(s, u.side, u.keys, t, null);
+  }
+
   helmPose(s: Story, h: Helm, t: number): Pose {
     return this.track(s, h.side, h.keys, t, h);
   }
@@ -292,7 +300,9 @@ export class LinePlaces {
 
   private spotAt(s: Story, side: PlayerId, spot: Spot, helm: Helm | null): Pose {
     const f = this.field(s, spot.at === 'slot' ? spot.epoch : s.epochs.length - 1);
-    const face = this.faceOf(s, side, f.axis);
+    // From far out a helmet stands where `farPose` has it, whatever way the line-up would turn.
+    const axis = this.far && spot.at !== 'slot' ? this.heading(s) : f.axis;
+    const face = this.faceOf(s, side, axis);
     switch (spot.at) {
       case 'slot':
         return { ...standAt(f, s.outer === side ? OUTER : INNER, spot.slot), face };
@@ -329,14 +339,16 @@ export class LinePlaces {
     const sum = all.reduce((a, p) => ({ x: a.x + p.x, y: a.y + p.y }), { x: 0, y: 0 });
     const count = Math.max(1, all.length);
     const mean = { x: sum.x / count, y: sum.y / count };
-    const [ax, ay] = [-Math.sin(f.axis), Math.cos(f.axis)];
+    const axis = this.far ? this.heading(s) : f.axis;
+    const [ax, ay] = [-Math.sin(axis), Math.cos(axis)];
     const across = mean.x * ax + mean.y * ay;
-    const off = n === 1 ? 0 : f.slide - across + (i - (n - 1) / 2) * HELMS_APART * f.k;
+    const middle = this.far ? 0 : f.slide;
+    const off = n === 1 ? 0 : middle - across + (i - (n - 1) / 2) * HELMS_APART * f.k;
     const pose = {
       x: mean.x + ax * off,
       y: mean.y + ay * off,
       s: f.k,
-      face: this.faceOf(s, h.side, f.axis),
+      face: this.faceOf(s, h.side, axis),
     };
     this.gathered.set(h, pose);
     return pose;

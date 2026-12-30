@@ -1,9 +1,10 @@
 """Writes the fights of the dev scenes ``fight_*`` (#1077): ``apps/client/src/dev/fightFilms.json``.
 
-The cases are those of the accepted mockup (``docs/design/mockups/src/fight-line-up/record.py``):
-real ``mvp-7`` matches on the map ``ridge`` played by ``gow_sim``, one snapshot and the events of
-every tick as player 0 is sent them, so nothing beyond the fog gets into them. The scenes, the shots
-and the tests of the line-ups play them.
+The cases are those of the accepted mockups (``docs/design/mockups/src/fight-line-up/record.py``,
+and the ``FALLEN`` ones of ``docs/design/mockups/src/fallen/record.py``, #1110): real ``mvp-7``
+matches on the map ``ridge`` played by ``gow_sim``, one snapshot and the events of every tick as
+player 0 is sent them, so nothing beyond the fog gets into them. The scenes, the shots and the
+tests of the line-ups play them.
 
 To keep the file small only what the map draws of a fight is kept: the charges on the roads and the
 counters that change every tick are left out, every film starts as a difference from the first one,
@@ -16,11 +17,12 @@ Run it after a rule of the fight or the protocol changed (prettier ignores the f
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORDER = ROOT / "docs" / "design" / "mockups" / "src" / "fight-line-up" / "record.py"
+MOCKUPS = ROOT / "docs" / "design" / "mockups" / "src"
 OUT = ROOT / "apps" / "client" / "src" / "dev" / "fightFilms.json"
 
 Json = dict[str, Any]
@@ -35,11 +37,16 @@ KINDS = {
 }
 """The events a film keeps."""
 
+FALLEN = {"both", "beaten"}
+"""Both sides lose units; the own attack dies and its place goes back into the fog."""
 
-def recorder() -> Any:
-    spec = importlib.util.spec_from_file_location("fight_line_up_record", RECORDER)
+
+def recorder(mockup: str) -> Any:
+    path = MOCKUPS / mockup / "record.py"
+    spec = importlib.util.spec_from_file_location(mockup.replace("-", "_") + "_record", path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -78,12 +85,14 @@ def quiet(seen: Json | None, start: int) -> Json | None:
 
 
 def main() -> None:
-    rec = recorder()
+    rec, fallen = recorder("fight-line-up"), recorder("fallen")
+    cases = [(rec.play, case) for case in rec.CASES]
+    cases += [(fallen.recruit.play, case) for case in fallen.CASES if case.name in FALLEN]
     base: Json | None = None
     rules: object = None
     films: Json = {}
-    for case in rec.CASES:
-        film = cast("Json", rec.play(case))
+    for play, case in cases:
+        film = cast("Json", play(case))
         start = film["first"]["tick"]
         now = film["first"]
         first = lean(now, start)

@@ -6,7 +6,8 @@ import { Container, RenderLayer } from 'pixi.js';
  * must not dim, and neither must the own group that marches along a road into a hidden city
  * (DEC-10: it sees its own edge, which lies in the veil of the hidden end). That is safe: the
  * server sends an enemy figure only where it is seen, and the memory ghosts of the fog are drawn in
- * the fog layer itself. `tolls` (the toll of a road fortification, #707) has a layer of its own above the
+ * the fog layer itself. There too, over the veil and under those ghosts, lie the fallen of a fight the
+ * player saw (#1110): on the ground, so under everything of the layers above. `tolls` (the toll of a road fortification, #707) has a layer of its own above the
  * effects, above everything.
  *
  * `badges` (#797) holds no children of its own: it is a `RenderLayer` that draws the signs
