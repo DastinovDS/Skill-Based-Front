@@ -3,6 +3,7 @@
  * pieces of the interface, the open menus, and the rectangles of the things on the map by name.
  * Client px. `cardPlace.ts` finds the spot.
  */
+import { pageRect } from '../hud/pageRect.ts';
 import { settings } from '../app/settingsState.svelte.ts';
 import type { MapFile } from '../protocol.gen.ts';
 import type { MapAnchors } from '../render/anchors.ts';
@@ -48,10 +49,11 @@ const grown = (r: DOMRect, by: number): Rect => [r.x - by, r.y - by, r.right + b
 export function interfaceRects(): Rect[] {
   const out: Rect[] = [];
   for (const el of document.querySelectorAll(INTERFACE)) {
-    const r = el.getBoundingClientRect();
+    const r = pageRect(el);
     if (r.width > 0 && r.height > 0) out.push(grown(r, HUD_GAP));
   }
-  const toasts = document.querySelector('.toasts')?.getBoundingClientRect();
+  const stack = document.querySelector('.toasts');
+  const toasts = stack === null ? undefined : pageRect(stack);
   if (toasts !== undefined && toasts.width > 0 && toasts.height > 0) {
     const next = toasts.bottom + TOAST_ROOM * settings.matchScale;
     out.push([toasts.x - HUD_GAP, toasts.y, toasts.right + HUD_GAP, next]);
@@ -64,7 +66,7 @@ export function hudRect(piece: string): DOMRect | null {
   const host = document.querySelector(`[data-coach="${piece}"]`);
   const el = piece === 'alerts' ? (host?.querySelector('.strip') ?? null) : host;
   if (el === null) return null;
-  const rect = el.getBoundingClientRect();
+  const rect = pageRect(el);
   return rect.width > 0 && rect.height > 0 ? rect : null;
 }
 
@@ -72,7 +74,8 @@ export const outlined = (rect: DOMRect): Rect => grown(rect, OUTLINE);
 
 /** The page between the top bar and the lower edge of the match. */
 export function cardArea(host: HTMLElement | null): Rect {
-  const top = document.querySelector('.hud .bar')?.getBoundingClientRect().bottom ?? 56;
+  const bar = document.querySelector('.hud .bar');
+  const top = bar === null ? 56 : pageRect(bar).bottom;
   const match = host?.getBoundingClientRect();
   return [
     EDGE,

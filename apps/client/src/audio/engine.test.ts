@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_VOICES, MERGE_S, SoundEngine } from './engine.ts';
+import { LATE_MS, MAX_VOICES, MERGE_S, SoundEngine } from './engine.ts';
 
 function fakeContext() {
   const param = () => ({
@@ -80,5 +80,84 @@ describe('SoundEngine', () => {
     expect(master.gain.value).toBe(0.3);
     engine.setVolume(0.7);
     expect(master.gain.value).toBe(0.7);
+  });
+});
+
+describe('SoundEngine and the clicks of the page', () => {
+  const click = (): void => {
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  };
+  const asleep = (state: string) => {
+    const ctx = Object.assign(fakeContext(), { onstatechange: null as (() => void) | null });
+    ctx.state = state;
+    ctx.resume.mockImplementation(() => {
+      ctx.state = 'running';
+      return Promise.resolve();
+    });
+    return ctx;
+  };
+
+  it('makes and wakes the context on a click or a key, and plays nothing by itself', () => {
+    const ctx = asleep('suspended');
+    const make = vi.fn(() => ctx as unknown as AudioContext);
+    const stop = new SoundEngine(make).listen(document);
+    expect(make).not.toHaveBeenCalled();
+    click();
+    expect(ctx.resume).toHaveBeenCalledTimes(1);
+    document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+    expect(make).toHaveBeenCalledTimes(1);
+    expect(ctx.resume).toHaveBeenCalledTimes(1);
+    expect(ctx.createOscillator).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it('wakes an interrupted context: by its state, by a shown page, by a click', () => {
+    const ctx = asleep('running');
+    const stop = new SoundEngine(() => ctx as unknown as AudioContext).listen(document);
+    click();
+    for (const again of [
+      () => ctx.onstatechange?.(),
+      () => document.dispatchEvent(new Event('visibilitychange')),
+      click,
+    ]) {
+      ctx.state = 'interrupted';
+      again();
+      expect(ctx.state).toBe('running');
+    }
+    expect(ctx.resume).toHaveBeenCalledTimes(3);
+    stop();
+    ctx.state = 'interrupted';
+    click();
+    expect(ctx.resume).toHaveBeenCalledTimes(3);
+  });
+
+  it('drops a sound that could not start in time, and plays one that could', async () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const ctx = asleep('suspended');
+    let wake = (): void => undefined;
+    ctx.resume.mockImplementation(
+      () =>
+        new Promise<void>((done) => {
+          wake = done;
+        }),
+    );
+    const engine = new SoundEngine(() => ctx as unknown as AudioContext);
+    engine.play('orderOk');
+    now = LATE_MS + 1;
+    wake();
+    await Promise.resolve();
+    expect(ctx.createOscillator).not.toHaveBeenCalled();
+    engine.play('orderOk');
+    wake();
+    await Promise.resolve();
+    expect(ctx.createOscillator).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+  });
+
+  it('stays quiet where there is no AudioContext', () => {
+    const stop = new SoundEngine(() => null).listen(document);
+    expect(click).not.toThrow();
+    stop();
   });
 });

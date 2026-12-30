@@ -5,6 +5,7 @@
   import { sound } from '../audio/soundState.svelte.ts';
   import { modal } from '../theme/modal.ts';
   import './dialog.css';
+  import Slider from './Slider.svelte';
   import KeysDialog from '../app/KeysDialog.svelte';
   import type { KeyAction } from '../app/keyBindings.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
@@ -146,19 +147,20 @@
                 </button>
               </div>
               <div class="set">
-                <span class="sl" id="mset-volume-label">{t('settings.volume')}</span>
+                <span class="sl">{t('settings.volume')}</span>
                 <span class="range">
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="5"
-                    value={sound.volume}
-                    aria-labelledby="mset-volume-label"
-                    oninput={(event) => {
-                      sound.setVolume(Number(event.currentTarget.value));
-                    }}
-                  />
+                  <span class="vol">
+                    <Slider
+                      min={0}
+                      max={100}
+                      step={5}
+                      value={sound.volume}
+                      label={t('settings.volume')}
+                      oninput={(value: number) => {
+                        sound.setVolume(value);
+                      }}
+                    />
+                  </span>
                   <span class="num" aria-hidden="true">{sound.volume}</span>
                 </span>
               </div>
@@ -385,10 +387,14 @@
     gap: 12px;
   }
 
-  .range input {
+  /* Drawn by the game (`Slider`): WebKit fills no part of a native range by `accent-color`. */
+  .range .vol {
+    --slider-thumb: 16px;
+    --slider-fill: var(--ink);
+
+    display: flex;
     width: 180px;
     max-width: 100%;
-    accent-color: var(--ink);
   }
 
   .range .num {

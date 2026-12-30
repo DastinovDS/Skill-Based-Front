@@ -1,7 +1,7 @@
 # Fines Imperii: mechanics
 
-> **Status: mechanics frozen for the first release on 2026-10-28 (owner decision).** Bugs are fixed at once; new rules
-> and mechanics go to the queue after the release (#282).
+> **Status: the mechanics are not frozen.** The freeze of 2026-10-28 is lifted (#282): the owner iterates them through
+> playtests. Every rule change still goes together with this document, `SIM_VERSION` and new golden replays.
 
 > **Removed from the code 2026-11-09 (#894):** the rulesets `mvp-0` to `mvp-4` (`mvp-4-stances`,
 > `mvp-4-stances-tempo`, `mvp-4-sup200` too) and everything only they reached: economy v1 (the stance share of CP,

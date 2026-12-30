@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { pageRect } from './pageRect.ts';
   import { settings } from '../app/settingsState.svelte.ts';
   import { reducedMotion } from '../render/motion.ts';
   import { DURATION } from '../theme/tokens.ts';
@@ -38,11 +39,8 @@
 
   /** The card of a chapter or a hint on the page: the tag keeps clear of it (#1092). */
   function cardOnPage(): DOMRect | null {
-    return (
-      document
-        .querySelector('.coach .plate.placed, .hints .plate.placed')
-        ?.getBoundingClientRect() ?? null
-    );
+    const card = document.querySelector('.coach .plate.placed, .hints .plate.placed');
+    return card === null ? null : pageRect(card);
   }
 
   /**

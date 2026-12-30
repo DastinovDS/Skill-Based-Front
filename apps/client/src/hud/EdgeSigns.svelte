@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageRect } from './pageRect.ts';
   import { settings } from '../app/settingsState.svelte.ts';
   import { t, tf } from '../i18n/index.ts';
   import type { CityThreat, CityThreatKind, CityThreats } from '../match/cityThreats.ts';
@@ -118,7 +119,7 @@
         },
       ];
       for (const piece of document.querySelectorAll(INTERFACE)) {
-        const r = piece.getBoundingClientRect();
+        const r = pageRect(piece);
         if (r.width > 0) busy.push(box(r.left, r.top, r.right, r.bottom));
       }
       for (const b of anchors.capital?.() ?? []) busy.push(box(...b));

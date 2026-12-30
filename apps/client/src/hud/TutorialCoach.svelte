@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { pageRect } from './pageRect.ts';
   import { settings } from '../app/settingsState.svelte.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import { DICTIONARIES, getLocale, t, tf, type MessageKey } from '../i18n/index.ts';
@@ -65,7 +66,7 @@
   function itemRing(selector: string, r = 16): { x: number; y: number; r: number } | null {
     const el = document.querySelector(`.radial ${selector} .glyph`);
     if (el === null) return null;
-    const rect = el.getBoundingClientRect();
+    const rect = pageRect(el);
     if (rect.width === 0) return null;
     const scale = settings.matchScale;
     return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, r: r * scale };
