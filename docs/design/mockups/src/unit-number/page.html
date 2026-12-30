@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The number of units</title>
+<!-- Built by src/unit-number/build.mjs: edit the sources there, not this file. -->
+<style>
+@font-face{font-family:'EB Garamond';src:url(__FONT__) format('woff2');font-weight:400 800;font-style:normal;font-display:block}
+:root{--stone:#16130f;--panel:#1d1a15;--ink:#ece4d1;--ink-soft:#cfc4ab;--ink-dim:#ada38f;--rule:#7d7363;--line:#6f6657}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--stone);color:var(--ink);font:14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+body{display:flex;flex-direction:column;height:100%}
+header{padding:10px 16px 8px}
+h1{font:600 20px/1 'EB Garamond',Georgia,serif;letter-spacing:.04em;margin:0 8px 0 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;margin-top:8px}
+header>.bar:first-child{margin-top:0}
+.group{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.group>span,label>span{margin-right:4px;color:var(--ink-dim);font-size:13px}
+button{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);padding:6px 10px;font:500 13px/1 system-ui,sans-serif;cursor:pointer;border-radius:0;min-height:30px}
+button:hover:not(:disabled):not([aria-pressed="true"]){border-color:var(--rule);color:var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:#16130f;border-color:var(--ink);font-weight:650}
+button:disabled{opacity:.45;cursor:default}
+#looks button{padding:7px 12px;font-size:14px}
+button:focus-visible,input:focus-visible,#view:focus-visible,#host:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+label{display:flex;align-items:center;gap:4px}
+input[type=range]{accent-color:var(--ink);height:24px;margin:0}
+#zoom{width:260px}
+#scrub{width:260px}
+main{padding:0 16px 14px;flex:1;min-height:0;display:flex}
+#host{overflow:auto;background:#0b0a08;max-width:100%;max-height:100%;scrollbar-color:var(--line) #0b0a08}
+#screen{position:relative}
+#view{display:block}
+#top{position:absolute;left:0;top:0;right:0;height:54px;background:#16130f;border-bottom:1px solid #4c4538;pointer-events:none}
+.grey #host{filter:grayscale(1)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>The number of units</h1><div class="group" id="looks" role="group" aria-label="Variant"></div></div>
+  <div class="bar">
+    <div class="group" id="maps" role="group" aria-label="Map"></div>
+    <div class="group" id="frames" role="group" aria-label="Frame"></div>
+    <label><span>Whole map</span><input id="zoom" type="range" min="0" max="1" step="0.001" value="0" aria-label="Zoom"><span>Close up</span></label>
+    <button id="play" type="button">Play</button>
+    <button id="more" type="button" aria-expanded="false" aria-controls="extra">More</button>
+  </div>
+  <div id="extra" hidden>
+    <div class="bar">
+      <div class="group" id="screens" role="group" aria-label="Screen"><span aria-hidden="true">Screen</span></div>
+      <div class="group" id="colours" role="group" aria-label="Player colour"><span aria-hidden="true">Colour</span></div>
+      <div class="group" id="flags" role="group" aria-label="View"></div>
+      <label><span>Time</span><input id="scrub" type="range" min="0" max="100" step="1" value="0" aria-label="Time"></label>
+    </div>
+  </div>
+</header>
+<main><div id="host" tabindex="0" aria-label="The map at its real size: scroll to see all of it"><div id="screen"><canvas id="view" role="img"></canvas><div id="top"></div></div></div></main>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
