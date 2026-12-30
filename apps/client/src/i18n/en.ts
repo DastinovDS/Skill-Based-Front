@@ -52,6 +52,7 @@ export const en = {
   'split.stays': 'Stays',
   'split.goes': 'New group',
   'split.chargedN': '{n} charged',
+  'split.valueText': 'New group {goes}, stays {stays}',
   'split.confirm': 'Split',
   'split.confirmSend': 'Split and send',
   'split.sendTo': 'To {place}: at most {n} fit the way',
@@ -412,11 +413,8 @@ export const en = {
   'help.key.cancel':
     'cancel the order of the group or the last recruit of the city; nothing selected: undo your last action, step by step',
   'help.key.recruit': 'queue a unit in the city',
-  'terrain.banner': 'Terrain map mode [{terrainKey}]',
-  'terrain.hint':
-    'Dots: plains. Firs: forest. Hatching: mountains. Bars beside a place: how well you see it. {terrainKey}: leave',
-  'terrain.legend':
-    'A group standing on the ground at the left sees a place on the ground above as',
+  'terrain.banner': 'Terrain map mode',
+  'terrain.legend': 'Down: the ground of your group. Across: the ground it looks at.',
   'terrain.plains': 'Plains',
   'terrain.forest': 'Forest',
   'terrain.mountains': 'Mountains',

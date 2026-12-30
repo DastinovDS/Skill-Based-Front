@@ -35,11 +35,12 @@ test('the keys dialog of a match draws Reset all as the menus do', async ({ page
   await expect(all).toHaveCSS('border-top-width', '0px');
 });
 
-// WebKit fills no part of a native range by `accent-color`: the volume is a slider of the game.
+// The volume is a slider of the game: the part up to the knob is a thick line, the rest a hairline.
 test('the volume slider is filled up to its knob', async ({ page }) => {
   await page.goto('/?menu=settings');
   const png = (await page.getByRole('slider', { name: 'Volume' }).screenshot()).toString('base64');
-  // A string: the spec has no DOM types. The light of the track's middle row before and after the knob.
+  // A string: the spec has no DOM types. The lit pixels of a column of the middle, before and after
+  // the knob (between two strokes of the scale).
   const [before, after] = await page.evaluate<[number, number]>(`(async () => {
     const image = new Image();
     image.src = 'data:image/png;base64,${png}';
@@ -49,12 +50,16 @@ test('the volume slider is filled up to its knob', async ({ page }) => {
     canvas.height = image.height;
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
-    return [0.3, 0.85].map((at) => {
+    return [0.34, 0.84].map((at) => {
       const x = Math.round(image.width * at);
-      const [r, g, b] = context.getImageData(x, Math.floor(image.height / 2), 1, 1).data;
-      return (r + g + b) / 3;
+      const data = context.getImageData(x, Math.floor(image.height / 2) - 3, 1, 6).data;
+      let lit = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if ((data[i] + data[i + 1] + data[i + 2]) / 3 > 100) lit += 1;
+      }
+      return lit;
     });
   })()`);
-  expect(before).toBeGreaterThan(150);
-  expect(after).toBeLessThan(80);
+  expect(before).toBeGreaterThanOrEqual(3);
+  expect(after).toBeLessThanOrEqual(1);
 });

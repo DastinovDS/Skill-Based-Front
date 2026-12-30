@@ -43,8 +43,7 @@ describe('TerrainBanner: the terrain map mode on T and its legend (#429)', () =>
     expect(target.textContent).toBe('');
     orders.key({ type: 'keydown', code: 'KeyT', shiftKey: false });
     flushSync();
-    expect(target.textContent).toContain('Terrain map mode [T]');
-    expect(target.textContent).toContain('T: leave');
+    expect(target.querySelector('strong')?.textContent).toBe('Terrain map modeT');
     orders.key({ type: 'keydown', code: 'KeyT', shiftKey: false });
     flushSync();
     expect(target.textContent).toBe('');
@@ -71,7 +70,7 @@ describe('TerrainBanner: the terrain map mode on T and its legend (#429)', () =>
     orders.key({ type: 'keydown', code: 'KeyT', shiftKey: false });
     flushSync();
     const filled = [...target.querySelectorAll('tbody tr')].at(0)?.querySelectorAll('td .bars');
-    const counts = [...(filled ?? [])].map((bars) => bars.querySelectorAll('.bar.on').length);
+    const counts = [...(filled ?? [])].map((bars) => bars.querySelectorAll('rect.on').length);
     expect(counts).toEqual([3, 2, 1]);
   });
 });

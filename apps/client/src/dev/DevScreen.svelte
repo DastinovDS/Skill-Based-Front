@@ -176,7 +176,18 @@
     coach.pin(hintPinned);
     return coach;
   })();
-  const fixture = $derived(fixtureScene(sceneId));
+  // `?own=<units>,<charged>` sets the size of the first own group of a fixture scene: the split
+  // dialog at any size (#1209).
+  const ownPinned = (params.get('own') ?? '').split(',').map(Number);
+  function withOwn(scene: (typeof FIXTURE_SCENES)[number] | undefined): typeof scene {
+    const [units, charged] = ownPinned;
+    const first = scene?.snapshot.view.groups[0];
+    if (scene === undefined || first === undefined || !units || charged === undefined) return scene;
+    const { view } = scene.snapshot;
+    const groups = [{ ...first, units, charged }, ...view.groups.slice(1)];
+    return { ...scene, snapshot: { ...scene.snapshot, view: { ...view, groups } } };
+  }
+  const fixture = $derived(withOwn(fixtureScene(sceneId)));
   // A scene may give the players their colours (DEC-49): the map and the HUD follow. `?colour=<id>`: the own one.
   const ownColour = PLAYER_COLOUR_IDS.find((id) => id === params.get('colour'));
   const colours: ColourIds | null = $derived(

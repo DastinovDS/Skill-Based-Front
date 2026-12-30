@@ -32,11 +32,11 @@ describe('Slider', () => {
 
   it('draws the fill from the share of the range', () => {
     const { input } = render({ value: 3 });
-    expect(input.style.getPropertyValue('--p')).toBe('0.5');
+    expect(input.parentElement?.style.getPropertyValue('--p')).toBe('0.5');
     if (mounted !== undefined) void unmount(mounted);
     document.body.innerHTML = '';
     const flat = render({ value: 2, min: 2, max: 2 });
-    expect(flat.input.style.getPropertyValue('--p')).toBe('0');
+    expect(flat.input.parentElement?.style.getPropertyValue('--p')).toBe('0');
   });
 
   it('reports every step on input and the release on change', () => {

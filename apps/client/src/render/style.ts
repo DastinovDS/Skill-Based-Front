@@ -48,22 +48,22 @@ export const TERRAIN_FILL: Readonly<Record<Terrain, number>> = {
   mountains: 0x4a453e,
 };
 /**
- * The ground of the terrain map mode (#429, "Patterns"): a flat colour per area plus a mark that
- * stays different in grey scale (dots, firs, hatching: `patternLayout.ts`), drawn in the map
- * background colour over it.
+ * The ground of the terrain map mode (#429, #1209 "Muted stone"): a muted colour per area under ink
+ * marks that stay different in grey scale (dots, firs, hatching: `patternLayout.ts`), the sea of a
+ * geography under long fine rules, as on an engraved map.
  */
 export const PATTERN_GROUND = {
-  floor: 0x10151c,
-  /** The water of a map with a geography (DEC-36): the sea, the lakes and the rivers, flat. */
-  water: 0x2a4a60,
-  alpha: 0.92,
-  fill: { plains: 0x7c9456, forest: 0x1f5a47, mountains: 0x6b6d75 } satisfies Record<
+  water: 0x12191d,
+  shore: 0x0c0b09,
+  fill: { plains: 0x57543a, forest: 0x24352b, mountains: 0x3d3933 } satisfies Record<
     Terrain,
     number
   >,
-  dot: { radius: 1.5, alpha: 0.4 },
-  fir: { width: 1.5, alpha: 0.5, halfWidth: 4, up: 4, down: 3 },
-  hatch: { width: 2, alpha: 0.42 },
+  rule: { step: 8, width: 0.8, alpha: 0.1 },
+  border: { width: 1, alpha: 0.7 },
+  dot: { radius: 1.15, alpha: 0.42 },
+  fir: { width: 0.9, alpha: 0.46 },
+  hatch: { width: 0.9, alpha: 0.34 },
 } as const;
 /** The flat water of a map with a geography whose background did not load (DEC-36): W4's blue. */
 export const WATER_FLAT = 0x345c74;
