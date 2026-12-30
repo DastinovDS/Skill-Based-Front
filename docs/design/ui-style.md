@@ -299,7 +299,7 @@ Not doing: IM17.
 3. **Shape plus color, always** (AGENTS.md, 7.4). Own: the player's colour (DEC-49) and a single outline. The enemy:
    the opponent's colour and a double outline. A charge: a filled or an empty part of the figure. An alert: amber color,
    the `!` icon, a pulse and a countdown.
-4. ~~**Red means only "the enemy".** Errors, rejections and alerts are not red.~~ **[replaced]** The sides wear their chosen colours (DEC-49); alerts are amber; the one refusal shown on the screen, not enough CP, is red (#762: the CP number takes `--enemy`, the cut-off arrow Minium).
+4. ~~**Red means only "the enemy".** Errors, rejections and alerts are not red.~~ **[replaced]** The sides wear their chosen colours (DEC-49); alerts are amber; of the one refusal shown on the screen, not enough CP (#762), the cut-off arrow is Minium, and the CP number takes `--enemy`, in a match the opponent's colour.
 5. **One quantity, one variable.** The number of units sets the size of the unit, the share of charged
    sets the fill, the capacity sets the size of a city, the road width sets the thickness.
 6. **The enemy's intents in the same grammar as your own.** An own arrow differs from the enemy's by
