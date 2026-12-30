@@ -76,7 +76,7 @@ function shot(tick: number, own: Location | null, enemy: Location | null): Snaps
 /** The drawn place in every frame, snapshots `every` ticks apart. */
 function drawn(who: 'own' | 'enemy', every = 1, way: readonly Location[] = places): Point[] {
   const layers = createLayers();
-  const view = new EntityView(map, layers, 0, 1, () => 17, testSprites());
+  const view = new EntityView(map, layers, 0, 1, () => 17, testSprites(), testSprites());
   const shots: SnapshotMsg[] = [];
   for (let t = 0; t < way.length; t += every) {
     const at = way[t] ?? null;

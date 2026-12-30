@@ -5,6 +5,7 @@ import {
   figureDue,
   isFull,
   nameDue,
+  roomDue,
   type MapSigns,
   type SignReasons,
 } from './mapSigns.ts';
@@ -15,6 +16,7 @@ const NOTHING: SignReasons = {
   selected: null,
   targets: new Set(),
   full: new Set(),
+  ranges: new Set(),
   spoken: [],
 };
 const PLACE = 4;
@@ -50,6 +52,14 @@ describe('the figure with `City capacity` off', () => {
     expect(due({ hover: PLACE })).toBe(true);
     expect(due({ selected: PLACE })).toBe(true);
     expect(due({ hover: 1, selected: 2, full: new Set([3]) })).toBe(false);
+  });
+
+  it('always shows a range of units, without the room until there is a reason for it (#1156)', () => {
+    const ranges = new Set([PLACE]);
+    expect(due({ ranges })).toBe(true);
+    expect(roomDue(PLACE, DEFAULT_SIGNS, { ...NOTHING, ranges })).toBe(false);
+    expect(roomDue(PLACE, DEFAULT_SIGNS, { ...NOTHING, ranges, hover: PLACE })).toBe(true);
+    expect(roomDue(PLACE, { names: true, capacity: true }, { ...NOTHING, ranges })).toBe(true);
   });
 
   it('does not show because an alert speaks of the place: that is a reason for the name', () => {

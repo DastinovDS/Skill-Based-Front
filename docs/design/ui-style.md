@@ -528,7 +528,7 @@ viewer setting.
   a token with unknown numbers, a memory (ghost) and "less motion" show the level at once. The easing is the small
   module `render/tween.ts` (`EaseTween`), reusable for any displayed number.
 - **The number:** one number, all the units (`countLabel`), in the middle of the dome, on a road and in a city; no
-  `3/5` chip. A range («3-5») stays in the pill under the helmet; an enemy figure on a road keeps its plate (DEC-33).
+  `3/5` chip. Its size and its two inks: section 97, which also says where a range («3-5») stands; an enemy figure on a road keeps its plate (DEC-33).
 - **Contrast:** a dark casing (6.4) round the dome, the strap and the brim, plus the light edge of the dome and the
   light strap and brim (the owner's colour mixed half with paper): one of the two reads at 3:1 on every terrain.
   Unknown (`PRESENCE`) and memory: a faint plate, the dome dashed in a pale tone on a dark casing, "?" in the middle.
@@ -3838,6 +3838,14 @@ In all five: a big group's helmet is never drawn narrower than a small one's; th
 **Recommendation: B.** No number was taken for another one, the charge stays visible under it, it covers as little as today, and nothing on the map moves. What it changes up close: the number of a fully charged group is dark ([close up](mockups/img/unit-number/close-up.jpg)).
 
 No DEC, protocol, server or simulation change.
+
+**In the client** (owner's decision, 2026-12-30: B with both defaults). Constants: `UNIT_NUMBER`, `HELMET_LEAST` (`render/style.ts`), `FIGURE.plate` (`render/figureLayout.ts`); code: `render/unitNumber.ts`, `Token.fit` (`render/shapes.ts`).
+
+- **The ink depends on the charge only,** at every zoom, for both sides, in places, on roads, in the line-ups of fights and in a memory. When a group becomes fully charged, or loses its first charge, one ink fades over into the other with the fill (320 ms); less motion: at once.
+- **Size.** 16.5 px of font at least, 12.5 units of the map close up, the `?` 17 px at least, with no corner between the two. A hit or a merge swells the number with its helmet.
+- **A range in a place** (`3-5`) always stands at the foot of the place, alone. Where the figure has a reason to show (section 93: the pointer, the selection, a target, the setting `City capacity`) it says the room too (`3-5/8`). A remembered range, and one beside an own helmet, has the same plate under its own helmet.
+- **On a road** the plate of an enemy figure keeps 13 px. By the signs of a place what it says moves into the helmet, a number and a range; the range is gone from the plate at 0.7 of its room.
+- **Cost.** One texture per number, ink and baked size in the screen cache; seven baked sizes (10.5 to 40 px), scaled between them, so a zoom makes no texture at its every step. No filter, nothing is made per frame.
 
 ## 98. A sign of a bounce, and calmer own roads (#1160) **[accepted, the owner, 2026-12-30: roads B Inlay, implemented; bounce 2 Line of 98.3, fading gradually]**
 

@@ -12,7 +12,7 @@ import { edgeReach } from './placeLayout.ts';
 import { setReducedMotion } from './motion.ts';
 import { EntityKit } from './shapes.ts';
 import { NODE_RADIUS } from './style.ts';
-import { testSprites } from './testSprites.ts';
+import { bakedTexts, testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
 /** The ring of a place of a view told no capacity, at camera 1:1. */
@@ -42,13 +42,14 @@ const enemy = (f: EnemyGroup): RenderEnemy => ({ edge: edge.id, figure: f, pos: 
 function setup() {
   const layer = new Container();
   const marksLayer = new Container();
-  const kit = new EntityKit(0, testSprites());
+  const kit = new EntityKit(0, testSprites(), testSprites());
   const view = new FigureView(map, layer, marksLayer, kit, 1, 1);
   let stamp = 0;
   return {
     layer,
     marksLayer,
     view,
+    kit,
     update: (enemies: RenderEnemy[], tick = 100) => {
       stamp++;
       view.update(enemies, tick, 10, 1, stamp);
@@ -130,6 +131,36 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
     expect(plate().visible).toBe(false);
     t.destroy();
   });
+
+  // ui-style 97: where the plate has no room by a place its number stands in the helmet.
+  it.each([
+    ['a number', {}, '4'],
+    [
+      'a range',
+      { detail: 'range', units: null, charged: null, units_range: { low: 3, high: 5 } },
+      '3-5',
+    ],
+  ] as const)(
+    'moves %s into the helmet where a sign of a place takes the plate',
+    (_, over, text) => {
+      const t = setup();
+      const parts = () => {
+        const view = t.layer.children[0] as Container;
+        return { token: view.children[1] as Container, plate: view.children[2] as Container };
+      };
+      t.update([enemy(figure(over))]);
+      t.kit.fit();
+      expect(parts().plate.alpha).toBe(1);
+      expect(bakedTexts(parts().token)).toEqual([]);
+      // A sign over all of the road: no room for the plate.
+      t.view.setSigns(() => [{ x0: -500, y0: -500, x1: 500, y1: 500 }]);
+      t.update([enemy(figure(over))]);
+      t.kit.fit();
+      expect(parts().plate.alpha).toBe(0);
+      expect(bakedTexts(parts().token)).toEqual([text]);
+      t.destroy();
+    },
+  );
 
   it('draws the head once: a turn only rotates it', () => {
     const t = setup();

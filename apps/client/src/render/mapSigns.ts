@@ -34,6 +34,8 @@ export interface SignReasons {
   readonly targets: ReadonlySet<number>;
   /** Places as full as they may be, or over it (`isFull`). */
   readonly full: ReadonlySet<number>;
+  /** Places where only a range of the enemy's units is known (`3-5`). */
+  readonly ranges: ReadonlySet<number>;
   /** Places an alert or a toast speaks of now. */
   readonly spoken: readonly number[];
 }
@@ -43,8 +45,16 @@ export function nameDue(id: number, signs: MapSigns, why: SignReasons): boolean 
   return signs.names || id === why.hover || id === why.selected || why.spoken.includes(id);
 }
 
-/** The place `id` shows its figure (a province without units has none to show). */
+/**
+ * The place `id` shows its figure (a province without units has none to show). A range is too wide for the
+ * helmet, so it always stands there (#1156).
+ */
 export function figureDue(id: number, signs: MapSigns, why: SignReasons): boolean {
+  return why.ranges.has(id) || roomDue(id, signs, why);
+}
+
+/** The figure of `id` says the room of the place too ("5/8"), not the range alone. */
+export function roomDue(id: number, signs: MapSigns, why: SignReasons): boolean {
   return (
     signs.capacity ||
     id === why.hover ||

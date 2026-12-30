@@ -1,16 +1,16 @@
-import { CanvasTextMetrics, type Container, type Text } from 'pixi.js';
+import { CanvasTextMetrics, Container, type Text } from 'pixi.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BakedSprite } from './bake.ts';
 import { TWEEN_MS } from './tween.ts';
 import { helmetFit, helmetWidth } from './helmetFit.ts';
 import { EntityKit, Token } from './shapes.ts';
 import { helmet, helmetExtent } from '../units/helmet.ts';
-import { UNIT_SIDES, YOU } from './style.ts';
-import { testSprites } from './testSprites.ts';
+import { HELMET_LEAST, UNIT_NUMBER, UNIT_SIDES, YOU } from './style.ts';
+import { bakedTexts, testSprites } from './testSprites.ts';
 
 // The helmet (#784, variant Full of #775) is three baked sprites (U1, #347): the back with its
 // shadow, casing, strap and plate, the charge fill shown from the bottom by a crop of its frame, and
-// the light edge of the dome; the opponent's body flipped, the number in the middle of the dome.
+// the light edge of the dome; the opponent's body flipped, the number in the middle of the dome (#1156).
 describe('Token, the helmet as baked sprites', () => {
   let kit: EntityKit;
   let token: Token;
@@ -20,9 +20,11 @@ describe('Token, the helmet as baked sprites', () => {
     level: BakedSprite;
     beads: BakedSprite;
     question: Text;
-    label: Container;
+    number: Container;
+    ink: BakedSprite;
+    cut: BakedSprite;
   } => {
-    const [body, question, label] = token.view.children;
+    const [body, question, number] = token.view.children;
     const [back, level, beads] = (body?.children ?? []) as BakedSprite[];
     if (body === undefined || back === undefined || level === undefined || beads === undefined) {
       throw new Error('a token is made of sprites');
@@ -33,7 +35,9 @@ describe('Token, the helmet as baked sprites', () => {
       level,
       beads,
       question: question as Text,
-      label: label as Container,
+      number: number as Container,
+      ink: number?.children[0] as BakedSprite,
+      cut: number?.children[1] as BakedSprite,
     };
   };
   /** The share of the dome the fill shows now. */
@@ -47,7 +51,7 @@ describe('Token, the helmet as baked sprites', () => {
     vi.spyOn(CanvasTextMetrics, 'measureText').mockImplementation(
       (text: string) => ({ width: text.length * 7, height: 14 }) as CanvasTextMetrics,
     );
-    kit = new EntityKit(0, testSprites());
+    kit = new EntityKit(0, testSprites(), testSprites());
     token = new Token(kit, 1);
   });
   afterEach(() => {
@@ -163,14 +167,124 @@ describe('Token, the helmet as baked sprites', () => {
     for (const inside of [false, true]) {
       token.set({ owner: 0, counts: { units: 5, charged: 3 }, inside });
       token.setLabel(true);
-      const { label } = parts();
-      const count = label.children[1] as Text;
-      expect(count.text).toBe('5');
+      kit.fit();
+      const { number } = parts();
+      expect(bakedTexts(token.view)).toEqual(['5']);
       const h = helmet('own', helmetWidth(UNIT_SIDES[1], inside));
-      expect(label.position.y).toBeCloseTo(h.middle.y);
-      // No pill: the number is not a chip under the helmet.
-      expect(label.position.y).toBeLessThan(token.bottom);
+      expect(number.position.y).toBeCloseTo(h.middle.y);
+      expect(number.position.y).toBeLessThan(token.bottom);
     }
+  });
+
+  // ui-style 97, B "Two inks": dark on a full charge, light with a dark edge otherwise.
+  it('cuts the number dark into the charge only when every unit is charged', () => {
+    for (const [units, charged, dark] of [
+      [4, 4, true],
+      [4, 3, false],
+      [4, 0, false],
+      [12, 12, true],
+      [12, 11, false],
+    ] as const) {
+      token.view.destroy({ children: true });
+      token = new Token(kit, 1);
+      token.setLabel(true);
+      token.set({ owner: 0, counts: { units, charged } });
+      kit.fit();
+      const { ink, cut } = parts();
+      expect([ink.visible, cut.visible]).toEqual([!dark, dark]);
+      expect((dark ? cut : ink).spec?.key).toContain(dark ? ':cut:' : ':ink:');
+    }
+  });
+
+  it('turns the ink with the fill, and at once for a new token', () => {
+    token.setLabel(true);
+    token.set({ owner: 0, counts: { units: 4, charged: 3 } });
+    kit.fit();
+    token.set({ owner: 0, counts: { units: 4, charged: 4 } });
+    kit.fit();
+    expect(parts().cut.visible).toBe(false);
+    kit.advance(TWEEN_MS / 4);
+    kit.fit();
+    const { ink, cut } = parts();
+    // Both inks on their way, as far as the fill is.
+    expect(cut.alpha).toBeCloseTo((shown() - 0.75) / 0.25);
+    expect(ink.alpha + cut.alpha).toBeCloseTo(1);
+    kit.advance(TWEEN_MS);
+    kit.fit();
+    expect([ink.visible, cut.visible]).toEqual([false, true]);
+  });
+
+  it('keeps the number at 16.5 px on the screen from far out and lets it grow close up', () => {
+    const world = new Container();
+    world.addChild(token.view);
+    token.setLabel(true);
+    token.set({ owner: 0, counts: { units: 12, charged: 5 }, inside: true, fit: 17 });
+    const px = (zoom: number): number => {
+      world.scale.set(zoom);
+      kit.fit();
+      const { number, ink } = parts();
+      const size = Number(ink.spec?.key.split(':')[2]);
+      return size * number.scale.x * token.view.scale.x * zoom;
+    };
+    let last = px(0.4);
+    expect(last).toBeCloseTo(16.5, 1);
+    for (let zoom = 0.42; zoom < 3; zoom *= 1.03) {
+      const now = px(zoom);
+      expect(now).toBeGreaterThanOrEqual(Math.max(16.5, last) - 0.001);
+      // No jump between two steps of the zoom.
+      expect(now / last).toBeLessThan(1.04);
+      last = now;
+    }
+    expect(last).toBeGreaterThan(30);
+    token.view.removeFromParent();
+    world.destroy();
+  });
+
+  it('makes a texture only between two baked sizes, however many steps a zoom has', () => {
+    const world = new Container();
+    world.addChild(token.view);
+    token.setLabel(true);
+    token.set({ owner: 0, counts: { units: 12, charged: 5 } });
+    kit.fit();
+    const before = kit.numbers.baked;
+    for (let zoom = 0.4; zoom < 4; zoom *= 1.01) {
+      world.scale.set(zoom);
+      kit.fit();
+    }
+    expect(kit.numbers.baked - before).toBeLessThanOrEqual(UNIT_NUMBER.baked.length);
+    token.view.removeFromParent();
+    world.destroy();
+  });
+
+  it('draws the helmet of a big group no narrower than that of a small one', () => {
+    const world = new Container();
+    world.addChild(token.view);
+    world.scale.set(0.5);
+    // Pressed into its place: narrower than the least width.
+    token.set({ owner: 0, counts: { units: 20, charged: 5 }, inside: true, fit: 14 });
+    kit.fit();
+    const px = token.drawnWidth * 0.5;
+    expect(px).toBeCloseTo(HELMET_LEAST.inside);
+    expect(token.view.scale.x).toBeCloseTo(token.drawnWidth / token.width);
+    world.scale.set(3);
+    kit.fit();
+    expect(token.drawnWidth).toBe(token.width);
+    token.view.removeFromParent();
+    world.destroy();
+  });
+
+  it('writes a range on a plate under the helmet, or in the dome where the plate has no room', () => {
+    token.setLabel(true);
+    token.set({ owner: 1, counts: null, range: '3-5' });
+    kit.fit();
+    expect(parts().ink.spec?.key).toContain('figure:3-5:');
+    expect(parts().number.position.y).toBeGreaterThan(token.bottom);
+    expect(token.countBox()?.y).toBeGreaterThan(token.bottom);
+    token.set({ owner: 1, counts: null, range: '3-5', rangeInside: true });
+    kit.fit();
+    expect(parts().ink.spec?.key).toContain('number:3-5:');
+    expect(parts().number.position.y).toBeLessThan(token.bottom);
+    expect(parts().question.visible).toBe(false);
   });
 
   it('keeps the strap in a city: the icon in a city is the same helmet, a little smaller, with a casing', () => {

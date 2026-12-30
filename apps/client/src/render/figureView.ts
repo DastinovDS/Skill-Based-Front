@@ -9,6 +9,8 @@ import {
   entryMarks,
   FIGURE,
   headCorners,
+  plateAlpha,
+  plateScale,
   heading,
   plateText,
   POINTER_TURN,
@@ -182,14 +184,9 @@ export class FigureView {
       entry.edge = edge;
       const { token } = entry;
       const { counts, range } = knownOfFigure(figure);
-      token.set({ owner: this.enemy, counts, range, inside: false });
+      token.set({ owner: this.enemy, counts, range, inside: false, rangeInside: true });
       const scale = symbolScale(token.side, cameraScale);
       entry.view.scale.set(scale);
-      // The plate hangs under the token: under the strap of the helmet.
-      entry.plate.position.set(
-        0,
-        Math.max(FIGURE.plate.drop, token.bottom + FIGURE.plate.height / 2 + 2),
-      );
       this.setPlate(entry, plateText(figure));
       // Held back it does not fade as the match takes it over the border point.
       const shown = dissolveAlpha(distance);
@@ -254,28 +251,35 @@ export class FigureView {
 
   /**
    * The plate goes before it lies on the figure, the store, the name or a sign of either end of the road
-   * (#1136); a number known exactly moves into the helmet meanwhile, where the city shows it too.
+   * (#1136); what it says moves into the helmet meanwhile, a number and a range (#1156).
    */
   private clearSigns(figure: Figure, counted: boolean, cameraScale: number): void {
     const { view, plate, token, edge } = figure;
     const road = this.map.edges[edge];
+    // The plate hangs under the token, under the strap of the helmet, and keeps a least size on the screen.
+    const s = view.scale.x * cameraScale;
+    const q = plateScale(s);
+    plate.scale.set(q);
+    plate.y = Math.max(
+      FIGURE.plate.drop,
+      token.bottom * token.view.scale.x + (FIGURE.plate.height * q) / 2 + (s > 0 ? 1 / s : 0),
+    );
     let share = 1;
     if (plate.visible && road !== undefined) {
-      const k = view.scale.x * cameraScale;
-      const [w, h] = [(figure.plateWidth / 2) * k, (FIGURE.plate.height / 2) * k];
+      const [w, h] = [(figure.plateWidth / 2) * q * s, (FIGURE.plate.height / 2) * q * s];
       for (const id of [road.a, road.b]) {
         const node = this.map.nodes[id];
         if (node === undefined) continue;
         const x = (view.x - node.x) * cameraScale;
-        const y = (view.y - node.y) * cameraScale + plate.y * k;
+        const y = (view.y - node.y) * cameraScale + plate.y * s;
         if (Math.hypot(x, y) > PLATE_REACH) continue;
         const box = { x0: x - w, y0: y - h, x1: x + w, y1: y + h };
         share = Math.min(share, plateShare(box, this.signsOf(id)));
       }
     }
-    plate.alpha = share;
-    token.setLabel(counted && share < 1);
-    token.setNumber(1 - share);
+    plate.alpha = plateAlpha(share, counted);
+    token.setLabel(plate.alpha < 1);
+    token.setNumber(1 - plate.alpha);
   }
 
   /**

@@ -8,6 +8,8 @@ import {
   FIGURE,
   headCorners,
   heading,
+  plateAlpha,
+  plateScale,
   plateText,
 } from './figureLayout.ts';
 
@@ -132,5 +134,19 @@ describe('cameOutOfFog', () => {
     expect(cameOutOfFog(5)).toBe(true);
     expect(cameOutOfFog(FIGURE.entryNear)).toBe(true);
     expect(cameOutOfFog(FIGURE.entryNear + 1)).toBe(false);
+  });
+});
+
+describe('the plate and the helmet (ui-style 97)', () => {
+  it('keeps the text of the plate at 13 px or more and its own size close up', () => {
+    for (const s of [0.4, 0.8, 1, 1.2, 2, 3]) {
+      expect(plateScale(s) * s * FIGURE.plate.fontSize).toBeGreaterThanOrEqual(13);
+    }
+    expect(plateScale(3)).toBeCloseTo(1, 1);
+  });
+
+  it('a number fades over by the room of the plate, a range is gone from the plate sooner', () => {
+    expect([0, 0.5, 1].map((share) => plateAlpha(share, true))).toEqual([0, 0.5, 1]);
+    expect([0, 0.7, 1].map((share) => plateAlpha(share, false))).toEqual([0, 0, 1]);
   });
 });

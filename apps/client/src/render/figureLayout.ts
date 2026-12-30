@@ -11,12 +11,17 @@ import { tf } from '../i18n/index.ts';
 import type { EnemyGroup } from '../protocol.gen.ts';
 import type { Point } from './camera.ts';
 import { rangeLabel } from './rangeLabel.ts';
+import { over } from './unitNumber.ts';
 
 export const FIGURE = {
   /** The head: its tip this far in front of the token centre, its length and its width. */
   head: { tip: 30, length: 14, width: 14 },
-  /** The plate with the level: its centre this far under the token centre, its height and side padding. */
-  plate: { drop: 26, height: 16, padX: 6, fontSize: 11 },
+  /**
+   * The plate with the level: its centre this far under the token centre, its height and side padding; its
+   * text is never under `least` CSS px on the screen. It says a range from the share `range` of its room
+   * on (`plateShare`); with less the range stands in the helmet (#1156).
+   */
+  plate: { drop: 26, height: 16, padX: 6, fontSize: 11, least: 13, range: 0.7 },
   /** The figure goes from invisible to opaque over this many world units from the border point. */
   dissolve: 24,
   /** A figure first seen this close to the border point (world units) has come out of the fog. */
@@ -42,6 +47,21 @@ export function plateText(figure: EnemyGroup): string | null {
     return rangeLabel(figure.units_range);
   }
   return null;
+}
+
+/** How much larger the plate is drawn than its figure, for its least size; `s`: CSS px of a unit of the figure. */
+export function plateScale(s: number): number {
+  const px = FIGURE.plate.fontSize * s;
+  return px > 0 ? over(px, FIGURE.plate.least) / px : 1;
+}
+
+/**
+ * How much of the plate shows with the room `share` (0 to 1) by the signs of a place. A number known
+ * exactly fades over into the helmet; a range does so sooner: two faint ranges side by side are none.
+ */
+export function plateAlpha(share: number, counted: boolean): number {
+  const { range } = FIGURE.plate;
+  return counted ? share : Math.max(0, (share - range) / (1 - range));
 }
 
 /** The unit vector of the direction the figure goes along the road `a` → `b`. */

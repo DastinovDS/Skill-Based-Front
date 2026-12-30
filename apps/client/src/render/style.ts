@@ -256,7 +256,8 @@ export const HELMET_INSIDE = 0.92;
 /** On screen a unit's size step is at least this wide, and a click hits at least this wide (CSS px). */
 export const UNIT_MIN_SIDE_PX = 20;
 export const UNIT_MIN_HIT_PX = 28;
-export const UNIT_LABEL = { fill: PLATE_FILL, alpha: 0.92, padX: 4, height: 13, gap: 3 } as const;
+/** The room kept under a helmet on a road where two pieces stand apart, world units. */
+export const UNIT_LABEL = { height: 13, gap: 3 } as const;
 /**
  * The chevron badges (#791, ui-style 32): `size` is the side of the bonus chevron of a
  * plan in world units. Up to `maxStrokes` chevrons tell the count by strokes; above it one chevron
@@ -411,10 +412,32 @@ export const HELMET_ENGRAVED = {
   bead: { count: 44, radius: 1.05 },
   pale: 0.3,
   unknownPlate: 0.85,
-  /** The number in the dome: EB Garamond at this size, an ink fill on a dark halo. */
+  /** The number in the dome (`UNIT_NUMBER`) and the "?" at the normal zoom, EB Garamond. */
   font: 12.5,
   question: 15,
 } as const;
+/**
+ * The number of units in the helmet (#1156, B "Two inks", ui-style 97), CSS px of the font. It grows with
+ * the helmet and is never under `least` on the screen, a range on a road never over it. When every unit is
+ * charged it is cut dark into the charge, else it is ink on a dark halo (`halo` of the font, at least
+ * `haloLeast`). It is baked at the sizes of `baked` and scaled between them.
+ */
+export const UNIT_NUMBER = {
+  least: { count: 16.5, question: 17, range: 13 },
+  /** A range is this much smaller than a count, and in the dome at most this much of the helmet's width. */
+  range: { size: 0.8, wide: 1.1 },
+  weight: { ink: '700', cut: '800' },
+  halo: 0.22,
+  haloLeast: 3,
+  /** The digits of EB Garamond stand a little under the middle of their line. */
+  lift: 0.03,
+  baked: [10.5, 13, 16.5, 20, 25, 32, 40],
+} as const;
+/**
+ * The least width of a drawn helmet, CSS px, in a place and on a road: that of a small group, so a big
+ * group, pressed into its place, is never narrower.
+ */
+export const HELMET_LEAST = { inside: 24.6, road: 26.8 } as const;
 /**
  * The barracks and the factory of a city on the map (#1065, C "Title", ui-style 79 and 82): the city
  * radial menu's own icons (`theme/cutIcons.ts`, on a `box`-unit box), `size` css px at every zoom,

@@ -55,6 +55,7 @@ import {
   figureDue,
   mapSigns,
   nameDue,
+  roomDue,
   type SignReasons,
 } from './mapSigns.ts';
 import { reducedMotion } from './motion.ts';
@@ -267,7 +268,16 @@ export class MapScene {
     this.names = new NameView(map, this.layers, (node) => this.cities.captionTop(node), 1);
     // The buildings stand at the ends of the names (#1065).
     this.cities.setNames((node) => this.names.widthOf(node));
-    this.entities = new EntityView(map, this.layers, me, 1, radiusOf, this.sprites, colours);
+    this.entities = new EntityView(
+      map,
+      this.layers,
+      me,
+      1,
+      radiusOf,
+      this.sprites,
+      this.screenSprites,
+      colours,
+    );
     this.entities.setNumbers((node) => this.cities.numberShare(node));
     this.entities.setSigns((node) => [
       ...this.cities.signBoxes(node),
@@ -734,6 +744,8 @@ export class MapScene {
     );
     this.fog.setTickHz(tickHz);
     this.fog.update(frame.base);
+    // Every helmet stands where and as large as this frame draws it: now the numbers in them.
+    this.entities.kit.fit();
     this.overlay.setBox(this.box ?? overlay.box ?? null);
     this.overlay.update(overlay, (id) => this.entities.groupPoints().get(id));
     this.groupOrders.update(frame, overlay, this.entities.groupPoints(), tickHz);
@@ -806,6 +818,7 @@ export class MapScene {
       selected,
       targets: this.targets,
       full: this.cities.fullPlaces,
+      ranges: this.cities.rangedPlaces,
       spoken: overlay.spoken ?? [],
     };
     const first = !this.signsShown;
@@ -814,6 +827,7 @@ export class MapScene {
     const moved = this.nameFade.step((id) => nameDue(id, signs, why), ms);
     // The names are built visible: the first frame sets every one of them.
     const names = first ? this.places : moved;
+    this.cities.setRooms((id) => roomDue(id, signs, why));
     const figures = this.figureFade.step((id) => figureDue(id, signs, why), ms);
     if (figures.length > 0) this.cities.showFigures(this.figureFade, figures);
     if (names.length > 0) this.cities.showNames(this.nameFade, names);

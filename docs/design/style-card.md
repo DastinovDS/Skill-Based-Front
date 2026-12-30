@@ -25,7 +25,8 @@ is zoom 0.55 to 0.8, close is 1.7.
   the level of its charges. Its shape, size and line widths do not change. Unknown = an outline of beads with `?`. A unit being made = a dark helmet in
   a dashed outline, its new parts lit warm white for the moment (`RECRUIT.light`, §87). Fallen = small and dim under an ink cross (`FALLEN_LOOK`,
   `helmetInk.ts`, §91).
-- **Number in the helmet** (Two inks, #1156, §97; as decided): at least 16.5 px on screen; cut dark into a fully charged helmet, ivory with a dark halo otherwise.
+- **Number in the helmet** (Two inks, `UNIT_NUMBER`, #1156, §97): EB Garamond 700, at least 16.5 px on screen; cut dark into a fully charged helmet (800, no
+  halo), ivory with a dark halo otherwise. A range (`3-5`) stands on a plate.
 - **Plates** (`FIGURE`, `STORE`, §93): figures in EB Garamond 700 on a near-black plate, corner 3, no rim. A store is a row of lozenges: solid = a charge,
   empty = room for one.
 - **Roads.** Own (Inlay, `ROAD_OWN`, #1160, §98): 3.4 of the player's colour on a dark bed of 6.4 at 0.75, no light in it; the colour at 0.62, the darker

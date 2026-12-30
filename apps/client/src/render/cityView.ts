@@ -193,6 +193,7 @@ export class CityView {
   private readonly looks: (PlaceLook | null)[];
   /** The places as full as they may be, or over it, in the snapshot drawn. */
   private full: ReadonlySet<number> = new Set();
+  private ranged: ReadonlySet<number> = new Set();
   /** The places in the fog: their signs stay under its veil. */
   private hidden: ReadonlySet<number> = new Set();
   private readonly buildings: Record<BuildingKind, BuildingSlot>[];
@@ -373,6 +374,18 @@ export class CityView {
     return this.full;
   }
 
+  /** The places where only a range of units is known: their figure says it. */
+  get rangedPlaces(): ReadonlySet<number> {
+    return this.ranged;
+  }
+
+  /** Whether the figure of each place says its room too (`roomDue`). */
+  setRooms(due: (id: number) => boolean): void {
+    this.places.forEach((place, id) => {
+      place.setRoom(due(id));
+    });
+  }
+
   /** The figure at the foot of `id` says how many units stand there. */
   private figureCounts(id: number): boolean {
     const look = this.looks[id];
@@ -482,6 +495,7 @@ export class CityView {
     const short = new Set(starvingNodes(base.view, this.me));
     this.hidden = new Set(base.view.nodes.filter((n) => n.detail === 'fog').map((n) => n.id));
     const full = new Set<number>();
+    const ranged = new Set<number>();
     for (const node of base.view.nodes) {
       const at: PlaceUnits = {
         own: garrison.get(node.id) ?? 0,
@@ -518,9 +532,11 @@ export class CityView {
       );
       this.looks[node.id] = look;
       if (isFull(look.units, look.capacity)) full.add(node.id);
+      if (look.span !== null) ranged.add(node.id);
       this.showPlace(node.id);
     }
     this.full = full;
+    this.ranged = ranged;
     // The first snapshot sets the sizes of the cities: the lines of the names move with them.
     if (sizes !== this.radii.join()) this.reseat();
     this.warm = true;
@@ -711,7 +727,9 @@ export class CityView {
       },
       NO_RENDER_RULES,
     );
-    const figure = (capacity || isFull(look.units, look.capacity)) && figureText(look) !== null;
+    const figure =
+      (capacity || look.span !== null || isFull(look.units, look.capacity)) &&
+      figureText(look) !== null;
     const foot = footOf(look, zoom, figure ? 1 : 0);
     const text = CAPTION[captionKind(place.kind)].fontSize;
     return {

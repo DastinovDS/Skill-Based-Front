@@ -1,4 +1,4 @@
-import { Container, Graphics, GraphicsContext, Text, TextStyle } from 'pixi.js';
+import { Container, GraphicsContext, Text, TextStyle } from 'pixi.js';
 import type { BakedSprite, SpriteCache } from './bake.ts';
 import { helmetBackSpec, helmetBeadsSpec, helmetLevelSpec } from './bakedShapes.ts';
 import type { PlayerId } from '../protocol.gen.ts';
@@ -8,17 +8,29 @@ import { EaseTween } from './tween.ts';
 import { chargeLevel, countLabel, unitSide } from './layout.ts';
 import { helmet, helmetExtent, type Helmet, type HelmetKind } from '../units/helmet.ts';
 import { helmetFit, helmetWidth } from './helmetFit.ts';
-import { pieceFamily, usePieceFont } from './pieceFont.ts';
+import { figureWidth, plateWidth } from './placeLayout.ts';
+import { figureColor, figureSpec } from './placeShapes.ts';
+import { onPieceFont, pieceFamily, usePieceFont } from './pieceFont.ts';
+import {
+  bakedFont,
+  countPx,
+  helmetGrow,
+  numberSpec,
+  questionScale,
+  rangePx,
+  type NumberInk,
+} from './unitNumber.ts';
 import {
   CASING,
   COUNT_FONT_SIZE,
   CUT,
+  FIGURE,
   HELMET_ENGRAVED,
+  HELMET_LEAST,
   INK,
   GLYPH_COLOR,
   PACKET_ENGRAVED,
   PACKET_SIDE,
-  UNIT_LABEL,
   UNIT_SIDES,
   ownerColor,
   sideColours,
@@ -34,22 +46,28 @@ export class EntityKit {
   readonly contexts: GraphicsContext[] = [];
   /** The baked sprites of the tokens (`bakedShapes.ts`): helmets. */
   readonly sprites: SpriteCache;
+  /** The baked numbers of the tokens (`unitNumber.ts`), in CSS px. */
+  readonly numbers: SpriteCache;
   /** A packet of the automatic supply: an engraved square (#858), turned along its road by the view. */
   readonly packet: Readonly<Record<PlayerId, GraphicsContext>>;
   readonly textStyle: TextStyle;
-  /** The number inside a helmet: dark stroke, so it reads on the fill and the plate. */
-  readonly insideStyle: TextStyle;
   readonly questionStyle: TextStyle;
   /** The tokens whose charge fill is still easing (#508): `advance` steps them, once per frame. */
   private readonly easing = new Set<Token>();
+  /** Goes up when the font of the numbers has loaded: they are baked anew. */
+  fontAge = 0;
+  /** Every token with a view: `fit` sets their numbers, once per frame. */
+  private readonly tokens = new Set<Token>();
 
   constructor(
     readonly me: PlayerId,
     sprites: SpriteCache,
+    numbers: SpriteCache,
     /** The colours of the players by id (DEC-49); today's look by default. */
     readonly colours: PlayerColours = sideColours(me),
   ) {
     this.sprites = sprites;
+    this.numbers = numbers;
     const square = (g: GraphicsContext, side: number): GraphicsContext =>
       g.rect(-side / 2, -side / 2, side, side);
     const packet = (owner: PlayerId): GraphicsContext =>
@@ -71,14 +89,7 @@ export class EntityKit {
       fontWeight: '700',
       fill: GLYPH_COLOR,
     });
-    // The number in the dome and the "?" of the Engraved helmet (#847): EB Garamond, ink on a cut.
-    this.insideStyle = new TextStyle({
-      fontFamily: pieceFamily(),
-      fontSize: HELMET_ENGRAVED.font,
-      fontWeight: '600',
-      fill: INK,
-      stroke: { color: CUT, width: 3, join: 'round' },
-    });
+    // The "?" of the Engraved helmet (#847): EB Garamond, ink on a cut.
     this.questionStyle = new TextStyle({
       fontFamily: pieceFamily(),
       fontSize: HELMET_ENGRAVED.question,
@@ -86,7 +97,26 @@ export class EntityKit {
       fill: INK,
       stroke: { color: CUT, width: 3, join: 'round' },
     });
-    usePieceFont([this.insideStyle, this.questionStyle]);
+    usePieceFont([this.questionStyle]);
+    onPieceFont(() => {
+      this.fontAge++;
+    });
+  }
+
+  /** Registers a token for `fit`. */
+  add(token: Token): void {
+    this.tokens.add(token);
+  }
+
+  /**
+   * Sets the number of every token for the size it is drawn at: once per frame, after the views have
+   * placed and scaled them all.
+   */
+  fit(): void {
+    for (const token of this.tokens) {
+      if (token.view.destroyed) this.tokens.delete(token);
+      else token.fit();
+    }
   }
 
   /** Registers a token whose fill started to ease. */
@@ -113,7 +143,6 @@ export class EntityKit {
   destroy(): void {
     for (const context of this.contexts) context.destroy();
     this.textStyle.destroy();
-    this.insideStyle.destroy();
     this.questionStyle.destroy();
   }
 }
@@ -128,9 +157,11 @@ export interface TokenSpec {
   counts: { units: number; charged: number } | null;
   /**
    * The range of the units where only that is known («3-5», DEC-21, item 4), already written out
-   * (`rangeLabel`): shown in the pill under the helmet instead of the "?", no charges, `counts` is `null`.
+   * (`rangeLabel`): shown on a plate under the helmet instead of the "?", no charges, `counts` is `null`.
    */
   range?: string | null;
+  /** The range stands in the dome: on a road, where the plate of the figure has no room (#1156). */
+  rangeInside?: boolean;
   ghost?: boolean;
   inside?: boolean;
   /**
@@ -151,7 +182,7 @@ function specKey(spec: TokenSpec): string {
   // The charged count is the fill of the helmet, so it belongs to the key, not to the text.
   const counts =
     spec.counts === null ? '-' : `${String(spec.counts.units)}/${String(spec.counts.charged)}`;
-  return `${String(spec.owner)}|A|${counts}|${spec.ghost === true ? 'g' : ''}${spec.inside === true ? 'i' : ''}${spec.fit === undefined ? '' : `f${String(spec.fit)}`}|${spec.range ?? ''}`;
+  return `${String(spec.owner)}|A|${counts}|${spec.ghost === true ? 'g' : ''}${spec.inside === true ? 'i' : ''}${spec.rangeInside === true ? 'd' : ''}${spec.fit === undefined ? '' : `f${String(spec.fit)}`}|${spec.range ?? ''}`;
 }
 
 /** The helmet a token of `owner` shows: the viewer's faces right, the opponent's left. */
@@ -163,8 +194,9 @@ function helmetKind(me: PlayerId, owner: PlayerId): HelmetKind {
  * A unit helmet (9.5, #784, variant Full of #775): own Rim facing right, the opponent's Cut facing
  * left (the body is flipped), the strap everywhere, the charge as a level in the dome with a smooth
  * edge (no dividers), dashed with "?" without numbers and for a ghost, and one number (all the units) in the middle of the
- * dome. The children are created once; `set` only swaps sprites and visibility, and does nothing
- * when the spec is unchanged.
+ * dome: dark when every unit is charged, else light with a dark edge (#1156). The children are created
+ * once; `set` only swaps sprites and visibility, and does nothing when the spec is unchanged. The number
+ * is measured on the screen, so it is set by `fit`, once per frame.
  */
 export class Token {
   readonly view = new Container();
@@ -180,12 +212,32 @@ export class Token {
   private readonly fill = new EaseTween(0);
   private readonly beads: BakedSprite;
   private readonly question: Text;
-  private readonly label = new Container({ visible: false });
-  private readonly pill = new Graphics();
-  private readonly count: Text;
+  private readonly number = new Container({ label: 'number', visible: false });
+  private readonly inks: Readonly<Record<NumberInk, BakedSprite>>;
+  /** What stands in each of `inks` now: its text, its baked size (`null`: a plate) and the font. */
+  private readonly put: Record<NumberInk, { text: string; size: number | null; font: number }> = {
+    ink: { text: '', size: null, font: 0 },
+    cut: { text: '', size: null, font: 0 },
+  };
+  /** The box of the number, in its own units. */
+  private readonly box = { w: 0, h: 0 };
+  /** 1: the number is cut dark into the charge, 0: light. It turns with the fill. */
+  private readonly cut = new EaseTween(0);
   private key = '';
-  private counted = false;
-  private labelWanted = false;
+  /** The count or the range; `null`: nothing is known. */
+  private text: string | null = null;
+  /** Where the number stands: in the dome, or on a plate under the helmet (a range). */
+  private seat: 'dome' | 'plate' = 'dome';
+  private isRange = false;
+  private inside = false;
+  private middle: Point = { x: 0, y: 0 };
+  private numberWanted = false;
+  private numberShare = 1;
+  /** A big group is drawn no narrower than a small one. */
+  private grow = 1;
+  private swell = 1;
+  /** The least width of the helmet now, CSS px; `null`: by the place it stands in (`HELMET_LEAST`). */
+  least: number | null = null;
   /** The size step of the token now (`unitSide`), world units. */
   side: number = UNIT_SIDES[1];
   /** The width of the helmet as drawn now, fitted into a ring or not (`helmetFit`), world units. */
@@ -215,31 +267,28 @@ export class Token {
       resolution,
       visible: false,
     });
-    this.count = new Text({ text: '', style: kit.textStyle, anchor: 0.5, resolution });
-    this.label.addChild(this.pill, this.count);
+    this.inks = { ink: kit.numbers.sprite(), cut: kit.numbers.sprite() };
+    this.number.addChild(this.inks.ink, this.inks.cut);
     this.body.addChild(this.back, this.level, this.beads);
-    this.view.addChild(this.body, this.question, this.label);
+    this.view.addChild(this.body, this.question, this.number);
+    kit.add(this);
   }
 
   /**
-   * The box of the count under the helmet (a range's pill, "1-2") in the coordinates of the token's
-   * parent (world units), or of the number in the dome; `null`: no count is shown. The tutorial
-   * lights it (review 4, P3).
+   * The box of the range on its plate under the helmet, or of the number in the dome, in the coordinates of
+   * the token's parent (world units); `null`: none is shown. The tutorial lights it (review 4, P3).
    */
   countBox(): { x: number; y: number; w: number; h: number } | null {
-    if (!this.view.visible || !this.label.visible || !this.counted || this.label.alpha === 0)
-      return null;
-    const pill = this.pill.width > 0;
-    const w = pill ? this.pill.width : this.count.width;
-    const h = pill ? UNIT_LABEL.height : this.count.height;
-    const lx = this.label.x - w / 2;
-    const ly = pill ? this.label.y : this.label.y - h / 2;
-    const s = this.view.scale.x;
-    return { x: this.view.x + lx * s, y: this.view.y + ly * s, w: w * s, h: h * s };
+    const { number, view } = this;
+    if (!view.visible || !number.visible) return null;
+    const k = number.scale.x * view.scale.x;
+    const [w, h] = [this.box.w * k, this.box.h * k];
+    const [x, y] = [view.x + number.x * view.scale.x, view.y + number.y * view.scale.x];
+    return { x: x - w / 2, y: y - h / 2, w, h };
   }
 
   labels(): Text[] {
-    return [this.count, this.question];
+    return [this.question];
   }
 
   /** The top of the drawing above the origin (negative), unscaled world units: what hangs over it goes higher. */
@@ -262,8 +311,24 @@ export class Token {
   /** The scale to draw: the size on screen, the entry swell and the unit-count bump. */
   private shownScale(): number {
     return (
-      this.baseScale * (ENTER_SCALE + (1 - ENTER_SCALE) * this.presence.value) * this.bump.value
+      this.baseScale *
+      this.grow *
+      this.swell *
+      (ENTER_SCALE + (1 - ENTER_SCALE) * this.presence.value) *
+      this.bump.value
     );
+  }
+
+  /** The width of the helmet with what it has grown (`HELMET_LEAST`), world units before its scale. */
+  get drawnWidth(): number {
+    return this.width * this.grow;
+  }
+
+  /** Draws the token, its number too, `swell` times as large for a moment (a hit, a merge). */
+  setSwell(swell: number): void {
+    if (swell === this.swell) return;
+    this.swell = swell;
+    this.view.scale.set(this.shownScale());
   }
 
   /** Puts the entry fade and the bump on the view. */
@@ -304,13 +369,76 @@ export class Token {
 
   /** The number of units shows only when asked to and the numbers are known. */
   setLabel(show: boolean): void {
-    this.labelWanted = show;
-    this.label.visible = show && this.counted;
+    this.numberWanted = show;
   }
 
   /** How much of the number shows, 0 to 1: the figure of a place says it instead (ui-style 93). */
   setNumber(share: number): void {
-    this.label.alpha = share;
+    this.numberShare = share;
+  }
+
+  /**
+   * Sets the number and the least width of the helmet for the size it is drawn at now (`EntityKit.fit`).
+   * A swell takes the number along. A texture is made only for a new number or between two baked sizes.
+   */
+  fit(): void {
+    const { view, number, text } = this;
+    let above = 1;
+    for (let c: Container | null = view; c !== null; c = c.parent) {
+      if (!c.visible) return;
+      if (c !== view) above *= Math.abs(c.scale.x);
+    }
+    const still = above * this.baseScale;
+    const least = this.least ?? (this.inside ? HELMET_LEAST.inside : HELMET_LEAST.road);
+    const grow = helmetGrow(this.width * still, least);
+    if (grow !== this.grow) {
+      this.grow = grow;
+      view.scale.set(this.shownScale());
+    }
+    // CSS px of a unit of the helmet as it stands.
+    const s = still * grow;
+    if (s <= 0) return;
+    if (this.question.visible) this.question.scale.set(questionScale(s));
+    number.visible = text !== null && this.numberWanted && this.numberShare > 0;
+    if (text === null || !number.visible) return;
+    number.alpha = this.numberShare;
+    const { ink, cut } = this.inks;
+    if (this.seat === 'plate') {
+      cut.visible = false;
+      ink.visible = true;
+      ink.alpha = 1;
+      this.show('ink', text, null);
+      this.box.w = plateWidth(text);
+      this.box.h = FIGURE.size;
+      number.scale.set(1 / s);
+      number.position.set(0, this.extent.bottom + (1 + FIGURE.size / 2) / s);
+      return;
+    }
+    const px = this.isRange ? rangePx(text, s, this.width * s) : countPx(s);
+    const baked = bakedFont(px);
+    const dark = this.cut.value;
+    ink.visible = dark < 1;
+    cut.visible = dark > 0;
+    ink.alpha = 1 - dark;
+    cut.alpha = dark;
+    if (ink.visible) this.show('ink', text, baked);
+    if (cut.visible) this.show('cut', text, baked);
+    this.box.w = figureWidth(text, baked);
+    this.box.h = baked;
+    number.scale.set(px / baked / s);
+    number.position.set(this.middle.x, this.middle.y);
+  }
+
+  /** Puts `text` on the sprite of `ink`, baked at `size`; `null`: on a plate. The same again does nothing. */
+  private show(ink: NumberInk, text: string, size: number | null): void {
+    const put = this.put[ink];
+    const font = this.kit.fontAge;
+    if (this.inks[ink].spec !== null && put.text === text && put.size === size && put.font === font)
+      return;
+    this.put[ink] = { text, size, font };
+    this.inks[ink].set(
+      size === null ? figureSpec(text, figureColor('enemy', false)) : numberSpec(text, size, ink),
+    );
   }
 
   /**
@@ -333,10 +461,11 @@ export class Token {
   advance(dtMs: number): boolean {
     this.fill.step(dtMs);
     this.showFill();
+    this.cut.step(dtMs);
     this.presence.step(dtMs);
     this.bump.step(dtMs);
     this.showMotion();
-    return this.fill.active || this.presence.active || this.bump.active;
+    return this.fill.active || this.cut.active || this.presence.active || this.bump.active;
   }
 
   set(spec: TokenSpec): void {
@@ -357,7 +486,6 @@ export class Token {
     const side = unitSide(counts === null ? null : counts.units);
     this.side = side;
     const range = spec.range ?? null;
-    this.counted = counts !== null || range !== null;
     const color = ownerColor(this.kit.colours, owner);
     const inside = spec.inside === true;
     // A token with unknown numbers and a memory (ghost) are dashed.
@@ -368,39 +496,30 @@ export class Token {
     const level = counts === null ? 0 : chargeLevel(counts.units, counts.charged);
     const snap = first || counts === null || spec.ghost === true || reducedMotion();
 
-    const shape = this.drawHelmet(spec, side, color, inside, dashed);
-    if (snap) this.fill.snap(level);
-    else this.fill.setTarget(level);
-    this.showFill();
-    if (this.fill.active) this.kit.startEasing(this);
-
-    const text = counts !== null ? countLabel(counts.units) : range;
-    if (text !== null) {
-      // The number of units sits in the middle of the dome; a range is wider than a number, so it
-      // goes into the pill under the helmet.
-      const middle = counts !== null;
-      this.count.style = middle ? this.kit.insideStyle : this.kit.textStyle;
-      this.count.text = text;
-      this.pill.clear();
-      if (middle) {
-        this.label.position.set(shape.number.x, shape.number.y);
-        this.count.position.set(0, 0);
-      } else {
-        const w = this.count.width + 2 * UNIT_LABEL.padX;
-        this.pill
-          .roundRect(-w / 2, 0, w, UNIT_LABEL.height, 3)
-          .fill({ color: UNIT_LABEL.fill, alpha: UNIT_LABEL.alpha });
-        this.label.position.set(0, this.extent.bottom + UNIT_LABEL.gap);
-        this.count.position.set(0, UNIT_LABEL.height / 2);
-      }
+    this.drawHelmet(spec, side, color, inside, dashed);
+    // The ink of the number turns with the fill: dark only when every unit is charged.
+    const cut = counts !== null && counts.units > 0 && counts.charged >= counts.units ? 1 : 0;
+    if (snap) {
+      this.fill.snap(level);
+      this.cut.snap(cut);
+    } else {
+      this.fill.setTarget(level);
+      this.cut.setTarget(cut);
     }
-    this.label.visible = this.labelWanted && this.counted;
+    this.showFill();
+    if (this.fill.active || this.cut.active) this.kit.startEasing(this);
+
+    this.text = counts !== null ? countLabel(counts.units) : range;
+    this.isRange = counts === null;
+    this.inside = inside;
+    // A range is wider than a number: it goes on a plate under the helmet, unless that has no room.
+    this.seat = this.isRange && spec.rangeInside !== true ? 'plate' : 'dome';
   }
 
   /**
    * The helmet (#784, variant Full of #775): own Rim facing right, the opponent's Cut facing left
    * (the body is flipped), the strap everywhere, the charge as a level in the dome with a smooth
-   * edge (no dividers), the number of units in the middle of the dome. Returns where the number goes.
+   * edge (no dividers), the number of units in the middle of the dome.
    */
   private drawHelmet(
     spec: TokenSpec,
@@ -408,7 +527,7 @@ export class Token {
     color: number,
     inside: boolean,
     dashed: boolean,
-  ): { number: Point } {
+  ): void {
     const kind = helmetKind(this.kit.me, spec.owner);
     const full = helmetWidth(side, inside);
     const width = spec.fit === undefined ? full : helmetFit(kind, full, spec.fit);
@@ -427,9 +546,8 @@ export class Token {
     this.level.position.set(0, 0);
     this.beads.visible = dashed;
     if (dashed) this.beads.set(helmetBeadsSpec(kind, width, color));
-    const middle = { x: h.middle.x * facing, y: h.middle.y };
+    this.middle = { x: h.middle.x * facing, y: h.middle.y };
     this.question.visible = counts === null && (spec.range ?? null) === null;
-    this.question.position.set(middle.x, middle.y);
-    return { number: middle };
+    this.question.position.set(this.middle.x, this.middle.y);
   }
 }
