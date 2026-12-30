@@ -185,7 +185,8 @@
   /** The hole is as wide as the city circle, and the ring starts just outside it. */
   const ring = $derived.by(() => {
     const circle = menu.target === null ? null : anchors.node(menu.target);
-    const inner = Math.max(24, Math.round((circle?.r ?? 20) + 10));
+    // In the menu's own px (it is drawn at the scale of the match): the circle is the map's.
+    const inner = Math.max(24, Math.round((circle?.r ?? 20) / settings.matchScale + 10));
     return { inner, outer: inner + RING_WIDTH };
   });
 </script>

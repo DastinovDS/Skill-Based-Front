@@ -84,7 +84,7 @@ export function cardArea(host: HTMLElement | null): Rect {
 
 /** The ring a menu opens with round a place; the page keeps it inside. */
 export function menuRoom(x: number, y: number, area: Rect): Rect {
-  const r = BIG_RING.outer + HUD_GAP;
+  const r = BIG_RING.outer * settings.matchScale + HUD_GAP;
   const cx = Math.min(Math.max(x, area[0] + r), Math.max(area[0] + r, area[2] - r));
   const cy = Math.min(Math.max(y, area[1] + r), Math.max(area[1] + r, area[3] - r));
   return [cx - r, cy - r, cx + r, cy + r];

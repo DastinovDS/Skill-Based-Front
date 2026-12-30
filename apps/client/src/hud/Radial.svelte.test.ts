@@ -1,5 +1,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { settings } from '../app/settingsState.svelte.ts';
 import Radial from './Radial.svelte';
 import { setReducedMotion } from '../render/motion.ts';
 import { spreadAngles, type RadialItem } from './radial.ts';
@@ -18,6 +19,7 @@ describe('Radial', () => {
     if (mounted !== undefined) void unmount(mounted);
     mounted = undefined;
     document.body.innerHTML = '';
+    settings.matchScale = 1;
   });
 
   function render(extra: Record<string, unknown> = {}) {
@@ -44,6 +46,41 @@ describe('Radial', () => {
     flushSync();
     return { target, calls };
   }
+
+  // The menu is drawn at the scale of the match (ui-style 67): the hole, the rings and the click
+  // outside are read at the drawn size. The big ring is 34 to 150 px at 100 %.
+  it.each([1, 1.25, 1.5])('hits the drawn ring at the scale %s', (scale) => {
+    settings.matchScale = scale;
+    const { target, calls } = render({ modal: true });
+    const box = target.querySelector<HTMLElement>('.radial');
+    const backdrop = target.querySelector('.backdrop');
+    expect(box?.style.zoom).toBe(String(scale));
+    // The first sector is up: its points stand above the middle (400, 300).
+    const click = (distance: number): void => {
+      backdrop?.dispatchEvent(
+        new MouseEvent('click', { clientX: 400, clientY: 300 - distance * scale, bubbles: true }),
+      );
+    };
+    for (const inside of [35, 149]) click(inside);
+    expect(calls.choose.mock.calls).toEqual([['a'], ['a']]);
+    expect(calls.close).not.toHaveBeenCalled();
+    for (const outside of [33, 151]) click(outside);
+    expect(calls.choose).toHaveBeenCalledTimes(2);
+    expect(calls.close).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(
+      new MouseEvent('pointermove', { clientX: 400, clientY: 300 - 149 * scale }),
+    );
+    expect(calls.hover).toHaveBeenLastCalledWith('a');
+  });
+
+  it('moves whole inside the window at its drawn size', () => {
+    settings.matchScale = 1.5;
+    const { target } = render({ at: { x: 10, y: 10 } });
+    const box = target.querySelector<HTMLElement>('.radial');
+    // Under `zoom` the offsets are in the menu's own px: the corner of the window is 0 either way.
+    expect(box?.style.left).toBe('0px');
+    expect(box?.style.top).toBe('0px');
+  });
 
   it('draws every sector with its name and key, and marks the current one', () => {
     const { target } = render();

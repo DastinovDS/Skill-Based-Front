@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { settings } from '../app/settingsState.svelte.ts';
   import { t, tf } from '../i18n/index.ts';
   import type { OrderController } from '../match/orderController.ts';
   import type { MapAnchors } from '../render/anchors.ts';
   import type { NodeNamer } from './nodeName.ts';
   import Radial from './Radial.svelte';
-  import { halfFor, spreadAngles, type RadialItem } from './radial.ts';
+  import { barClear, halfFor, spreadAngles, type RadialItem } from './radial.ts';
 
   interface Props {
     orders: OrderController;
@@ -39,7 +40,8 @@
   /** The hole is as wide as the city circle; many groups make the ring wider so the lines fit. */
   const ring = $derived.by(() => {
     const circle = menu.target === null ? null : anchors.node(menu.target);
-    const inner = Math.max(24, Math.round((circle?.r ?? 20) + 10));
+    // In the menu's own px (it is drawn at the scale of the match): the circle is the map's.
+    const inner = Math.max(24, Math.round((circle?.r ?? 20) / settings.matchScale + 10));
     return { inner, outer: inner + 76 + Math.max(0, groups.length - 4) * 14 };
   });
 </script>
@@ -53,7 +55,8 @@
     at={() => anchors.node(target)}
     {ring}
     half={halfFor(items.length)}
-    clamp={false}
+    clamp={settings.matchScale > 1}
+    top={barClear(settings.matchScale)}
     hover={menu.hover}
     onhover={(id: string | null) => {
       orders.stackMenu.hover(id);

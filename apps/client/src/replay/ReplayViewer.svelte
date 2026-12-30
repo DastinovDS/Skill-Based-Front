@@ -199,9 +199,10 @@
           <button
             type="button"
             aria-pressed={view === option}
+            title={viewName(option)}
             onclick={() => {
               view = option;
-            }}>{viewName(option)}</button
+            }}><span class="seg-name">{viewName(option)}</span></button
           >
         {/each}
       </div>
@@ -434,6 +435,10 @@
   .seg button {
     min-width: 0;
     max-width: 14ch;
+  }
+
+  /* A long nick ends in an ellipsis; the whole one is in the button's title. */
+  .seg-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

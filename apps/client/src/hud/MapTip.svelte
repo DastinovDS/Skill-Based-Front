@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { fade } from 'svelte/transition';
+  import { settings } from '../app/settingsState.svelte.ts';
   import { reducedMotion } from '../render/motion.ts';
   import { DURATION } from '../theme/tokens.ts';
   import type { Anchor } from '../render/anchors.ts';
@@ -50,21 +51,30 @@
    */
   function place(): void {
     if (box === undefined || box === null) return;
+    // The tag is drawn at the scale of the match (ui-style 67): it is placed in its own px, so
+    // everything of the page is brought into them.
+    const scale = settings.matchScale;
+    const at = { x: pointer.x / scale, y: pointer.y / scale };
+    const subject = clear?.() ?? null;
+    const card = cardOnPage();
+    box.style.zoom = String(scale);
     const spot = tipPlacement(
-      pointer,
+      at,
       { width: box.offsetWidth, height: box.offsetHeight },
-      {
-        width: window.innerWidth,
-        height: window.innerHeight,
+      { width: window.innerWidth / scale, height: window.innerHeight / scale },
+      subject && { x: subject.x / scale, y: subject.y / scale, r: subject.r / scale },
+      card && {
+        left: card.left / scale,
+        top: card.top / scale,
+        right: card.right / scale,
+        bottom: card.bottom / scale,
       },
-      clear?.() ?? null,
-      cardOnPage(),
     );
     box.style.left = `${String(spot.left)}px`;
     box.style.top = `${String(spot.top)}px`;
     // The leader runs in the box's own coordinates, from its foot to the object.
-    const ax = pointer.x - spot.left;
-    const ay = pointer.y - spot.top;
+    const ax = at.x - spot.left;
+    const ay = at.y - spot.top;
     leader?.setAttribute('x1', String(spot.foot.x));
     leader?.setAttribute('y1', String(spot.foot.y));
     leader?.setAttribute('x2', String(ax));

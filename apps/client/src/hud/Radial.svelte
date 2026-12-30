@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { settings } from '../app/settingsState.svelte.ts';
   import { t } from '../i18n/index.ts';
   import { reducedMotion } from '../render/motion.ts';
   import CpMark from '../theme/CpMark.svelte';
@@ -100,6 +101,8 @@
   let root: HTMLElement | undefined = $state();
   // The middle of the menu now; plain data, the frame loop moves the box through the CSSOM.
   let middle: Point = { x: 0, y: 0 };
+  // The scale the menu is drawn at (ui-style 67), the one its hits are read at.
+  let scale = 1;
 
   /** The lower edge of the match: a strip under the map may hold a card of the tutorial (#1092). */
   function lowerEdge(): number {
@@ -121,16 +124,26 @@
     const found = resolve();
     if (found === null) return false;
     let { x, y } = found;
+    const bottom = lowerEdge();
+    // The scale of the match, or the largest one the window holds the whole menu at; never under 100 %.
+    scale = Math.max(
+      1,
+      Math.min(
+        settings.matchScale,
+        window.innerWidth / (halfW * 2),
+        (bottom - top) / ((outer + pad) * 2),
+      ),
+    );
+    const [wide, tall] = [halfW * scale, (outer + pad) * scale];
     if (clamp) {
-      x = Math.min(Math.max(x, halfW), Math.max(halfW, window.innerWidth - halfW));
-      y = Math.min(
-        Math.max(y, outer + pad + top),
-        Math.max(outer + pad, lowerEdge() - outer - pad),
-      );
+      x = Math.min(Math.max(x, wide), Math.max(wide, window.innerWidth - wide));
+      y = Math.min(Math.max(y, tall + top), Math.max(tall, bottom - tall));
     }
     middle = { x, y };
-    root.style.left = `${String(x - halfW)}px`;
-    root.style.top = `${String(y - outer - pad)}px`;
+    // Under `zoom` the offsets of the box are scaled too.
+    root.style.zoom = String(scale);
+    root.style.left = `${String((x - wide) / scale)}px`;
+    root.style.top = `${String((y - tall) / scale)}px`;
     root.style.visibility = 'visible';
     return true;
   }
@@ -157,7 +170,7 @@
   const sectors = $derived(items.map((item) => ({ angle: item.angle, item })));
 
   function sectorAtPoint(x: number, y: number): RadialItem | null {
-    return sectorHit(sectors, x - middle.x, y - middle.y, ring, half);
+    return sectorHit(sectors, (x - middle.x) / scale, (y - middle.y) / scale, ring, half);
   }
 
   function onmove(event: PointerEvent): void {
