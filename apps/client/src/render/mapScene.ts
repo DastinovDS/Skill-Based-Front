@@ -40,7 +40,7 @@ import { GroupOrderView } from './groupOrderView.ts';
 import { OverlayView } from './overlayView.ts';
 import { UndoView } from './undoView.ts';
 import { nodePoint } from './layout.ts';
-import { pickAt } from './pick.ts';
+import { onPlace, pickAt } from './pick.ts';
 import { DEFAULT_TICK_HZ } from './renderRules.ts';
 import type { RenderSource } from './source.ts';
 import { SightView } from './sightView.ts';
@@ -951,7 +951,7 @@ export class MapScene {
   /** The hit under a point of the canvas, in CSS px. */
   private hitAt(at: Point): PickHit | null {
     const world = this.layers.world;
-    return pickAt(
+    const hit = pickAt(
       this.map,
       {
         x: (at.x - world.position.x) / world.scale.x,
@@ -966,6 +966,14 @@ export class MapScene {
         forts: this.forts.pickTargets(),
       },
       world.scale.x,
+    );
+    const places = this.interaction?.stepPlaces?.() ?? [];
+    if (places.length === 0) return hit;
+    const box = this.app.canvas.getBoundingClientRect();
+    return onPlace(
+      hit,
+      { x: box.left + at.x, y: box.top + at.y },
+      places.map((node) => ({ node, boxes: this.signsOf(node) })),
     );
   }
 

@@ -526,6 +526,45 @@ describe('coach on recorded tutorial streams', () => {
     expect([coach.hudMarks(), coach.stanceMark()]).toEqual([[], 'economy']);
   });
 
+  it('names the places of the next click: a city until its item is chosen, a group (#1145)', () => {
+    const { coach, map } = coachOf('defence');
+    const at = (name: string): number => nodeNamed(map, name) ?? -1;
+    coach.onMessage(msg('defence', '4', true, [0]));
+    expect(coach.places()).toEqual({
+      menus: [at('Flatford')],
+      groups: [],
+      nodes: [at('Flatford')],
+    });
+    coach.onFacts({ ...NOTHING, menu: at('Flatford') });
+    expect(coach.places().menus).toEqual([at('Flatford')]);
+    // The road is picked next: a click on the city is no click on its menu any more.
+    coach.onFacts({ ...NOTHING, fort: at('Flatford') });
+    expect(coach.places()).toEqual({ menus: [], groups: [], nodes: [] });
+    coach.onMessage(msg('defence', '5', true, [0]));
+    expect(coach.places()).toEqual({ menus: [], groups: [at('Millbrook')], nodes: [] });
+  });
+
+  it('keeps both groups clickable while the other one is picked (A1.2, #1145)', () => {
+    const { coach, map } = coachOf('group-orders', { g: 'Fernhold' });
+    const at = (name: string): number => nodeNamed(map, name) ?? -1;
+    coach.onMessage(msg('group-orders', '1', true, [0]));
+    coach.onSelection({ node: at('Fernhold') });
+    expect(coach.current.card?.id).toBe('2');
+    expect(coach.places()).toEqual({
+      menus: [],
+      groups: [at('Fernhold'), at('Lowfield')],
+      nodes: [at('Ashwood')],
+    });
+  });
+
+  it('marks the group first where the action line asks for it (A3.4, #1145)', () => {
+    const { coach, map } = coachOf('supply-distribution');
+    coach.onMessage(msg('supply-distribution', '4', true, [0]));
+    expect(coach.places().groups).toEqual([nodeNamed(map, 'Fernhold')]);
+    coach.onFacts({ ...NOTHING, group: nodeNamed(map, 'Fernhold') ?? -1 });
+    expect(coach.places()).toEqual({ menus: [], groups: [], nodes: [nodeNamed(map, 'Ashwood')] });
+  });
+
   it('keeps a text beside the running game until its own end (#1092)', () => {
     const { coach } = coachOf('economy');
     coach.onMessage(msg('economy', '2', false, []));

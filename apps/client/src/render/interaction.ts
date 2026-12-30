@@ -233,6 +233,11 @@ export interface MapInteraction {
    * the order the scene found them (left to right); absent: the map draws no box.
    */
   selectBox?(ids: readonly string[]): void;
+  /**
+   * The places the step of a chapter names for the next click (#1145): their names and signs count
+   * as the place itself. Absent or empty: the map picks as always.
+   */
+  stepPlaces?(): readonly number[];
 }
 
 /** The parts of a `WheelEvent` the map input needs (#793). */

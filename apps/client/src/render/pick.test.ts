@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { CityIcon } from './cityStacks.ts';
 import type { TokenSpot } from './layout.ts';
-import { NODE_HIT_SLACK, cellAt, pickAt, segmentDistance } from './pick.ts';
+import { NODE_HIT_SLACK, cellAt, onPlace, pickAt, segmentDistance } from './pick.ts';
 import { GEO_FILE, GEO_MAP } from './geoFixture.ts';
 import { geoTerritory, voronoiTerritory } from './territory.ts';
 import { voronoiCells } from './voronoi.ts';
@@ -228,5 +228,26 @@ describe('pickAt on a line-up', () => {
       kind: 'group',
       id: 'a',
     });
+  });
+});
+
+describe('onPlace: the name and the signs of a place a chapter step names (#1145)', () => {
+  const places = [{ node: 3, boxes: [[10, 10, 50, 20]] as const }];
+  const inside = { x: 30, y: 15 };
+
+  it('is a click on the place, whatever else lies under it', () => {
+    for (const hit of [null, { kind: 'node', id: 1 }, { kind: 'edge', id: 0, cell: 1 }] as const)
+      expect(onPlace(hit, inside, places)).toEqual({ kind: 'node', id: 3 });
+  });
+
+  it('keeps the helmet of the place and a piece on a road', () => {
+    const helmet = { kind: 'group', id: 'g', node: 3 } as const;
+    const walker = { kind: 'group', id: 'w' } as const;
+    expect(onPlace(helmet, inside, places)).toBe(helmet);
+    expect(onPlace(walker, inside, places)).toBe(walker);
+  });
+
+  it('changes nothing beside the signs', () => {
+    expect(onPlace(null, { x: 60, y: 15 }, places)).toBeNull();
   });
 });

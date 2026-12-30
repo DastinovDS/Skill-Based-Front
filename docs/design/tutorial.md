@@ -345,6 +345,11 @@ first match the tutorial counts as finished (`firstMatch: true`); the Advanced s
   step with two or three clicks keeps one text, and the highlight moves to the next thing to click: `click` in section
   7.3); a **stop** (the game stands still until a click anywhere); **no stop** (the game runs, the text stands from its
   moment to its end: `until`, `lasts`). A stop is made only where there is something to look at.
+- **A click on a named place** (#1145): while the next click of a step is a city's menu, anything of that city (its
+  circle, the helmet standing in it, its name, its signs, its area) opens the menu, which a second click keeps open;
+  while it is a group, the same places select the own group there. What was selected or open before is let go, so a
+  wrong click never blocks the step. A Shift+click on any of them picks the group there, and at A1.2 either of the two groups is such a place. Outside chapters a click
+  means what it always means.
 - **A click anywhere goes on** (#1092): the last line of a stop is "Click anywhere to continue". A click, Enter or Space
   goes on and does nothing else: it selects no group, opens no menu, gives no order and starts no drag of the map. A
   click within 350 ms after the card came does not count (it was meant for something else). The buttons that are no part
@@ -827,7 +832,7 @@ terrain effect) wins in two rounds and pays the capture with its last charge: th
 | A3.2W | Continue on A3.2 | focus, 40 ticks: Highhold, the road to Millbrook, Millbrook | | | as before | |
 | A3.3 | your `packet_lost` (or the enemy takes Lowfield), 12 ticks later | "The enemy took **Lowfield**, and the charge on the road to it was lost. **Coldwell** now has a road to the enemy, so it has become your front on that side." Marks: Lowfield, Coldwell | none | `continue` | none | |
 | A3.3W | Continue on A3.3 | focus, 50 ticks: Coldwell, the road Millbrook-Fernhold, Fernhold | | | as before | |
-| A3.4 | Fernhold's warehouse is full (`NodeView.warehouse = warehouse_cap`) | "Fernhold's warehouse is full. Take **Ashwood** to move your front forward." | "Click on your group in Fernhold, then on Ashwood" | `action` | move Fernhold to Ashwood | |
+| A3.4 | Fernhold's warehouse is full (`NodeView.warehouse = warehouse_cap`) | "Fernhold's warehouse is full. Take **Ashwood** to move your front forward." Marks: 1 Fernhold's group; 2 Ashwood (#1145) | "Click on your group in Fernhold, then on Ashwood" | `action` | move Fernhold to Ashwood | |
 | A3.5 | your first `packet_sent` to Ashwood | "**Ashwood** is your new front. Your group there has no charges left, so it is recharged first, and Fernhold passes its charges on to it." Marks: Ashwood, the road Fernhold-Ashwood | none | `continue` | none | |
 | A3.5W | Continue on A3.5 | focus, 100 ticks (the goal ends it): Ashwood, Fernhold, the roads Millbrook-Fernhold-Ashwood | | | as before | |
 | done | your group in Ashwood is full (`charged = units`) | Seal | | | | |
