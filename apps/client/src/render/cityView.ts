@@ -214,6 +214,11 @@ export class CityView {
   private readonly keys: string[];
   /** The last state of every city. */
   private readonly states: (CityState | null)[];
+  /** The signs of `id` with a line on hover, CSS px from its middle (`PlaceView.lineSigns`). */
+  lineSigns(id: number): ReturnType<PlaceView['lineSigns']> {
+    return this.places[id]?.lineSigns() ?? [];
+  }
+
   /** The cities where a unit is made now, and the lit doors of their barracks. */
   private working: ReadonlySet<number> = new Set();
   private readonly doors = new Map<number, BakedSprite>();

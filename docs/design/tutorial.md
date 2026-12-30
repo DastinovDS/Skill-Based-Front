@@ -192,8 +192,8 @@ into a fragment. Not decided, left as it is: II and Advanced 2 ask for one order
 20; the table per chapter is in #1075's PR.
 
 **Round 7 (2026-12-29), the chapter screens [accepted, not implemented yet: #1104].** The owner answered a schematic
-of the two screens: **form А on every screen**. The code comes after #1092 (until then hints exist only in the first
-match). The text of sections 3 and 8 describes the game until then.
+of the two screens: **form А on every screen**. The code comes after #1092.
+The text of sections 3 and 8 describes the game until then.
 
 1. **The chapter result (Seal):** `Next chapter` is the primary button, beside it `All chapters`, and a small third
    button, `Play again` (not `Replay`: a replay is a recording elsewhere in the game). After V the primary is
@@ -227,7 +227,7 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 |---|---|---|---|---|
 | R1 | A group is units; the number on the helmet is how many | mechanics 3; ui-style 9.5 | I.1 | none |
 | R2 | Moving: select a group, click a place; cancelling an order turns a marching group back | DEC-20 item C | I.2, I.5 (the cancel offered, not required) | none |
-| R3 | A place holds only so many units: its capacity | DEC-20 item D; DEC-22 | First-match hint H2, when it first happens (I.3 until #1075); the rules reference | `NodeView.capacity` |
+| R3 | A place holds only so many units: its capacity | DEC-20 item D; DEC-22 | Hint H2, when it first happens (I.3 until #1075); the rules reference | `NodeView.capacity` |
 | R4 | Taking a place costs a charge; the helmet's fill shows the charges | DEC-38; ui-style 9.5 | I.4 | `capture.charge_cost` |
 | R5 | You see only the places next to your groups; open ground exactly, a forest as a range, mountains least | DEC-21; DEC-35 | I.6 | `vision.by_terrain` (no number in the text) |
 | R6 | Units are fast on plains, normal in forest, slow in mountains (each place's zone) | mechanics 4 (speed by terrain zones) | I.7 | `terrain.speed_pct` (no number in the text) |
@@ -247,8 +247,8 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 | R20 | A road fort costs CP, works after a build time, and takes a charge per started 3 units from an enemy crossing it toward its place; a capture destroys it | DEC-43 item D | V.4 to V.7 | `fort.cost`, `fort.build_ticks`, `fort.toll_units`, `fort.toll_charges` |
 | R21 | A group order: several groups, one order; to an enemy place they arrive in one tick (full price), to an own place they rally (half price) | DEC-48 items A to E | Advanced 1 | `cost.move`, `group_order.rally_pct` |
 | R22 | (the rally point of DEC-48 item H: switched off, #1099, not taught) | | | |
-| R23 | Over its capacity a place loses a unit at a fixed pace | DEC-12 | First-match hint H2 | `capacity.attrition_ticks`; `NodeView.attrition_in` |
-| R24 | Bigger maps are faster: the economy periods scale with the node count | DEC-46 | First-match hint H1 | the periods of `stances.*` of that match |
+| R23 | Over its capacity a place loses a unit at a fixed pace | DEC-12 | Hint H2 | `capacity.attrition_ticks`; `NodeView.attrition_in` |
+| R24 | Bigger maps are faster: the economy periods scale with the node count | DEC-46 | Hint H1 | the periods of `stances.*` of that match |
 | R25 | The front is the own places that touch an enemy place; every own place with room calls the nearest spare charges from behind it, the front first; a place with an army short of charges calls before the others; one charge per road and direction per dispatch; charges go only along roads between own places, and a capture of either end loses what is on the road; a capture moves the front at once | DEC-43 items A5 to A7, A11, I1, M1 to M6; DEC-50 | Advanced 2 | `supply.dispatch_ticks`, `supply.speed_pct` (no number in the text) |
 
 Left to the rules reference only: splitting a group (a click on a target the group is too big for opens the split menu with the size that fits),
@@ -937,37 +937,41 @@ wanted, its place is the chapter select's detail of a finished chapter (read on 
 
 ---
 
-## 5. The hints of the first match
+## 5. The hints of a match
 
-**Decided 2026-12-29 [accepted], not implemented yet (#1092).** A hint shows at the first case in **any match**, not
-only in the first match (tutorial chapters show none). Each still shows once per account, never pauses, and "Turn off
-hints" stays. #1092 adds four hints (leaving a fight, what a planned order hides, a cut-off city starving, the first
-recruit without charges) and one line on hover on three signs: the warehouse diamonds, the terrain chevron and the
-warning of an enemy planned order. Hovering a city still shows nothing. The rest of this section is what the game does
-today.
+**[accepted]** 2026-12-29, built in #1092 (the hints and the hover lines). A hint shows at its first case in **any
+match** (queue, invite, lobby, bot, the first match); a tutorial chapter shows none. Each shows **once** per account
+(kept in the progress, 7.8), never pauses the match, goes away by itself after 12 s or by its close button, and "Turn
+off hints" is one click on every hint. One card at a time: of two cases at once the more urgent shows, and the other
+waits for its next case; so does a case that comes while a card stands. Without the account's progress (it did not
+load) no hint shows. The look is the chapter card (Leader) without the step lozenges. The first match is still a
+normal bot match (`@easy`, `narrows`, unrated, one pause, the full HUD, no locks).
 
-The first match is a normal bot match: `@easy` (`gow_server.botmatch`), `narrows` (29 nodes, Q1), unrated, one pause,
-the full HUD, no locks. The client turns on the hints for it only (Q2); each shows **once** (kept in the account's progress, 7.8),
-when its trigger fires. A hint never pauses the match and never covers its place; it goes away by itself after 12 s or
-by its close button, and "Turn off hints" is one click on every hint. The look is the chapter card (Leader) without the
-step lozenges.
-
-The chapters teach every rule of round 1's hints (factory, payment, barracks, stances, pocket, road forts, VP), so the
-first match keeps only what they do not cover; each hint explains its own concept in its text:
+The hints, the most urgent first:
 
 | # | Hint | Trigger (the player's own data) | The card says | Place |
 |---|---|---|---|---|
-| H1 | A bigger map | 5 s into the match | "Bigger maps run faster: here charges and CP come in faster than in the tutorial." | the own capital |
+| H6 | No way back | the player gives an order to a group a fight holds (DEC-40), which the client does not send: a click on a place, `X`, a group order | "A group in a **fight** cannot leave it. You can send it help." | the fight |
+| H8 | Cut off | the first own `starvation` event (DEC-43, item H) | "**{node}** is cut off from your capital and loses charges, first from its **warehouse**, then from its units." | that node |
 | H2 | Over its capacity | the first own node with `attrition_in` set | "**{node}** holds more units than it has room for, so it is losing them one by one. Move some out." | that node |
-| H3 | Full warehouses / CP at their limit | the first own `charge_burned` or `cp_burned` | Charges: "Your warehouses are full, so new charges are lost. Spend some on buildings or planned orders, or switch to **War**, which makes fewer." CP: "Your CP are at their limit, so new ones are lost. Spend them on orders, or switch to **Economy**, which makes fewer." No key line: the mark is on the control | the stance chip; the CP gauge for CP |
-| H4 | Strike together | Advanced 1 not done, and an own group joins a fight that already had a round (`PlayerView.fights[].groups` grows while `last_round` is set) | "Your groups arrived one by one. A **group order** brings them in together (Advanced I)." Key line: "Shift-click to select several" | the arena |
+| H7 | Enemy planned order | the first enemy planned order in the view | "This arrow is an enemy **planned order**. You see its target, but its bonus shots only when the fight starts. An ordinary order shows no arrow." | its target |
+| H4 | Strike together | Advanced 1 not done, and an own group joins a fight that already had a round | "Your groups arrived one by one. A **group order** brings them in together (Advanced I)." Key line: "Shift-click to select several" | the arena |
+| H3 | Full warehouses / CP at their limit | the first own `charge_burned` or `cp_burned` | Charges: "Your warehouses are full, so new charges are lost. Spend some on buildings or planned orders, or switch to **War**, which makes fewer." CP: "Your CP are at their limit, so new ones are lost. Spend them on orders, or switch to **Economy**, which makes fewer." | the stance chip; the CP gauge for CP |
+| H9 | New recruits | the first own `recruited` event | "A new recruit has no **charge** yet and takes one from the **warehouse** of its city." | that city |
+| H1 | Map size | 5 s into the match | "The bigger the map, the faster charges and CP come in." | the own capital |
 
-The hints read events and view fields the client gets anyway; they compute no rule (`AGENTS.md` 7.1). No hint quotes a
-number (round 4): H1 says the map runs faster, not how much; H2 points at the countdown mark; H3 says which stance
-helps, not how much. A key line stays where it says how (H4); H3 has none, its mark is on the control. Round 5
-looked at every hint again: they were already short and natural; H4 names the chapter the way Charter does
-("Advanced I"), and no hint points at Advanced II (a supply problem in a match shows its own amber sign and
-starvation mark).
+H5 (the rally point) left with the rally point (#1099). The hints read events and view fields the client gets anyway;
+they compute no rule (`AGENTS.md` 7.1). No hint quotes a number.
+
+**Hover lines.** One line on the sign itself, in any match; hovering the city shows nothing. A finger's tap on a sign
+shows it too, and the click does what it did.
+
+| Sign | Line |
+|---|---|
+| The warehouse diamonds under a place, where they show | "These diamonds are the **warehouse**: a filled one is a charge, an empty one is room for one." |
+| The chevron of the ground, pointing up (the shield on the edge of a city) | "In the **mountains**, the defender gets a bonus shot." |
+| The chevron pointing down | "On the **plains**, the defender loses a charge when a fight starts." |
+| The warning strip of an enemy planned order (hover or keyboard focus) | the strip's own sentence |
 
 ---
 

@@ -786,7 +786,7 @@ describe('progress (section 7.8) and Charter (section 3)', () => {
       offer_off: true,
       first_match: false,
       first_match_id: '7',
-      hints: ['H3', 'H9', 'H1'],
+      hints: ['H3', 'H5', 'H1'],
       hints_off: true,
     } as unknown as Parameters<typeof fromWire>[0];
     const progress = fromWire(wire);

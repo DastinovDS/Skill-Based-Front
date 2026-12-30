@@ -16,9 +16,11 @@
      * tag stands outside it and never covers the subject it describes.
      */
     clear?: () => Anchor | null;
+    /** A tap shows the tag too (a finger does not rest on the map). */
+    touch?: boolean;
   }
 
-  let { identity, children, clear }: Props = $props();
+  let { identity, children, clear, touch = false }: Props = $props();
 
   // The pointer must rest on the subject this long before the tip shows (the unit card of
   // ui-style 55r and 57r: 120 ms).
@@ -88,7 +90,12 @@
   const still = reducedMotion();
 </script>
 
-<svelte:window onpointermove={onMove} />
+<svelte:window
+  onpointermove={onMove}
+  onpointerup={(event: PointerEvent) => {
+    if (touch && event.pointerType === 'touch') onMove(event);
+  }}
+/>
 
 <!-- A tag by the object under the pointer on the map: the charges of a group, what a click gives.
      It comes in by the Burin reveal (ui-style 57r) and fades out (160 ms; 100 ms with less motion). -->

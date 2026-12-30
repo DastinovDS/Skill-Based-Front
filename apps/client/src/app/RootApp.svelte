@@ -318,9 +318,7 @@
           matchId={screen.matchId}
           mapId={screen.mapId}
           chapter={screen.chapter ?? null}
-          hints={screen.chapter === undefined && app.tutorial.isFirstMatch(screen.matchId)
-            ? app.tutorial
-            : null}
+          hints={screen.chapter === undefined && app.tutorial.loaded ? app.tutorial : null}
           onend={(me: PlayerId, end: MatchEndMsg, summary: MatchSummary | null) => {
             app.finishMatch(screen.matchId, screen.mapId, me, end, summary);
           }}

@@ -10,7 +10,7 @@ describe('parseHint', () => {
 
   it('ignores anything else', () => {
     expect(parseHint(null)).toBeNull();
-    expect(parseHint('H9,1')).toBeNull();
+    expect(parseHint('H5,1')).toBeNull();
     expect(parseHint('H1')).toBeNull();
   });
 });

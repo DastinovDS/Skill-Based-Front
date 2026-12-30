@@ -100,6 +100,8 @@ export function planBonusCap(charged: number | null): number {
 }
 
 export interface OrderControllerOptions {
+  /** An order to `group` was not sent: a fight holds it (DEC-40); the hint H6 tells why. */
+  onHeld?: (group: string) => void;
   hud: HudState;
   map: MapFile;
   rules: RulesetPublic;
@@ -884,6 +886,7 @@ export class OrderController implements MapInteraction {
         this.deselect();
         return;
       }
+      if (held && hit.kind === 'node') this.#o.onHeld?.(group.id);
       // The icon of own units in a city is the city for an order of a group selected elsewhere.
       const iconNode =
         hit.kind === 'stack' ? hit.node : hit.kind === 'group' ? hit.node : undefined;
@@ -1132,6 +1135,8 @@ export class OrderController implements MapInteraction {
   #sendGroupOrder(dest: number): void {
     const [first, ...rest] = this.#picks;
     if (first === undefined || this.#o.send === null) return;
+    const held = this.noRetreat ? this.#picks.find((id) => this.#o.hud.inFight(id)) : undefined;
+    if (held !== undefined) this.#o.onHeld?.(held);
     const planned = this.planned && !this.#isOwnNode(dest);
     const bonus = planned ? this.#bonusFor(dest) : 0;
     const groups = this.#o.hud.current?.groups ?? [];
@@ -1209,7 +1214,10 @@ export class OrderController implements MapInteraction {
       if (group === null) return;
       this.groupMenu.close();
       // Under `combat.retreat = "none"` a cancel would be a retreat from a fight: not sent (DEC-40).
-      if (this.isHeldInFight(group) && !this.canCancel(group)) return;
+      if (this.isHeldInFight(group) && !this.canCancel(group)) {
+        this.#o.onHeld?.(group.id);
+        return;
+      }
       this.#sendCommand({ type: 'cancel_order', group: group.id }, null);
       if (this.#o.send !== null) this.deselect();
     });
@@ -1225,7 +1233,10 @@ export class OrderController implements MapInteraction {
       const view = this.#o.hud.ownGroup(id);
       if (view?.order == null) continue;
       const waits = view.order.planned && view.location.kind === 'node';
-      if (this.noRetreat && this.#o.hud.inFight(id) && !waits) continue;
+      if (this.noRetreat && this.#o.hud.inFight(id) && !waits) {
+        this.#o.onHeld?.(id);
+        continue;
+      }
       this.#sendCommand({ type: 'cancel_order', group: id }, null);
     }
     this.deselect();

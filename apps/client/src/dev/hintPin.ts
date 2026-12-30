@@ -1,5 +1,5 @@
 /**
- * `?hint=<id>[,<node>]` on a frozen scene (#806, section 5): a hint of the first match pinned over
+ * `?hint=<id>[,<node>]` on a frozen scene (#806, section 5): a hint of a match pinned over
  * it, for the screenshots (`mise run shots`: `hint-<name>.png`). `H3` is the charges version (the
  * stance chip), `H3cp` the CP version (the CP gauge); the others ring `<node>`.
  */

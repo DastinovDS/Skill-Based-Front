@@ -4,7 +4,7 @@
   import { onMount, untrack } from 'svelte';
   import type { GeoFile } from '../map/geography.ts';
   import type { MapFile, PlayerId } from '../protocol.gen.ts';
-  import type { Anchor, ScreenBox } from './anchors.ts';
+  import type { Anchor, ScreenBox, SignHit } from './anchors.ts';
   import { NO_INSETS, type Insets } from './camera.ts';
   import type { MapInteraction } from './interaction.ts';
   import { createSceneSprites, MapScene, type SceneSprites } from './mapScene.ts';
@@ -84,6 +84,11 @@
   /** The line-ups of the fights on screen (client px): a hint card keeps clear of them. */
   export function signBoxes(): ScreenBox[] {
     return scene?.signBoxes() ?? [];
+  }
+
+  /** The sign with a line on hover under a page point; `null`: none. */
+  export function signAt(x: number, y: number): SignHit | null {
+    return scene?.signAt(x, y) ?? null;
   }
 
   export function fightBoxes(): ScreenBox[] {

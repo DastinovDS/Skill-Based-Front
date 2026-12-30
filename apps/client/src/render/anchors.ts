@@ -19,7 +19,18 @@ export interface Anchor {
 /** A box on the page [x0, y0, x1, y1], client px. */
 export type ScreenBox = readonly [number, number, number, number];
 
+/** A sign of the map with a line of its own (#1092). */
+export interface SignHit {
+  /** Which sign of which place: a new key is a new subject. */
+  readonly key: string;
+  readonly sign: 'warehouse' | 'groundUp' | 'groundDown';
+  /** Where it is on the page: its line never covers it. */
+  readonly box: ScreenBox;
+}
+
 export interface MapAnchors {
+  /** The sign with a line under the page point; `null` or absent: none. */
+  signAt?(x: number, y: number): SignHit | null;
   /** The circle of a city; `null`: no such city, or the map is not up yet. */
   node(id: number): Anchor | null;
   /** The token of an own group; `null`: the group is gone or not drawn. */

@@ -57,6 +57,7 @@ function setup(retreat: Retreat, groupView: GroupView, fighting: boolean) {
   const hud = new HudState({ me: 0, nicks: ['Ember', 'Bot'], rules, map });
   hud.onSnapshot(snapshotOf([groupView], fighting));
   const sent: Command[] = [];
+  const told: string[] = [];
   const controller = new OrderController({
     hud,
     map,
@@ -64,18 +65,21 @@ function setup(retreat: Retreat, groupView: GroupView, fighting: boolean) {
     book: new OrderBook(),
     send: (cmd) => sent.push(cmd),
     now: () => 1000,
+    onHeld: (id) => told.push(id),
   });
-  return { controller, sent };
+  return { controller, sent, told };
 }
 
 describe.each(['none', 'round'] as const)('a group in a fight, combat.retreat = %s', (retreat) => {
   const held = retreat === 'none';
 
   it('sends a move only when it may leave', () => {
-    const { controller, sent } = setup(retreat, group(null), true);
+    const { controller, sent, told } = setup(retreat, group(null), true);
     controller.click({ kind: 'group', id: GROUP }, false);
     controller.click({ kind: 'node', id: target }, false);
     expect(sent.filter((c) => c.type === 'move')).toHaveLength(held ? 0 : 1);
+    // The refused try is told: the hint H6 (#1092).
+    expect(told).toEqual(held ? [GROUP] : []);
   });
 
   it('sends a cancel (X and the radial sector) only when it may leave', () => {

@@ -58,7 +58,7 @@ import {
 } from './mapSigns.ts';
 import { reducedMotion } from './motion.ts';
 import type { RenderFrame } from '../net/interpolate.ts';
-import type { Anchor, ScreenBox } from './anchors.ts';
+import type { Anchor, ScreenBox, SignHit } from './anchors.ts';
 import type { Point } from './camera.ts';
 import type { GeoFile } from '../map/geography.ts';
 import { JUMP_STEP_S, playerColours, type ColourIds } from './style.ts';
@@ -416,6 +416,20 @@ export class MapScene {
   }
 
   /** The signs and names of all places on the page (CSS px). */
+  /** The sign with a line on hover under the page point `(px, py)`; `null`: none (#1092). */
+  signAt(px: number, py: number): SignHit | null {
+    for (const node of this.map.nodes) {
+      const { x, y } = this.anchorAt(node, 0);
+      for (const b of this.cities.lineSigns(node.id)) {
+        const box = [x + b.x0, y + b.y0, x + b.x1, y + b.y1] as const;
+        if (px >= box[0] && px <= box[2] && py >= box[1] && py <= box[3]) {
+          return { key: `${b.sign}:${String(node.id)}`, sign: b.sign, box };
+        }
+      }
+    }
+    return null;
+  }
+
   signBoxes(): ScreenBox[] {
     return this.map.nodes.flatMap((node) => {
       const { x, y } = this.anchorAt(node, 0);

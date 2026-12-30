@@ -7,9 +7,9 @@ import type { TutorialFlagsWire, TutorialProgressWire } from '../api/http.ts';
 import type { ChapterId } from '../protocol.gen.ts';
 import { ADVANCED_CHAPTERS, isChapterId, MAIN_CHAPTERS } from './chapters.ts';
 
-/** The hints of the first match (section 5): H1 to H4. */
-export type HintId = 'H1' | 'H2' | 'H3' | 'H4';
-export const HINT_IDS: readonly HintId[] = ['H1', 'H2', 'H3', 'H4'];
+/** The hints of a match (section 5); H5 left with the rally point (#1099). */
+export type HintId = 'H1' | 'H2' | 'H3' | 'H4' | 'H6' | 'H7' | 'H8' | 'H9';
+export const HINT_IDS: readonly HintId[] = ['H1', 'H2', 'H3', 'H4', 'H6', 'H7', 'H8', 'H9'];
 
 export interface TutorialProgress {
   readonly v: 1;
@@ -24,7 +24,7 @@ export interface TutorialProgress {
    * with its hints, and its end marks the tutorial finished (`firstMatch`).
    */
   readonly firstMatchId: string | null;
-  /** The first-match hints already shown (section 5). */
+  /** The hints already shown (section 5). */
   readonly hints: readonly HintId[];
   /** "Turn off hints". */
   readonly hintsOff: boolean;

@@ -22,7 +22,7 @@
   import { OrderController } from '../match/orderController.ts';
   import type { Command, ReachNode, ReachSplit } from '../protocol.gen.ts';
   import { BUNDLED_MAPS, DEFAULT_MAP, backgroundUrl, bundledGeo } from '../map/bundledMaps.ts';
-  import type { Anchor, ScreenBox } from '../render/anchors.ts';
+  import type { Anchor, ScreenBox, SignHit } from '../render/anchors.ts';
   import { NO_INSETS, type Insets } from '../render/camera.ts';
   import GameCanvas from '../render/GameCanvas.svelte';
   import { otherPlayer, type ColourIds } from '../render/style.ts';
@@ -156,6 +156,7 @@
         fightBoxes: () => ScreenBox[];
         signBoxes: () => ScreenBox[];
         capitalBand: () => ScreenBox[];
+        signAt: (x: number, y: number) => SignHit | null;
       }
     | undefined = $state.raw();
 
@@ -533,6 +534,7 @@
       group: (id: string) => canvas?.groupAnchor(id) ?? null,
       signs: () => canvas?.signBoxes() ?? [],
       capital: () => canvas?.capitalBand() ?? [],
+      signAt: (x: number, y: number) => canvas?.signAt(x, y) ?? null,
     }}
   />
   {#if hintCoach !== null}

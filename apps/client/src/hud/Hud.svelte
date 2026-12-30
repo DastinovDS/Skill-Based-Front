@@ -21,6 +21,7 @@
   import StartBanner from './StartBanner.svelte';
   import ToastStack from './ToastStack.svelte';
   import GroupTip from './GroupTip.svelte';
+  import SignTip from './SignTip.svelte';
   import TerrainBanner from './TerrainBanner.svelte';
   import SplitTip from './SplitTip.svelte';
   import StatusBar from '../app/StatusBar.svelte';
@@ -79,6 +80,8 @@
   let topInset = $state(48);
 
   const data = $derived(hud.current);
+  // A sign of the map is under the pointer: its line stands alone, the charge tag gives way.
+  let onSign = $state(false);
   // What is selected, as a plain attribute (end-to-end tests wait for it).
   const selection = $derived(
     data?.group != null
@@ -226,7 +229,13 @@
   />
   <SelectionCard {orders} groups={data?.groups ?? []} />
   <StackRadial {orders} {anchors} names={hud.nodeName} />
-  <GroupTip group={data?.hovered ?? null} {anchors} />
+  <GroupTip group={onSign ? null : (data?.hovered ?? null)} {anchors} />
+  <SignTip
+    {anchors}
+    onsign={(on: boolean) => {
+      onSign = on;
+    }}
+  />
   <TerrainBanner {orders} />
   <SplitTip {orders} />
   <MatchSettings

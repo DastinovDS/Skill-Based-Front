@@ -35,6 +35,9 @@ import { FIGURE } from './style.ts';
 
 const NO_FOOT: Foot = { figure: 0, store: 0, bottom: 0 };
 
+/** The room round a small sign that still counts as pointing at it, CSS px. */
+const SIGN_SLACK = 3;
+
 /**
  * What is drawn round one place (ui-style 93, G "Foot", #1107): the edge under the groups, and over
  * them the figure of its room, its store and the signs on the edge (`over`, drawn by the layer of the
@@ -175,6 +178,46 @@ export class PlaceView {
       if (!sprite.visible) continue;
       const { x, y, size } = at(look.radius, zoom);
       out.push(square(x, y, size));
+    }
+    return out;
+  }
+
+  /**
+   * The signs that say a line on hover (#1092), CSS px from the middle of the place: the warehouse
+   * row while it shows, and the shield of the ground.
+   */
+  lineSigns(): {
+    sign: 'warehouse' | 'groundUp' | 'groundDown';
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+  }[] {
+    const { look, zoom } = this;
+    if (look === null || zoom <= 0) return [];
+    const out: ReturnType<PlaceView['lineSigns']> = [];
+    const first = this.charge(0);
+    const last = this.charge(look.room - 1);
+    if (this.store.visible && first !== null && last !== null) {
+      const h = storeSize(zoom) + SIGN_SLACK;
+      out.push({
+        sign: 'warehouse',
+        x0: first.x - h,
+        y0: first.y - h,
+        x1: last.x + h,
+        y1: first.y + h,
+      });
+    }
+    if (this.shield.visible) {
+      const { x, y, size } = shieldAt(look.radius, zoom);
+      const h = size + SIGN_SLACK;
+      out.push({
+        sign: look.ground > 0 ? 'groundUp' : 'groundDown',
+        x0: x - h,
+        y0: y - h,
+        x1: x + h,
+        y1: y + h,
+      });
     }
     return out;
   }

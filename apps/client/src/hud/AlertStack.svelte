@@ -80,6 +80,10 @@
       >
         <WarnSign />
         <span class="place" aria-hidden="true">{names(row.first.node)}</span>
+        {#if row.kind !== 'overflow'}
+          <!-- The strip's sentence, on hover and on focus (#1092); it hangs under the strip. -->
+          <span class="line" aria-hidden="true">{alertRowText(row, alerts.tickHz, names)}</span>
+        {/if}
         {#if row.kind === 'capital'}
           <!-- The words for the broken and the whole sign on the map (#1089, ui-style 89). -->
           <span class="danger" aria-hidden="true">
@@ -109,7 +113,7 @@
             type="button"
             class="cover"
             aria-label={show}
-            title={show}
+            title={row.kind === 'overflow' ? show : undefined}
             onclick={() => {
               onshow(row.first.node);
             }}
@@ -194,6 +198,36 @@
 
   .danger {
     color: var(--warn);
+  }
+
+  .line {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    z-index: 1;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(340px, calc(100vw - 24px));
+    padding: 6px 10px;
+    border: 1px solid rgb(236 228 209 / 60%);
+    background: rgb(14 12 9 / 97%);
+    font: 500 15px/1.3 var(--font-text);
+    letter-spacing: 0;
+    text-transform: none;
+    text-align: center;
+    white-space: normal;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .strip {
+    position: relative;
+  }
+
+  .strip:hover .line,
+  .strip:focus-within .line {
+    visibility: visible;
   }
 
   .inc {
