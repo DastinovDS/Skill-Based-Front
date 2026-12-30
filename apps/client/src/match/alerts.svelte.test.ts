@@ -108,6 +108,12 @@ describe('AlertState', () => {
 
   const fight = (node: number | null, start: number): FightView => ({
     ...FIGHT,
+    groups: [] as string[],
+    shots: [0, 0] as [number, number],
+    losses: [0, 0] as [number, number],
+    virtual_left: [0, 0] as [number, number],
+    mute: [0, 0] as [number, number],
+    last_round: null,
     id: `f${String(node)}`,
     node,
     start_tick: start,
