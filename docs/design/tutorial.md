@@ -229,7 +229,7 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 |---|---|---|---|---|
 | R1 | A group is units; the number on the helmet is how many | mechanics 3; ui-style 9.5 | I.1 | none |
 | R2 | Moving: select a group, click a place; cancelling an order turns a marching group back | DEC-20 item C | I.2, I.5 (the cancel offered, not required) | none |
-| R3 | A place holds only so many units: its capacity | DEC-20 item D; DEC-22 | Hint H2, when it first happens (I.3 until #1075); the rules reference | `NodeView.capacity` |
+| R3 | A place holds only so many units: its capacity | DEC-20 item D; DEC-22 | Hint H2, when it first happens (I.3 until #1075) | `NodeView.capacity` |
 | R4 | Taking a place costs a charge; the helmet's fill shows the charges | DEC-38; ui-style 9.5 | I.4 | `capture.charge_cost` |
 | R5 | You see only the places next to your groups; open ground exactly, a forest as a range, mountains least | DEC-21; DEC-35 | I.6 | `vision.by_terrain` (no number in the text) |
 | R6 | Units are fast on plains, normal in forest, slow in mountains (each place's zone) | mechanics 4 (speed by terrain zones) | I.7 | `terrain.speed_pct` (no number in the text) |
@@ -253,7 +253,8 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 | R24 | Bigger maps are faster: the economy periods scale with the node count | DEC-46 | Hint H1 | the periods of `stances.*` of that match |
 | R25 | The front is the own places that touch an enemy place; every own place with room calls the nearest spare charges from behind it, the front first; a place with an army short of charges calls before the others; one charge per road and direction per dispatch; charges go only along roads between own places, and a capture of either end loses what is on the road; a capture moves the front at once | DEC-43 items A5 to A7, A11, I1, M1 to M6; DEC-50 | Advanced 2 | `supply.dispatch_ticks`, `supply.speed_pct` (no number in the text) |
 
-Left to the rules reference only: splitting a group (a click on a target the group is too big for opens the split menu with the size that fits),
+Staged by no chapter (of these the rules reference of section 6, five sections since #1096, keeps the supply nuances
+and the engagement zone, but not the splitting, the buildings seen or the evening along the front): splitting a group (a click on a target the group is too big for opens the split menu with the size that fits),
 the engagement zone (DEC-37), enemy buildings seen from a neighbouring place (DEC-31), and the supply nuances Advanced 2
 does not stage: a full factory sends its new charge to the nearest room (DEC-43 item M8), a building being paid and a
 gathering plan call like a tired army (items A4, J), a factory cut off from the capital stops (item H2) while its
@@ -793,7 +794,7 @@ road carries one charge each way per dispatch (every second), and only between y
 a road loses the charges on it; a capture moves the front at once. The chapter shows each on the map, with the
 packets and the amber sign of chapter II, and says it in one short sentence; the rest is in the rules reference (the
 spill of a full factory, unpaid buildings and plans calling like an army, factories stopping in a pocket, the front
-before contact, the evening along the front).
+before contact).
 
 **Map `tut-flow`** (8 nodes):
 
@@ -929,34 +930,21 @@ shows it too, and the click does what it did.
 
 ## 6. The rules reference
 
-**Decided 2026-12-29 [accepted], not implemented yet (#1096).** The reference shrinks from 13 sections to **5**:
-supply; the order of a fight; terrain and forts; the numbers (with one line each for winning and for bigger maps being
-faster); rare cases. 200 to 250 words in all, out of a match as today. It is shortened only after the hints and hover
-lines of #1092 are in the game. None of the eight open rules of #1092 goes into it, and it gets no `Esc` line (`?`
-lists it in a match).
+**[accepted] 2026-12-29, as built by #1096.** "Rules", opened from Charter and never inside a match, is one sheet of
+**5 sections**, 200 to 250 words in all (titles not counted, numbers counted). It keeps what the map does not show:
 
-**One sentence is added [accepted] (owner, 2026-12-29, DEC-51, #1103), in rare cases, with #1096:** "On the roads of
-your own capital you always see that an enemy is there, but not how many." It counts toward the 200 to 250 words.
+| Section | Holds |
+|---|---|
+| Supply | charges move by themselves, one road at a time; who is served first (groups short of charges, unpaid buildings, gathering plans), then the front; a charge on a lost road; a full factory; cut-off factories stop and areas without one lose charges |
+| Order of a fight | each charge is one shot; the shots of a round, bonus shots first; opposing shots cancel out; an unopposed shot kills, uncharged units first |
+| Terrain and forts | mountains, plains (DEC-45: the charge is lost as the fight starts) and forest for a defender with a charge; the road fort's toll; a capture destroys it |
+| Numbers | CP and factory rates in Balance on a middle-sized map and that bigger maps are faster (map tempo scales them per map, so no fixed number is claimed for the match); the CP cap; the round; the pace of a plan's bonus; the VP period; winning and the match length |
+| Rare cases | a defender that just left a place is caught in the fight there; "On the roads of your own capital you always see that an enemy is there, even with no group nearby." (DEC-51, #1103) |
 
-The rest of this section is what the game does today.
-
-The How to play page (`app/HowToScreen.svelte`, `howto/HowToPlay.svelte`, the economy v1 text and the generated combat
-examples) is replaced by one short page, "Rules", reachable from Charter. Sections, one or two lines each. It keeps only
-the numbers a player looks up (round 4), from `ruleset_public` of the main ruleset: the CP and charge rates in Balance
-and the CP cap, the round, the pace of a plan's bonus, the VP period and the match length, the fort's toll, the price of
-a rally walk. It leaves out what the screen shows (prices in the menus, capacities in the rings, warehouse sizes in the
-diamonds, build times on the build marks, the factory limit in the counter, the starvation and attrition countdowns on
-their marks). In the words of the chapters ("capacity", "charge", "CP"), the sections: Units and charges (R1, R2, R4);
-Capture and capacity (R3, R4; a bigger group splits off what fits); Vision and speed (R5, R6); CP and supply (R7 to
-R10); Supply in detail (R25 and the nuances of section 2: the spill of a full factory, unpaid buildings and gathering
-plans calling first, factories stopping in a pocket, the front before contact); Buildings and stances (R11 to R13);
-Fights and planned orders (R14 to R17); Winning (R18); Terrain and forts (R19, R20); Group orders (R21); Capacity and attrition (R23); "Bigger maps are faster" (R24); the engagement zone (DEC-37) and the factory limit
-in one line each. No pictures that compute a fight; the chapters show fights.
-
-Out of a match the client has no `ruleset_public` (it comes in `welcome`), so the reference needs a small HTTP endpoint
-(section 7.6). When the tutorial lands, `mise run regen:howto`, `scripts/export_howto.py`,
-`tests/test_export_howto.py`, `apps/client/src/howto/` and the `regen:howto` row of `AGENTS.md` section 3 go away
-(`regen` keeps protocol and api).
+Every number comes from `ruleset_public` of the main ruleset (`GET /api/ruleset`, section 7.6), never from a string.
+None of the eight open rules of #1092 goes into it, and it gets no `Esc` line (`?` lists it in a match). What the
+reference no longer says is told by the chapters, hints and hover lines, or by the screen itself (#1096, the table of
+removed rules); no retreat, rally point or capacity ring is mentioned.
 
 ---
 
@@ -1371,13 +1359,9 @@ What the third PR built, and where it differs from sections 5, 6, 7.7 or the wal
   HUD (H3) outlines the stance chip or the CP gauge like a chapter's HUD mark.
 - **The rules reference** is `app/tutorial/RulesScreen.svelte` (the sections and their numbers in
   `tutorial/rules.ts`), a sheet of the pages' frame (`board/SheetFrame.svelte`: the top bar, "?" marked, which goes
-  back to the chapters like "Back to chapters" and Esc). Its text is the walkthrough's R.4 with these changes: a
-  section "Supply in detail" (section 6 lists it, R.4 lacked it); no "(the capital triple)" (the multiplier is not in
-  `ruleset_public`, 7.9); "the times above are for a middle-sized map" instead of "a map of 49 places" (the map tempo's
-  reference size is not in `ruleset_public`); "they rally for less" instead of "for half the price" (the rally share is
-  not among the numbers section 6 quotes, and the menu shows the price). "No retreat." shows only under
-  `combat.retreat = "none"`, the group order and rally point lines only when the ruleset has them (none for the rally point since #1099). The numbers are
-  formatted by the locale (`0.5`, `5 s`, `15 minutes`); a failed request says so and offers "Try again".
+  back to the chapters like "Back to chapters" and Esc). Its five sections are those of section 6 (#1096; they
+  replaced the thirteen of the first build). The numbers are formatted by the locale (`0.5`, `5 s`, `15 minutes`); a
+  failed request says so and offers "Try again".
 - **Removed** (section 6): `app/HowToScreen.svelte`, `apps/client/src/howto/`, the `howto.*` strings (the copyright
   line moved to the settings' About), `scripts/export_howto.py`, `tests/test_export_howto.py`, the task
   `regen:howto` (`regen` runs `regen:protocol` and `regen:api`) and its row in `AGENTS.md` section 3. The screen

@@ -252,8 +252,10 @@ test('the rules from the chapter select, and the first match with its hints acro
   // The rules reference: short sections, the numbers of the main ruleset from the server.
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Rules', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'CP and supply' })).toBeVisible();
-  await expect(page.getByText(/In Balance, CP come [\d.]+ every [\d.]+ s/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Numbers' })).toBeVisible();
+  await expect(
+    page.getByText(/In Balance on a middle-sized map, you get [\d.]+\sCP every [\d.]+\ss/),
+  ).toBeVisible();
   await shot(page, '14-rules');
   await page.getByRole('button', { name: 'Back to chapters' }).click();
 
