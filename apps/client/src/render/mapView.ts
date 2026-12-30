@@ -959,9 +959,7 @@ export class MapView {
     if (context === undefined) {
       const color = ownerColor(this.colours, style === 'own0' ? 0 : 1);
       context = this.context((g) =>
-        g
-          .rect(0, -ROAD_OWN.width / 2, 1, ROAD_OWN.width)
-          .fill({ color, alpha: roadTone(color) }),
+        g.rect(0, -ROAD_OWN.width / 2, 1, ROAD_OWN.width).fill({ color, alpha: roadTone(color) }),
       );
       this.laneContexts.set(style, context);
     }
