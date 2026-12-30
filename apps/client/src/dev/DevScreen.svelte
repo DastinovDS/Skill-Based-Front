@@ -107,6 +107,8 @@
   const playSupply = params.get('play') === 'supply';
   // `?stale` keeps the bar of a frozen scene as a reconnect leaves it (#1069): dimmed, the last numbers.
   const stalePinned = params.has('stale');
+  // `?pause` shows the pause button of a private match (the widest top bar, `visual/topbar.spec.ts`).
+  const pausePinned = params.has('pause') ? () => undefined : undefined;
   const capturePinned =
     params.has('capture') && Number.isInteger(Number(params.get('capture')))
       ? Number(params.get('capture'))
@@ -523,6 +525,7 @@
     gate={gate ?? FULL_GATE}
     paused={statusId === 'paused-you' || statusId === 'paused-enemy'}
     onreload={() => undefined}
+    onpause={pausePinned}
     oninsets={(next: Insets) => {
       insets = next;
     }}

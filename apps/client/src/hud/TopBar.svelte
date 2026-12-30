@@ -70,6 +70,12 @@
   };
 
   const locale = $derived(getLocale());
+  // The room of the bar in its own px (the window over the interface scale). Scaled up (ui-style
+  // 67), or in a desktop window under 1200 px, the gauge and the tug give way (`.tight`).
+  let windowWidth = $state(window.innerWidth);
+  const tight = $derived(
+    settings.matchScale > 1 || (windowWidth > 900 && windowWidth / settings.matchScale < 1200),
+  );
   const full = $derived(data !== null && atCap(data.cp.value, data.cp.cap));
   const share = $derived(data === null ? 50 : vpShare(data.vp.mine, data.vp.enemy));
   const lastMinute = $derived(data !== null && data.secondsLeft <= LAST_MINUTE_S);
@@ -178,9 +184,11 @@
   });
 </script>
 
+<svelte:window bind:innerWidth={windowWidth} />
+
 <!-- The Engraved top bar (ui-style 53, the round 5 Combined view): a dark strip under a double rule,
      numbers and signs only; the words are the accessible names and the tooltips. -->
-<header class="bar" class:stale class:tight={settings.matchScale > 1}>
+<header class="bar" class:stale class:tight>
   <div class="left">
     {#if data !== null && gate.has('cp')}
       <div
@@ -858,7 +866,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 0;
   }
 
   .total {
@@ -1104,18 +1111,31 @@
     background: var(--hatch-enemy);
   }
 
-  /* Scaled up (ui-style 67) the bar has less room than its window at 100 %: between 1240 and 910 px of
-     it the gauge and the tug give way, never a piece, and the score leaves the middle before anything
-     lies over its neighbour. */
+  /* No column is narrower than its pieces: the score leaves the middle before anything lies over
+     its neighbour. At 900 px and under every piece is smaller instead. */
+  @media (min-width: 901px) {
+    .bar {
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    }
+  }
+
+  .score {
+    min-width: max-content;
+  }
+
+  /* Little room (scaled up, ui-style 67, or a small desktop window): between 1240 and 910 px of it
+     the gauge and the tug give way, never a piece. */
   .tight {
-    --room: calc(100vw / var(--match-scale));
-    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-    gap: 10px;
-    padding: 0 12px;
+    --room: calc(100vw / var(--match-scale, 1));
+    /* The last 40 px of room before 910: the spaces close up by 2 px, so the widest bar (a private
+       match, a key with a long name on the stance) still fits. */
+    --snug: clamp(0px, calc((950px - var(--room)) * 0.05), 2px);
+    gap: calc(10px - var(--snug));
+    padding: 0 calc(12px - var(--snug));
   }
 
   .tight .left {
-    gap: 10px;
+    gap: calc(10px - var(--snug));
   }
 
   .tight .right {
@@ -1128,8 +1148,7 @@
   }
 
   .tight .score {
-    gap: 7px;
-    min-width: max-content;
+    gap: calc(7px - var(--snug) / 2);
   }
 
   .tight .tug {
@@ -1137,7 +1156,19 @@
   }
 
   .tight .timer {
-    margin-right: 2px;
+    margin-right: calc(2px - var(--snug));
+  }
+
+  /* At 960 px of window and under the factory counter and the CP mark are gone: the gauge and the
+     tug keep more of their length. */
+  @media (max-width: 960px) {
+    .tight .cp :global(.gauge > svg) {
+      width: clamp(118px, calc(118px + (var(--room) - 910px) * 1.2), 176px);
+    }
+
+    .tight .tug {
+      width: clamp(64px, calc(64px + (var(--room) - 910px) * 0.7), 100px);
+    }
   }
 
   /* The match clock (#1005, T3 "Cartouche"): a fixed box, so nothing beside it moves. */

@@ -156,7 +156,7 @@
     }}
   />
 
-  <header class="bar" class:large={settings.matchScale > 1} bind:clientHeight={barHeight}>
+  <header class="bar" bind:clientHeight={barHeight}>
     {#if onback !== undefined}
       <button type="button" class="back" onclick={onback}>
         <Icon name="chevronLeft" size={18} />
@@ -335,7 +335,8 @@
     box-sizing: border-box;
     min-height: 48px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    /* The sides keep their pieces; in little room the names of the players in the score give way. */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
     align-items: center;
     gap: 8px 12px;
     padding: 6px 12px;
@@ -343,17 +344,7 @@
     background: var(--surface);
   }
 
-  /* Scaled up (ui-style 67) the bar has less room: the names of the players give way first. */
-  .bar.large {
-    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-  }
-
-  .large .tug {
-    flex: 0 1 auto;
-    min-width: 60px;
-  }
-
-  .large .view-label {
+  .view-label {
     white-space: nowrap;
   }
 
@@ -399,6 +390,8 @@
 
   .tug {
     display: flex;
+    flex: 0 1 auto;
+    min-width: 60px;
     width: clamp(80px, calc(14vw / var(--match-scale, 1)), 200px);
     height: 10px;
     overflow: hidden;

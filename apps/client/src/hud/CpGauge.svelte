@@ -384,7 +384,7 @@
     />
     <rect class="edge" y={BASE - 9} width="1.6" height="8" opacity="0" bind:this={edge} />
     <!-- #930 (W1, W2): the walks due earmarked at the top of the bar, the spend hatch, a recruit
-         over each; past the value an empty red frame; the fuse of the nearest on its top rule. -->
+         over each; past the value an empty amber frame; the fuse of the nearest on its top rule. -->
     {#each EAR_SLOTS as i (i)}
       <g class="earmark" visibility="hidden" bind:this={earEls[i]}>
         <rect class="ear-plate" y={EAR_TOP} height={EAR_H} />
@@ -481,7 +481,7 @@
   }
 
   .short .num {
-    color: var(--enemy);
+    color: var(--warn);
   }
 
   .digits {
@@ -585,7 +585,7 @@
   }
 
   .short .bar {
-    fill: var(--enemy);
+    fill: var(--warn);
   }
 
   .sliver-rule {
@@ -675,7 +675,7 @@
 
   .bracket.short,
   .chevron {
-    stroke: var(--enemy);
+    stroke: var(--warn);
   }
 
   .chevron {
@@ -685,7 +685,8 @@
   }
 
   /* #930: an earmark is the spent hatch at 45 degrees cut by an ink rule; a shortfall the empty
-     frame in red on a casing, with a down chevron after it (shape, not only colour). */
+     frame in amber on a casing, with a down chevron after it (shape, not only colour). Amber, the
+     warning, never `--enemy`: in a match that is the opponent's colour (DEC-49). */
   .ear-plate {
     fill: var(--plate);
   }
@@ -709,7 +710,7 @@
   }
 
   .ear-lack {
-    stroke: var(--badge-down);
+    stroke: var(--warn);
     stroke-width: 1.1;
   }
 
@@ -741,7 +742,7 @@
   }
 
   .fuse-ink:global(.short) {
-    stroke: var(--badge-down);
+    stroke: var(--warn);
   }
 
   .fuse-head-casing {
@@ -753,7 +754,7 @@
   }
 
   .fuse-head:global(.short) .fuse-head-ink {
-    fill: var(--badge-down);
+    fill: var(--warn);
   }
 
   .due-chevron-casing,
@@ -768,7 +769,7 @@
   }
 
   .due-chevron {
-    stroke: var(--badge-down);
+    stroke: var(--warn);
     stroke-width: 1.6;
   }
 
