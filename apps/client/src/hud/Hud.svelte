@@ -4,6 +4,7 @@
   import { droppedToastKey, refusalLine, refusalToast } from '../match/rejects.ts';
   import { NO_ANCHORS, type MapAnchors } from '../render/anchors.ts';
   import type { Insets } from '../render/camera.ts';
+  import { settings } from '../app/settingsState.svelte.ts';
   import type { HudChrome } from './chrome.svelte.ts';
   import type { DevControls } from './devControls.ts';
   import AlertStack from './AlertStack.svelte';
@@ -113,8 +114,9 @@
       top: Math.ceil(top.getBoundingClientRect().bottom - frame.top),
       right: 0,
       bottom: 0,
+      scale: settings.matchScale,
     };
-    if (reported?.top !== insets.top) {
+    if (reported?.top !== insets.top || reported.scale !== insets.scale) {
       reported = insets;
       topInset = insets.top;
       oninsets?.(insets);
@@ -280,8 +282,10 @@
     align-items: flex-start;
   }
 
+  /* The interface scale of a match (ui-style 67): what is bound to no point of the map takes it. */
   .top {
     align-self: stretch;
+    zoom: var(--match-scale, 1);
   }
 
   /* The warnings of the top keep their own place; the wrapper only names them for the coach. */
@@ -292,6 +296,7 @@
   /* Bottom centre like the match status bar, which stands above it when both show. */
   .renderer {
     position: absolute;
+    zoom: var(--match-scale, 1);
     left: 50%;
     bottom: 16px;
     transform: translateX(-50%);

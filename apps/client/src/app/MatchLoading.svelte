@@ -48,6 +48,7 @@
 
 <style>
   .loading {
+    zoom: var(--match-scale, 1);
     position: absolute;
     inset: 0;
     z-index: 15;

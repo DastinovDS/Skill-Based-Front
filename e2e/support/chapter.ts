@@ -13,6 +13,9 @@ export const WINDOWS = [
   { width: 1920, height: 1080 },
 ] as const;
 
+/** The sizes the cards are checked at with the interface scale 150 % (#1173): it fits the second, the first takes 140 %. */
+export const LARGE_WINDOWS = [WINDOWS[1], WINDOWS[2]] as const;
+
 /** A card that has found its place is watched for so long, ms (and for three frames at least). */
 const WATCH_MS = 300;
 
@@ -39,11 +42,17 @@ const INTERFACE = [
 export class ChapterPlay {
   readonly file: Chapter;
   readonly page: Page;
+  readonly windows: readonly { width: number; height: number }[];
   /** `chapter.beat` of every card seen, in order. */
   readonly seen: string[] = [];
 
-  constructor(page: Page, chapter: ChapterId) {
+  constructor(
+    page: Page,
+    chapter: ChapterId,
+    windows: readonly { width: number; height: number }[] = WINDOWS,
+  ) {
     this.page = page;
+    this.windows = windows;
     const path = new URL(`../../tutorial/chapters/${chapter}.json`, import.meta.url);
     this.file = JSON.parse(readFileSync(path, 'utf8')) as Chapter;
   }
@@ -230,7 +239,7 @@ export class ChapterPlay {
   async clearAtAllSizes(): Promise<void> {
     const beat = `${this.file.id} ${this.seen.at(-1) ?? ''}`;
     const before = this.page.viewportSize();
-    for (const size of WINDOWS) {
+    for (const size of this.windows) {
       if (size.width === before?.width) continue;
       await this.resize(size);
       await this.clear(`${beat} at ${String(size.width)}x${String(size.height)}`);

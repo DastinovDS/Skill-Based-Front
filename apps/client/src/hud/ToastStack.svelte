@@ -57,6 +57,7 @@
 
 <style>
   .toasts {
+    zoom: var(--match-scale, 1);
     position: absolute;
     top: 60px;
     right: 12px;

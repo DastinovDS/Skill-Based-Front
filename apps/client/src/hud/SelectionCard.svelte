@@ -52,6 +52,7 @@
 <style>
   /* Bottom left, like the banners of the map modes (which hide it): an Engraved plate in a double rule. */
   .card {
+    zoom: var(--match-scale, 1);
     position: absolute;
     top: auto;
     bottom: 12px;

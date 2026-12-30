@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { settings } from '../app/settingsState.svelte.ts';
   import type { Insets } from '../render/camera.ts';
   import { formatClock } from '../hud/format.ts';
   import Icon from '../hud/Icon.svelte';
@@ -105,7 +106,14 @@
 
   // "Fit map" keeps the map out from under the two bars.
   $effect(() => {
-    canvas?.setInsets({ left: 0, right: 0, top: barHeight, bottom: controlsHeight });
+    const scale = settings.matchScale;
+    canvas?.setInsets({
+      left: 0,
+      right: 0,
+      top: Math.ceil(barHeight * scale),
+      bottom: Math.ceil(controlsHeight * scale),
+      scale,
+    });
   });
 
   function togglePlay(): void {
@@ -148,7 +156,7 @@
     }}
   />
 
-  <header class="bar" bind:clientHeight={barHeight}>
+  <header class="bar" class:large={settings.matchScale > 1} bind:clientHeight={barHeight}>
     {#if onback !== undefined}
       <button type="button" class="back" onclick={onback}>
         <Icon name="chevronLeft" size={18} />
@@ -320,6 +328,7 @@
   /* The top bar of the match (ui-style 10.2): back on the left, the sides and the VP tug of war in
      the middle, whose eyes the replay is watched through on the right. */
   .bar {
+    zoom: var(--match-scale, 1);
     position: absolute;
     inset: 0 0 auto;
     z-index: 2;
@@ -332,6 +341,20 @@
     padding: 6px 12px;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
+  }
+
+  /* Scaled up (ui-style 67) the bar has less room: the names of the players give way first. */
+  .bar.large {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  }
+
+  .large .tug {
+    flex: 0 1 auto;
+    min-width: 60px;
+  }
+
+  .large .view-label {
+    white-space: nowrap;
   }
 
   .back {
@@ -376,7 +399,7 @@
 
   .tug {
     display: flex;
-    width: clamp(80px, 14vw, 200px);
+    width: clamp(80px, calc(14vw / var(--match-scale, 1)), 200px);
     height: 10px;
     overflow: hidden;
     border: 1px solid var(--paper);
@@ -460,6 +483,7 @@
   }
 
   .result {
+    zoom: var(--match-scale, 1);
     position: absolute;
     inset: calc(var(--bar-h, 48px) + 12px) auto auto 50%;
     z-index: 2;
@@ -478,6 +502,7 @@
   }
 
   .failed {
+    zoom: var(--match-scale, 1);
     position: absolute;
     inset: calc(var(--bar-h, 48px) + 12px) auto auto 12px;
     z-index: 2;
@@ -493,6 +518,7 @@
   }
 
   .controls {
+    zoom: var(--match-scale, 1);
     position: absolute;
     inset: auto 0 0;
     z-index: 2;

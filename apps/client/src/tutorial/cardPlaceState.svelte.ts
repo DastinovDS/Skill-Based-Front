@@ -2,6 +2,7 @@
  * The place of a card for a component (#1092): the chapter card and the hint card stand by the same
  * rule. `frame` is called once a frame; the component draws `place` and `leader`.
  */
+import { settings } from '../app/settingsState.svelte.ts';
 import type { MapFile } from '../protocol.gen.ts';
 import type { MapAnchors } from '../render/anchors.ts';
 import type { Size } from './cardPlace.ts';
@@ -9,9 +10,12 @@ import { CardPlacer, type Placed } from './cardPlacer.ts';
 import { cardArea, cardScene, MapRects } from './cardScene.ts';
 import { leaderLine, type Placement, type Rect, type Target } from './leader.ts';
 
-/** The widths the card can take, px: the usual one, a narrow one, two wide ones. */
+/**
+ * The widths the card can take, px at the interface scale 100 %: the usual one, a narrow one, two wide
+ * ones. The places and sizes the placer works with are px of the page.
+ */
 const WIDTHS = [340, 268, 460, 620] as const;
-/** The widest card in the strip under the map, px, and what the window keeps beside it. */
+/** The widest card in the strip under the map, px at 100 %, and what the window keeps beside it. */
 const STRIP = { most: 880, side: 16 } as const;
 
 /** The room a card asks of the map, px (`CardPlacer`). */
@@ -63,6 +67,14 @@ export class CardPlace {
     return seq === this.#seq ? this.#place : null;
   }
 
+  /** The place as the styles of the card, which is drawn at the interface scale; null: not placed yet. */
+  styles(seq: number): { left: string; top: string; width: string } | null {
+    const place = this.of(seq);
+    if (place === null) return null;
+    const px = (v: number): string => `${(v / settings.matchScale).toFixed(3)}px`;
+    return { left: px(place.x), top: px(place.y), width: px(place.w) };
+  }
+
   /** The last frame found no spot for a card that waits. */
   get missed(): boolean {
     return this.#placer.missed;
@@ -90,7 +102,7 @@ export class CardPlace {
         mayMove: shown?.paused === true && camera.fitted,
         easing: camera.easing,
         waits: shown?.waits === true,
-        page: `${String(window.innerWidth)}x${String(window.innerHeight)}`,
+        page: [window.innerWidth, window.innerHeight, settings.matchScale].join('x'),
         strip: () => ({
           x: Math.round((window.innerWidth - stripWidth()) / 2),
           y: host?.getBoundingClientRect().bottom ?? window.innerHeight,
@@ -110,7 +122,7 @@ export class CardPlace {
     this.leader =
       place === null || plate === null || shown?.target == null
         ? null
-        : leaderLine(shown.target, place, { w: place.w, h: plate.offsetHeight });
+        : leaderLine(shown.target, place, { w: place.w, h: heightOf(plate) });
   }
 
   /** The card is gone for good: the map gets its room back. */
@@ -120,15 +132,19 @@ export class CardPlace {
 }
 
 function stripWidth(): number {
-  return Math.min(STRIP.most, window.innerWidth - 2 * STRIP.side);
+  return Math.min(STRIP.most * settings.matchScale, window.innerWidth - 2 * STRIP.side);
 }
+
+/** The height of the card on the page. */
+const heightOf = (plate: HTMLElement): number => plate.offsetHeight * settings.matchScale;
 
 /** The height the card has at each width; the last one is that of the strip. */
 function measured(plate: HTMLElement): Size[] {
   const before = plate.style.width;
-  const sizes = [...WIDTHS, stripWidth()].map((w) => {
-    plate.style.width = `${String(w)}px`;
-    return { w, h: plate.offsetHeight };
+  const scale = settings.matchScale;
+  const sizes = [...WIDTHS.map((w) => w * scale), stripWidth()].map((w) => {
+    plate.style.width = `${(w / scale).toFixed(3)}px`;
+    return { w, h: heightOf(plate) };
   });
   plate.style.width = before;
   return sizes;

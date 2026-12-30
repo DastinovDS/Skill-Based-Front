@@ -62,6 +62,7 @@
     spot.destroy();
   });
   const place = $derived(spot.of(coach.seq));
+  const at = $derived(spot.styles(coach.seq));
   const leader = $derived(spot.leader);
 
   /** The middle of the arrow of an enemy planned order to `node`. */
@@ -204,9 +205,9 @@
       <section
         class="plate"
         class:placed={place !== null}
-        style:width={place === null ? undefined : `${String(place.w)}px`}
-        style:left="{place?.x ?? -9999}px"
-        style:top="{place?.y ?? -9999}px"
+        style:width={at?.width}
+        style:left={at?.left ?? '-9999px'}
+        style:top={at?.top ?? '-9999px'}
         aria-live="polite"
         aria-label={tf('hint.kicker', { title })}
         bind:this={plate}
@@ -355,6 +356,7 @@
 
   /* --- The plate (Leader) ---------------------------------------------------------------------- */
   .plate {
+    zoom: var(--match-scale, 1);
     position: absolute;
     box-sizing: border-box;
     width: 340px;
@@ -439,7 +441,6 @@
     letter-spacing: 0.15em;
     text-transform: uppercase;
     color: var(--ink-dim);
-    white-space: nowrap;
   }
 
   .x {

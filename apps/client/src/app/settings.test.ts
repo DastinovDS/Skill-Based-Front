@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mapSigns } from '../render/mapSigns.ts';
 import { reducedMotion, setReducedMotion } from '../render/motion.ts';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
+  matchScale,
   motionOverride,
   saveSettings,
   scaleValue,
@@ -27,6 +28,7 @@ const broken = (): Storage => {
 
 afterEach(() => {
   setReducedMotion(null);
+  vi.unstubAllGlobals();
 });
 
 describe('loadSettings and saveSettings', () => {
@@ -90,6 +92,53 @@ describe('the values the page takes', () => {
     expect(scaleValue(100)).toBe('1');
     expect(scaleValue(125)).toBe('1.25');
     expect(scaleValue(150)).toBe('1.5');
+  });
+});
+
+// ui-style 67: the interface scale over the map.
+describe('the scale of a match', () => {
+  it('is the chosen one in a window from 1366 x 720 on', () => {
+    for (const [w, h] of [
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
+      expect(matchScale(100, w, h)).toBe(1);
+      expect(matchScale(125, w, h)).toBe(1.25);
+      expect(matchScale(150, w, h)).toBe(1.5);
+    }
+  });
+
+  it('is the largest that fits a smaller one, in steps of 5 %', () => {
+    expect(matchScale(125, 1280, 720)).toBe(1.25);
+    expect(matchScale(150, 1280, 720)).toBe(1.4);
+    expect(matchScale(150, 960, 600)).toBe(1.05);
+    // A low window: a wide bar has room, the cards have not.
+    expect(matchScale(150, 1920, 600)).toBe(1.25);
+  });
+
+  it('never goes under 100 %', () => {
+    expect(matchScale(150, 900, 600)).toBe(1);
+    expect(matchScale(150, 390, 700)).toBe(1);
+  });
+
+  it('follows a change of the setting and of the window at once', () => {
+    vi.stubGlobal('innerWidth', 1920);
+    vi.stubGlobal('innerHeight', 1080);
+    const root = document.createElement('div');
+    const state = new SettingsState(() => memory(), root);
+    const shown = (): string => root.style.getPropertyValue('--match-scale');
+    expect(shown()).toBe('1');
+    state.set({ scale: 150 });
+    expect(state.matchScale).toBe(1.5);
+    expect(shown()).toBe('1.5');
+    vi.stubGlobal('innerWidth', 1280);
+    vi.stubGlobal('innerHeight', 720);
+    window.dispatchEvent(new Event('resize'));
+    expect(state.matchScale).toBe(1.4);
+    expect(shown()).toBe('1.4');
+    // The screens outside a match keep the chosen one.
+    expect(root.style.getPropertyValue('--ui-scale')).toBe('1.5');
   });
 });
 

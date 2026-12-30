@@ -295,6 +295,31 @@ describe('Hud', () => {
     expect(reported[0]).toMatchObject({ left: 0, right: 0, bottom: 0 });
   });
 
+  it('offers the interface scale in the settings of a match and tells the camera at once (#1173)', () => {
+    setLocale('en');
+    vi.stubGlobal('innerWidth', 1920);
+    vi.stubGlobal('innerHeight', 1080);
+    const reported: Insets[] = [];
+    const { target, chrome } = render({ oninsets: (insets) => reported.push(insets) });
+    chrome.settingsOpen = true;
+    flushSync();
+    const radio = (name: string): HTMLElement | undefined =>
+      [...target.querySelectorAll<HTMLElement>('[role="radio"]')].find(
+        (el) => el.textContent.trim() === name,
+      );
+    try {
+      radio('150%')?.click();
+      flushSync();
+      expect(reported.at(-1)?.scale).toBe(1.5);
+      expect(document.documentElement.style.getPropertyValue('--match-scale')).toBe('1.5');
+    } finally {
+      radio('100%')?.click();
+      flushSync();
+      vi.unstubAllGlobals();
+    }
+    expect(reported.at(-1)?.scale).toBe(1);
+  });
+
   it('forfeits only after the dialog is confirmed, and "Keep playing" has the focus', async () => {
     setLocale('en');
     const { target, sent, chrome } = render();

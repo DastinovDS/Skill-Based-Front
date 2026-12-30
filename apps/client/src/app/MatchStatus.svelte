@@ -57,6 +57,7 @@
 
 <style>
   .dock {
+    zoom: var(--match-scale, 1);
     position: absolute;
     left: 50%;
     bottom: 16px;

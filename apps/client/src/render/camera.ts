@@ -39,6 +39,8 @@ export interface Insets {
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
+  /** The scale the HUD is drawn at (its interface scale); absent: 1. */
+  readonly scale?: number;
 }
 
 export const NO_INSETS: Insets = { left: 0, top: 0, right: 0, bottom: 0 };

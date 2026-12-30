@@ -116,6 +116,8 @@ export interface CapitalFrame extends Moment {
   readonly eye: Eye;
   /** What the interface leaves free of the canvas. */
   readonly screen: Box;
+  /** The interface scale the strips of the alerts are drawn at. */
+  readonly hudScale: number;
   /** Device px a CSS px. */
   readonly resolution: number;
 }
@@ -222,7 +224,7 @@ export class CapitalView {
     const size = SEAL.map * scale;
     const onMap = (p: Point): Point => ({ x: p.x * zoom, y: p.y * zoom });
     const near = (p: Point): Point => ({ x: eye.x + p.x * zoom, y: eye.y + p.y * zoom });
-    const strips = stripsBox(screen);
+    const strips = stripsBox(screen, frame.hudScale);
     const inner = shrink(screen, size + 14);
     const seat = away
       ? null
@@ -286,7 +288,7 @@ export class CapitalView {
       x1: b.x1 + eye.x,
       y1: b.y1 + eye.y,
     }));
-    const place = edgePlace(screen, city, size, boxes);
+    const place = edgePlace(screen, city, size, boxes, frame.hudScale);
     const path = rectPath(place.frame);
     // What of the land is still on the screen closes along the edge: with the band one stretch, not two.
     let ends: Span = [

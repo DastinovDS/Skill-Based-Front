@@ -245,6 +245,8 @@
   /** The CP marks flying from the gate of their city into the gauge (#930, W10). */
   function paintFlights(now: number): void {
     const box = flights.length > 0 ? svgEl?.getBoundingClientRect() : undefined;
+    // The gauge may be drawn at another size (the interface scale, a narrow window): px of its picture.
+    const k = box === undefined || box.width === 0 ? 1 : box.width / (W + X * 2 + 14);
     flightEls.forEach((el, i) => {
       const f = flights[i];
       if (f === undefined || box === undefined) {
@@ -253,7 +255,7 @@
       }
       const p = flightPoint(
         {
-          from: { x: f.from.x - box.left, y: f.from.y - box.top },
+          from: { x: (f.from.x - box.left) / k, y: (f.from.y - box.top) / k },
           to: { x: X + unit * (cp + walkCost / 200), y: EAR_TOP - 10 },
         },
         now - f.at,

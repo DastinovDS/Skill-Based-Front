@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { settings } from '../app/settingsState.svelte.ts';
   import { getLocale, t, tf } from '../i18n/index.ts';
   import { keyBindings } from '../app/keyBindingsState.svelte.ts';
   import type { CityChoice, OrderController } from '../match/orderController.ts';
@@ -8,7 +9,7 @@
   import { placeFigure, type NodeInfo } from './hudData.ts';
   import type { NodeNamer } from './nodeName.ts';
   import Radial from './Radial.svelte';
-  import { BAR_CLEAR, halfFor, spreadAngles, type RadialItem } from './radial.ts';
+  import { barClear, halfFor, spreadAngles, type RadialItem } from './radial.ts';
 
   interface Props {
     orders: OrderController;
@@ -199,7 +200,7 @@
     {ring}
     figure={city === null || (province && city.mine.units === 0) ? null : placeFigure(city)}
     half={halfFor(count)}
-    top={BAR_CLEAR}
+    top={barClear(settings.matchScale)}
     hover={menu.hover}
     onhover={(id: string | null) => {
       orders.cityMenu.hover(id as CityChoice | null);

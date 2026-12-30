@@ -1684,7 +1684,8 @@ The card is always whole inside the window.
 
 1. the closeness: the card may stand further off, the leader still points at its target;
 2. the places and roads the text does not name may be covered (as few of them as can be);
-3. the card takes another shape (wider and lower, or narrower): 340, 268, 460 or 620 px; the type never gets smaller;
+3. the card takes another shape (wider and lower, or narrower): 340, 268, 460 or 620 px at the interface
+   scale 100 %; the type never gets smaller;
 4. while the match stands still and the camera shows the whole map, the camera draws the map up from the lower edge;
 5. the card goes to a strip along the lower edge, and the view of the map shrinks by the strip.
 
@@ -1707,7 +1708,8 @@ stays until no card shows, so the map does not jump between two cards.
 
 **The check** is automatic: `e2e/tests/cards.spec.ts` plays every chapter through by its cards and at every step compares
 the rectangle of the card with those of the interface, of everything the beat marks or is about, and of the fights, at
-960 x 600, 1280 x 720 and 1920 x 1080 px. The rectangles of the map come from the page (`window.cardRects`,
+960 x 600, 1280 x 720 and 1920 x 1080 px; with the interface scale 150 % (ui-style.md, section 67) again at the last
+two. The rectangles of the map come from the page (`window.cardRects`,
 `tutorial/cardRects.ts`); the list of what counts as interface is the test's own.
 
 

@@ -53,6 +53,7 @@
 
 <style>
   .failure {
+    zoom: var(--match-scale, 1);
     position: fixed;
     inset: 0 0 var(--legal-footer-h);
     z-index: 20;

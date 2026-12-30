@@ -929,6 +929,33 @@ test('shot of the interface scale', async ({ page }) => {
   await page.getByRole('radio', { name: '100%' }).click();
 });
 
+// The interface scale over the map (ui-style 67): `match-scale-<w>-<percent>.png`, the warning of the
+// capital, the notice of a pause and the settings of a match.
+for (const size of [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+]) {
+  for (const scale of [100, 150]) {
+    test(`shot of a match at the interface scale ${String(scale)} at ${String(size.width)}`, async ({
+      page,
+    }) => {
+      const name = (part: string): string =>
+        join(OUT, `match-scale-${part}${String(size.width)}-${String(scale)}.png`);
+      await page.setViewportSize(size);
+      await page.addInitScript(
+        `window.localStorage.setItem('sbf.settings', JSON.stringify({ scale: ${String(scale)} }));`,
+      );
+      await page.goto('/?scene=capital_far&status=paused-you');
+      await expect(page.locator('.hud .strip')).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: name('') });
+      await page.keyboard.press('?');
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: name('settings-') });
+    });
+  }
+}
+
 // The main screen at the three sizes of the mockup (#919): nothing may leave the plinth or its
 // frame, `screen-<id>-<w>x<h>.png`.
 for (const size of [
