@@ -3313,9 +3313,9 @@ No DEC, protocol or simulation change.
 - The mark of a walk the CP do not pay stands only at the front helmet, and only under `recruit.rally_point` (#1099).
 - The replay shows the stacks of both players when it shows both views, each in the colour of its player.
 
-## 88. Attention signals: the owner's marks (#1100) **[accepted, the owner, 2026-12-29; in the client except the screen edge]**
+## 88. Attention signals: the owner's marks (#1100) **[accepted, the owner, 2026-12-29; in the client]**
 
-The owner marked an inventory of the 44 attention signals of a match. #1100 has the full list with the code places. The numbers are the inventory's. **In the client:** everything under "Removed" (the rally marks go with #1099), everything under "Changed", signals 15, 18 and 20, "Too big for the road", `Space` for fights and the full city. **Not yet:** signals 1 to 3, the screen edge (section 94); 12 is section 91.
+The owner marked an inventory of the 44 attention signals of a match. #1100 has the full list with the code places. The numbers are the inventory's. **In the client:** everything under "Removed" (the rally marks go with #1099), everything under "Changed", signals 15, 18 and 20, "Too big for the road", `Space` for fights and the full city. Signals 1 to 3, the screen edge, are section 94; 12 is section 91.
 
 **Removed.**
 - The amber arc and chevrons at your city under an enemy plan (5): the arrow of the plan already says from where to where.
