@@ -102,6 +102,9 @@ export const en = {
   'replay.title.invalid': 'Damaged file',
   'replay.error.invalid': 'The replay file is damaged and cannot be played.',
   'common.loading': 'Loading...',
+  'phone.label': 'Phone',
+  'phone.line': 'Fines Imperii is played on a computer.',
+  'phone.continue': 'Continue anyway',
   'common.back': 'Back',
   'welcome.nick': 'Your nick',
   'welcome.nickPlaceholder': 'Nick',
@@ -327,10 +330,11 @@ export const en = {
   'edge.taken': '{city}: taken',
   'edge.pile': '{first}. Behind it {rest}',
   'alert.title': 'Alerts',
-  'alert.coming': 'coming',
-  'alert.fighting': 'fighting',
+  'alert.place': '{city}:',
+  'alert.coming': 'enemy coming',
+  'alert.fighting': 'under attack',
   'alert.capitalComing': 'Your capital {node} is in danger: the enemy is coming',
-  'alert.capitalFighting': 'Your capital {node} is in danger: fighting',
+  'alert.capitalFighting': 'Your capital {node} is under attack',
   'alert.capitalMore': '{text}. Other cities the enemy is coming for: {count}',
   'alert.focusHint': '{alertKey}: go to the alert',
   'alert.seconds': '{seconds} s',
@@ -705,7 +709,7 @@ export const en = {
     'Fight rounds come every {round}, a plan gathers a bonus shot every {bonus}, and cities score VP every {vp}. Taking the enemy capital wins at once; otherwise most VP wins after {length}.',
   'rules.rare.title': 'Rare cases',
   'rules.rare.text':
-    'A defender that just left a place is caught in the fight there. On the roads of your own capital you always see that an enemy is there, even with no group nearby.',
+    'A defender that just left a place is caught in the fight there. On the land of your own capital you always see that an enemy is there, even with no group nearby.',
   // Chapter I: Units and movement (tut-move).
   'tutorial.units.name': 'Units and movement',
   'tutorial.units.why':

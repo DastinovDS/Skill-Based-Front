@@ -1,9 +1,12 @@
 // PixiJS is not imported here: the match, the replay and the dev scenes load it lazily, and
 // `render/boot.ts` sets it up for the CSP before any renderer starts (ARC-C05, #482).
-import { mount } from 'svelte';
+import { mount, unmount } from 'svelte';
 import RootApp from './app/RootApp.svelte';
 import LegalPage from './legal/LegalPage.svelte';
 import LegalFooter from './legal/LegalFooter.svelte';
+import PhoneNotice from './app/PhoneNotice.svelte';
+import { needsPhoneNotice, passPhoneNotice } from './app/phoneNotice.ts';
+import { MENU_MAP } from './app/menuMap.ts';
 import { loadGuest } from './api/guestStore.ts';
 import { Api } from './api/http.ts';
 import { installErrorLog } from './errorLog.ts';
@@ -78,4 +81,21 @@ async function start(target: HTMLElement) {
   return mount(RootApp, { target });
 }
 
-export default await start(target);
+// On a phone a notice stands before everything but the legal pages, and nothing runs behind it: an
+// invite link stays in the address until the notice is passed (owner, 2026-12-30).
+const storage = () => window.localStorage;
+if (!devScreen && !devMenus && legalPage === null && needsPhoneNotice(window, storage)) {
+  const notice = mount(PhoneNotice, {
+    target,
+    props: {
+      map: MENU_MAP,
+      onpass: () => {
+        passPhoneNotice(storage);
+        void unmount(notice);
+        void start(target);
+      },
+    },
+  });
+} else {
+  await start(target);
+}

@@ -213,11 +213,146 @@ function memoryProgress(start: Partial<TutorialProgress> = {}) {
   return progress;
 }
 
+/** A coach whose card finds a spot at once, as on a page with room. */
+class RoomyCoach extends HintCoach {
+  override onMessage(msg: Parameters<HintCoach['onMessage']>[0]): void {
+    super.onMessage(msg);
+    this.shown(this.seq);
+  }
+
+  override onHeld(group: string): void {
+    super.onHeld(group);
+    this.shown(this.seq);
+  }
+}
+
 function coachWith(progress = memoryProgress()) {
   const { clock, advance } = fakeClock();
-  const coach = new HintCoach(new HintWatcher(MAP, 0, TICK_HZ), progress, clock);
+  const coach = new RoomyCoach(new HintWatcher(MAP, 0, TICK_HZ), progress, clock);
   return { coach, progress, advance };
 }
+
+/** A coach whose card the test places itself: `shown` for a free spot, `noSpot` for none. */
+function crowdedWith(progress = memoryProgress({ hints: ['H1'] })) {
+  const { clock, advance } = fakeClock();
+  const coach = new HintCoach(new HintWatcher(MAP, 0, TICK_HZ), progress, clock);
+  const full = (): void => {
+    coach.noSpot(coach.seq);
+  };
+  const free = (): void => {
+    coach.shown(coach.seq);
+  };
+  return { coach, progress, advance, full, free };
+}
+
+// docs/design/tutorial.md, section 8.1, "A hint waits": with no spot a hint is not shown and not
+// seen; it shows when a spot appears and its reason still holds.
+describe('a hint with no free spot', () => {
+  const uncharged = (view: SnapshotMsg['view']): void => {
+    view.groups = [
+      {
+        id: 'g9',
+        units: 2,
+        charged: 1,
+        mode: 'attack',
+        order: null,
+        location: { kind: 'node', node: 1 },
+      },
+    ];
+  };
+  const recruited = event('recruited', { player: 0, node: 1, group: 'g9' });
+
+  it('waits unseen, and shows when a spot appears', () => {
+    const { coach, progress, full, free } = crowdedWith();
+    coach.onMessage(recruited);
+    coach.onMessage(at(60, uncharged));
+    expect(coach.candidate?.id).toBe('H9');
+    full();
+    coach.onMessage(at(61, uncharged));
+    expect(coach.current).toBeNull();
+    expect(progress.current.hints).toEqual(['H1']);
+    free();
+    expect(coach.current).toMatchObject({ id: 'H9', node: 1 });
+    expect(progress.current.hints).toEqual(['H1', 'H9']);
+  });
+
+  it('is let go when its reason is gone, and shows at its next case', () => {
+    const { coach, progress, full, free } = crowdedWith();
+    coach.onMessage(recruited);
+    coach.onMessage(at(60, uncharged));
+    full();
+    coach.onMessage(at(70, (view) => (view.groups = [])));
+    expect(coach.candidate).toBeNull();
+    free();
+    expect(coach.current).toBeNull();
+    expect(progress.current.hints).toEqual(['H1']);
+    coach.onMessage(recruited);
+    coach.onMessage(at(80, uncharged));
+    free();
+    expect(coach.current?.id).toBe('H9');
+  });
+
+  it('does not hold up one that has a spot, and is tried again after it', () => {
+    const { coach, advance, full, free } = crowdedWith();
+    coach.onMessage(recruited);
+    coach.onMessage(event('starvation', { player: 0, node: 1, warehouse: 1, units: 0 }));
+    const both = (view: SnapshotMsg['view']): void => {
+      uncharged(view);
+      view.nodes = view.nodes.map((n) => (n.id === 1 ? { ...n, starve_in: 50 } : n));
+    };
+    coach.onMessage(at(60, both));
+    expect(coach.candidate?.id).toBe('H8'); // the more urgent first
+    full();
+    expect(coach.candidate?.id).toBe('H9');
+    free();
+    expect(coach.current?.id).toBe('H9');
+    coach.close();
+    advance(HINT_GAP_MS);
+    coach.onMessage(at(70, both));
+    expect(coach.candidate?.id).toBe('H8');
+  });
+
+  it('a new case is tried before those that wait, which take turns', () => {
+    const { coach, full } = crowdedWith();
+    coach.onMessage(recruited);
+    coach.onMessage(at(60, uncharged));
+    full();
+    expect(coach.candidate?.id).toBe('H9'); // nothing else to try
+    coach.onMessage(event('cp_burned', { player: 0, cp: 50 }));
+    coach.onMessage(at(61, uncharged));
+    expect(coach.candidate?.id).toBe('H3');
+    full();
+    expect(coach.candidate?.id).toBe('H9');
+    full();
+    expect(coach.candidate?.id).toBe('H3');
+  });
+
+  it('full CP wait while the CP have not been spent', () => {
+    const { coach, full } = crowdedWith();
+    const cp = (value: number) => (view: SnapshotMsg['view']) => {
+      view.me.cp = value;
+    };
+    coach.onMessage(event('cp_burned', { player: 0, cp: 50 }));
+    coach.onMessage(at(60, cp(1000)));
+    full();
+    coach.onMessage(at(61, cp(1000)));
+    expect(coach.candidate?.id).toBe('H3');
+    coach.onMessage(at(62, cp(900)));
+    expect(coach.candidate).toBeNull();
+  });
+
+  it('a card that stands and loses its spot goes for good', () => {
+    const { coach, progress, advance, free } = crowdedWith(memoryProgress());
+    coach.onMessage(at(50));
+    free();
+    coach.lost(coach.seq);
+    expect(coach.current).toBeNull();
+    expect(progress.current.hints).toEqual(['H1']);
+    advance(HINT_GAP_MS);
+    coach.onMessage(at(60));
+    expect(coach.candidate).toBeNull();
+  });
+});
 
 describe('the hint coach', () => {
   it('shows a hint once, closes it after 12 s, and keeps it shown in the progress', () => {

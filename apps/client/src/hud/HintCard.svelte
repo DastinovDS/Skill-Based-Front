@@ -7,7 +7,7 @@
   import { reducedMotion } from '../render/motion.ts';
   import type { HintCoach } from '../tutorial/hintCoach.svelte.ts';
   import type { HintShow } from '../tutorial/hints.ts';
-  import { CardPlace, type CardRoom } from '../tutorial/cardPlaceState.svelte.ts';
+  import { CardPlace } from '../tutorial/cardPlaceState.svelte.ts';
   import { hudRect, outlined, type MapRects } from '../tutorial/cardScene.ts';
   import type { Rect, Target } from '../tutorial/leader.ts';
   import { wideRing } from '../tutorial/hintSource.ts';
@@ -18,13 +18,12 @@
     coach: HintCoach;
     map: MapFile;
     anchors: MapAnchors;
-    /** The room the card asks of the map: a strip under it when no spot is free. */
-    onroom?: (room: CardRoom) => void;
   }
 
-  let { coach, map, anchors, onroom = () => undefined }: Props = $props();
+  let { coach, map, anchors }: Props = $props();
 
-  const hint = $derived(coach.current);
+  // The hint on screen, or the one that waits for a spot: it is measured unseen.
+  const hint = $derived(coach.current ?? coach.candidate);
 
   /** The dictionary key of a hint's texts (the CP version of H3 has its own). */
   function keyOf(h: HintShow): string {
@@ -58,7 +57,7 @@
   let hudBox = $state.raw<{ x: number; y: number; w: number; h: number } | null>(null);
   // The map and the anchors of a match never change (LiveMatch makes both once).
   // svelte-ignore state_referenced_locally
-  const spot = new CardPlace(map, anchors, onroom);
+  const spot = new CardPlace(map, anchors);
   onDestroy(() => {
     spot.destroy();
   });
@@ -115,23 +114,35 @@
   }
 
   function frame(): void {
-    const h = coach.current;
+    const h = coach.current ?? coach.candidate;
     const target = h === null ? null : targetNow(h);
-    hudBox = target?.kind === 'box' ? { x: target.x, y: target.y, w: target.w, h: target.h } : null;
+    const seq = coach.seq;
     spot.frame(
       h === null
         ? null
         : {
-            seq: coach.seq,
+            seq,
             target,
             named: (rects) => [...namedBy(h, rects), ...ownGroups(rects)],
             // The other places the next click may go to: kept free while there is a spot for it.
             ahead: (rects) => coach.own().places.flatMap((node) => rects.place(node)),
             paused: false,
+            waits: true,
           },
       plate,
       host,
     );
+    // A hint never moves the map: with no spot it waits, and one that stood goes (section 8.1).
+    if (spot.missed) {
+      if (coach.current === null) coach.noSpot(seq);
+      else coach.lost(seq);
+    } else if (coach.current === null && spot.of(seq) !== null) {
+      coach.shown(seq);
+    }
+    hudBox =
+      coach.current !== null && target?.kind === 'box'
+        ? { x: target.x, y: target.y, w: target.w, h: target.h }
+        : null;
   }
 
   // The card, its leader and its HUD outline follow the map and the HUD every frame.

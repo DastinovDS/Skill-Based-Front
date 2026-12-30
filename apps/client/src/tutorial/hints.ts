@@ -62,6 +62,10 @@ export class HintWatcher {
   readonly #fired = new Map<HintId, HintShow>();
   /** Hints already shown (or passed over): never fired again. */
   readonly #gone = new Set<HintId>();
+  /** Hints whose card found no spot: kept while their reason holds (section 8.1). */
+  readonly #waiting = new Set<HintId>();
+  /** The own CP when the CP version of H3 began to wait. */
+  #cpAtWait = 0;
   #view: View | null = null;
   /** The fights of the previous snapshot: their own groups. */
   #fights = new Map<string, ReadonlySet<string>>();
@@ -138,13 +142,62 @@ export class HintWatcher {
     if (fight !== undefined) this.#fire(this.#atFight('H6', fight));
   }
 
-  /** The cases that did not show now are let go: each hint waits for its next one. */
+  /** The card of `id` found no spot: the case is kept while its reason holds. */
+  wait(id: HintId): void {
+    if (this.#waiting.has(id)) return;
+    this.#waiting.add(id);
+    if (id === 'H3') this.#cpAtWait = this.#view?.me.cp ?? 0;
+  }
+
+  waits(id: HintId): boolean {
+    return this.#waiting.has(id);
+  }
+
+  /**
+   * The cases that did not show now are let go: each hint waits for its next one. Those that wait
+   * for a spot are kept.
+   */
   miss(): void {
-    this.#fired.clear();
+    for (const id of this.#fired.keys()) if (!this.#waiting.has(id)) this.#fired.delete(id);
+  }
+
+  /** Whether what a waiting hint speaks of is still so, by the fields of the latest own view. */
+  #holds(hint: HintShow): boolean {
+    const view = this.#view;
+    if (view === null) return false;
+    const node = hint.node === null ? undefined : view.nodes[hint.node];
+    switch (hint.id) {
+      case 'H3':
+        return hint.variant === 'cp'
+          ? view.me.cp >= this.#cpAtWait
+          : view.nodes.some(
+              (n) =>
+                n.owner === this.#me && n.warehouse_cap !== null && n.warehouse === n.warehouse_cap,
+            );
+      case 'H8':
+        return node?.owner === this.#me && node.starve_in !== null;
+      case 'H9':
+        return view.groups.some(
+          (g) => g.location.kind === 'node' && g.location.node === hint.node && g.charged < g.units,
+        );
+      case 'H4':
+      case 'H6':
+        return view.fights.some((fight) => {
+          if (hint.node !== null) return fight.node === hint.node;
+          const edge = fight.edge === null ? undefined : this.#map.edges[fight.edge];
+          return edge !== undefined && edge.a === hint.road?.[0] && edge.b === hint.road[1];
+        });
+      default:
+        // The size of the map stays; H2 and H7 are read from the view in `ready`.
+        return true;
+    }
   }
 
   #fire(hint: HintShow): void {
-    if (this.#gone.has(hint.id) || this.#fired.has(hint.id)) return;
+    // A new case takes the place of one that waits, so the card speaks of the latest.
+    if (this.#gone.has(hint.id) || (this.#fired.has(hint.id) && !this.#waiting.has(hint.id)))
+      return;
+    if (hint.id === 'H3' && this.#waiting.has('H3')) this.#cpAtWait = this.#view?.me.cp ?? 0;
     this.#fired.set(hint.id, hint);
   }
 
@@ -156,15 +209,24 @@ export class HintWatcher {
       if (id === 'H2') {
         const node = this.#view?.nodes.find((n) => n.owner === this.#me && n.attrition_in !== null);
         if (node !== undefined) out.push(show('H2', { node: node.id }));
+        else this.#waiting.delete(id);
         continue;
       }
       if (id === 'H7') {
         const intent = this.#view?.intents.find((i) => i.owner !== this.#me && i.target !== null);
         if (intent !== undefined) out.push(show('H7', { node: intent.target }));
+        else this.#waiting.delete(id);
         continue;
       }
       const hint = this.#fired.get(id);
-      if (hint !== undefined) out.push(hint);
+      if (hint === undefined) continue;
+      if (this.#waiting.has(id) && !this.#holds(hint)) {
+        // Not shown, not seen: its next case fires again.
+        this.#fired.delete(id);
+        this.#waiting.delete(id);
+        continue;
+      }
+      out.push(hint);
     }
     return out;
   }
@@ -173,5 +235,6 @@ export class HintWatcher {
   drop(id: HintId): void {
     this.#gone.add(id);
     this.#fired.delete(id);
+    this.#waiting.delete(id);
   }
 }

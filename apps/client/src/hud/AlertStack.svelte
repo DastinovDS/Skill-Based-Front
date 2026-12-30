@@ -79,7 +79,11 @@
         aria-label={alertRowText(row, alerts.tickHz, names)}
       >
         <WarnSign />
-        <span class="place" aria-hidden="true">{names(row.first.node)}</span>
+        <span class="place" aria-hidden="true"
+          >{row.kind === 'capital'
+            ? tf('alert.place', { city: names(row.first.node) })
+            : names(row.first.node)}</span
+        >
         {#if row.kind !== 'overflow'}
           <!-- The strip's sentence, on hover and on focus (#1092); it hangs under the strip. -->
           <span class="line" aria-hidden="true">{alertRowText(row, alerts.tickHz, names)}</span>

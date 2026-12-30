@@ -667,14 +667,15 @@ on the capital (owner decision 2 of review 5): the ordinary one takes it at once
 empty, so it gathers until the clock runs out and the chapter ends as won by VP (the player leads 14 to 13).
 
 What an enemy planned order shows and hides, and that a group cannot leave a fight, left the chapter with #1092: the hints
-of any match say it at the first case (section 5). The opponent's planned order to Old Mill stays in the script: its
-arrow is on the map while the player's own plan gathers, and no card speaks of it.
+of any match say it at the first case (section 5). The opponent's planned order to Old Mill left the script too (owner
+2026-12-30): no card explained its arrow. Its group still marches there, with an ordinary order, which shows no arrow.
 
-**Opponent script:** at tick 230 the group of Thornwick, a planned order to Old Mill with a bonus of 1. Nothing else.
+**Opponent script:** at tick 278 the group of Thornwick, an ordinary order to Old Mill. Nothing else. (278 is when the
+old plan set off, so the group arrives at the same tick and stands where it stood.)
 
 **Verified** (`mvp-7`): the ordinary order at tick 1: contact at Ashwood at 78 (IV.2 at 90), rounds 98 (IV.3), 118, 138
 (IV.4: one defender dies), `fight_ended` at 138 lost, the group bounces home empty (IV.5 at 158, IV.6 from 159). Home and
-full at 218 (IV.7); the plan at 219 with a bonus of 3: +1 at 266, 296, 326 (IV.8, 266 to 326). The enemy plan at 230, Old
+full at 218 (IV.7); the plan at 219 with a bonus of 3: +1 at 266, 296, 326 (IV.8, 266 to 326). The enemy march from 278, Old
 Mill taken at 333. Contact at Ashwood at 404; rounds at 424 (IV.9) and 444: Ashwood taken at 444, the group 3/2; IV.10 at
 469 (the clock ends at 1069); full at 502 (IV.11). Ordered at 503 to Stormcrown: contact at 601, rounds 621 (cancel) and
 641 (a kill), the capital taken at 641 and `match_ended` (`winner = 0`, `reason = capital`). **A plan on the capital** at
@@ -908,6 +909,9 @@ waits for its next case; so does a case that comes while a card stands. Without 
 load) no hint shows. The look is the chapter card (Leader) without the step lozenges, and its place is found by the
 rule of the chapter card (section 8.1). The first match is still a normal bot match (`@easy`, `narrows`, unrated, one pause, the full HUD, no locks).
 
+The texts of H1 and H6 to H9 are **accepted by the owner (2026-12-30)** as they stand. A hint whose card has no free
+spot waits (section 8.1).
+
 The hints, the most urgent first:
 
 | # | Hint | Trigger (the player's own data) | The card says | Place |
@@ -947,7 +951,7 @@ shows it too, and the click does what it did.
 | Order of a fight | each charge is one shot; the shots of a round, bonus shots first; opposing shots cancel out; an unopposed shot kills, uncharged units first |
 | Terrain and forts | mountains, plains (DEC-45: the charge is lost as the fight starts) and forest for a defender with a charge; the road fort's toll; a capture destroys it |
 | Numbers | CP and factory rates in Balance on a middle-sized map and that bigger maps are faster (map tempo scales them per map, so no fixed number is claimed for the match); the CP cap; the round; the pace of a plan's bonus; the VP period; winning and the match length |
-| Rare cases | a defender that just left a place is caught in the fight there; "On the roads of your own capital you always see that an enemy is there, even with no group nearby." (DEC-51, #1103) |
+| Rare cases | a defender that just left a place is caught in the fight there; "On the land of your own capital you always see that an enemy is there, even with no group nearby." (DEC-51, #1103; DEC-51 shows the capital's half of a road only) |
 
 Every number comes from `ruleset_public` of the main ruleset (`GET /api/ruleset`, section 7.6), never from a string.
 None of the eight open rules of #1092 goes into it, and it gets no `Esc` line (`?` lists it in a match). What the
@@ -1683,6 +1687,17 @@ The card is always whole inside the window.
 3. the card takes another shape (wider and lower, or narrower): 340, 268, 460 or 620 px; the type never gets smaller;
 4. while the match stands still and the camera shows the whole map, the camera draws the map up from the lower edge;
 5. the card goes to a strip along the lower edge, and the view of the map shrinks by the strip.
+
+Steps 4 and 5 are for the chapter cards only.
+
+**A hint waits** (owner, 2026-12-30): a hint of a match never moves or shrinks the map. With no spot after step 3 it is
+not shown and does not count as seen; it waits while its reason holds and shows when a spot appears. The reason, by the
+player's own view: H2 a place over its capacity and H7 an enemy planned order, as their triggers; H3 an own city's
+warehouse is full, or the CP are not below what they were when the hint began to wait; H4 and H6 the fight goes on; H8
+the place is still cut off; H9 a recruit of that city has no charge; H1 the whole match. With the reason gone the hint
+is let go, and its next case can show it. A waiting hint holds up no other: the others are tried meanwhile, a new case
+first, then by urgency (the order of section 5 forbids nothing here: it decides between cases, it does not queue them).
+A card that stands and loses its last spot goes away for good, as closed (it was seen), so it cannot flicker.
 
 Room is also kept for the menu the next click will open, as long as some shape of the card has a spot beside it.
 

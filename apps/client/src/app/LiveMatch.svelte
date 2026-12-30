@@ -551,14 +551,7 @@
   {/if}
 
   {#if hintCoach !== null && !chrome.exitOpen && !chrome.settingsOpen}
-    <HintCard
-      coach={hintCoach}
-      {map}
-      {anchors}
-      onroom={(room: CardRoom) => {
-        cardRoom = room;
-      }}
-    />
+    <HintCard coach={hintCoach} {map} {anchors} />
   {/if}
 
   {#if loadingStage !== null}
