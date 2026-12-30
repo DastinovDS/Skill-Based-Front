@@ -1,118 +1,116 @@
-# The first live match: a manual checklist (QA-01, #68)
+# The live match: a manual checklist (QA-01, #68)
 
-A checklist of a live match on a real stack (Caddy with the built client + the server in Docker), without mocks.
-The automatable part is repeated by the Playwright E2E (`e2e/`, QA-02 #84, section "E2E" in `README.md`),
-the rest is done by a human. The mark `[x]` means "checked", and next to it is written how and when.
+Two people, two computers, the internet, one evening (about 1.5 hours). Each line is something to do and what must be
+seen. Ruleset `mvp-7` (the default of `mise run stack`), no phones. The rules are in `docs/design/mechanics.md`.
 
-> The run below (2026-10-07) used `mvp-0` and economy v1 (stances by share, "Defense", road upgrades); those rulesets
-> and mechanics were removed on 2026-11-09 (#894). `test-short` is now a 60-second `mvp-7`.
+**Browsers.** A plays in Safari, B in Chrome; swap for match 2. The automatic browser tests run in Chromium only, so
+in Safari nothing is covered by them.
 
-Run of 2026-10-07: the stack from `compose.yaml` + `e2e/compose.e2e.yaml` (ruleset `test-short`, the reconnect
-window and the pause 10 s each), port 8080; the commands (section 4) additionally on `mvp-0` (15 minutes, DEC-22); two
-players: two Playwright contexts and, for the interface, two tabs of the built-in browser on different
-origins (`localhost` and `bob.localhost`: different origins have a separate `localStorage`, that is a separate
-guest). Result: 4 bugs were found and filed (section 9), one of them (#183, a white screen of the prod build)
-was fixed in the same PR; what remains: a run on two different computers (section 8) and a siege.
+**The column "Auto"** says what a test already proves, so nobody has to prove it again by hand:
+`R` the rule (tests of the simulation), `S` the server (server tests), `E` the whole flow in Chromium (`e2e/`),
+`C` the client logic (Vitest, no real browser), `-` nothing. With `R` a person only checks that the screen shows it.
+With `E` or `C` and no `R`, skip it in Chrome and look at it once in Safari.
 
-## 0. Preparing the test bed
+Write each failure down with the browser and the match clock, and press `F8` (on a Mac laptop `Fn`+`F8`).
 
-```sh
-# Ports 80/443 are taken by another stack: 8080/8443. SITE_ADDRESS=:80 lets any Host in (needed for
-# the second "computer" by another name or address); by default Caddy answers only on localhost.
-export HTTP_PORT=8080 HTTPS_PORT=8443 SITE_ADDRESS=:80
-docker compose -f compose.yaml -f e2e/compose.e2e.yaml up --build -d --wait
-curl -s localhost:8080/api/health          # {"status":"ok"}
-```
+## Before the evening
 
-- `e2e/compose.e2e.yaml`: `GOW_ENV=e2e`, ruleset `test-short` (a 60-second match), the reconnect window
-  120 s and pauses of up to 300 s. To run the production ruleset (section 4) add a third file with
-  `GOW_RULESET_PATH: /app/rulesets/mvp-7.toml` in `services.app.environment`.
-- The second player: another browser, a private window or another origin (`http://bob.localhost:8080`). Two tabs
-  of one origin share the guest in `localStorage` (`sbf.guest`), it is one and the same player.
-- Stop: `docker compose -f compose.yaml -f e2e/compose.e2e.yaml down` (the data stays in the volumes).
+- [ ] The host: `mise run stack`, then `mise run share` (`docs/ops/deploy.md`, section 9), and `caffeinate -dims` in a
+  second tab so the Mac does not sleep. Send the printed link to the other person; it changes on every run.
+- [ ] Both open the link and enter a nick. Each browser is its own guest.
 
-## 1. Pages, language, legal part
+## Match 1: a private match on Narrows, show everything (take your time)
 
-- [x] The prod build draws the nick form, there are no errors in the console. Found: a white screen (#183), fixed in this PR; now E2E checks it.
-- [x] Language selector: removed in #387 (English only). A Russian browser or a saved `sbf.locale=ru` gives the English interface, no selector shown. Checked by Vitest and E2E (`bot-and-pages.spec.ts`).
-- [x] `/impressum` and `/privacy` open, the footer links lead to a new tab (the match is not interrupted), "Back to the game" returns to the form. The placeholders `<OPERATOR_NAME>` and the like stay until LEG-01 (#87, the operator's data by hand).
-- [x] Guest: a nick of 3 to 16 characters, a repeated nick gives "the nick is taken" (checked on parallel runs), the guest survives a reload.
+### Getting in
 
-## 2. A private match by invite
-
-- [x] The host: "Private match with a friend", map choice, the link `/?m=<code>`, the waiting screen.
-- [x] The second player opens the link: the form "You were invited to a match", enters a nick, sees the room, the opponent's name at both.
-- [x] "Ready" at both: the match starts at both, the map and the HUD are drawn, the tick grows.
-- [x] The server assigns the sides (one side to player 0, the other to player 1), each sees only their own half and the limits of the fog.
-- [x] An invite taken by a third player gives a refusal (`test_third_player_is_refused` in `apps/server/tests/test_invites.py`).
-- [ ] An expired invite (30 minutes): `test_invite_expires_after_30_minutes`; not run by hand (too long). "Leave" from the room was not run by hand.
-
-## 3. A game against a bot
-
-- [x] All four levels (easy, normal, hard, expert) start a match, the tick grows, "Forfeit and leave" gives "Defeat".
-- [x] The expert bot against an idle player (60 seconds, `test-short`): the bot captures cities (`node_captured`), the bot wins on the timer (VP 197 against 96). There was no capital capture in 60 seconds.
-- [x] One active match per player: while a match is running, a new game answers 409 "the match is already running" (SRV-09).
-
-## 4. Commands
-
-All nine client commands, through the interface, the `ack` answer is looked at in the socket log.
-
-- [x] Move (a click on an own group, then on a node): the path in `ack`, a ghost on the map. E2E and by hand.
-- [x] A scheduled order (the "Planned order" tick), more expensive, visible as an intent. E2E and by hand (`mvp-0`).
-- [x] Cancelling an order (`orders.cancel`): accepted while the order has not yet set out; after it set out the server answers `NOTHING_TO_CANCEL`, the interface shows "Rejected (cancel order)".
-- [x] Splitting a group, merging groups, recruiting in the capital, changing the mode (Attack, Defense; "Build" was removed by DEC-16), upgrading a road (a click on a road with a group selected at its end): all accepted on `mvp-0`.
-- [x] The CP stance (Economy, Balance, War): accepted, the button is pressed. E2E.
-- [x] A rejection is shown to the human (not enough CP, the target is in the fog): text from the dictionary, not a code.
-- [ ] A fight on a road and in a city, a siege, a capital capture through a human's eyes: a live opponent and time are needed. A city capture by a bot is visible in the events, the fight computation is checked by the simulation scenario tests. **By hand, stays open.**
-
-## 5. The end of a match
-
-- [x] By the timer: both have the result screen (a draw or a victory and a defeat, consistently), the reason "Time is up: victory points decide.", the victory points. E2E (60 seconds on `test-short`).
-- [x] A forfeit: the one who forfeited sees "Defeat", the opponent "Victory", the reason "A player gave up.". E2E.
-- [x] A technical defeat for a disconnect: a player closed or reloaded the page and did not come back within the reconnect window, the opponent has "Victory", the reason "A player left the match.".
-- [ ] A victory by the capital (`capital_captured`): not reproduced by hand (see section 4); the logic is covered by the simulation and server tests. **By hand.**
-
-## 6. Reconnection and pause
-
-- [x] A socket drop (the client was not closed): the client reconnects itself with the same token, a second `welcome` arrives, the match goes on without losing ticks. E2E (`page.routeWebSocket` breaks the connection from outside).
-- [x] A pause in a private match: a banner at both, the server stops sending snapshots, "Resume" resumes; a second pause is rejected with "A pause is not possible now.". E2E and by hand.
-- [x] The reconnect window: a closed tab and the expired 10 seconds (in prod 60) give a defeat by `disconnect`.
-- [x] Returning to a running match after a page reload (#189): the client asks `GET /api/me/active-match` and reconnects with the same token (a second `welcome`); if the match is running, the menu has the button "Return to the match". E2E (`invite-match.spec.ts`).
-- [ ] A second tab of the same player (close code 4009, the banner "The match was opened in another tab or on another device."): `test_new_connection_replaces_old` in `apps/server/tests/test_ws.py`, not run by hand in a browser.
-
-## 7. Replay
-
-- [x] On the result screen the button "Watch the replay" opens the match viewer (a check of #170 in full: the match row and the frames file are created for private matches and bot matches too). E2E at both players and by hand.
-- [x] Playback: Play, Pause, speeds ×1, ×4, ×16, the slider "Position in the match", the VP score, "Back" to the menu. E2E.
-- [x] The replay of a foreign match is not accessible (access only for the players of the match, the error "This replay is available to the players of the match only"): checked by `test_unrated_replay_is_for_the_participants` in `apps/server/tests/test_replays.py`.
-- [ ] Right after the end of a match the replay is built for several seconds; under a heavy load of the host the screen "Loading the replay..." hung for longer than 30 seconds. Not a format bug, but the client does not repeat the request. An observation, there is no separate issue (see RISKS in the QA-01 report).
-- [x] A replay link in `?replay=<id>` needs the token of a player of the match: it opens from the result screen.
-
-## 8. Two different computers over the internet **[by hand]**
-
-Not done: two people on different machines are needed. The recipe:
-
-1. Bring the stack up on your machine as in section 0 (`SITE_ADDRESS=:80`).
-2. Give the second machine access: LAN (`http://<machine IP>:8080`) or a temporary tunnel to 8080
-   (Cloudflare Quick Tunnel: `cloudflared tunnel --url http://localhost:8080`; or `ngrok http 8080`).
-   The WebSocket `Origin` check takes the value from the `Host` header, with a tunnel it passes.
-3. Each machine has its own browser, the host creates a match, the second opens the invite link. Go through sections
-   2, 4 (at least movement and a fight), 5, 6 (a Wi-Fi drop for a few seconds) and 7.
-4. Write down in the table below: the browsers and OS, the latency (RTT in the HUD, if any), smoothness, bugs.
-
-| Date | Machine A (OS, browser) | Machine B (OS, browser) | Channel | Result |
-|---|---|---|---|---|
-| awaiting a run | | | | |
-
-## 9. Bugs found
-
-| # | What | Severity | State |
+| Do | Must see | Auto | OK |
 |---|---|---|---|
-| #183 | The prod build of the client: a white screen (the dev screen pulls fixtures that are not in the Docker context) | P0 | fixed in the QA-01 PR |
-| #189 | A page reload in a match does not return to the match, a defeat on the reconnect timeout | P1 | fixed |
-| #184 | The HUD event feed shows raw `charges_produced`, `cp_burned`, `attrition` | P2 | fixed |
-| #185 | The legal footer covers the score on the replay panel | P2 | fixed |
+| A: Invite a friend, pick Narrows, Get the link, Copy link | "Copied", "Waiting for a friend...", the minutes left | E, S | |
+| B opens the link | A sees "B joined"; both press Ready, the match starts for both | E | |
+| Look at the start | "Your capital is here" over your own capital; the clock counts down from 15:00; you start with 3 CP, Balance | R | |
+| A third browser opens the same link | it is refused | S | |
 
-The acceptance criterion "all items passed": the items with `[ ]` above (a siege and a victory by the capital by hand,
-two computers, the reload #189, a second tab, the invite expiry) are not passed, so the issue #68
-stays open until the owner does the manual part.
+### Moving and seeing
+
+| Do | Must see | Auto | OK |
+|---|---|---|---|
+| Click a helmet, then a neighbouring neutral place | the route, the group walks, 1 CP is paid, the place turns your colour | E, R | |
+| Send a group with no charged unit to a neutral place | not taken: "no charge to pay", the group turns back (a capture costs 1 charge) | R | |
+| Press `X` right after an order | the group turns back; with nothing selected `X` undoes your last action | C | |
+| Look around | you see only places next to your own groups; enemy numbers may be exact, a range or only "an enemy is there" (`T` shows the terrain map) | R | |
+| Press the right mouse button and drag (trackpad: two fingers), use the wheel, press `H` | the map moves, zooms at the pointer, then fits the window | C | |
+| Click a group of several units, `S`, split; `G` on two groups in one place | two groups, then one | R, C | |
+| Send more units than a place on the way holds | the split offer ("at most N fit the way") | R, C | |
+
+### Economy and building
+
+| Do | Must see | Auto | OK |
+|---|---|---|---|
+| Watch for a minute | the capital's next charge shows in the bar; charges travel along your roads by themselves toward the places next to the enemy; no lines to draw | R | |
+| `Q`: choose Economy, then War, then Balance | the chip changes; Economy: charges come faster and CP slower; War: the opposite | R | |
+| Let CP reach 5 | no more is added ("CP are at the cap") | R | |
+| A city, Barracks | it is paid in charges (3) from the warehouse and the units standing there; a hammer over a wall that fills; ready 10 s after the last charge | R | |
+| `R` in a city with barracks, three times | 1 CP each, a stack of helmets above the city, one unit every 3 s; the fourth is refused | R | |
+| `X` on the city with a queue | the last recruit goes: full CP back, half for the one already in work | R | |
+| A city, Factory (try a fourth factory) | 4 charges, 10 s; "Factories: N of 3"; no more than 3, the capital counted | R | |
+| Fill a place above its room | the figure at its foot turns amber (such as 12/10), one unit is lost every 3 s | R, C | |
+| Recruit in a city that has no room left | "City full" | R, C | |
+
+### Orders together, forts and fights
+
+| Do | Must see | Auto | OK |
+|---|---|---|---|
+| Select a group, point at an enemy place, hold `E`, turn the wheel to +3, click | B sees an arrow and an alert at once; A's group waits and gathers 1 bonus every 3 s from the warehouse of its place; it leaves when the number is reached; there is no release button | R, C | |
+| `X` on a gathering group | the plan and its arrow go; the charges it took stay spent | R | |
+| `Shift`-click two groups (or `Shift`-drag a box), click an enemy place | they arrive together; the nearer one waits under an hourglass | R, C | |
+| The same onto your own place | they gather there for half the price | R | |
+| A city or province, Fortify road, click a road | 1.5 CP, works after 10 s; an enemy crossing it loses 1 charge per started 3 units; it is gone when the place is captured | R, C | |
+| Fight in a place with a few units each | two lines of helmets, a round every 2 s; equal charges cancel out, a spare shot kills a unit; after it, marks where units fell | R | |
+| Attack a city on the plains, then one in the mountains | plains: the defender loses one charge at contact; mountains: one bonus shot for the defender | R | |
+| Try to send away a group that is in a fight | refused ("In a fight"); you can only send more groups in | R, C | |
+| Scroll until your threatened city is out of view | a sign at the edge of the screen; a click goes there; `Space` goes to an alert | C | |
+| The enemy plans against your capital | the warning on your own capital | C | |
+
+### Pause, connection, end
+
+| Do | Must see | Auto | OK |
+|---|---|---|---|
+| Each presses Pause once | a banner for both, the clock stops, "resumes in N s" (at most 60); a second pause is refused | E, S | |
+| B turns Wi-Fi off for 10 s | "Reconnecting", the match goes on, B comes back without losing the match | E, S | |
+| B reloads the page | B is back in the same match (menu: Return) | E | |
+| B opens the match in a second tab | the first says "Opened elsewhere" and stays quiet | S | |
+| Cut a part of your places off from the capital | a part without a factory loses charges after 10 s, warehouse first; units do not die | R | |
+| Take the enemy capital | the match ends at once for both: "You took the enemy capital." / "Your capital fell." | R | |
+
+## Match 2: a real match on a New map, played to win (browsers swapped)
+
+| Do | Must see | Auto | OK |
+|---|---|---|---|
+| A invites with "New map" | "Drawing the map...", then a match on a map neither has seen; it is readable | S | |
+| Play to the clock | every 30 s each side gets victory points for its cities (capital three times); "One minute left!"; at 0:00 the result screen agrees for both | R, E | |
+| Note the frame rate and delay | no stutter, orders answer within a moment on both computers | - | |
+| Result screen | reason, score, units killed and lost, cities and provinces captured | C | |
+
+## Match 3: one person, about 15 minutes
+
+| Do | Must see | Auto | OK |
+|---|---|---|---|
+| Play a bot (Easy, Narrows); Forfeit and leave | it plays; you see "Defeat" | E | |
+| `?` in a match, Settings: interface scale 125 % and 150 % | the whole HUD grows, nothing covers anything, orders still work | C | |
+| Settings, Change the keys: move Recruit to another key, use it, Reset all | the new key works at once, in the match and after a reload (Safari: choosing the action must react) | C, E | |
+| `M` and the sound button; Motion: Reduced | sound off and on; less movement, nothing lost | C | |
+| Double `Esc` | the dialog "Leave the match?" | C | |
+| Watch the replay | Play and Pause, ×1 ×4 ×16, the position slider, View as each player and Both, Fog, Back | E, C | |
+| A third person opens `?replay=<id>` of your match | "Only the players of this match can watch its replay." | S | |
+| Main menu, `?`, Tutorial | chapter select; the chapters play to their end (see `docs/qa/newcomers.md`) | E | |
+| The menu in a second account: Open matches | a lobby match can be offered and joined | S | |
+| Set a password, log out, log in on the other computer | the same nick and history | E, S | |
+
+## Runs
+
+Note the date, the browsers and OS, the delay between the two, and the result. Bugs go to issues; #68 closes when every
+line above has passed.
+
+| Date | Computer A | Computer B | Network | Result |
+|---|---|---|---|---|
+| 2026-10-07 | local, two browser contexts (old rules) | | none | closed by #190; two computers not run |
