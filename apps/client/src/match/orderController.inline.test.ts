@@ -125,6 +125,15 @@ describe('a full city (#1106, ui-style 88: the menu says `City full`, R sends no
     expect(sent).toEqual([{ type: 'recruit', node: home }]);
   });
 
+  it('R with the menu closed in a selected city with room recruits and opens no menu', () => {
+    const { controller, sent, hud } = setup(fullView(false));
+    hud.select({ kind: 'node', id: home });
+    expect(controller.cityMenu.current.open).toBe(false);
+    expect(controller.key({ type: 'keydown', code: 'KeyR', shiftKey: false })).toBe(true);
+    expect(sent).toEqual([{ type: 'recruit', node: home }]);
+    expect(controller.cityMenu.current.open).toBe(false);
+  });
+
   it('a refusal between two snapshots shows nothing', () => {
     const { controller, book } = setup(fullView(false));
     controller.click({ kind: 'node', id: home }, false);
