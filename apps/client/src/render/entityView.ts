@@ -16,6 +16,7 @@ import {
   packetFade,
   type TokenSpot,
 } from './layout.ts';
+import { LaneTurns } from './laneTurn.ts';
 import { symbolScale, type Point } from './camera.ts';
 import { iconPoint, stackGroups, stackKey, type CityIcon } from './cityStacks.ts';
 import { nodeMarkerPoint } from './fogLayout.ts';
@@ -116,6 +117,7 @@ export class EntityView implements EnemyAnchors {
   private tickHz = 10;
   private cameraScale = 1;
   private readonly groups = new Map<string, GroupEntry>();
+  private readonly turns = new LaneTurns();
   private readonly packets = new Map<string, PacketEntry>();
   private base: SnapshotMsg | null = null;
   private numberOf: (node: number) => number = () => 1;
@@ -504,7 +506,10 @@ export class EntityView implements EnemyAnchors {
         enemy: !own,
         inside: true,
       };
-      for (const id of stack.ids) spots.set(id, spot);
+      for (const id of stack.ids) {
+        spots.set(id, spot);
+        if (city !== undefined) this.turns.stand(id, city, this.stamp);
+      }
       if (own) icons.push({ ...stack, spot });
     }
     // Groups on roads: all places first, then tokens that would sit on top of each other are moved
@@ -531,9 +536,7 @@ export class EntityView implements EnemyAnchors {
         continue;
       }
       const fromIsA = edge.a === location.from_node;
-      const at =
-        this.lined.held.get(item.group.id) ??
-        roadPosition(ends.a, ends.b, fromIsA, location.progress);
+      const at = this.lined.held.get(item.group.id) ?? this.onLane(item, location, ends, fromIsA);
       const normal = fromIsA
         ? sideways(ends.a, ends.b, ORIGIN, 1)
         : sideways(ends.b, ends.a, ORIGIN, 1);
@@ -565,9 +568,31 @@ export class EntityView implements EnemyAnchors {
       edgeSpots.set(id, spot);
     });
     this.sweepGroups();
+    this.turns.sweep(this.stamp);
     this.edgeSpots = edgeSpots;
     this.icons = icons;
     return spots;
+  }
+
+  /** Where a group on a road is drawn: its lane, through a change of side in a short curve (#1159). */
+  private onLane(
+    item: RenderGroup,
+    location: Extract<RenderGroup['location'], { kind: 'edge' }>,
+    { a, b }: { a: Point; b: Point },
+    fromIsA: boolean,
+  ): Point {
+    const at = edgePoint(a, b, fromIsA, location.progress);
+    const lane = roadPosition(a, b, fromIsA, location.progress);
+    // Reaching its city, it comes to the middle, where the icon of the city takes it over.
+    const keep = 1 - (item.arriving ?? 0);
+    return this.turns.place(
+      item.group.id,
+      `${String(location.edge)}:${String(fromIsA)}`,
+      at,
+      { x: (lane.x - at.x) * keep, y: (lane.y - at.y) * keep },
+      (location.progress / EDGE_LENGTH) * Math.hypot(b.x - a.x, b.y - a.y),
+      this.stamp,
+    );
   }
 
   /**

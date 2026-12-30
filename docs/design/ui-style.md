@@ -645,6 +645,11 @@ The ribbon arrow (HOI4, Mini Motorways):
   half memory (above) stays at the border point and a **dashed tick** across the road marks the point while the memory is drawn. Code: `figureLayout.ts` (pure), `figureView.ts`,
   `fogView.ts` (the dashed tick). Several figures in one half: each has its own plate; a plate is 16 units tall and sits 26 under the token centre, so
   two figures nearer than that along a road overlap; no merging rule yet (see the PR of #354).
+- **Through a city** (#1159, `net/interpolate.ts` `throughCities`, `render/laneTurn.ts`): a group, and a figure that keeps its
+  `id`, goes through a city at the speed of the road, over the rest of one road and along the next between the two snapshots
+  (no path is guessed). The side of the road changes over 24 world units of the way (`LANE_TURN`), from the middle of the city
+  it starts in, and into the middle of the one it reaches. The curve stays with "less motion": it is where the piece is, and
+  without it the piece jumps sideways.
 - **Fading:** up to 60 s alpha 0.6, from 60 to 120 s linearly to 0, after 120 s it is not drawn
   (`GHOST_FADE_START_S = 60`, `GHOST_HIDE_S = 120` in `style.ts`). Display only: the memory remains in
   `PlayerView`.

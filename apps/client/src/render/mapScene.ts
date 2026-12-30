@@ -1,6 +1,7 @@
 import { Assets, type Application, type Renderer, type Texture } from 'pixi.js';
 import { SpriteCache } from './bake.ts';
 import type { MapFile, PlayerId } from '../protocol.gen.ts';
+import { throughCities } from '../net/interpolate.ts';
 import { labelResolution, NO_INSETS, type Camera, type Insets } from './camera.ts';
 import { CameraController } from './cameraController.ts';
 import { CityView } from './cityView.ts';
@@ -618,8 +619,9 @@ export class MapScene {
     // Textures dropped a frame ago may go now (see `SpriteCache.endFrame`).
     this.sprites.endFrame();
     this.screenSprites.endFrame();
-    const drawn = this.source?.frame();
-    if (drawn === undefined || drawn === null || this.source === null) return;
+    const sampled = this.source?.frame();
+    if (sampled === undefined || sampled === null || this.source === null) return;
+    const drawn = throughCities(sampled, this.map);
     const events = this.source.events();
     const fresh = drawn.base !== this.raw;
     this.raw = drawn.base;
