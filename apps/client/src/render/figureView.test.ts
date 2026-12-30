@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLocale } from '../i18n/index.ts';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
 import type { RenderEnemy } from '../net/interpolate.ts';
-import type { EnemyGroup } from '../protocol.gen.ts';
+import type { Detail, EdgeView, EnemyGroup } from '../protocol.gen.ts';
 import { FIGURE } from './figureLayout.ts';
 import { FigureView } from './figureView.ts';
 import { borderPermille } from './fogLayout.ts';
@@ -364,6 +364,85 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       const t = setup();
       t.update([], 100);
       t.update([enemy(figure({ pos: beyond(FIGURE.entryNear + 30) }))], 101);
+      expect(marks(t)).toBe(0);
+      t.destroy();
+    });
+
+    /** A view's road of `edge` with these levels of its halves (`a`, `b`). */
+    const roads = (a: Detail, b: Detail): EdgeView[] => {
+      const out: EdgeView[] = [];
+      out[edge.id] = {
+        id: edge.id,
+        detail: 'presence',
+        halves: [
+          { detail: a, seen: null },
+          { detail: b, seen: null },
+        ],
+        enemy_groups: [],
+        forts: [],
+      };
+      return out;
+    };
+    const seen = (
+      t: ReturnType<typeof setup>,
+      units: number,
+      tick: number,
+      view: EdgeView[],
+      drawn: ReadonlySet<string> = new Set(),
+    ): number => {
+      const enemies = units < 0 ? [] : [enemy(figure({ pos: beyond(units) }))];
+      t.view.update(enemies, tick, 10, 1, tick, new Map(), drawn, view);
+      return t.layer.children[0]?.alpha ?? 0;
+    };
+
+    it('a figure a line-up gives back goes on as it was, and only then fades into the fog', () => {
+      const t = setup();
+      const view = roads('fog', 'exact');
+      seen(t, -1, 100, view);
+      expect(seen(t, 12, 101, view, new Set(['f1']))).toBe(1);
+      expect(marks(t)).toBe(0);
+      expect(seen(t, 6, 102, view)).toBeCloseTo(0.5);
+      t.destroy();
+    });
+
+    it('a figure nobody drew comes out of the fog, also next to one that was drawn', () => {
+      const t = setup();
+      const view = roads('fog', 'exact');
+      seen(t, -1, 100, view);
+      expect(seen(t, 12, 101, view, new Set(['f9']))).toBeCloseTo(0.5);
+      expect(marks(t)).toBeGreaterThan(0);
+      t.destroy();
+    });
+
+    it('neither fades nor marks a figure on a road with no fog', () => {
+      const t = setup();
+      const view = roads('exact', 'exact');
+      seen(t, -1, 100, view);
+      expect(seen(t, 3, 101, view)).toBe(1);
+      expect(marks(t)).toBe(0);
+      t.destroy();
+    });
+
+    it('marks a figure when the fog of its road has just gone', () => {
+      const t = setup();
+      seen(t, -1, 100, roads('fog', 'fog'));
+      seen(t, 3, 101, roads('exact', 'exact'));
+      expect(marks(t)).toBeGreaterThan(0);
+      t.destroy();
+    });
+
+    it.each([
+      ['back', 50],
+      ['far ahead', 160],
+    ])('marks nothing after a jump %s, and drops the marks of before', (_, tick) => {
+      const t = setup();
+      const view = roads('fog', 'exact');
+      seen(t, -1, 100, view);
+      seen(t, 3, 101, view);
+      seen(t, -1, tick, view);
+      expect(marks(t)).toBe(0);
+      seen(t, -1, tick + 1, view);
+      seen(t, 3, 101 + 200, view);
       expect(marks(t)).toBe(0);
       t.destroy();
     });

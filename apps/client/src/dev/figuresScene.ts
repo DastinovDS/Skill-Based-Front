@@ -1,7 +1,7 @@
 /**
  * The `figures` scene of the dev screen (#354): the `artery` moment with enemy figures on roads
  * (EF2 "Pointer", DEC-33): an exact figure (plate «4 · 3●»), a range one («3-5»), one seen without
- * numbers (dashed token, no plate), one just out of the haze that is half dissolved, and the memory of
+ * numbers (dashed token, no plate), one at the edge of the haze that is half dissolved, and the memory of
  * a half in the fog with the dashed tick on its border point. Made here from the artery scene, not a
  * fixture of the protocol: it is a picture for the eyes, the numbers only have to be plausible.
  */
@@ -81,9 +81,9 @@ const ROADS: Readonly<Record<number, { halves: [HalfView, HalfView]; figures: En
     ],
     figures: [figure('e-presence', 300, 'presence', { toward_b: true })],
   },
-  // 4-13: just out of the haze of 13, near the border point: half dissolved.
+  // 4-13: at the haze of the half of 4, near the border point: half dissolved.
   16: {
-    halves: [half('exact'), half('exact')],
+    halves: [half('fog', null), half('exact')],
     figures: [figure('e-new', 575, 'exact', { units: 2, charged: 2 })],
   },
   // 4-12: the half of 12 is in the fog and remembers a figure 12 s ago: its memory ghost and the

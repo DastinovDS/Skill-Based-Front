@@ -363,6 +363,8 @@ export class EntityView implements EnemyAnchors {
       this.cameraScale,
       this.stamp,
       this.lined.held,
+      this.linedBefore.taken,
+      frame.base.view.edges,
     );
     this.updatePackets(frame);
   }

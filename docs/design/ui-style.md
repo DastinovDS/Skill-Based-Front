@@ -645,9 +645,10 @@ The ribbon arrow (HOI4, Mini Motorways):
   red **pointer head** with a light outline in front of it, its tip 39 units from the centre, **aimed from where the figure is drawn at the middle of the city it goes to** (`toward_b`, #1158; not along the road, which the figure walks beside; it turns as the figure moves),
   **the pointer goes by a city:** it is gone by the time its tip touches the ring of the city it goes to, fading over the length of its head (14 units) before that; leaving a city, or thrown back, it comes once its tail is clear of that city's ring; by distance alone, so it never lies on a city. It also goes before it turns far from the way of its road (full up to 20 degrees, gone from 30: only a figure moved aside from another can reach that). A road or a half too short for it shows the figure without a pointer; the helmet and the plate do not change,
   and a **plate with the level** under it: «4 · 3●» (EXACT: units and charged), «3-5» (RANGE, «21+» open); at PRESENCE there is no plate, the token is
-  dashed with its «?». The level reads without the hue: head (direction), plate (numbers), dashes (unknown). **Dissolve and marks:** the figure is over the haze and its
-  opacity goes from 0 to 1 over 24 units from the border point inside the visible half (`FIGURE.dissolve`), so it never pops out of the fog;
-  a figure first seen within 40 units of the border point (not on the first frame of the view) came out of the fog there: **one ring** spreads from the point
+  dashed with its «?». The level reads without the hue: head (direction), plate (numbers), dashes (unknown). **Dissolve and marks:** only where the other half of the road is in fog.
+  The figure is over the haze and its opacity goes from 0 to 1 over 24 units from the border point inside the visible half (`FIGURE.dissolve`), so it never pops out of the fog;
+  a figure first seen within 40 units of that point (or of the border point of a road whose fog has just gone) came out of the fog there, unless the client drew it until
+  now (a line-up of a fight gives it back: it goes on opaque, and fades only further into the fog) or the picture has just started or jumped (a reconnect, a replay sought): **one ring** spreads from the point
   over 0.8 s (not with "less motion") and a **tick** across the road with a chevron into the visible half stays for 2 s. When it goes back into the fog the
   half memory (above) stays at the border point and a **dashed tick** across the road marks the point while the memory is drawn. Code: `figureLayout.ts` (pure), `figureView.ts`,
   `fogView.ts` (the dashed tick). Several figures in one half: each has its own plate; a plate is 16 units tall and sits 26 under the token centre, so
