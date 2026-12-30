@@ -49,6 +49,8 @@ bodies that taper to a point; square-cut strokes; cold white rims (`PAPER`); pil
 
 ## The order of loudness
 
+(accepted by the owner, 2026-12-30)
+
 1. The alarm of the own capital (thin amber rays, §92) and amber warnings.
 2. Fights, enemy plans, helmets and their numbers.
 3. Own orders and the selection.
