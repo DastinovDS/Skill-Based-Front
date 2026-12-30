@@ -14,7 +14,7 @@ const maps = import.meta.glob<MapFile>('../../../../maps/tutorial/*.json', {
   eager: true,
   import: 'default',
 });
-// The baked grounds of the chapter maps (fetched when an intro shows its map, not bundled inline).
+// The baked grounds of the chapter maps (fetched when the chapter select shows the map, not bundled inline).
 const grounds = import.meta.glob<string>('../../../../maps/tutorial/*.bg.webp', {
   eager: true,
   import: 'default',
@@ -64,26 +64,7 @@ export function numeral(chapter: Chapter): string {
   return ROMAN[chapter.number - 1] ?? String(chapter.number);
 }
 
-/**
- * What the intro (Sheet) shows of a chapter's map: the crop in world units (x0, y0, x1, y1) and
- * the places of its goals, ringed. The walkthrough's crops (`mockups/tutorial-walkthrough.html`).
- */
-export const SHEET_CROP: Readonly<
-  Record<
-    ChapterId,
-    { readonly crop: readonly [number, number, number, number]; readonly goals: readonly string[] }
-  >
-> = {
-  units: { crop: [140, 120, 820, 600], goals: ['Ashford', 'Elmstead', 'Fordham'] },
-  economy: { crop: [120, 110, 920, 620], goals: ['Coldwell', 'Westmarch'] },
-  building: { crop: [130, 120, 820, 640], goals: ['Millbrook', 'Fernhill'] },
-  attack: { crop: [170, 140, 1130, 650], goals: ['Ashwood', 'Stormcrown'] },
-  defence: { crop: [130, 120, 960, 700], goals: ['Flatford', 'Highcrag'] },
-  'group-orders': { crop: [150, 60, 860, 680], goals: ['Ashwood'] },
-  'supply-distribution': { crop: [130, 150, 980, 640], goals: ['Fernhold', 'Ashwood'] },
-};
-
-/** How many goals the intro lists (`tutorial.<id>.goal<n>` for n = 1..count). */
+/** How many goals the chapter select lists (`tutorial.<id>.goal<n>` for n = 1..count). */
 export const GOAL_COUNT: Readonly<Record<ChapterId, number>> = {
   units: 1,
   economy: 1,

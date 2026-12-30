@@ -1,17 +1,36 @@
 <script lang="ts">
-  import { t } from '../../i18n/index.ts';
-  import LapisButton from '../../theme/LapisButton.svelte';
+  import { t, type MessageKey } from '../../i18n/index.ts';
   import { modal } from '../../theme/modal.ts';
 
   interface Props {
-    /** "Start the tutorial" (true) or "Not now" / Esc (false), with the box "Don't show again". */
-    onanswer: (start: boolean, off: boolean) => void;
+    /** "Not now" or Esc, with the box "Don't show again". */
+    onlater: (off: boolean) => void;
+    /** "Start the tutorial": chapter I at once; the answer is the line to show when it failed. */
+    onstart: (off: boolean) => Promise<MessageKey | null>;
   }
 
-  let { onanswer }: Props = $props();
+  let { onlater, onstart }: Props = $props();
 
   let off = $state(false);
   const uid = $props.id();
+  /** The match of chapter I is being made. */
+  let busy = $state(false);
+  let failure = $state<MessageKey | null>(null);
+
+  function later(): void {
+    if (!busy) onlater(off);
+  }
+
+  async function start(): Promise<void> {
+    if (busy) return;
+    busy = true;
+    failure = null;
+    try {
+      failure = await onstart(off);
+    } finally {
+      busy = false;
+    }
+  }
 </script>
 
 <!-- The entry popup (#806, round 5; docs/design/tutorial.md section 3, "Entry"): the client's stone
@@ -24,11 +43,7 @@
     aria-labelledby="{uid}-title"
     aria-describedby="{uid}-body"
     tabindex="-1"
-    use:modal={{
-      onclose: () => {
-        onanswer(false, off);
-      },
-    }}
+    use:modal={{ onclose: later }}
   >
     <p class="kicker">{t('tutorial.offer.eyebrow')}</p>
     <h2 class="dlg-h" id="{uid}-title">{t('tutorial.offer.title')}</h2>
@@ -38,17 +53,21 @@
       <span class="box" aria-hidden="true"></span>
       {t('tutorial.offer.off')}
     </label>
+    {#if failure !== null}
+      <p class="failure" role="alert">{t(failure)}</p>
+    {/if}
     <div class="dlg-acts acts">
-      <LapisButton
-        onclick={() => {
-          onanswer(false, off);
-        }}>{t('tutorial.offer.later')}</LapisButton
+      <button type="button" class="lapis-btn secondary" aria-disabled={busy} onclick={later}
+        >{t('tutorial.offer.later')}</button
       >
-      <LapisButton
-        variant="primary"
+      <button
+        type="button"
+        class="lapis-btn primary start"
+        aria-disabled={busy}
+        aria-busy={busy}
         onclick={() => {
-          onanswer(true, off);
-        }}>{t('tutorial.offer.start')}</LapisButton
+          void start();
+        }}>{t(busy ? 'tutorial.starting' : 'tutorial.offer.start')}</button
       >
     </div>
   </div>
@@ -158,6 +177,20 @@
   .check input:focus-visible + .box {
     outline: 2px solid var(--ink);
     outline-offset: 3px;
+  }
+
+  .failure {
+    margin: 10px 0 0;
+    font: 500 17px/1.35 var(--font-text);
+    text-decoration: underline;
+    text-decoration-color: var(--enemy);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  /* The word changes while the match is made, the button does not. */
+  .start {
+    min-width: 284px;
   }
 
   .acts {

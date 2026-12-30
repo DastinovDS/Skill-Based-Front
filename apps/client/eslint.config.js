@@ -60,6 +60,12 @@ export default defineConfig(
     },
   },
   {
+    // The parser types a snippet of the same file as a function that returns void, so every
+    // `{@render name()}` of one reads as a void expression (a snippet passed as a prop does not).
+    files: ['src/app/tutorial/Charter.svelte', 'src/app/tutorial/CharterSeal.svelte'],
+    rules: { '@typescript-eslint/no-confusing-void-expression': 'off' },
+  },
+  {
     files: ['*.js', '*.ts'],
     languageOptions: { globals: { ...globals.node } },
   },

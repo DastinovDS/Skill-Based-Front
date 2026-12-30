@@ -78,43 +78,50 @@ export const CHARTER_ORDER: readonly CharterSeat[] = [
 ];
 
 /**
- * The state of every seat (section 3, Q8): a main chapter opens when the one before it is done; the
- * first match is open from the start; the Advanced chapters open when V is done. The next one is
- * the first open chapter not done yet.
+ * The state of every seat (section 1, round 7): a main chapter opens when the one before it is done,
+ * the first match and the Advanced chapters when V is done. A first match already played stays open.
+ * The next one is the first open seat, the first match included.
  */
 export function sealStates(progress: TutorialProgress): Readonly<Record<CharterSeat, SealState>> {
   const done = new Set<string>(progress.done);
+  if (progress.firstMatch) done.add('match');
   const states = {} as Record<CharterSeat, SealState>;
-  MAIN_CHAPTERS.forEach((id, i) => {
-    const before = MAIN_CHAPTERS[i - 1];
-    states[id] = done.has(id)
+  for (const seat of CHARTER_ORDER) {
+    const before = openedBy(seat);
+    states[seat] = done.has(seat)
       ? 'done'
-      : before === undefined || done.has(before)
+      : before === null || done.has(before)
         ? 'open'
         : 'locked';
-  });
-  states.match = progress.firstMatch ? 'done' : 'open';
-  const advancedOpen = done.has('defence');
-  for (const id of ADVANCED_CHAPTERS) {
-    states[id] = done.has(id) ? 'done' : advancedOpen ? 'open' : 'locked';
   }
-  const next = CHARTER_ORDER.find((seat) => seat !== 'match' && states[seat] === 'open');
+  const next = CHARTER_ORDER.find((seat) => states[seat] === 'open');
   if (next !== undefined) states[next] = 'next';
   return states;
 }
 
-/** The seat Charter chooses when it opens: the next chapter, else the first match. */
+/** The seat Charter chooses when it opens: the next one, else (all done) the first match. */
 export function defaultSeat(progress: TutorialProgress): CharterSeat {
   const states = sealStates(progress);
   return CHARTER_ORDER.find((seat) => states[seat] === 'next') ?? 'match';
 }
 
-/** The seat a seal's "Opens after" names: the chapter before it on its rule. */
+/** What opens a seat ("Opens after ..."): the chapter before it on the main road, V for the rest. */
 export function openedBy(seat: CharterSeat): ChapterId | null {
   const main = MAIN_CHAPTERS.findIndex((id) => id === seat);
-  if (main > 0) return MAIN_CHAPTERS[main - 1] ?? null;
-  if (ADVANCED_CHAPTERS.some((id) => id === seat)) return 'defence';
-  return null;
+  if (main < 0) return 'defence';
+  return MAIN_CHAPTERS[main - 1] ?? null;
+}
+
+/**
+ * Where the result of `chapter` leads (section 1, round 7): the next chapter on its road, done or
+ * not; after V the first match, unless it was played; null: the chapter select.
+ */
+export function wayOn(chapter: ChapterId, progress: TutorialProgress): CharterSeat | null {
+  if (chapter === 'defence') return progress.firstMatch ? null : 'match';
+  const road: readonly ChapterId[] = MAIN_CHAPTERS.some((id) => id === chapter)
+    ? MAIN_CHAPTERS
+    : ADVANCED_CHAPTERS;
+  return road[road.indexOf(chapter) + 1] ?? null;
 }
 
 /**

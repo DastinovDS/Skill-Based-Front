@@ -305,8 +305,12 @@ export class Api {
   }
 
   /** A tutorial chapter (#806): a scripted match on its map; 503 when the server has no tutorial. */
-  createTutorialMatch(token: string, chapter: Schemas['ChapterId']): Promise<TutorialMatch> {
-    return this.#request('POST', '/api/tutorial-matches', token, { chapter });
+  createTutorialMatch(
+    token: string,
+    chapter: Schemas['ChapterId'],
+    signal?: AbortSignal,
+  ): Promise<TutorialMatch> {
+    return this.#request('POST', '/api/tutorial-matches', token, { chapter }, signal);
   }
 
   /** The tutorial progress of the account (a guest has its own; #806, section 7.8). */

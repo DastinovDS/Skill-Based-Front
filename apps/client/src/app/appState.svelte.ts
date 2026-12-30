@@ -11,7 +11,7 @@ import { forgetGuest, loadGuest, saveGuest } from '../api/guestStore.ts';
 import type { MessageKey } from '../i18n/index.ts';
 import { loginFailure, passwordFailure, type AccountFailure } from './account.ts';
 import { apiErrorKey } from './apiErrors.ts';
-import { BOT_START_TIMEOUT_MS } from './waiting.ts';
+import { BOT_START_TIMEOUT_MS, TUTORIAL_START_TIMEOUT_MS } from './waiting.ts';
 import { MapCache } from './mapCache.svelte.ts';
 import { MENU_MAP } from './menuMap.ts';
 import type { MatchSummary } from './matchSummary.ts';
@@ -50,11 +50,10 @@ export type Screen =
   /** The waiting room of an invite (host and guest). */
   | { readonly name: 'invite'; readonly code: string }
   /**
-   * The tutorial (#806): the chapter select (Charter, `sel`: the seat chosen when it opens) and the
-   * intro of a chapter (Sheet).
+   * The chapter select of the tutorial (Charter, #806). `sel`: the seat chosen when it opens;
+   * `justDone`: the chapter whose result it comes from, done for the first time (its seal moves).
    */
-  | { readonly name: 'tutorial'; readonly sel?: CharterSeat }
-  | { readonly name: 'chapter'; readonly chapter: ChapterId }
+  | { readonly name: 'tutorial'; readonly sel?: CharterSeat; readonly justDone?: ChapterId }
   | {
       readonly name: 'match';
       readonly matchId: string;
@@ -96,6 +95,8 @@ export interface AppStateOptions {
   replaceUrl?: (url: string) => void;
   /** How long a bot match request may take (`BOT_START_TIMEOUT_MS`). */
   botTimeoutMs?: number;
+  /** How long the match of a chapter or the first match may take (`TUTORIAL_START_TIMEOUT_MS`). */
+  tutorialTimeoutMs?: number;
 }
 
 export class AppState {
@@ -131,6 +132,9 @@ export class AppState {
   readonly #location: Pick<Location, 'search' | 'pathname' | 'hash'>;
   readonly #replaceUrl: (url: string) => void;
   readonly #botTimeoutMs: number;
+  readonly #tutorialTimeoutMs: number;
+  /** The chapter whose goal was reached in the match on screen, and whether for the first time. */
+  #reached: { readonly chapter: ChapterId; readonly first: boolean } | null = null;
   /** The number of the latest colour choice (`changeColour`). */
   #colourSeq = 0;
 
@@ -140,6 +144,7 @@ export class AppState {
     this.#storage = opts.storage ?? (() => window.localStorage);
     this.tutorial = new TutorialProgressState(this.api);
     this.#botTimeoutMs = opts.botTimeoutMs ?? BOT_START_TIMEOUT_MS;
+    this.#tutorialTimeoutMs = opts.tutorialTimeoutMs ?? TUTORIAL_START_TIMEOUT_MS;
     this.#location = opts.location ?? window.location;
     this.#replaceUrl =
       opts.replaceUrl ??
@@ -295,7 +300,8 @@ export class AppState {
       return;
     }
     // Another account page is no place to come back to: keep where the first one was opened.
-    const back = here.name === 'profile' || here.name === 'settings' ? here.back : here;
+    const back =
+      here.name === 'profile' || here.name === 'settings' ? here.back : this.#placeOf(here);
     this.go(back === undefined ? { name } : { name, back });
   }
 
@@ -308,7 +314,13 @@ export class AppState {
   openPage(name: 'rules' | 'password'): void {
     const here = this.screen;
     if (here.name === name) return;
-    this.go({ name, back: here });
+    this.go({ name, back: this.#placeOf(here) });
+  }
+
+  /** A screen to come back to: the chapter select does not tell again which chapter was just done. */
+  #placeOf(here: Screen): Screen {
+    if (here.name !== 'tutorial' || here.justDone === undefined) return here;
+    return here.sel === undefined ? { name: 'tutorial' } : { name: 'tutorial', sel: here.sel };
   }
 
   /** "Back" of a page (profile, settings, rules, password): where it was opened, else the menu. */
@@ -413,42 +425,108 @@ export class AppState {
     if (this.screen.name === 'menu' && offerAllowed(this.tutorial.current)) this.offer = true;
   }
 
-  /** The popup's answer: "Start the tutorial" (the intro of chapter I) or "Not now". */
-  answerOffer(start: boolean, off: boolean): void {
+  /** "Not now" on the popup, with "Don't show again" ticked or not. */
+  dismissOffer(off: boolean): void {
     this.offer = false;
     if (off) this.tutorial.turnOfferOff();
-    if (start) this.go({ name: 'chapter', chapter: 'units' });
   }
 
-  /** The chapter select ("?" > Tutorial, "All chapters"); `sel`: the seat to choose. */
+  /** "Start the tutorial" on the popup: chapter I at once; the popup stays when it fails. */
+  async acceptOffer(off: boolean): Promise<MessageKey | null> {
+    if (off) this.tutorial.turnOfferOff();
+    return this.startChapter('units');
+  }
+
+  /** The chapter select ("?" > Tutorial); `sel`: the seat to choose. */
   openTutorial(sel?: CharterSeat): void {
     this.offer = false;
+    if (this.guest !== null) void this.tutorial.retry(this.guest.token);
     this.go(sel === undefined ? { name: 'tutorial' } : { name: 'tutorial', sel });
   }
 
-  /** The intro (Sheet) of a chapter. */
-  openChapter(chapter: ChapterId): void {
-    this.go({ name: 'chapter', chapter });
+  /** Another seat is chosen on the chapter select: the rules and the profile come back to it. */
+  chooseSeat(sel: CharterSeat): void {
+    if (this.screen.name === 'tutorial') this.screen = { name: 'tutorial', sel };
+  }
+
+  /** The goal of a chapter was reached: its result shows, the progress is kept. */
+  chapterDone(chapter: ChapterId): void {
+    this.#reached = { chapter, first: !this.tutorial.current.done.includes(chapter) };
+    this.tutorial.complete(chapter);
+  }
+
+  /**
+   * From a chapter to the chapter select: "All chapters" on its result (the next one is chosen, a
+   * chapter done for the first time is told), or the chapter left or lost on the way (it is chosen).
+   */
+  leaveChapter(chapter: ChapterId): void {
+    const reached = this.#reached;
+    this.activeMatch = null;
+    if (reached?.chapter !== chapter) {
+      this.openTutorial(chapter);
+      return;
+    }
+    this.openTutorial();
+    if (reached.first) this.screen = { name: 'tutorial', justDone: chapter };
+  }
+
+  /** Starts a seat of the chapter select, or what a result leads to. */
+  startSeat(seat: CharterSeat): Promise<MessageKey | null> {
+    return seat === 'match' ? this.playFirstMatch() : this.startChapter(seat);
   }
 
   /** Starts a chapter (a fresh match every time); a failure is answered like `playBot`. */
-  async startChapter(chapter: ChapterId): Promise<MessageKey | null> {
-    const guest = this.#requireGuest();
-    try {
-      const match = await this.api.createTutorialMatch(guest.token, chapter);
-      this.go({ name: 'match', matchId: match.match_id, mapId: match.map_id, chapter });
-      return null;
-    } catch (error) {
-      return this.#failHere(error);
-    }
+  startChapter(chapter: ChapterId): Promise<MessageKey | null> {
+    return this.#startTutorial((guest, signal) =>
+      this.api
+        .createTutorialMatch(guest.token, chapter, signal)
+        .then((match) => ({ matchId: match.match_id, mapId: match.map_id, chapter })),
+    );
   }
 
-  /** The first match from the chapter select: an easy bot on Narrows (section 5). */
+  /** The first match from the chapter select or the result of V: an easy bot on Narrows (section 5). */
   async playFirstMatch(): Promise<MessageKey | null> {
-    const failed = await this.playBot(FIRST_MATCH.level, FIRST_MATCH.map);
+    const failed = await this.#startTutorial((guest, signal) =>
+      this.api
+        .createBotMatch(guest.token, FIRST_MATCH.level, FIRST_MATCH.map, signal)
+        .then((match) => ({ matchId: match.match_id, mapId: match.map_id })),
+    );
     const screen = this.screen;
     if (failed === null && screen.name === 'match') this.tutorial.startedFirstMatch(screen.matchId);
     return failed;
+  }
+
+  /**
+   * Makes a match of the tutorial and opens it. The screen that asked waits for it and shows the
+   * line of a failure; a request that hangs is given up, so nobody waits for ever.
+   */
+  async #startTutorial(
+    make: (
+      guest: Guest,
+      signal: AbortSignal,
+    ) => Promise<{ matchId: string; mapId: string; chapter?: ChapterId }>,
+  ): Promise<MessageKey | null> {
+    const guest = this.#requireGuest();
+    const limit = new AbortController();
+    const timer = setTimeout(() => {
+      limit.abort();
+    }, this.#tutorialTimeoutMs);
+    try {
+      const match = await make(guest, limit.signal);
+      this.offer = false;
+      this.#reached = null;
+      this.go({ name: 'match', ...match });
+      return null;
+    } catch (error) {
+      if (limit.signal.aborted) return 'error.api.network';
+      // A match left by hand still runs: the main menu has the way back into it.
+      if (error instanceof ApiError && error.code === 'conflict') return 'error.tutorial.running';
+      const line = this.#failHere(error);
+      if (line === null) this.offer = false;
+      return line;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   go(screen: Screen): void {

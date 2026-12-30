@@ -11,6 +11,7 @@ import type { ChapterId } from '../protocol.gen.ts';
 import {
   EMPTY_PROGRESS,
   fromWire,
+  HINT_IDS,
   toFlags,
   type HintId,
   type TutorialProgress,
@@ -45,6 +46,32 @@ export class TutorialProgressState {
     }
     if (this.#token !== token) return; // another account loaded meanwhile
     this.current = loaded;
+    this.loaded = true;
+  }
+
+  /**
+   * Asks once more for a progress that could not be loaded (the chapter select opens): without it
+   * the chapters the account has done would stand locked. What was reached meanwhile is kept.
+   */
+  async retry(token: string): Promise<void> {
+    if (this.loaded || this.#token !== token) return;
+    let found: TutorialProgress;
+    try {
+      found = fromWire(await this.#api.tutorialProgress(token));
+    } catch {
+      return;
+    }
+    if (this.#token !== token) return;
+    const here = this.current;
+    this.current = {
+      v: 1,
+      done: [...found.done, ...here.done.filter((id) => !found.done.includes(id))],
+      offerOff: found.offerOff || here.offerOff,
+      firstMatch: found.firstMatch || here.firstMatch,
+      firstMatchId: here.firstMatchId ?? found.firstMatchId,
+      hints: HINT_IDS.filter((id) => found.hints.includes(id) || here.hints.includes(id)),
+      hintsOff: found.hintsOff || here.hintsOff,
+    };
     this.loaded = true;
   }
 
