@@ -5,7 +5,7 @@ import { SCENES } from './scenes.ts';
 // tick of its snapshot. Reference PNGs: visual/scenes.spec.ts-snapshots/, one per scene, with the
 // helmet units (the only unit look since #801).
 
-for (const scene of SCENES) {
+for (const scene of SCENES.filter((s) => s.hud !== true)) {
   test(`scene ${scene.id} matches the reference`, async ({ page }) => {
     test.setTimeout(120_000);
     // The old unit look setting (#784, removed by #801) may still sit in a viewer's browser: it

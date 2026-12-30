@@ -15,7 +15,8 @@ const OUT = join(
 
 /**
  * Fog on a convex map, fog and curved borders on a geography map, fights, and the worst case of them:
- * twelve of twelve units a side that go on (`dev-play`, #1077); six cities that recruit at once (#1084).
+ * twelve of twelve units a side that go on (`dev-play`, #1077); six cities that recruit at once (#1084); the signs at the
+ * screen edge on every side, while the match goes on (#1100).
  */
 const SCENES = [
   { id: 'snapshot_fog', tick: 300 },
@@ -23,6 +24,8 @@ const SCENES = [
   { id: 'fights', tick: 400 },
   { id: 'fights_many', tick: 2427 },
   { id: 'recruit_far', tick: 2716 },
+  { id: 'edge_war', tick: 2612 },
+  { id: 'edge_many', tick: 2620 },
 ] as const;
 
 /** How long the frames are counted, ms. */

@@ -550,6 +550,9 @@ const near = (x: number, y: number, k = 1) => ({
   height: 424 * k,
 });
 
+/** The window of 1216 x 688 world units round (x, y): zoom 1 on a screen of 1280 x 800. */
+const wide = (x: number, y: number) => ({ x: x - 608, y: y - 344, width: 1216, height: 688 });
+
 /** The line-ups of a fight (#1077, ui-style 84 to 86): real fights, tick by tick (`films.ts`). */
 const FILM_SCENES: readonly FixtureScene[] = [
   // An exchange on the plains: both have shot, their helmets are spent.
@@ -595,6 +598,12 @@ const FILM_SCENES: readonly FixtureScene[] = [
   filmScene('recruit_fight', 'recruit_held', 2478, near(800, 380)),
   filmScene('recruit_lost', 'recruit_lost', 2474, near(640, 214)),
   filmScene('recruit_side', 'recruit_side', 2442, near(790, 880)),
+  // The signs of cities out of view (#1100, ui-style 94), the moments of the mockup: every side at once, two
+  // cities close together, a fight beside a plan, many on one side.
+  filmScene('edge_war', 'edge_war', 2612, wide(900, 600)),
+  filmScene('edge_near', 'edge_flood', 2620, wide(980, 640)),
+  filmScene('edge_beside', 'edge_war', 2570, wide(300, 700)),
+  filmScene('edge_many', 'edge_flood', 2620, wide(700, 500)),
   {
     id: 'fights_many',
     map: 'artery',

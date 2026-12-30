@@ -221,8 +221,9 @@
   /** A film that goes on (`dev-play`) goes on in the HUD too. */
   const filmPlay: FilmPlay = {
     on: () => filmOn,
-    onsnapshot: (snapshot) => {
+    onsnapshot: (snapshot, events) => {
       untrack(() => {
+        for (const event of events) hud.onEvent(event);
         hud.onSnapshot(snapshot);
       });
     },
