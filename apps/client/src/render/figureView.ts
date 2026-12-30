@@ -17,6 +17,7 @@ import { edgeEnds, edgePoint, LANE_OFFSET, sideways } from './layout.ts';
 import { reducedMotion } from './motion.ts';
 import type { Held } from './linePlace.ts';
 import { plateShare, type Box } from './lineWait.ts';
+import { LaneTurns } from './laneTurn.ts';
 import { knownOfFigure } from './rangeLabel.ts';
 import { spreadApart, type SpreadItem } from './spread.ts';
 import { Token, type EntityKit } from './shapes.ts';
@@ -33,7 +34,8 @@ const NOWHERE: ReadonlyMap<string, Held> = new Map();
 
 /** One enemy figure on a half of a road: its container sits on its lane of the road. */
 interface Figure {
-  readonly edge: number;
+  /** The road it is drawn on now. */
+  edge: number;
   readonly view: Container;
   readonly token: Token;
   readonly head: Graphics;
@@ -70,6 +72,7 @@ interface Entry {
 export class FigureView {
   private readonly figures = new Map<string, Figure>();
   private readonly entries: Entry[] = [];
+  private readonly turns = new LaneTurns();
   private readonly marks = new Graphics({ label: 'figure-marks' });
   private readonly style: TextStyle;
   private stamp = 0;
@@ -164,6 +167,8 @@ export class FigureView {
         }
       }
       entry.stamp = stamp;
+      // It may have gone on through a city onto another road (#1159).
+      entry.edge = edge;
       const { token } = entry;
       const { counts, range } = knownOfFigure(figure);
       token.set({ owner: this.enemy, counts, range, inside: false });
@@ -182,7 +187,17 @@ export class FigureView {
       entry.head.alpha = back?.pointer ?? 1;
       const at = edgePoint(ends.a, ends.b, true, pos);
       const [from, to] = figure.toward_b ? [ends.a, ends.b] : [ends.b, ends.a];
-      const lane = back ?? sideways(from, to, at, LANE_OFFSET);
+      const beside = sideways(from, to, at, LANE_OFFSET);
+      const lane =
+        back ??
+        this.turns.place(
+          figure.id,
+          `${String(edge)}:${String(figure.toward_b)}`,
+          at,
+          { x: beside.x - at.x, y: beside.y - at.y },
+          ((figure.toward_b ? pos : 1000 - pos) / 1000) * length,
+          stamp,
+        );
       entry.view.position.set(lane.x, lane.y);
       // Figures at the same place must not hide each other (#547): the plate hangs under the token.
       placed.push({
@@ -211,6 +226,7 @@ export class FigureView {
       figure.view.destroy({ children: true });
       this.figures.delete(id);
     }
+    this.turns.sweep(stamp);
     this.drawMarks(tick, tickHz);
   }
 
