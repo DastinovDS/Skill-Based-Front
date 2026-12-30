@@ -43,6 +43,9 @@
   right: var(--gx);
   bottom: calc(var(--pb) - var(--legal-footer-h));
   z-index: 6;
+  /* The drawer ends under the bar (72 px and a gap). Percentages, not `cqh`: WebKit does not
+     divide a container unit of the zoomed screen itself by the interface scale. */
+  max-height: calc(100% - var(--pb) - 78px);
   max-width: 1520px;
   margin: 0 auto;
   display: flex;
@@ -97,6 +100,7 @@
 
 .front.play .plinth {
   box-sizing: border-box;
+  flex: none;
   height: var(--ph);
   display: flex;
   align-items: center;
@@ -376,6 +380,7 @@
 /* ---- A notice above the plinth (a failure, a dropped search) --------------------------------- */
 
 .front.play .alert {
+  flex: none;
   align-self: flex-start;
   display: flex;
   align-items: flex-start;
@@ -400,7 +405,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  max-height: calc(100cqh - 72px - 24px - var(--ph) - var(--pb));
+  min-height: 0;
 }
 
 /* The drawer's content scrolls inside its frame, and only when the window is too short for it:
@@ -581,7 +586,7 @@
     --gow: 100%;
 
     bottom: 12px;
-    max-height: calc(100cqh - 84px);
+    max-height: calc(100% - 84px);
     overflow: auto;
   }
 
@@ -614,8 +619,9 @@
     background: var(--frame-chosen);
   }
 
+  /* Here the whole foot scrolls. */
   .front.play .drw {
-    max-height: none;
+    flex: none;
   }
 
   .front.play .dbody {

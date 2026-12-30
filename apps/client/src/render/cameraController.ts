@@ -42,6 +42,11 @@ const PRESS_BUTTONS: Readonly<Record<number, true>> = {
   [SECONDARY_BUTTON]: true,
 };
 
+/** Safari's pinch on a trackpad (not in the DOM types): `scale` is relative to where it began. */
+interface PinchEvent extends MouseEvent {
+  readonly scale: number;
+}
+
 /** Pointer events that are not camera moves: a click (press without a drag) and hovering. */
 export interface PointerHandlers {
   /** A primary click at `at` (CSS px in the canvas); `shift` was held. */
@@ -73,7 +78,8 @@ interface Press {
  * zooms around the cursor, `fit()` shows the whole map. The left button only clicks (select and
  * order), it never moves the camera; the context menu of the canvas is suppressed so the right
  * button is free for panning (UI round 2). DOM listeners, not PixiJS events: the camera works in
- * screen space and does not need hit testing.
+ * screen space and does not need hit testing. A trackpad pinch zooms too: Chromium sends it as a
+ * wheel event, Safari as its own `gesture*` events, which would else zoom the page.
  *
  * Until the player moves the camera it follows "fit map" on resize; after that a resize keeps
  * the centre and the scale (clamped to the new limits).
@@ -87,6 +93,8 @@ export class CameraController {
   private handlers: PointerHandlers = {};
   /** The wheel zoom still easing: the scale it is heading for and the screen point it keeps in place (#508). */
   private zoom: { anchor: Point; scale: number } | null = null;
+  /** The `scale` of the last event of a Safari pinch under way. */
+  private pinched = 1;
   /** A glide of the camera to another one ("fit map", the jump to an alert). */
   private glide: { from: Camera; to: Camera; elapsed: number } | null = null;
 
@@ -108,6 +116,9 @@ export class CameraController {
     element.addEventListener('pointerleave', this.onPointerLeave);
     element.addEventListener('contextmenu', this.onContextMenu);
     element.addEventListener('wheel', this.onWheel, { passive: false });
+    element.addEventListener('gesturestart', this.onPinch);
+    element.addEventListener('gesturechange', this.onPinch);
+    element.addEventListener('gestureend', this.onPinch);
     this.apply();
   }
 
@@ -239,6 +250,9 @@ export class CameraController {
     this.element.removeEventListener('pointerleave', this.onPointerLeave);
     this.element.removeEventListener('contextmenu', this.onContextMenu);
     this.element.removeEventListener('wheel', this.onWheel);
+    this.element.removeEventListener('gesturestart', this.onPinch);
+    this.element.removeEventListener('gesturechange', this.onPinch);
+    this.element.removeEventListener('gestureend', this.onPinch);
     this.endPress();
   }
 
@@ -349,6 +363,20 @@ export class CameraController {
       this.element.style.cursor = '';
     }
   }
+
+  /** The map follows the fingers: no easing, like a drag, around the point under the pointer. */
+  private readonly onPinch = (event: Event): void => {
+    event.preventDefault(); // the page does not zoom
+    if (event.type !== 'gesturechange') {
+      this.pinched = 1;
+      return;
+    }
+    const pinch = event as PinchEvent;
+    const factor = pinch.scale / this.pinched;
+    if (!(factor > 0) || factor === 1) return;
+    this.pinched = pinch.scale;
+    this.move(zoomAt(this.camera, this.viewport, this.local(pinch), factor, this.limits));
+  };
 
   private readonly onWheel = (event: WheelEvent): void => {
     event.preventDefault(); // the page itself never scrolls or zooms over the map

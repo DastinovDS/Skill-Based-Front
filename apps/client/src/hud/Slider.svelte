@@ -58,7 +58,9 @@
 
 <style>
   .slider {
-    --thumb: 22px;
+    /* A caller outside the match gives its own knob and colour (the volume of the settings). */
+    --thumb: var(--slider-thumb, 22px);
+    --fill: var(--slider-fill, var(--you));
     --pos: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--p));
     appearance: none;
     box-sizing: border-box;
@@ -75,14 +77,14 @@
     height: 8px;
     border: 1px solid var(--neutral);
     border-radius: 5px;
-    background: linear-gradient(90deg, var(--you) var(--pos), var(--bg) var(--pos));
+    background: linear-gradient(90deg, var(--fill) var(--pos), var(--bg) var(--pos));
   }
 
   .slider::-moz-range-track {
     height: 8px;
     border: 1px solid var(--neutral);
     border-radius: 5px;
-    background: linear-gradient(90deg, var(--you) var(--pos), var(--bg) var(--pos));
+    background: linear-gradient(90deg, var(--fill) var(--pos), var(--bg) var(--pos));
   }
 
   .slider::-webkit-slider-thumb {
@@ -93,7 +95,7 @@
     margin-top: calc((8px - var(--thumb)) / 2 - 1px);
     border: 2px solid var(--paper);
     border-radius: 50%;
-    background: var(--you);
+    background: var(--fill);
   }
 
   .slider::-moz-range-thumb {
@@ -102,7 +104,7 @@
     height: var(--thumb);
     border: 2px solid var(--paper);
     border-radius: 50%;
-    background: var(--you);
+    background: var(--fill);
   }
 
   .slider:focus-visible {

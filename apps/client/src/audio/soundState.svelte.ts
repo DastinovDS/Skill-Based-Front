@@ -21,6 +21,11 @@ export class SoundState {
     this.#engine.setVolume(this.volume / 100);
   }
 
+  /** The clicks and keys of the page start the audio of the browser (`SoundEngine.listen`). */
+  listen(page: Document): () => void {
+    return this.#engine.listen(page);
+  }
+
   toggleMute(): void {
     this.muted = !this.muted;
     this.#save();

@@ -50,7 +50,7 @@
 }
 
 /* No specificity: a button that names its face (Cinzel, ui-style 58) keeps it. */
-:where(.front button) {
+:where(.front button, .stone-window .lnk) {
   font-family: inherit;
 }
 
@@ -348,8 +348,10 @@
   display: none;
 }
 
-/* A quiet link in the words of the page ("To the menu", "Stay", "Back"). */
-.front .lnk {
+/* A quiet link in the words of the page ("To the menu", "Stay", "Back"); also in a stone window
+   opened over a match (the keys dialog). */
+.front .lnk,
+.stone-window .lnk {
   padding: 4px 2px;
   border: 0;
   background: none;
@@ -362,7 +364,8 @@
   cursor: pointer;
 }
 
-.front .lnk:hover {
+.front .lnk:hover,
+.stone-window .lnk:hover {
   color: #fff8e9;
 }
 

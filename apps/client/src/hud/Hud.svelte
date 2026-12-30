@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageRect } from './pageRect.ts';
   import { t, tf } from '../i18n/index.ts';
   import type { OrderController } from '../match/orderController.ts';
   import { droppedToastKey, refusalLine, refusalToast } from '../match/rejects.ts';
@@ -111,7 +112,7 @@
     const frame = root.getBoundingClientRect();
     const insets: Insets = {
       left: 0,
-      top: Math.ceil(top.getBoundingClientRect().bottom - frame.top),
+      top: Math.ceil(pageRect(top).bottom - frame.top),
       right: 0,
       bottom: 0,
       scale: settings.matchScale,

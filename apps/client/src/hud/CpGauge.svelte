@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { pageRect } from './pageRect.ts';
   import { NO_ANCHORS, type MapAnchors } from '../render/anchors.ts';
   import { reducedMotion } from '../render/motion.ts';
   import CpMark from '../theme/CpMark.svelte';
@@ -244,7 +245,7 @@
 
   /** The CP marks flying from the gate of their city into the gauge (#930, W10). */
   function paintFlights(now: number): void {
-    const box = flights.length > 0 ? svgEl?.getBoundingClientRect() : undefined;
+    const box = flights.length > 0 && svgEl !== undefined ? pageRect(svgEl) : undefined;
     // The gauge may be drawn at another size (the interface scale, a narrow window): px of its picture.
     const k = box === undefined || box.width === 0 ? 1 : box.width / (W + X * 2 + 14);
     flightEls.forEach((el, i) => {

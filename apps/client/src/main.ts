@@ -14,10 +14,13 @@ import { diagnostics, installDiagnostics } from './diagnostics.ts';
 // The display settings of the viewer (#871): the scale and the motion choice go on the root
 // before the first screen mounts.
 import './app/settingsState.svelte.ts';
+import { sound } from './audio/soundState.svelte.ts';
 import './app.css';
 
 // What nothing else catches (an uncaught error, an unhandled rejection) is logged, without tokens.
 installErrorLog(window);
+// The first click or key of the page lets Safari play sound later (#71).
+sound.listen(document);
 
 const target = document.getElementById('app');
 if (target === null) {

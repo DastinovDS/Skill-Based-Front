@@ -181,3 +181,38 @@ describe('CameraController easing (#508)', () => {
     expect(s.controller.current.x).not.toBe(landed);
   });
 });
+
+describe('CameraController pinch of Safari', () => {
+  let controller: CameraController | undefined;
+  afterEach(() => {
+    controller?.destroy();
+  });
+
+  const pinch = (element: HTMLElement, type: string, scale: number): Event => {
+    const event = new MouseEvent(type, { clientX: 200, clientY: 150, cancelable: true });
+    Object.defineProperty(event, 'scale', { value: scale });
+    element.dispatchEvent(event);
+    return event;
+  };
+
+  it('zooms the map around the pointer by the growth of the pinch, not the page', () => {
+    const s = setup();
+    controller = s.controller;
+    const before = controller.current;
+    const at = { x: s.world.position.x, y: s.world.position.y, s: s.world.scale.x };
+    const under = { x: (200 - at.x) / at.s, y: (150 - at.y) / at.s };
+    const start = pinch(s.element, 'gesturestart', 1);
+    const first = pinch(s.element, 'gesturechange', 1.2);
+    pinch(s.element, 'gesturechange', 1.5);
+    const end = pinch(s.element, 'gestureend', 1.5);
+    expect([start, first, end].map((e) => e.defaultPrevented)).toEqual([true, true, true]);
+    expect(controller.current.scale).toBeCloseTo(before.scale * 1.5);
+    expect(s.world.position.x + under.x * s.world.scale.x).toBeCloseTo(200);
+    expect(s.world.position.y + under.y * s.world.scale.y).toBeCloseTo(150);
+    expect(controller.isFitted).toBe(false);
+    // The next pinch starts from 1 again.
+    pinch(s.element, 'gesturestart', 1);
+    pinch(s.element, 'gesturechange', 0.8);
+    expect(controller.current.scale).toBeCloseTo(before.scale * 1.2);
+  });
+});
