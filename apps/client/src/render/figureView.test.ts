@@ -8,11 +8,15 @@ import { FIGURE } from './figureLayout.ts';
 import { FigureView } from './figureView.ts';
 import { borderPermille } from './fogLayout.ts';
 import { edgeEnds } from './layout.ts';
+import { edgeReach } from './placeLayout.ts';
 import { setReducedMotion } from './motion.ts';
 import { EntityKit } from './shapes.ts';
+import { NODE_RADIUS } from './style.ts';
 import { testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
+/** The ring of a place of a view told no capacity, at camera 1:1. */
+const RING = edgeReach(NODE_RADIUS, 1);
 const edge = map.edges[0];
 if (edge === undefined) throw new Error('no roads');
 const ends = edgeEnds(map, edge.id);
@@ -188,6 +192,108 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       for (const child of t.layer.children) {
         expect(miss(child, edge.b)).toBeLessThan(1);
       }
+      t.destroy();
+    });
+  });
+
+  describe('the pointer goes by a city', () => {
+    /** The pointer head as the design gives it (camera 1:1): tail, tip, and the fade over its length. */
+    const [TAIL, TIP, FADE] = [25, 39, 14];
+    const [a, b] = [map.nodes[edge.a], map.nodes[edge.b]];
+
+    /** The head at `pos`: its alpha, its turn, how far its tip and its tail stay from the rings. */
+    function at(t: ReturnType<typeof setup>, pos: number, towardB: boolean) {
+      t.update([enemy(figure({ pos, toward_b: towardB }))]);
+      const view = t.layer.children[0] as Container;
+      const head = view.children[0] as Graphics;
+      const k = view.scale.x;
+      const [from, to] = towardB ? [a, b] : [b, a];
+      if (from === undefined || to === undefined) throw new Error('no node');
+      const length = Math.hypot(to.x - from.x, to.y - from.y);
+      const way = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+      const dir = { x: Math.cos(head.rotation), y: Math.sin(head.rotation) };
+      const toGo = (to.x - view.x) * way.x + (to.y - view.y) * way.y;
+      return {
+        alpha: head.alpha,
+        turn: (Math.acos(Math.min(1, dir.x * way.x + dir.y * way.y)) * 180) / Math.PI,
+        /** The tip, short of the ring of the city ahead. */
+        ahead: toGo - TIP * k - RING,
+        /** The tail, clear of the ring of the city behind. */
+        behind:
+          Math.hypot(view.x + dir.x * TAIL * k - from.x, view.y + dir.y * TAIL * k - from.y) - RING,
+        fade: FADE * k,
+      };
+    }
+
+    it.each([true, false])(
+      'by distance alone, at both ends of a road (toward b: %s)',
+      (towardB) => {
+        const t = setup();
+        const seen: number[] = [];
+        let turned = 0;
+        for (let step = 0; step <= 500; step++) {
+          const pos = towardB ? step * 2 : 1000 - step * 2;
+          const now = at(t, pos, towardB);
+          // Never on a ring: gone when the tip touches the one ahead, not yet there behind.
+          if (now.ahead <= 0 || now.behind <= 0) expect(now.alpha).toBe(0);
+          if (now.ahead >= now.fade && now.behind >= now.fade) expect(now.alpha).toBe(1);
+          if (now.alpha > 0) turned = Math.max(turned, now.turn);
+          seen.push(now.alpha);
+          // The same place, the same look: nothing runs on time.
+          expect(at(t, pos, towardB).alpha).toBe(now.alpha);
+        }
+        // It never turns sharply while it shows.
+        expect(turned).toBeLessThan(10);
+        // Leaving, its tail is soon clear of the ring behind; the tip never lies on the one ahead.
+        expect(seen[0]).toBeLessThan(1);
+        expect(seen.at(-1)).toBe(0);
+        expect(seen.some((v) => v > 0 && v < 1)).toBe(true);
+        // Out of one city, down into the other: it comes once and goes once, no flicker.
+        const peak = seen.indexOf(1);
+        const last = seen.lastIndexOf(1);
+        expect(peak).toBeGreaterThan(0);
+        seen.slice(1, peak + 1).forEach((v, i) => {
+          expect(v).toBeGreaterThanOrEqual(seen[i] ?? 1);
+        });
+        seen.slice(last + 1).forEach((v, i) => {
+          expect(v).toBeLessThanOrEqual(seen[last + i] ?? 0);
+        });
+        expect(seen.slice(peak, last + 1).every((v) => v === 1)).toBe(true);
+        t.destroy();
+      },
+    );
+
+    it('a figure moved aside loses the pointer before it turns far from its road', () => {
+      // Two at one place: the second is moved off the road (#547) and aims back at the city.
+      const t = setup();
+      let turned = 0;
+      let full = false;
+      for (let pos = 0; pos <= 1000; pos += 2) {
+        t.update([
+          enemy(figure({ pos, toward_b: true })),
+          enemy(figure({ id: 'f2', pos, toward_b: true })),
+        ]);
+        const view = t.layer.children[1] as Container;
+        const head = view.children[0] as Graphics;
+        if (a === undefined || b === undefined) throw new Error('no node');
+        const off = head.rotation - Math.atan2(b.y - a.y, b.x - a.x);
+        const turn = Math.abs((Math.atan2(Math.sin(off), Math.cos(off)) * 180) / Math.PI);
+        if (head.alpha > 0) turned = Math.max(turned, turn);
+        full ||= head.alpha === 1;
+      }
+      expect(full).toBe(true);
+      expect(turned).toBeLessThan(30);
+      t.destroy();
+    });
+
+    it('a figure held on an open road keeps what its line-up gives it', () => {
+      const t = setup();
+      const mid = at(t, 500, true);
+      const view = t.layer.children[0] as Container;
+      const held = new Map([['f1', { x: view.x, y: view.y, pointer: 0.4 }]]);
+      t.view.update([enemy(figure({ pos: 500 }))], 100, 10, 1, 2, held);
+      expect(mid.alpha).toBe(1);
+      expect((view.children[0] as Graphics).alpha).toBeCloseTo(0.4);
       t.destroy();
     });
   });

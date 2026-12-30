@@ -45,6 +45,9 @@ export function hudKey(
 ): HudKeyResult {
   if (input.type !== 'keydown') return chrome.modal ? 'blocked' : 'pass';
   if (input.code === 'Escape') {
+    // A held Esc is one press (#1165): its repeats neither count as the second one nor close what it
+    // opened.
+    if (input.repeat === true) return chrome.modal ? 'handled' : 'pass';
     if (chrome.modal) {
       chrome.closeAll();
       return 'handled';

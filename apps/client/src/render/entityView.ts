@@ -155,6 +155,7 @@ export class EntityView implements EnemyAnchors {
       this.kit,
       this.enemy,
       labelResolution,
+      radiusOf,
     );
 
     layers.layer.groups.addChild(

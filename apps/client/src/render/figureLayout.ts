@@ -63,6 +63,21 @@ export function aim(from: Point, city: Point, along: Point): Point {
   return length < 1 ? along : { x: (city.x - from.x) / length, y: (city.y - from.y) / length };
 }
 
+/**
+ * The pointer aims at the city, off its road: for a figure moved far aside that is a sharp turn.
+ * Degrees from the way of the road: full up to `full`, gone from `gone`.
+ */
+export const POINTER_TURN = { full: 20, gone: 30 } as const;
+
+/**
+ * How much of the pointer shows by a city: gone once it touches the ring of the city, full from
+ * `fade` clear of it, in between by the distance left. `gap`: from the pointer (its tip on the way in,
+ * its tail on the way out) to the ring. Both in one unit.
+ */
+export function pointerShare(gap: number, fade: number): number {
+  return Math.min(1, Math.max(0, gap / fade));
+}
+
 /** The three corners of the pointer head round the token centre: the tip in front, the base behind it. */
 export function headCorners(dir: Point): [Point, Point, Point] {
   const { tip, length, width } = FIGURE.head;

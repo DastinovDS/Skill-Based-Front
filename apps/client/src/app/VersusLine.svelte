@@ -29,7 +29,7 @@
      their helmet; an empty seat is "a friend" with a dashed helmet. -->
 <div class="vs">
   <HelmetIcon side="own" {size} engraved />
-  <span class="nm">{you}</span>
+  <span class="nm" title={you}>{you}</span>
   {#if youReady}<span class="ok">{t('invite.seatReady')}</span>{/if}
   <span class="x">{t('versus.against')}</span>
   {#if opponent === null}
@@ -38,7 +38,7 @@
       <HelmetIcon side="enemy" {size} engraved dashed />
     </span>
   {:else}
-    <span class="nm">{opponent}</span>
+    <span class="nm" title={opponent}>{opponent}</span>
     <HelmetIcon side="enemy" {size} engraved />
     {#if opponentReady}<span class="ok">{t('invite.seatReady')}</span>{/if}
   {/if}
