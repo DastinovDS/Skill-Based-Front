@@ -563,7 +563,7 @@ triangle, the valve caps of the «Supply» view.
 
 ### 9.7 Orders and intents
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the amber arc and chevrons at your city under an enemy plan are removed; the arrow of the plan says it.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the amber arc and chevrons at your city under an enemy plan are removed; the arrow of the plan says it.
 
 | What | Look | Who sees |
 | --- | --- | --- |
@@ -651,7 +651,7 @@ The ribbon arrow (HOI4, Mini Motorways):
 
 ### 9.9 Fight, bounce, capture (IM8; a fight over time: DEC-24, #276)
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the flag of a capture is removed (the flood stays); the result of a fight and the bounce wait for a rework.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the flag of a capture is removed (the flood stays); the result of a fight and the bounce wait for a rework.
 
 > **Replaced, 2026-12-30 (#1077, sections 84 to 86):** no arena in the client any more. A fight is two lines of small helmets, one a unit; the result is what the survivors do.
 
@@ -780,7 +780,7 @@ a title with a figure, a line of key numbers, action buttons with a price and a 
 
 ### 10.4 Toasts, alerts, key hints
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** order toasts get short texts without colons and key names, and the last minute toast no longer names victory points.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** order toasts get short texts without colons and key names, and the last minute toast no longer names victory points.
 
 - **Toasts** at the top right: up to 3, fade after 6 s, a frame on the left in the color of the meaning (own, enemy,
   `--warn`, neutral) and an icon. A VP award is not shown as a toast (IM2). Since the owner's marks on the pop-up
@@ -2250,7 +2250,7 @@ Small fixes from the `mvp-4` playtest of 2026-11-05, straight into code (no mock
 
 ## 44. The cue of undo (#764)
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the arrow winding back to the group and the "nothing to undo" sign are removed; the ring arrow stays.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the arrow winding back to the group and the "nothing to undo" sign are removed; the ring arrow stays.
 
 `X` with nothing selected takes back the last move, planned order or recruit, one step per press. A small change of look, straight into code; no mockup. What went shows on the map at its place, never in a toast, because a group turned back that fails to retake its node dies (DEC-24, item G3) and a few presses of `X` can walk into that.
 
@@ -2296,7 +2296,7 @@ The owner's feedback of 2026-11-07 on #791 and #793.
 
 > **Replaced, 2026-12-30 (#1077, sections 84 to 86):** the "Kill feed" and the loss numbers are gone. The octagram stays the head of a bonus shot.
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the look of a fight's result waits for a rework (schematic first).
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the look of a fight's result waits for a rework (schematic first).
 
 The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome.html`](mockups/fight-bonus-and-outcome.html) (round 3 of the bonus shot, the outcome plates). Client only: no protocol, simulation or ruleset change.
 
@@ -2308,7 +2308,7 @@ The owner's choice of 2026-11-07 on the mockup [`mockups/fight-bonus-and-outcome
 
 ## 49. City capture: the Fitted flood (#819) **[accepted]**
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the flag of the new owner is removed; the flood stays.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the flag of the new owner is removed; the flood stays.
 
 **The look of the front, the rim and the flash was replaced in section 61; the order and the times stand.**
 
@@ -2550,7 +2550,7 @@ Not done here: the lozenges running into the tower when paid in full, their pop 
 
 **Plan fill, Eased steps with slots** (53e, 54e, `render/planFill.ts`): each bonus the server reports eases in over 0.9 s from 0.25 s after the snapshot (a tween between two server values, never ahead), while the charge flies from the first empty place of the warehouse row into the tail (0.5 s, an arc up). The pill is a thin Engraved panel with a chevron slot per asked bonus, solid as gathered; economy v1 keeps "+N" with one chevron.
 
-**Bounce, Chevrons home** (54m; removed by the owner, 2026-12-29, section 88, not in the client yet): three amber chevrons on a casing run ahead of an own bounced group to the ring of the node it left, while it walks the road home. **Undo, Rewind fixed** (54b): the cancelled order winds back into the group (0.55 s) behind a double barb that points at the group, and a three-quarter ring winds round the group or the city (from 0.3 s), its head leading the turn; "nothing to undo" a crossed quarter ring at the pointer. Less motion: nothing runs (the burin points and chevrons stand, the fill and the path jump, the undo ring stands wound and fades).
+**Bounce, Chevrons home** (54m; removed by the owner, 2026-12-29, section 88, in the client since #1100): three amber chevrons on a casing run ahead of an own bounced group to the ring of the node it left, while it walks the road home. **Undo, Rewind fixed** (54b): the cancelled order winds back into the group (0.55 s) behind a double barb that points at the group, and a three-quarter ring winds round the group or the city (from 0.3 s), its head leading the turn; "nothing to undo" a crossed quarter ring at the pointer. Less motion: nothing runs (the burin points and chevrons stand, the fill and the path jump, the undo ring stands wound and fades).
 
 Not done here: the un-drawing of a cancelled ribbon from its head (the undo mark has no kind, so a cancelled plan winds back as an arrow along its path), the CP mote of an undone recruit (part 6, the HUD).
 
@@ -2639,7 +2639,7 @@ The fort and supply topics of the Combined view of round 5 (sections 54c, 54f, 5
 
 ## 63. In-game style 6/6: the in-match interface (#860) **[implemented]**
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the needle under the CP scale is hidden while the scale is full; the start banner reads "Your capital is here" without the colour and the opponent's line.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the needle under the CP scale is hidden while the scale is full; the start banner reads "Your capital is here" without the colour and the opponent's line.
 
 The last piece of #829: the HTML interface of a match in the Engraved look of the Combined view of round 5 (sections 53a, 53g, 54a, 54g, 54q, 55a, 55r, 57a, 57r, 57u), on the tokens and the CP mark of section 58.
 
@@ -2750,6 +2750,8 @@ The owner's choice of 2026-11-10 from mockup round 1 of #930 (`mockups/in-match-
 ## Client notes of the owner's feedback of 2026-11-11 (#940)
 
 - **A planned order to a target the group is too big for.** `E` + click on a node the server lists under `reach.split` (a province of capacity 3, any node the DEC-20 stack limit closes) gives no order: no split offer, no line, no bonus counter, no light on the area; the dashed amber ring stays (the closed look), the tip reads "Too big for a planned order to X: split the group first", a click tells the refusal of `STACK_LIMIT` (no command is sent). An ordinary order keeps the #762 split offer. This replaces the line and the bonus counter of #928 (item 2) for a planned order. A planned **group** order (DEC-48, decision (10)) is not split by the server either: its oversized member comes back with `STACK_LIMIT` and null `split_units`, and gets the dropped toast with the planned wording of `reject.STACK_LIMIT.planned`, never "N of M go"; an ordinary group order keeps the auto-split and its notice.
+
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the dashed ring goes; the tip reads "Too big for a planned order."; an ordinary order has no tip and no ring.
 - **No "gathers N s" label.** The bonus counter of a planned order over its target is the chevron and `+N` only; the fill of the order says the rest.
 - **The CP mark of a paid rally walk** flies at the render tick when the map shows the recruit leave its city, not when the snapshot arrives (the gauge spends first); the hollow recruit helmets over the earmarks are capped at 4, the earmarks themselves stay one per walker.
 - **The gilt lozenge of the VP rail** keeps clear of the opponent's total: the tug box carries 10 px more on its right.
@@ -2827,7 +2829,7 @@ Deviation from the mockup: the recruit queue is a column of helmets outward beyo
 
 ## 74. Main menu way icons and the intro banner marker (#968, #940) **[accepted: D "Plain signs" for the ways, D "Star rule" for the banner, owner 2026-11-11]** **[implemented]**
 
-> **Changed by the owner, 2026-12-29 (section 88, not in the client yet):** the banner keeps its mark, its title becomes "Your capital is here" without the colour, and the opponent's line goes.
+> **Changed by the owner, 2026-12-29 (section 88, in the client since #1100):** the banner keeps its mark, its title becomes "Your capital is here" without the colour, and the opponent's line goes.
 
 The owner's feedback of 2026-11-11 (#940): the helmets of the three ways on the main menu (`app/WayPicker.svelte`) are to be replaced, the helmet stays the unit symbol; the triangle over the match intro banner (`hud/StartBanner.svelte`) is a leftover, to be removed or replaced.
 
@@ -3311,9 +3313,9 @@ No DEC, protocol or simulation change.
 - The mark of a walk the CP do not pay stands only at the front helmet, and only under `recruit.rally_point` (#1099).
 - The replay shows the stacks of both players when it shows both views, each in the colour of its player.
 
-## 88. Attention signals: the owner's marks (#1100) **[accepted, the owner, 2026-12-29; no client code yet]**
+## 88. Attention signals: the owner's marks (#1100) **[accepted, the owner, 2026-12-29; in the client]**
 
-The owner marked an inventory of the 44 attention signals of a match. #1100 has the full list with the code places; the code starts after the mockups of this pass. The numbers are the inventory's.
+The owner marked an inventory of the 44 attention signals of a match. #1100 has the full list with the code places. The numbers are the inventory's. **In the client:** everything under "Removed" (the rally marks go with #1099), everything under "Changed", signals 15, 18 and 20, "Too big for the road", `Space` for fights and the full city. Signals 1 to 3, the screen edge, are section 94; 12 is section 91.
 
 **Removed.**
 - The amber arc and chevrons at your city under an enemy plan (5): the arrow of the plan already says from where to where.
@@ -3345,7 +3347,7 @@ The owner marked an inventory of the 44 attention signals of a match. #1100 has 
 
 **Kept:** 4, 6, 10, 13, 14, 19, 21 (for now), 22, 30, 31, 36, 37, 38, 42, 44, and 16 (for now, "maybe not needed"). The factory limit (27) was not answered and stays.
 
-**"Too big for the road" (28, owner, 2026-12-29).** The tooltip and the dashed ring go. A short tip stays only where a planned order is refused for that reason.
+**"Too big for the road" (28, owner, 2026-12-29).** The tooltip and the dashed ring go. A short tip stays only where a planned order is refused for that reason: over such a target, while planning, it says "Too big for a planned order." An ordinary order shows no tip; a click there still opens the split menu with the size that fits.
 
 **A fight in an own city (owner, 2026-12-29).** No strip in the bar: he does not want to be flooded when fights go on in several places. `Space` also takes the camera to fights in own cities; nothing is added on the screen for it. At the screen edge there is no number: each city has its own sign, and cities close together make a pile (section 94).
 

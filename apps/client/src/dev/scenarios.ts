@@ -961,7 +961,7 @@ function floodOwners(snapshot: SnapshotMsg, flood: FloodPin): (PlayerId | null)[
   return owners;
 }
 
-/** The `node_captured` events of `flood`, at the tick of the scene (the flag over each city). */
+/** The `node_captured` events of `flood`, at the tick of the scene. */
 function floodEvents(scene: FixtureScene, flood: FloodPin): EventMsg[] {
   return flood.nodes.flatMap(({ node }) => {
     const owner = scene.snapshot.view.nodes[node]?.owner;
@@ -999,7 +999,7 @@ export function sceneSource(
 }
 
 export function frozenSource(scene: FixtureScene, at?: number, flood?: FloodPin): RenderSource {
-  // A capture under way (#819) is seen `flood.ms` after it: the flag of its event is that old too.
+  // A capture under way (#819) is seen `flood.ms` after it, its event as old.
   const floodAt =
     flood === undefined ? undefined : scene.snapshot.tick + (flood.ms * DEV_RULES.tick_hz) / 1000;
   const tick = at ?? floodAt;

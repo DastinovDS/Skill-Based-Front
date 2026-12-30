@@ -152,7 +152,11 @@
       notch.setAttribute('visibility', end === null ? 'hidden' : 'visible');
       if (end !== null) notch.setAttribute('transform', `translate(${String(X + unit * end)} 0)`);
     }
-    needle?.setAttribute('transform', `translate(${String(X + unit * shown)} 0)`);
+    if (needle !== undefined) {
+      // A full scale has nothing under it to point at (#1100).
+      needle.setAttribute('visibility', full ? 'hidden' : 'visible');
+      needle.setAttribute('transform', `translate(${String(X + unit * shown)} 0)`);
+    }
     if (edge !== undefined) {
       const alpha = burinEdge(changes, now);
       edge.setAttribute('opacity', String(alpha));

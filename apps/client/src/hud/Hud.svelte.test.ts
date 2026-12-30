@@ -377,7 +377,7 @@ describe('Hud', () => {
     orders.ui.emit({ kind: 'dropped', code: 'GROUP_BUSY', count: 1, cmd });
     flushSync();
     expect(target.querySelector('.toast.warn')?.textContent).toContain(
-      'The group order went without 1 of its groups: The group is waiting to depart',
+      '1 group stays. It is waiting to depart.',
     );
   });
 
@@ -393,7 +393,9 @@ describe('Hud', () => {
     };
     orders.ui.emit({ kind: 'split', units: 3, of: 5, cmd });
     flushSync();
-    expect(target.querySelector('.toast.neutral')?.textContent).toContain('3 of 5 go');
+    expect(target.querySelector('.toast.neutral')?.textContent).toContain(
+      'Only 3 of 5 can go. The rest stay.',
+    );
   });
 
   it('opens the settings of the match from the button and closes them with Done', () => {
@@ -430,6 +432,6 @@ describe('Hud', () => {
     state.onRender(Number.POSITIVE_INFINITY);
     flushSync();
     expect(target.querySelectorAll('.toast')).toHaveLength(1);
-    expect(target.querySelector('.toast')?.textContent).toContain('Last minute');
+    expect(target.querySelector('.toast')?.textContent).toContain('One minute left!');
   });
 });

@@ -598,7 +598,6 @@ export const FINE_RING = {
   casing: 2.6,
   select: { band: 3.6, outer: 1.4, lozenge: 3.4, lozengeCasing: 1.1 },
   target: { ticks: 16, short: 2.6, long: 4.6, every: 4, casing: 2.4 },
-  split: { dash: 4, gap: 3, width: 1.3 },
   foot: 0.6,
 } as const;
 /**
@@ -858,8 +857,8 @@ export const GHOST_CP = {
 } as const;
 
 // --- Orders on the map in the Engraved style (#851, part 3 of #829) ------------------------------
-// Sources: docs/design/mockups/in-game-style-r5.html, Combined view (`burinArrow` B2, `bounceHome`
-// M3, `undoArrowW` and `undoRingW` W1, `planRibbon` E1, `ribbonAt` engraved, `highlight4` H3 'att')
+// Sources: docs/design/mockups/in-game-style-r5.html, Combined view (`burinArrow` B2,
+// `undoRingW` W1, `planRibbon` E1, `ribbonAt` engraved, `highlight4` H3 'att')
 // and ui-style 53 to 55. World units; every hairline at least one device pixel.
 
 /**
@@ -904,56 +903,13 @@ export const REFUSED = {
 export const PATH_SHADOW = { growMs: 350 } as const;
 
 /**
- * Bounce, Chevrons home (54m): three amber chevrons running ahead of the group to the node it came
- * from, `gap` apart, the first `lead` past the front of the helmet, at `speed` units a second, each
- * fainter by `dim`; they fade in over `inMs`. A chevron is a barbed point `tip` ahead of its centre,
- * `back` behind, `side` half wide, notched at `notch`.
- */
-export const BOUNCE_HOME = {
-  count: 3,
-  gap: 9,
-  lead: 6,
-  speed: 18,
-  dim: 0.22,
-  inMs: 300,
-  casing: 2.6,
-  tip: 3.4,
-  back: 2.6,
-  notch: 0.6,
-  side: 4.6,
-  /** No chevron within this of the home ring; the cue gives up after `maxMs` on the road. */
-  endGap: 4,
-  maxMs: 8000,
-} as const;
-
-/**
- * Undo, Rewind fixed (54b): the cancelled order winds back into the group over `arrowMs` (at least
- * `keep` of it is left) behind a double barb that points at the group, fading from `fadeFrom` of the
- * way; a three-quarter ring winds round the group from `ring.from` over `ring.ms`, its head leading
- * the turn. "Nothing to undo" (`empty`): a crossed quarter ring beside the pointer, a short shake.
+ * Undo, Rewind (54b): a three-quarter ring winds round the group or the city from `ring.from` over
+ * `ring.ms`, its head leading the turn.
  */
 export const REWIND = {
   ms: 1200,
-  arrowMs: 550,
-  keep: 16,
-  fadeFrom: 0.85,
-  barb: { length: 7.5, width: 0.7, gap: 5.5, casing: 2.6, ink: 0.9 },
   ring: { from: 300, ms: 400, fadeFrom: 800, fadeMs: 400, gap: 5, casing: 3.6, ink: 1.2 },
   ringHead: { length: 7, width: 0.62, ahead: 5.5, casing: 2.4 },
-  empty: {
-    ms: 1100,
-    inMs: 150,
-    fadeFrom: 700,
-    fadeMs: 400,
-    alpha: 0.75,
-    radius: 6,
-    slash: 7,
-    casing: 3.6,
-    ink: 1.2,
-    shakeMs: 400,
-    shake: 1.6,
-    offset: { x: 18, y: -6 },
-  },
 } as const;
 
 /**
@@ -997,8 +953,8 @@ export const RIBBON_ENGRAVED = {
   },
   /**
    * The target of an enemy order (Fine rings 'att'): an arc at `R + FINE_RING.r2`, `span` radians
-   * each side of the way the ribbon comes in, a tick at each end; amber with chevrons marching in
-   * over an own city, the enemy's colour otherwise. The enemy's head stops `foeGap` outside it.
+   * each side of the way the ribbon comes in, a tick at each end, in the enemy's colour (over an own
+   * city nothing, #1100). `march`: the chevrons of the attack sign of a fight (`LineView`). The enemy's head stops `foeGap` outside it.
    */
   attack: { span: 0.62, width: 1.8, tick: 2.6, tickWidth: 1.2, tickCasing: 2.4, foeGap: 3 },
   march: {

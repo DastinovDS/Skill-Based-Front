@@ -251,7 +251,7 @@ that explains the rule; nothing of it is on screen or in a text before that beat
 | R24 | Bigger maps are faster: the economy periods scale with the node count | DEC-46 | First-match hint H1 | the periods of `stances.*` of that match |
 | R25 | The front is the own places that touch an enemy place; every own place with room calls the nearest spare charges from behind it, the front first; a place with an army short of charges calls before the others; one charge per road and direction per dispatch; charges go only along roads between own places, and a capture of either end loses what is on the road; a capture moves the front at once | DEC-43 items A5 to A7, A11, I1, M1 to M6; DEC-50 | Advanced 2 | `supply.dispatch_ticks`, `supply.speed_pct` (no number in the text) |
 
-Left to the rules reference only: splitting a group (the client's split tip explains itself once capacity is known),
+Left to the rules reference only: splitting a group (a click on a target the group is too big for opens the split menu with the size that fits),
 the engagement zone (DEC-37), enemy buildings seen from a neighbouring place (DEC-31), and the supply nuances Advanced 2
 does not stage: a full factory sends its new charge to the nearest room (DEC-43 item M8), a building being paid and a
 gathering plan call like a tired army (items A4, J), a factory cut off from the capital stops (item H2) while its

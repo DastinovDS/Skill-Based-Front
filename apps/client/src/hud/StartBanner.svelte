@@ -1,19 +1,14 @@
 <script lang="ts">
-  import { t, tf } from '../i18n/index.ts';
-  import type { PlayerColour } from '../protocol.gen.ts';
-  import type { HudData } from './hudData.ts';
+  import { t } from '../i18n/index.ts';
 
   interface Props {
-    data: HudData | null;
     visible: boolean;
-    /** The player's colour in this match (DEC-49), named in the title; Lapis while unknown. */
-    colour?: PlayerColour | null;
   }
 
-  let { data, visible, colour = null }: Props = $props();
+  let { visible }: Props = $props();
 
   // The Star rule (#968, ui-style 74, D): the capital star in ink set into a rule that fades at both
-  // ends, with a small lozenge on either side. Ink only: the title names the colour.
+  // ends, with a small lozenge on either side. Ink only.
   const uid = $props.id();
   const STAR =
     'M120 3.2 L122.47 9.2 L128.94 9.7 L123.99 13.9 L125.53 20.2 L120 16.8 L114.47 20.2 L116.01 13.9 L111.06 9.7 L117.53 9.2 Z';
@@ -21,7 +16,7 @@
 </script>
 
 <!-- The first three seconds of a match (ui-style U4); the map rings the own capital meanwhile. -->
-{#if visible && data !== null}
+{#if visible}
   <div class="banner" role="status">
     <svg class="mark" viewBox="0 0 240 24" width="240" height="24" aria-hidden="true">
       <defs>
@@ -41,8 +36,7 @@
       <path class="star" d={STAR} />
       <path class="loz" d={LOZENGES} />
     </svg>
-    <p class="title">{tf('start.title', { colour: t(`colour.${colour ?? 'lapis'}`) })}</p>
-    <p class="sub">{tf('start.capital', { nick: data.nicks.enemy })}</p>
+    <p class="title">{t('start.title')}</p>
   </div>
 {/if}
 
@@ -106,11 +100,6 @@
     font: 500 22px/1.2 var(--font-display);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-  }
-
-  .sub {
-    color: var(--ink-soft);
-    font-size: 16px;
   }
 
   @keyframes banner-in {

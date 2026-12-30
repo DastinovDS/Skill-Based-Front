@@ -107,7 +107,11 @@ export class HudState {
     this.#ctx = ctx;
     this.#startBanner = options.startBanner ?? true;
     this.nodeName = nodeNamer(ctx.map);
-    this.alerts = new AlertState(ctx.me, ctx.rules);
+    this.alerts = new AlertState(
+      ctx.me,
+      ctx.rules,
+      ctx.map.nodes.filter((n) => n.kind === 'province').map((n) => n.id),
+    );
     this.cityThreats = new CityThreats(ctx.me, ctx.map, ctx.rules.tick_hz);
     this.#capital = ctx.map.nodes.find((n) => n.capital_of === ctx.me)?.id ?? null;
     this.threats = new ThreatLog(ctx.me, this.#capital);

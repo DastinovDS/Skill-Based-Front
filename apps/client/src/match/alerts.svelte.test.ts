@@ -1,14 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { DEV_RULES, devSnapshot } from '../hud/devFeed.ts';
 import { DEFAULT_MAP } from '../map/bundledMaps.ts';
-import type { IntentView, SnapshotMsg } from '../protocol.gen.ts';
+import type { FightView, IntentView, SnapshotMsg } from '../protocol.gen.ts';
 import { AlertState } from './alerts.svelte.ts';
 import { incomingAlerts } from './incoming.ts';
 
 const map = DEFAULT_MAP;
+const FIGHT = {
+  edge: null,
+  point: null,
+  attacker: 1,
+  next_round_tick: 120,
+  groups: [],
+  enemy_units: 1,
+  enemy_charged: 0,
+} as const;
 // A delay of the test only: no ruleset has a fixed plan delay since #894 (a plan gathers its bonus).
 const DELAY = 30;
-const base = devSnapshot(map, DEV_RULES, 100);
+const dev = devSnapshot(map, DEV_RULES, 100);
+// The scripted fights of the demo are left out: the tests set their own.
+const base: SnapshotMsg = { ...dev, view: { ...dev.view, fights: [] } };
 const mine = base.view.nodes.filter((n) => n.owner === 0).map((n) => n.id);
 const theirs = base.view.nodes.filter((n) => n.owner === 1).map((n) => n.id);
 const [home, other] = mine;
@@ -93,5 +104,43 @@ describe('AlertState', () => {
     state.onSnapshot(withIntents([]));
     expect(state.current).toEqual([]);
     expect(state.nextNode()).toBeNull();
+  });
+
+  const fight = (node: number | null, start: number): FightView => ({
+    ...FIGHT,
+    groups: [] as string[],
+    shots: [0, 0] as [number, number],
+    losses: [0, 0] as [number, number],
+    virtual_left: [0, 0] as [number, number],
+    mute: [0, 0] as [number, number],
+    last_round: null,
+    id: `f${String(node)}`,
+    node,
+    start_tick: start,
+  });
+  const withFights = (fights: FightView[], intents: IntentView[] = []): SnapshotMsg => {
+    const snap = withIntents(intents);
+    return { ...snap, view: { ...snap.view, fights } };
+  };
+
+  it('takes Space to the fights in own cities, one after the other, older first (#1100)', () => {
+    const state = new AlertState(0, DEV_RULES);
+    state.onSnapshot(
+      withFights([fight(home, 90), fight(other, 80), fight(far, 70), fight(null, 60)]),
+    );
+    // Not the fight in the enemy's city, not the one on a road; nothing new on the screen.
+    expect([state.nextNode(), state.nextNode(), state.nextNode()]).toEqual([other, home, other]);
+    expect(state.current).toEqual([]);
+    expect(state.spoken()).toEqual([]);
+    state.onSnapshot(withFights([]));
+    expect(state.nextNode()).toBeNull();
+  });
+
+  it('goes to a fight before a city they march on, and leaves a province out (#1100)', () => {
+    const state = new AlertState(0, DEV_RULES, [other]);
+    state.onSnapshot(
+      withFights([fight(other, 80), fight(home, 90)], [intent('a', { target: other })]),
+    );
+    expect([state.nextNode(), state.nextNode(), state.nextNode()]).toEqual([home, other, home]);
   });
 });

@@ -47,7 +47,7 @@ describe('MatchStatus', () => {
     const paused = { type: 'paused', paused: true, by: 1, ends_in_s: 30 } as const;
     const { target } = render({ ...READY, paused, pauseLeft: 27 });
     expect(target.textContent).toContain('The opponent paused the match');
-    expect(target.textContent).toContain('resumes by itself in 27 s');
+    expect(target.textContent).toContain('The game resumes in 27 s');
     expect(target.querySelector('button')).toBeNull();
   });
 

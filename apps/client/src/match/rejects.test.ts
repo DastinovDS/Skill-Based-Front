@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '../i18n/en.ts';
 import type { Command } from '../protocol.gen.ts';
 import {
-  DROPPED_REASONS,
-  droppedReasonKey,
+  droppedToastKey,
   isKnownReject,
   REJECT_CODES,
   refusalLine,
@@ -56,19 +55,31 @@ describe('the answer to a refused command (#765)', () => {
   });
 });
 
-describe('the reason a group order dropped a group (DEC-48, B3)', () => {
-  it('has a text for each code a member of a group order can get', () => {
-    for (const key of Object.values(DROPPED_REASONS)) expect(en[key].length).toBeGreaterThan(0);
-    expect(droppedReasonKey('GROUP_BUSY')).toBe('reject.GROUP_BUSY');
-    expect(droppedReasonKey('INVALID_ARGUMENT')).toBe('reject.INVALID_ARGUMENT.groupMove');
-    expect(droppedReasonKey('IN_FIGHT')).toBe('reject.IN_FIGHT.stays');
-    expect(droppedReasonKey('STACK_LIMIT')).toBe('reject.STACK_LIMIT');
-    expect(droppedReasonKey('STACK_LIMIT', true)).toBe('reject.STACK_LIMIT.planned');
+describe('the toast of the groups a group order dropped (DEC-48, B3; #1100)', () => {
+  // The wordings of the table of #1100.
+  it.each([
+    ['GROUP_BUSY', false, 'It is waiting to depart.', 'They are waiting to depart.'],
+    ['STACK_LIMIT', false, 'It is too big for the road.', 'They are too big for the road.'],
+    ['STACK_LIMIT', true, 'Too big for a planned order.', 'Too big for a planned order.'],
+    ['IN_FIGHT', false, 'It is in a fight.', 'They are in a fight.'],
+    ['GROUP_ON_EDGE', false, 'It is on a road.', 'They are on a road.'],
+    ['NO_PATH', false, 'It has no path there.', 'They have no path there.'],
+    ['INVALID_ARGUMENT', false, 'It is already there.', 'They are already there.'],
+    ['NOT_OWNER', false, 'It is not yours.', 'They are not yours.'],
+    ['NOT_FOUND_OR_HIDDEN', false, 'It is out of sight.', 'They are out of sight.'],
+    ['CITY_FULL', false, 'The server refused it.', 'The server refused them.'],
+    ['constructor', false, 'The server refused it.', 'The server refused them.'],
+  ])('%s, planned %s', (code, planned, one, many) => {
+    expect(en[droppedToastKey(code, 1, planned)]).toBe(`1 group stays. ${one}`);
+    expect(en[droppedToastKey(code, 2, planned)]).toBe(`{count} groups stay. ${many}`);
   });
 
-  it('is the generic text for any other code', () => {
-    expect(droppedReasonKey('CITY_FULL')).toBe('reject.unknown');
-    expect(droppedReasonKey('SOMETHING_NEW')).toBe('reject.unknown');
-    expect(droppedReasonKey('constructor')).toBe('reject.unknown');
+  it('keeps every toast short: at most 10 words, no colon, no key name', () => {
+    const toasts = Object.entries(en).filter(([key]) => /^orders\.(dropped|split)(\.|$)/.test(key));
+    expect(toasts.length).toBeGreaterThan(20);
+    for (const [key, text] of toasts) {
+      expect(text.split(' ').length, key).toBeLessThanOrEqual(10);
+      expect(text, key).not.toMatch(/[:(]|Key\}/);
+    }
   });
 });

@@ -15,7 +15,6 @@ import {
   GHOST_SHAKE_AMPLITUDE,
   GHOST_SHAKE_MS,
   RIBBON,
-  RIBBON_ENGRAVED,
 } from './style.ts';
 
 /**
@@ -490,26 +489,4 @@ export function arrivalAngle(axis: readonly Point[], target: Point): number {
   const tip = axis[axis.length - 1];
   if (tip === undefined || axis.length < 2) return 0;
   return Math.atan2(tip.y - target.y, tip.x - target.x);
-}
-
-/**
- * The chevrons marching in to a city under attack (Fine rings 'att'): for each, its distance from
- * the centre (from `radius + march.from` in by `march.run`) and its opacity at `seconds`; evenly
- * spread and still under `reduced` motion.
- */
-export function marchIn(
-  radius: number,
-  seconds: number,
-  reduced: boolean,
-): { readonly d: number; readonly alpha: number }[] {
-  const { count, rate, from, run } = RIBBON_ENGRAVED.march;
-  const out: { d: number; alpha: number }[] = [];
-  for (let j = 0; j < count; j++) {
-    const phase = reduced ? (j + 0.5) / count : (((seconds * rate + j / count) % 1) + 1) % 1;
-    out.push({
-      d: radius + from - phase * run,
-      alpha: Math.max(0, Math.min(1, phase * 3, (1 - phase) * 3)),
-    });
-  }
-  return out;
 }

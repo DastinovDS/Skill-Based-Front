@@ -150,17 +150,15 @@ describe('X with nothing selected (#764)', () => {
     expect(controller.ui.current.notice).toBeNull();
   });
 
-  it('with the list run out: nothing sent, a neutral mark, no toast; the key keeps working', () => {
-    const { sent, accepted, answer, press, toasts, controller, clock } = setup();
+  it('with the list run out: nothing sent, no cue, no toast; the key keeps working', () => {
+    const { sent, accepted, answer, press, toasts, controller } = setup();
     press();
     expect(sent).toEqual([]);
-    expect(controller.overlay().undo).toEqual([{ at: 1000, group: null, node: null, path: [] }]);
-    clock.now += UNDO_CUE.ms;
     expect(controller.overlay().undo).toEqual([]);
     accepted(move('g2'));
     press();
     answer('NOTHING_TO_CANCEL');
-    expect(controller.overlay().undo).toHaveLength(1); // ran out again: the neutral mark
+    expect(controller.overlay().undo).toEqual([]); // ran out again: nothing is drawn (#1100)
     expect(toasts).toEqual([]);
     accepted(move('g3'));
     press();
@@ -248,7 +246,7 @@ describe('X with nothing selected (#764)', () => {
     expect(sent.at(-1)).toEqual(cancel('g2'));
   });
 
-  it('the cue marks the group with the way it had ahead, once the server accepted', () => {
+  it('the cue marks the group, once the server accepted', () => {
     const { hud, accepted, answer, press, controller, clock } = setup();
     accepted(move('g2'));
     hud.onSnapshot(withGroups([onRoad('g2')]));
@@ -256,9 +254,7 @@ describe('X with nothing selected (#764)', () => {
     expect(controller.overlay().undo).toEqual([]); // not before the server says so
     clock.now += 40;
     answer();
-    expect(controller.overlay().undo).toEqual([
-      { at: 1040, group: 'g2', node: null, path: [5, 7] },
-    ]);
+    expect(controller.overlay().undo).toEqual([{ at: 1040, group: 'g2', node: null }]);
   });
 
   it('the cue of a recruit marks its city; the overlay stays the same object meanwhile', () => {
@@ -267,7 +263,7 @@ describe('X with nothing selected (#764)', () => {
     press();
     answer();
     const overlay = controller.overlay();
-    expect(overlay.undo).toEqual([{ at: 1000, group: null, node: home, path: [] }]);
+    expect(overlay.undo).toEqual([{ at: 1000, group: null, node: home }]);
     expect(controller.overlay()).toBe(overlay);
     clock.now += UNDO_CUE.ms;
     expect(controller.overlay().undo).toEqual([]);

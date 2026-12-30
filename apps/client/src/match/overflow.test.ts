@@ -5,7 +5,9 @@ import type { SnapshotMsg } from '../protocol.gen.ts';
 import { AlertState } from './alerts.svelte.ts';
 import { lossIn, overflowAlerts } from './overflow.ts';
 
-const base = devSnapshot(DEFAULT_MAP, DEV_RULES, 100);
+const dev = devSnapshot(DEFAULT_MAP, DEV_RULES, 100);
+// The scripted fights of the demo are left out: `Space` goes to them too (#1100).
+const base: SnapshotMsg = { ...dev, view: { ...dev.view, fights: [] } };
 const mine = base.view.nodes.filter((n) => n.owner === 0).map((n) => n.id);
 const [a, b] = mine;
 const enemyNode = base.view.nodes.find((n) => n.owner === 1)?.id;

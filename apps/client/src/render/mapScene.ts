@@ -171,8 +171,6 @@ export class MapScene {
   private compassFor: CoachMarks | null = null;
   private interaction: MapInteraction | null;
   private hovering = false;
-  /** Where the pointer rests on the canvas, CSS px; `null`: off it. */
-  private pointer: Point | null = null;
   /** The place under the pointer: its signs show whatever the settings are (ui-style 93). */
   private pointed: number | null = null;
   /** The names and the figures of the places, coming and going. */
@@ -242,7 +240,7 @@ export class MapScene {
     this.intents = new IntentView(map, this.layers, me, radiusOf, colours);
     this.intents.setWarehouseSlots((node, index) => this.cities.warehouseSlot(node, index));
     this.forts = new FortView(map, this.layers, me, () => this.view.territoryEdges, colours);
-    this.effects = new EffectsView(map, this.layers, me, radiusOf, colours);
+    this.effects = new EffectsView(this.layers, me, radiusOf, colours);
     this.stacks = new RecruitView(
       this.layers.layer.effects,
       { map, radiusOf, nameWidth: (node) => this.names.widthOf(node) },
@@ -307,7 +305,7 @@ export class MapScene {
     );
     this.overlay = new OverlayView(map, this.layers, me, radiusOf, colours[me]);
     this.groupOrders = new GroupOrderView(map, this.layers, me, radiusOf, this.sprites, colours);
-    this.undo = new UndoView(map, this.layers, radiusOf, colours[me]);
+    this.undo = new UndoView(map, this.layers, radiusOf);
     this.sight = new SightView(map, this.layers, me, radiusOf);
     this.alerts = new AlertView(map, this.layers, me, radiusOf, colours);
     this.coach = new CoachMarkView(map, this.layers, radiusOf, this.sprites);
@@ -579,14 +577,7 @@ export class MapScene {
       this.overlay.setCompassReach(reach);
     }
     this.intents.update(frame, this.entities.groupPoints());
-    this.effects.update(
-      frame,
-      events,
-      this.entities.groupPoints(),
-      tickHz,
-      this.view.captures,
-      stories,
-    );
+    this.effects.update(this.view.captures);
     // The toll of the road fortifications (#707), on both maps; its hits swell the tokens.
     this.entities.punch(
       this.tolls.update(
@@ -603,12 +594,7 @@ export class MapScene {
     this.overlay.setBox(this.box ?? overlay.box ?? null);
     this.overlay.update(overlay, (id) => this.entities.groupPoints().get(id));
     this.groupOrders.update(frame, overlay, this.entities.groupPoints(), tickHz);
-    this.undo.update(
-      overlay.undo ?? [],
-      (id) => this.entities.groupPoints().get(id),
-      this.pointerOnMap(),
-      Math.max(1, 1 / this.layers.world.scale.x),
-    );
+    this.undo.update(overlay.undo ?? [], (id) => this.entities.groupPoints().get(id));
     // The road fortifications; the road pick adds a ghost of the line on every road it reaches.
     this.forts.setBuildTicks(rules.fortBuildTicks);
     this.forts.update(frame.base.view, frame.tick, overlay.fortPick ?? null);
@@ -766,18 +752,7 @@ export class MapScene {
   private readonly onWheel = (input: WheelInput): boolean =>
     this.interaction?.wheel?.(input) ?? false;
 
-  /** The pointer in world units; off the canvas: the middle of the canvas. */
-  private pointerOnMap(): Point {
-    const world = this.layers.world;
-    const at = this.pointer ?? { x: this.app.screen.width / 2, y: this.app.screen.height / 2 };
-    return {
-      x: (at.x - world.position.x) / world.scale.x,
-      y: (at.y - world.position.y) / world.scale.y,
-    };
-  }
-
   private readonly onHover = (at: Point | null): void => {
-    this.pointer = at;
     const hit = at === null ? null : this.hitAt(at);
     this.pointed = placeOf(hit);
     // The pointer cursor (CSSOM, allowed by the CSP) tells that a click does something here.

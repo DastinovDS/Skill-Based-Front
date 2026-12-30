@@ -72,13 +72,11 @@ export interface OrderUiData {
   /** The "planned order" switch (E held + click also makes one order planned, DEC-48, item K2). */
   readonly planned: boolean;
   /**
-   * The node the pointer rests on as a target of the selected group that the server says the group is
-   * too big for (`reach.split`, STACK_LIMIT, DEC-20): the hint "split the group" shows for it before any
-   * order is sent (#468). `null`: none.
+   * The node the pointer rests on as a target closed to a planned order: the server says the group
+   * is too big for it (`reach.split`, STACK_LIMIT, DEC-20), and a planned order is not split (#940).
+   * The short tip shows over it (#1100); an ordinary order has none. `null`: none.
    */
-  readonly splitHover: number | null;
-  /** The hovered `splitHover` target is closed to a planned order (E, #940): the tip says so. */
-  readonly splitClosed: boolean;
+  readonly closedHover: number | null;
   /**
    * The road pick of "Fortify road" (DEC-43, item D): the own node whose road is being picked, and the
    * road under the pointer; `null`: not picking.
@@ -129,8 +127,7 @@ export interface OrderUiData {
 export class OrderUiState {
   current = $state.raw<OrderUiData>({
     planned: false,
-    splitHover: null,
-    splitClosed: false,
+    closedHover: null,
     fortFrom: null,
     fortHover: null,
     terrainMode: false,

@@ -59,8 +59,6 @@ export interface UndoMark {
   readonly group: string | null;
   /** The city that lost its last recruit, or the node of `group`. */
   readonly node: number | null;
-  /** The nodes the cancelled order still had ahead (`OrderView.path`), rolled back to the group. */
-  readonly path: readonly number[];
 }
 
 /**
@@ -106,7 +104,8 @@ export interface OverlayState {
   readonly terrain: boolean;
   /**
    * Where the selected group can be ordered to, as the server answered `reach_query` (DEC-20):
-   * `reach` gets a solid ring, `split` (too small for the group: split it first) a dashed one.
+   * `reach` gets a ring of ticks; `split` (too small for the group: split it first) no ring (#1100),
+   * only the signs of a target.
    */
   readonly reach: readonly number[];
   readonly split: readonly number[];

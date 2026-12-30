@@ -41,7 +41,6 @@ import {
   PAPER,
   YOU,
   REACH_RING,
-  WARN,
   CASING,
   FINE_RING,
   INK,
@@ -105,27 +104,6 @@ function drawTargetTicks(g: Graphics, at: Point, R: number): void {
   };
   ticks('casing');
   ticks('ink');
-}
-
-/** A target the group reaches only after a split (DEC-20): a dashed amber ring on a casing. */
-function drawSplitRing(g: Graphics, at: Point, R: number): void {
-  const S = FINE_RING.split;
-  const r = R + FINE_RING.r1 + 1;
-  const n = Math.max(8, Math.round((2 * Math.PI * r) / (S.dash + S.gap)));
-  const span = ((2 * Math.PI) / n) * (S.dash / (S.dash + S.gap));
-  for (const pass of ['casing', 'ink'] as const) {
-    for (let i = 0; i < n; i++) {
-      const from = (2 * Math.PI * i) / n;
-      if (atFoot(from + span / 2)) continue;
-      g.moveTo(at.x + r * Math.cos(from), at.y + r * Math.sin(from));
-      g.arc(at.x, at.y, r, from, from + span);
-    }
-    g.stroke(
-      pass === 'casing'
-        ? { width: S.width + FINE_RING.casing, color: CASING, cap: 'butt' }
-        : { width: S.width, color: WARN, cap: 'butt' },
-    );
-  }
 }
 
 /**
@@ -692,15 +670,11 @@ export class OverlayView {
     drawSelectRings(g, at, this.edgeOf(selected.id));
   }
 
-  /** The nodes the selected group can go to: a ring of ticks; a dashed amber ring where it must split first. */
+  /** The nodes the selected group can go to: a ring of ticks. */
   private drawReach(g: Graphics, state: OverlayState): void {
     for (const id of state.reach) {
       const at = nodePoint(this.map, id);
       if (at !== undefined) drawTargetTicks(g, at, this.edgeOf(id));
-    }
-    for (const id of state.split) {
-      const at = nodePoint(this.map, id);
-      if (at !== undefined) drawSplitRing(g, at, this.edgeOf(id));
     }
   }
 

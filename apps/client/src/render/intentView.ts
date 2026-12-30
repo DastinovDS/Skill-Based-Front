@@ -10,7 +10,6 @@ import {
   bonusSpot,
   delayProgress,
   frontLine,
-  marchIn,
   ribbonFilled,
   ribbonOutline,
   ribbonShape,
@@ -32,7 +31,6 @@ import {
   INK,
   ownerColor,
   RIBBON_ENGRAVED,
-  WARN,
   sideColours,
   type PlayerColours,
 } from './style.ts';
@@ -323,16 +321,9 @@ export class IntentView {
         if (spot !== null)
           this.placeBonus(this.bonusUsed++, spot, bonus, gatheringOn ? order.plan : null);
       }
-    } else {
-      this.drawTarget(
-        target,
-        ring,
-        arrivalAngle(axis, target),
-        targetOwner === this.me,
-        clock,
-        reduced,
-        hair,
-      );
+    } else if (targetOwner !== this.me) {
+      // Over an own city the arrow of the plan says it alone (#1100, ui-style 88).
+      this.drawTarget(target, ring, arrivalAngle(axis, target), hair);
     }
     if (gatheringOn) this.tailOf.set(item.group.id, start ?? origin);
     return gatheringOn ? item.group.id : null;
@@ -392,21 +383,13 @@ export class IntentView {
   }
 
   /**
-   * The target of an enemy order (Fine rings 'att'): an arc at `R + r2` facing the way the ribbon
-   * comes in, a tick at each end; over an own city amber, with three chevrons marching in.
+   * The target of an enemy order away from the own cities (Fine rings 'att'): an arc at `R + r2`
+   * facing the way the ribbon comes in, a tick at each end, in the enemy's colour.
    */
-  private drawTarget(
-    at: Point,
-    ring: number,
-    toward: number,
-    warn: boolean,
-    clock: number,
-    reduced: boolean,
-    hair: number,
-  ): void {
+  private drawTarget(at: Point, ring: number, toward: number, hair: number): void {
     const A = RIBBON_ENGRAVED.attack;
     const g = this.rings;
-    const color = warn ? WARN : ownerColor(this.colours, this.me === 0 ? 1 : 0);
+    const color = ownerColor(this.colours, this.me === 0 ? 1 : 0);
     const r = ring + FINE_RING.r2;
     const a0 = toward - A.span;
     const a1 = toward + A.span;
@@ -431,29 +414,6 @@ export class IntentView {
     g.stroke({ width: A.tickWidth + A.tickCasing, color: CASING, cap: 'butt' });
     ticks(0);
     g.stroke({ width: Math.max(A.tickWidth, hair), color, cap: 'butt' });
-    if (!warn) return;
-    const M = RIBBON_ENGRAVED.march;
-    const c = Math.cos(toward);
-    const s = Math.sin(toward);
-    for (const { d, alpha } of marchIn(r, clock, reduced)) {
-      if (alpha <= 0) continue;
-      // A barbed point turned to the city: `tip` towards the centre.
-      const x = at.x + c * d;
-      const y = at.y + s * d;
-      const point = [
-        x - c * M.tip,
-        y - s * M.tip,
-        x + c * M.back - s * M.side,
-        y + s * M.back + c * M.side,
-        x + c * M.notch,
-        y + s * M.notch,
-        x + c * M.back + s * M.side,
-        y + s * M.back - c * M.side,
-      ];
-      g.poly(point)
-        .stroke({ width: M.casing, color: CASING, alpha, join: 'round' })
-        .fill({ color: WARN, alpha });
-    }
   }
 
   /** The charges flying from the warehouse into the tail of their plan (0.5 s each, an arc up). */

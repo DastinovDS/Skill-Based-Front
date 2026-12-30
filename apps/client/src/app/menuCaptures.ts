@@ -13,7 +13,6 @@
  * Pure functions of the clock, like the rest of the motion (`menuMotion.ts`).
  */
 import { cityLight, floodLook, type CityLight, type FloodLook } from '../render/captureLayout.ts';
-import { FLAG_MS, flagLook } from '../render/effectsLayout.ts';
 import { DURATION, easeTravel } from '../theme/tokens.ts';
 
 /**
@@ -64,6 +63,15 @@ export const WALK_START = LAST_SHOT + WALK.after;
 const WALK_LENGTH = DURATION.captureWalk / 1000;
 /** The flood starts and the node changes hands (the winner crosses the ring). */
 export const FLIP = WALK_START + WALK.cross * WALK_LENGTH;
+/** How long the flag over a captured city of the menu stays; the match has none (#1100). */
+const FLAG_MS = 1600;
+
+/** The flag of the menu stays whole, then fades over its last 1.0 s of 1.6 s. */
+function flagAlpha(t: number): number {
+  const hold = 0.375;
+  return t <= hold ? 1 : Math.max(0, 1 - (t - hold) / (1 - hold));
+}
+
 /** The whole capture, from setting out to the last trace of it. */
 export const CAPTURE_LENGTH = Math.max(CAPTURE_TIMES.settle[1], FLIP + FLAG_MS / 1000);
 
@@ -183,6 +191,6 @@ export function captureLook(u: number, calm: boolean, reduced = false): CaptureL
   const flood = flipMs >= 0 && !look.done ? look : null;
   const ring = cityLight(flipMs, calm, reduced);
   const flagT = flipMs / FLAG_MS;
-  const flag = flipMs >= 0 && flagT < 1 && !reduced ? flagLook(flagT).alpha : null;
+  const flag = flipMs >= 0 && flagT < 1 && !reduced ? flagAlpha(flagT) : null;
   return { approach, guard, round, walk, flood, ring, flag };
 }
