@@ -185,6 +185,7 @@ every request has a `request_id` (the header `X-Request-ID`). Settings: the `GOW
 | `GOW_RULESET_PATH` | `rulesets/mvp-7.toml` (also in `compose.yaml` and the `app` image) | the ruleset of the matches the server runs |
 | `GOW_RULESETS_DIR`, `GOW_RULESETS_BUNDLED_DIR` | `rulesets/archive`, `rulesets/archive` | the archive of rulesets by hash: the server puts its own ruleset here on start (the directory must be writable; in the container `/data/rulesets` on the volume), the archive from the image is copied here if the directories differ. The server does not accept `test-short` when `GOW_ENV=prod` |
 | `GOW_DATABASE_URL` | `sqlite:///data/gow.db` | the SQLite database (WAL); the path is relative to the working directory |
+| `GOW_HTTP_DB_SESSIONS`, `GOW_HTTP_DB_WAIT_S` | `10`, `3` | #1215: at most N (1 to 10) HTTP requests use the database at once, the other connections of the pool (15) stay for the bookkeeping of matches; a request that got no place within the wait (seconds) is a 503 with `Retry-After`. Keep N above `GOW_MAPGEN_MAX_PENDING` |
 | `GOW_GUEST_RATE_LIMIT`, `GOW_GUEST_RATE_WINDOW_S` | `10`, `3600` | no more than N new guests from one IP per window in seconds |
 | `GOW_MATCH_CREATE_RATE_LIMIT`, `GOW_MATCH_CREATE_RATE_WINDOW_S` | `10`, `600` | MOD-01: no more than N created matches (invites and bot matches together) per player per window |
 | `GOW_QUEUE_RATE_LIMIT`, `GOW_QUEUE_RATE_WINDOW_S` | `20`, `60` | MOD-01: no more than N entries into the matchmaking queue (`POST /api/queue`) per player per window |
@@ -194,6 +195,7 @@ every request has a `request_id` (the header `X-Request-ID`). Settings: the `GOW
 | `GOW_QUEUE_BOT_OFFER_S`, `GOW_QUEUE_STALE_S` | `60`, `15` | MM-01: after how many seconds of waiting to offer a bot; a player whose client is silent for that many seconds leaves the queue |
 | `GOW_NICK_CHANGE_RATE_LIMIT`, `GOW_NICK_CHANGE_RATE_WINDOW_S` | `3`, `86400` | MOD-01: no more than N nick changes (`PUT /api/me/nick`) per player per window |
 | `GOW_PUBLIC_READ_RATE_LIMIT`, `GOW_PUBLIC_READ_RATE_WINDOW_S` | `60`, `60` | LB-01, #78: no more than N requests per IP per window to `GET /api/leaderboard` and `GET /api/players/{id}` (no token needed) |
+| `GOW_ACCOUNT_WRITE_RATE_LIMIT`, `GOW_ACCOUNT_WRITE_RATE_WINDOW_S` | `120`, `60` | #1215: no more than N small writes to the own account (`PUT /api/me/colour` and `PUT /api/me/tutorial` together) per player per window |
 | `GOW_LOGIN_IP_RATE_LIMIT`, `GOW_LOGIN_IP_RATE_WINDOW_S` | `20`, `600` | #374: no more than N login attempts (`POST /api/login`) from one IP per window |
 | `GOW_LOGIN_NICK_RATE_LIMIT`, `GOW_LOGIN_NICK_RATE_WINDOW_S` | `10`, `600` | #374, #492: no more than N login attempts to one nick (by `nick_key`) from one IP per window (a third party cannot use up the owner's budget) |
 | `GOW_LOGIN_NICK_TOTAL_RATE_LIMIT` | `200` | #492: a high ceiling on login attempts to one nick from all IPs together per `GOW_LOGIN_NICK_RATE_WINDOW_S`; reaching it raises the `login_nick_flood` alert |

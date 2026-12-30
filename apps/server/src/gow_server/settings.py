@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     """The ruleset of every match this server starts (loaded once at startup)."""
     database_url: str = "sqlite:///data/gow.db"
     """SQLite only; a relative path is relative to the working directory."""
+    http_db_sessions: int = Field(default=10, ge=1, le=10)
+    """At most this many HTTP requests use the database at once (#1215). The connection pool has 15
+    places (``gow_server.db``): at least 5 stay for the bookkeeping of matches (results, starts,
+    ``hello``). Keep it above ``mapgen_max_pending``: a request that waits for its new map keeps
+    its place."""
+    http_db_wait_s: float = Field(default=3.0, gt=0)
+    """A request that got no place within this time is answered 503 with ``Retry-After``."""
     replays_dir: Path = Path("data/replays")
     """Command logs and frames files of matches (AGENTS.md, section 9); the server writes only here
     and into the database. Relative paths are relative to the working directory."""
@@ -98,6 +105,12 @@ class Settings(BaseSettings):
     nick_change_rate_limit: int = 3
     nick_change_rate_window_s: int = 86400
     """At most ``nick_change_rate_limit`` nick changes per player within the window (MOD-01)."""
+    account_write_rate_limit: int = Field(default=120, ge=1)
+    account_write_rate_window_s: int = Field(default=60, gt=0)
+    """At most ``account_write_rate_limit`` small writes to the own account per player within the
+    window (#1215): the colour (``PUT /api/me/colour``) and the tutorial flags
+    (``PUT /api/me/tutorial``) together. The client writes a colour per choice of the player (about
+    one a second while trying them out) and at most a dozen tutorial flags in a whole match."""
     login_ip_rate_limit: int = 20
     login_ip_rate_window_s: int = 600
     """At most ``login_ip_rate_limit`` logins (right or wrong) per client IP within the window

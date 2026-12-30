@@ -487,7 +487,7 @@
           "identity"
         ],
         "summary": "Change Colour",
-        "description": "Set the colour the player asks for in the next matches (DEC-49). A running match keeps\nthe colours it started with.",
+        "description": "Set the colour the player asks for in the next matches (DEC-49). A running match keeps\nthe colours it started with. Rate limited per player.",
         "operationId": "change_colour_api_me_colour_put",
         "requestBody": {
           "content": {
@@ -1066,7 +1066,7 @@
           "tutorial"
         ],
         "summary": "Put Progress",
-        "description": "Replace the interface flags; the chapters done stay the server's.",
+        "description": "Replace the interface flags; the chapters done stay the server's. Rate limited per player.",
         "operationId": "put_progress_api_me_tutorial_put",
         "requestBody": {
           "content": {

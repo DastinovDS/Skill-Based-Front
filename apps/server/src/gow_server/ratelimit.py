@@ -41,25 +41,31 @@ class SlidingWindowLimiter:
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
+        self._sweep_at = clock.now() + window
 
     def hit(self, key: str) -> float | None:
         """Count a hit. Returns ``None`` if allowed, else seconds until the next allowed hit."""
         now = self._clock.now()
         with self._lock:
-            self._forget_before(now - self._window)
+            if now >= self._sweep_at:
+                self._sweep(now - self._window)
+                self._sweep_at = now + self._window
             hits = self._hits.setdefault(key, deque())
+            _forget_before(hits, now - self._window)
             if len(hits) >= self._limit:
                 return hits[0] + self._window - now
             hits.append(now)
             return None
 
-    def _forget_before(self, cutoff: float) -> None:
-        for key in list(self._hits):
-            hits = self._hits[key]
-            while hits and hits[0] <= cutoff:
-                hits.popleft()
-            if not hits:
-                del self._hits[key]
+    def _sweep(self, cutoff: float) -> None:
+        """Drop the keys without a hit in the window, once per window: a key that is not hit again
+        is gone after two windows, and a hit does not walk the other keys (SEC-02, #1215)."""
+        self._hits = {key: hits for key, hits in self._hits.items() if hits and hits[-1] > cutoff}
+
+
+def _forget_before(hits: deque[float], cutoff: float) -> None:
+    while hits and hits[0] <= cutoff:
+        hits.popleft()
 
 
 class ConnectionGate:

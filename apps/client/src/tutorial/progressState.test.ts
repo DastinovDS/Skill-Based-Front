@@ -1,7 +1,12 @@
 // The progress of the account on the client (#806, docs/design/tutorial.md section 7.8): loaded
 // from the server, the flags sent in order.
-import { describe, expect, it, vi } from 'vitest';
-import type { Api, TutorialFlagsWire, TutorialProgressWire } from '../api/http.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ApiError,
+  type Api,
+  type TutorialFlagsWire,
+  type TutorialProgressWire,
+} from '../api/http.ts';
 import { TutorialProgressState } from './progressState.svelte.ts';
 
 const WIRE: TutorialProgressWire = {
@@ -88,5 +93,49 @@ describe('TutorialProgressState', () => {
     await state.load('t');
     await state.retry('other');
     expect(spy.tutorialProgress).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the server puts a save off (#1215)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('sends the flags again after the wait, without another change', async () => {
+      const { api, saved, spy } = server();
+      spy.saveTutorialFlags.mockRejectedValueOnce(new ApiError('rate_limited', 429, 20));
+      spy.saveTutorialFlags.mockRejectedValueOnce(new ApiError('full', 503, 1));
+      const state = new TutorialProgressState(api);
+      await state.load('t');
+      state.hintShown('H1');
+      await vi.advanceTimersByTimeAsync(19_000);
+      expect(spy.saveTutorialFlags).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(saved.map((f) => f.hints)).toEqual([['H1']]);
+    });
+
+    it('sends only the newest flags when more changed meanwhile', async () => {
+      const { api, saved, spy } = server();
+      spy.saveTutorialFlags.mockRejectedValueOnce(new ApiError('rate_limited', 429, 20));
+      const state = new TutorialProgressState(api);
+      await state.load('t');
+      state.hintShown('H1');
+      await vi.advanceTimersByTimeAsync(1_000);
+      state.hintShown('H2');
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(saved.map((f) => f.hints)).toEqual([['H1', 'H2']]);
+    });
+
+    it('gives up after a few tries', async () => {
+      const { api, spy } = server();
+      spy.saveTutorialFlags.mockRejectedValue(new ApiError('rate_limited', 429, 1));
+      const state = new TutorialProgressState(api);
+      await state.load('t');
+      state.hintShown('H1');
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(spy.saveTutorialFlags).toHaveBeenCalledTimes(6); // the first and five again
+    });
   });
 });

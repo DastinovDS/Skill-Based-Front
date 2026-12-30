@@ -6,7 +6,7 @@
  * is shown at once and the server has it by the time the match ends. Without the server the
  * progress lives until the page closes.
  */
-import type { Api } from '../api/http.ts';
+import { patiently, type Api } from '../api/http.ts';
 import type { ChapterId } from '../protocol.gen.ts';
 import {
   EMPTY_PROGRESS,
@@ -25,6 +25,8 @@ export class TutorialProgressState {
   #token: string | null = null;
   /** The sends in flight, one after the other: the last flags win. */
   #queue: Promise<void> = Promise.resolve();
+  /** The number of the latest send: flags the server put off are not sent again over newer ones. */
+  #sent = 0;
 
   constructor(api: Api) {
     this.#api = api;
@@ -86,8 +88,14 @@ export class TutorialProgressState {
     const token = this.#token;
     if (token === null) return;
     const flags = toFlags(this.current);
+    const seq = ++this.#sent;
     this.#queue = this.#queue
-      .then(() => this.#api.saveTutorialFlags(token, flags))
+      .then(() =>
+        patiently(
+          () => this.#api.saveTutorialFlags(token, flags),
+          () => seq === this.#sent && token === this.#token,
+        ),
+      )
       .then(
         () => undefined,
         () => undefined, // Not saved: the next change sends the flags again.

@@ -182,6 +182,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         settings.guest_rate_limit, settings.guest_rate_window_s, MonotonicClock()
     )
     app.state.limits = Limits(settings, MonotonicClock())
+    app.state.http_db_slots = asyncio.Semaphore(settings.http_db_sessions)
     app.state.ws_gate = ConnectionGate(settings.ws_unauth_per_ip, settings.ws_unauth_total)
     app.state.nick_policy = NickPolicy(
         load_blocklist(settings.nick_blocklist_file) if settings.nick_blocklist_file else ()
