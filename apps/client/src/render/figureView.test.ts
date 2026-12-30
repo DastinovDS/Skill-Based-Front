@@ -8,11 +8,15 @@ import { FIGURE } from './figureLayout.ts';
 import { FigureView } from './figureView.ts';
 import { borderPermille } from './fogLayout.ts';
 import { edgeEnds } from './layout.ts';
+import { edgeReach } from './placeLayout.ts';
 import { setReducedMotion } from './motion.ts';
 import { EntityKit } from './shapes.ts';
+import { NODE_RADIUS } from './style.ts';
 import { testSprites } from './testSprites.ts';
 
 const map = DEFAULT_MAP;
+/** The ring of a place of a view told no capacity, at camera 1:1. */
+const RING = edgeReach(NODE_RADIUS, 1);
 const edge = map.edges[0];
 if (edge === undefined) throw new Error('no roads');
 const ends = edgeEnds(map, edge.id);
@@ -188,6 +192,69 @@ describe('FigureView (EF2 "Pointer", #354)', () => {
       for (const child of t.layer.children) {
         expect(miss(child, edge.b)).toBeLessThan(1);
       }
+      t.destroy();
+    });
+  });
+
+  describe('the pointer goes by a city', () => {
+    /** The tip of the pointer and the ring of a city, as the design gives them (camera 1:1). */
+    const TIP = 39;
+    /** The head's alpha and how far the helmet and the tip stay from the ring of the nearer city. */
+    function at(t: ReturnType<typeof setup>, pos: number, towardB: boolean) {
+      t.update([enemy(figure({ pos, toward_b: towardB }))]);
+      const view = t.layer.children[0] as Container;
+      const token = t.view.tokens()[0];
+      if (token === undefined) throw new Error('no token');
+      const k = view.scale.x;
+      let touch = Infinity;
+      let tip = Infinity;
+      for (const id of [edge?.a ?? -1, edge?.b ?? -1]) {
+        const node = map.nodes[id];
+        if (node === undefined) throw new Error('no node');
+        const x = Math.max(Math.abs(node.x - view.x) - (token.width / 2) * k, 0);
+        const dy = node.y - view.y;
+        const y = dy - Math.min(token.bottom * k, Math.max(token.top * k, dy));
+        touch = Math.min(touch, Math.hypot(x, y) - RING);
+        tip = Math.min(tip, Math.hypot(node.x - view.x, dy) - TIP * k - RING);
+      }
+      return { alpha: (view.children[0] as Graphics).alpha, touch, tip };
+    }
+
+    it.each([true, false])(
+      'by distance alone, at both ends of a road (toward b: %s)',
+      (towardB) => {
+        const t = setup();
+        const seen: number[] = [];
+        for (let pos = 0; pos <= 1000; pos += 5) {
+          const now = at(t, pos, towardB);
+          if (now.touch <= 0) expect(now.alpha).toBe(0);
+          if (now.tip >= 0) expect(now.alpha).toBe(1);
+          seen.push(now.alpha);
+          // The same place, the same look: nothing runs on time.
+          expect(at(t, pos, towardB).alpha).toBe(now.alpha);
+        }
+        expect(seen[0]).toBe(0);
+        expect(seen.at(-1)).toBe(0);
+        expect(seen.some((a) => a > 0 && a < 1)).toBe(true);
+        // Up from one city, down into the other: it goes once and comes once, no flicker.
+        const peak = seen.indexOf(1);
+        const last = seen.lastIndexOf(1);
+        expect(peak).toBeGreaterThan(0);
+        seen.slice(1, peak + 1).forEach((a, i) => expect(a).toBeGreaterThanOrEqual(seen[i] ?? 1));
+        seen.slice(last + 1).forEach((a, i) => expect(a).toBeLessThanOrEqual(seen[last + i] ?? 0));
+        expect(seen.slice(peak, last + 1).every((a) => a === 1)).toBe(true);
+        t.destroy();
+      },
+    );
+
+    it('a figure held on an open road keeps what its line-up gives it', () => {
+      const t = setup();
+      const mid = at(t, 500, true);
+      const view = t.layer.children[0] as Container;
+      const held = new Map([['f1', { x: view.x, y: view.y, pointer: 0.4 }]]);
+      t.view.update([enemy(figure({ pos: 500 }))], 100, 10, 1, 2, held);
+      expect(mid.alpha).toBe(1);
+      expect((view.children[0] as Graphics).alpha).toBeCloseTo(0.4);
       t.destroy();
     });
   });

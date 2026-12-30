@@ -1874,7 +1874,7 @@ export class OrderController implements MapInteraction {
       if (action === 'planned') return true;
       if (input.type !== 'keydown') return this.#keyUp(input, action);
       // One press, one action (#1165): the auto repeat of a held key does nothing.
-      if (input.repeat === true && action !== null) return true;
+      if (input.repeat === true && (action !== null || input.code === 'Escape')) return true;
       if (action === 'terrain') {
         this.toggleTerrainMode();
         return true;

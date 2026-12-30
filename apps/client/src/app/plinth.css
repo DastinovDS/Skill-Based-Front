@@ -558,6 +558,22 @@
   }
 }
 
+/* A window too narrow for the versus line beside the buttons (960 x 600, #1153): the buttons take a
+   row of their own, so the two nicks have the whole width of the plinth. */
+@container play (max-width: 1100px) {
+  .front.play .plinth:has(.vs) {
+    height: auto;
+    min-height: var(--ph);
+    flex-wrap: wrap;
+    row-gap: 14px;
+    padding-block: 18px;
+  }
+
+  .front.play .plinth:has(.vs) > :not(.end) {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---- A narrow window (a phone, or a big scale on a small screen): the plinth flows ----------- */
 @container play (max-width: 899px) {
   .front.play .foot {

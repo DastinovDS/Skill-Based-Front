@@ -63,6 +63,15 @@ export function aim(from: Point, city: Point, along: Point): Point {
   return length < 1 ? along : { x: (city.x - from.x) / length, y: (city.y - from.y) / length };
 }
 
+/**
+ * How much of the pointer shows by a city: full while its tip is clear of the ring of the city, gone
+ * once the helmet touches it, in between by the distance left. `gap`: from the edge of the helmet to
+ * the ring; `overhang`: how far the tip stands out ahead of the helmet. Both in one unit.
+ */
+export function pointerShare(gap: number, overhang: number): number {
+  return overhang > 0 ? Math.min(1, Math.max(0, gap / overhang)) : gap > 0 ? 1 : 0;
+}
+
 /** The three corners of the pointer head round the token centre: the tip in front, the base behind it. */
 export function headCorners(dir: Point): [Point, Point, Point] {
   const { tip, length, width } = FIGURE.head;

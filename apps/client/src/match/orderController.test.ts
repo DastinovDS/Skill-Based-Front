@@ -98,6 +98,17 @@ describe('OrderController', () => {
       expect(controller.splitMenu.current.open).toBe(false);
     });
 
+    it('Esc: one press drops one thing', () => {
+      const { controller } = setup();
+      controller.click({ kind: 'group', id: group.id }, false);
+      controller.key(down('KeyS'));
+      hold(controller, 'Escape');
+      expect(controller.splitMenu.current.open).toBe(false);
+      // The repeats left the selection alone: S opens the menu again.
+      controller.key(down('KeyS'));
+      expect(controller.splitMenu.current.open).toBe(true);
+    });
+
     it('merge', () => {
       const { hud, controller, sent } = setup();
       // A second own group in the node of the first.

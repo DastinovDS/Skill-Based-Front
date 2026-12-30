@@ -66,6 +66,20 @@ describe('hudKey', () => {
     expect(mark).toHaveBeenCalledOnce();
   });
 
+  it('counts a held Esc once: its repeats never ask to leave the match (#1165)', () => {
+    const chrome = new HudChrome();
+    const fit = vi.fn();
+    expect(hudKey(chrome, down('Escape'), { fit }, 0)).toBe('pass');
+    for (let i = 1; i < 8; i += 1) {
+      expect(hudKey(chrome, { ...down('Escape'), repeat: true }, { fit }, i)).toBe('pass');
+    }
+    expect(chrome.exitOpen).toBe(false);
+    // A second press does, and holding it does not close the window again.
+    expect(hudKey(chrome, down('Escape'), { fit }, 100)).toBe('handled');
+    expect(hudKey(chrome, { ...down('Escape'), repeat: true }, { fit }, 101)).toBe('handled');
+    expect(chrome.exitOpen).toBe(true);
+  });
+
   it('has no key for the removed journal: J goes on to the orders', () => {
     const chrome = new HudChrome();
     expect(hudKey(chrome, down('KeyJ', 'j'), { fit: vi.fn() }, 0)).toBe('pass');
